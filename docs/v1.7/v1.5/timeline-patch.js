@@ -703,7 +703,61 @@ function restoreEndingChapters(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-export const TIMELINE_REV=9;
+// Rev10: two fireworks scenes (013 festival; 011 mountain lab) and Rain's return (010 af49c5fa).
+// Chapter placements and connective narration are provisional. Do not reveal the fireworks' source.
+function restoreFestivalAndReturn(c){
+ if(![7,8,11].includes(c.id))return;
+ const old=c.events,oldOrigin=c.origin,oldCast=c.timelineCast;
+ const events=[],origin=[],casts={},sources={},map={};
+ const add=(e,o,cast,label)=>{let i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(label)sources[i]=label;};
+ const existing=i=>{map[i]=events.length;add(old[i],oldOrigin[i],oldCast[i],c.endingSources?.[i]||c.lateSources?.[i]||c.middleSources?.[i]||c.earlySources?.[i]);};
+ const at=anchor=>{const i=old.indexOf(anchor);if(i<0||old.lastIndexOf(anchor)!==i)throw Error('Rev10 anchor missing: '+anchor);return i;};
+ const lines=(arr,cast,label)=>arr.forEach(e=>add(e,null,cast,label));
+ if(c.id===7){
+  const pair=['ロザ','那由多'];
+  const start=at('時系列｜那由多が戻り、しばらくして　／　AREA-OASIS');
+  if(start!==0)throw Error('Festival insertion point changed');
+  lines(['時系列｜那由多が戻った後　／　夏祭り'],[],'provisional-placement');
+  lines(['街路｜屋台の並ぶ通りにロザと那由多がやってきた。那由多は射的の景品の簪に目を留めた。'],pair,'author-setting-013-festival');
+  lines(['街路｜ロザは何度も射的に挑戦した。ようやく簪を手に入れた頃には、ずいぶんお金を使ってしまっていた。'],pair,'author-setting-013-festival');
+  lines(['那由多｜ありがとう！でも、すごくお金使っちゃったね……ごめん……','ロザ｜これくらい全然大丈夫だぜ！！','ロザ｜（明日から昼飯はもやしだな）'],pair,'author-source-013-festival');
+  lines(['街路｜夜空に音が響いた。'],pair,'provisional');
+  lines(['那由多｜な、なに！？','ロザ｜これ、花火の音だ……でもなんでだ？花火なんてもう何年も見てないぞ'],pair,'author-source-013-festival');
+  lines(['街路｜夜空に花火が広がった。'],pair,'author-setting-013-festival');
+  lines(['那由多｜きれい……','ロザ｜いいもん見れたな'],pair,'author-source-013-festival');
+  old.forEach((e,i)=>existing(i));
+ }else if(c.id===8){
+  const all=['メイジ','レイン','パッツェ','ロザ','那由多','ジェシカ','メイ','アンジェ','タチバナ'];
+  old.forEach((e,i)=>existing(i));
+  lines(['時系列｜別の日の夜　／　山上のラボ'],[],'provisional-placement');
+  lines(['ラボ｜食事を終えた九人は、庭に出ていた。','ラボ｜メイジ、レイン、パッツェ。少し離れてロザと那由多。食卓のそばにはジェシカ、メイ、アンジェ。タチバナもそこにいた。','ラボ｜丘の向こうから音が響き、夜空に花火が開いた。','ラボ｜九つの花火が夜空を彩る。光が広がるたび、庭にいるみんなの顔がよく見えた。'],all,'author-setting-011-fireworks');
+  lines(['遠景｜タチバナは丘の方へ目を向けた。花火の逆光の中に、狐耳の人影が立っていた。'],['タチバナ'],'author-setting-011-fireworks');
+  lines(['ラボ｜庭のみんなは、夜空を見上げていた。'],all,'provisional');
+ }else{
+  const escape=at('拘束室｜レインは隠していたスタングレネードを放ち、脱出した。');
+  const depart=at('滑走路｜かつて道が切れていた場所に、足場がある。踏み込むたびに、仲間の声が遠くなった。');
+  const command=at('時系列｜後日　／　政府からの命令');
+  const intimidate=at('敵｜減らず口を！まだわかっていないようだな。私が上、お前は下だ！その事を理解させてやるッ！');
+  if(escape>=depart)throw Error('Unexpected escape order');
+  old.forEach((e,i)=>{
+   if(i===escape)return;
+   existing(i);
+   if(i===command)lines(['ラボ｜バリア技術を人類救済に活用したいという政府からの正式な招請を、レインは受けていた。'],['レイン'],'author-setting-010-519f96b8');
+   if(i===intimidate)lines(['拘束室｜男はレインの顎を持ち上げた。レインは視線を逸らさなかった。'],['レイン','敵'],'author-setting-010-3111dec9');
+   if(i===depart){
+    lines(['時系列｜メイジの出発後　／　レインの拘束先'],[],'author-setting-010-583ef5f9');
+    existing(escape);
+    lines(['時系列｜翌日　／　ラボ'],[],'author-setting-010-af49c5fa');
+    lines(['レイン｜ハァ……ハァ……ロザ！メイジは？','ロザ｜姐さん……昨夜出ていって……すごい衝撃音がしたよ','ロザ｜どうやってメイジをこっちに呼び戻すんだ？','レイン｜……遅かったっ……'],['レイン','ロザ'],'author-010-af49c5fa');
+   }
+  });
+ }
+ map[old.length]=events.length;
+ c.events=events;c.origin=origin;c.timelineCast=casts;c.rev9Index=map;c.additionalSources=sources;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=10;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -745,15 +799,16 @@ export function applyTimeline(data){
   restoreLateChapters(c);
   restoreRozaTranscript(c);
   restoreEndingChapters(c);
+  restoreFestivalAndReturn(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
