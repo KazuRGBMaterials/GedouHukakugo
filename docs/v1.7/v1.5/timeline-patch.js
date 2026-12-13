@@ -1,4 +1,4 @@
-import {restoreMiddle} from './middle-chapters.js?v=1';
+import {restoreMiddle} from './middle-chapters.js?v=2';
 import {expandEarlyChapters} from './early-chapters.js?v=1';
 // Timeline continuity revision, Ver.1.5. Existing authored/approved wording is retained.
 // Source: Ver1.3 scenario full text; 2026-11-05 scenario integration (author vs old draft);
