@@ -1318,6 +1318,13 @@ const team=lineup.split(',');
 const six=special==='six';
 const cage=special==='cage';
 const cageBoost=cage&&new URLSearchParams(location.search).get('cageBoost')==='1';
+const nayutaBoost=boss==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
+// V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
+const nayutaBlastAt=t=>t>=20&&(t-20)%12===0;
+const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
+const nayutaSafe=(p,g)=>(p.x===0||p.x===g.columns-1)&&(p.y===0||p.y===g.rows-1);
+const nayutaLive=b=>nayutaBoost&&b.enemy?.hp>0&&b.phase!=='finished';
+const nayutaBlastSpec=Object.freeze({name:'大規模火炎（仮）',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
 if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')}
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
@@ -1605,7 +1612,7 @@ function newBattle() {
     state.grid.manualEnemySides=[];
   }
   for(const id of gridSides(state)){
-    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:1):id!=='player'?90:
+    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
@@ -2967,7 +2974,7 @@ function advanceGrid(battle, tick) {
       }
     }
     for (const target of targets) {
-      const boosted = cageBoost && teamOf(side)==='enemy' ? {...command,damage:command.damage*2} : command;
+      const boosted = teamOf(side)==='enemy'&&(cageBoost||nayutaBoost) ? {...command,damage:Math.round(command.damage*(cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
       hits.push({ ...hit, tick, from: side, to: target });
     }
@@ -3014,6 +3021,18 @@ function advanceGrid(battle, tick) {
     }
   }
 
+  if(nayutaLive(battle)&&nayutaWarning(tick)&&(tick-16)%12===0){reportGrid(battle,'那由多が炎を集めている！　4枠後に大規模火炎。四隅へ退避せよ！');}
+  if(nayutaLive(battle)&&nayutaBlastAt(tick)){
+    // A separate boss hazard, no changes to ordinary attack range or global command data.
+    if(hits.filter(h=>h.to==='enemy').reduce((n,h)=>n+h.damage,0)<battle.enemy.hp){
+      battle.grid.nayutaBlastTick=tick;
+      reportGrid(battle,'那由多の大規模火炎！　戦場を炎が埋め尽くす！');
+      for(const side of sides){if(teamOf(side)!=='player'||nayutaSafe(battle.grid[side],battle.grid))continue;
+        const hit=assessHit(nayutaBlastSpec,actions[side],tick,false);
+        hits.push({...hit,tick,from:'enemy',to:side});
+      }
+    }
+  }
   battle.grid.roundHits = hits;
   for (const side of sides) {
     const actor = battle[side];
@@ -3455,7 +3474,8 @@ function bindBattleGrid({
       const id = occupants.get(label);
       const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
         ? (battle.grid.enemyName || "見張り") : shortNames[id];
-      const hazardous = danger.has(label);
+      const blastWarning=nayutaLive(battle)&&nayutaWarning(battle.tick)&&!nayutaSafe(position,battle.grid);
+      const hazardous = danger.has(label)||blastWarning;
       const booked = label !== playerCell && label === plannedCell;
       const targetable = manual && id && teamOf(id) !== teamOf(controlled);
       const selectable = id && battle.phase !== "finished" && (online ? canControl(id) && id === controlled : battle.ally && teamOf(id) === "player");
@@ -3469,6 +3489,8 @@ function bindBattleGrid({
       if (occupant) button.className += teamOf(id) === "player" ? " grid-player" : " grid-enemy";
       if (hazardous) button.className += " grid-danger";
       if(aimCells.has(label))button.className+=" v14-aim-range";
+      if(blastWarning)button.style.boxShadow='inset 0 0 0 2px #ff642c,inset 0 0 18px #ff441c99';else button.style.boxShadow='';
+      if(processed&&battle.grid.nayutaBlastTick===battle.tick&&!nayutaSafe(position,battle.grid))button.animate?.([{backgroundColor:'#ffdc83',filter:'brightness(3)'},{backgroundColor:'#ed3e0b',filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:850});
       if(processed&&battle.phase!=="planning"){
        const hit=battle.grid.roundHits?.find(h=>h.tick===battle.tick&&h.to===id);
        const fox=Object.entries(processed).some(([who,a])=>a?.status==="resolved"&&a.impact===battle.tick&&a.spec?.area==="fox"&&foxRange(battle.grid[who],position,a.spec.radius));
@@ -3499,6 +3521,7 @@ function bindBattleGrid({
       const who = online ? nameFor(side) + " " : battle.enemy2 ? shortNames[side] + " " : "";
       return `${who}${action.impact}枠目★ ${skill(side,action.commandId,COMMANDS[action.commandId].name)}`;
     }).join(" ／ ") || (battle.phase === "finished" ? "戦闘終了" : "いま構えている攻撃はありません。");
+    if(nayutaLive(battle)&&nayutaWarning(battle.tick))cue.textContent='⚠ 那由多：大規模火炎まで '+(4-(battle.tick-16)%12)+' 枠！　四隅が安全地帯 ／ '+cue.textContent;
     const location = plannedCell === playerCell ? playerCell : `${playerCell} → ${plannedCell}`;
     const name = nameFor(controlled);
     const aiming = previewTarget && manual ? ` · 狙い ${nameFor(previewTarget)}` : "";
