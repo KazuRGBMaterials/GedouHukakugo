@@ -178,7 +178,7 @@ function restoreNayutaConfession(c){
  for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
 }
 
-export const TIMELINE_REV=2;
+export const TIMELINE_REV=3;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -201,15 +201,28 @@ export function applyTimeline(data){
   }
   c.priorIndex[prev.length]=c.events.length;
   if(c.id===5)restoreNayutaConfession(c);
+  if(c.id===4){
+   const at=c.events.indexOf('ロザ｜銃刀法違反んんん！');
+   if(at<0)throw Error('銃を取り出す場面が見つかりません');
+   const map=i=>i<at?i:i+1;
+   c.rev2Index={};
+   for(let i=0;i<=c.events.length;i++)c.rev2Index[i]=map(i);
+   c.rev1Index=c.rev2Index;
+   c.events.splice(at,0,'街路｜レインは銃を取り出した。');
+   c.origin.splice(at,0,null);
+   c.timelineCast=Object.fromEntries(Object.entries(c.timelineCast).map(([i,v])=>[map(+i),v]));
+   c.timelineCast[at]=['レイン','メイジ','ロザ'];
+   for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
+  }
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if(s.timelineRev===1&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
