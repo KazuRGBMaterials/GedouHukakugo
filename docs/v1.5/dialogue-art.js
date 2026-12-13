@@ -1,3 +1,4 @@
+import ange from './ange-art.js';
 // V1.5 conversation-art adapter. Source artwork stays separate from walking/battle.
 // Existing illustrations are sampled in their native coordinate system; no invented
 // replacement face is substituted for a principal character when expression changes.
@@ -19,7 +20,7 @@ const main={
  '那由多':{face:party(102,255,185),bust:party(55,253,340,390),expressions:{smile:table(731,290,220),sad:table(731,290,220),surprise:party(102,255,185)}},
  'パッツェ':{face:birth(230,280,220),bust:patze(40,0,530,600),expressions:{smile:patze(215,0,310)}},
  'ジェシカ':{face:awakening(307,0,155),bust:awakening(190,0,345,315),expressions:{}},
- 'アンジェ':{face:awakening(490,145,165),bust:awakening(451,143,215,310),expressions:{}},
+ 'アンジェ':{face:{src:ange,width:170,height:155,x:66,y:0,w:104,h:104,transparent:true},bust:{src:ange,width:170,height:155,x:0,y:0,w:170,h:155,transparent:true},expressions:{}},
  'ヘルオル':{face:hellor(167,0,350),bust:hellor(0,0,600,590),expressions:{}},
  'アルゲノン':{face:orbit(222,177,180),bust:orbit(100,190,430,350),expressions:{anger:duel(450,88,225)}},
  'メイ':{face:awakening(596,405,135),bust:awakening(588,403,165,215),expressions:{}}
@@ -59,7 +60,7 @@ export function paintArtwork(ctx,spec,x,y,w,h){
  const sx=im.naturalWidth/spec.width,sy=im.naturalHeight/spec.height;
  // Crop safely. For a narrow panel fit the image inside instead of clipping the face.
  const cropW=spec.w*sx,cropH=spec.h*sy,scale=Math.min(w/cropW,h/cropH),dw=cropW*scale,dh=cropH*scale;
- ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#171b25';ctx.fillRect(x,y,w,h);
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();if(!spec.transparent){ctx.fillStyle='#171b25';ctx.fillRect(x,y,w,h);}
  ctx.imageSmoothingEnabled=true;ctx.drawImage(im,spec.x*sx,spec.y*sy,cropW,cropH,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();
  return true;
 }
@@ -70,6 +71,7 @@ export function makeFaceImage(spec,who){
 }
 export const artworkNames=[...Object.keys(main),...npc.keys(),'社会的責任担当','四谷'];
 export const artSourceNotes={
+ ange:'山上ラボの九人、記念写真.png（前列左端）。ジオとリタが家事全般用に製作。背景透過の上半身切り出しは暫定素材。',
  principal:'既存ゲームで使用していた造形資料の実画像から切り出した顔・上半身。表情の異なる別カットがない場合は通常の顔を維持。',
  npc:'Ver.1.5 新規生成9種。造形未確定の人物は暫定。作者による正式採用判断は未実施。',
  tachibana:'造形資料のタチバナの顔を切り出し、社会的責任担当と共通化。',
