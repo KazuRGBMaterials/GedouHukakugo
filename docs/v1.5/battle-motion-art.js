@@ -2,6 +2,8 @@
 // Four poses: anticipation, execution, follow-through, return. Original actor art retained.
 import {battleGraphics as originalCast} from '../v1.4/scene-art.js?v=1';
 import {battleGraphics as smallCast} from './scene-art.js?v=16';
+import {fieldSpriteUrl as oldBody} from '../v1.4/walk-art.js?v=4';
+import {fieldSpriteUrl as childBody} from './walk-art.js?v=3';
 const keep=new Set(['メイジ','ナナシ','ネームレス']);
 const moves=new Set(['quick','heavy','fire','jumpSlash','guard','dodge','jump','move','analyzer']);
 const gunNames=new Set(['レイン','ヘルオル','監視兵','追撃隊','先遣隊','幹部1']);
@@ -20,7 +22,8 @@ export function motionFrames(action){
  return {duration:timing,poses:maps[action]||maps.quick};
 }
 function overlay(name,action,frame,w,h,columns,rows,frames){
- const kind=action==='fire'?'fire':action==='guard'?'guard':action==='analyzer'?'scan':action==='quick'||action==='heavy'||action==='jumpSlash'?(gunNames.has(name)?'gun':bladeNames.has(name)?'blade':name==='那由多'?'fire':'punch'):'motion';
+ const attack=['quick','heavy','fire','jumpSlash'].includes(action);
+ const kind=action==='guard'?'guard':action==='analyzer'?'scan':attack?(gunNames.has(name)?'gun':name==='ロザ'?'blade':action==='fire'?'fire':bladeNames.has(name)?'blade':'punch'):'motion';
  // Four separately drawn states, positioned in each actor's current facing direction.
  const cells=direction.map(([dx,dy],d)=>{
   const q=Math.hypot(dx,dy)||1,ux=dx/q,uy=dy/q,px=-uy,py=ux;
@@ -53,12 +56,14 @@ function overlay(name,action,frame,w,h,columns,rows,frames){
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w*columns}" height="${h*rows}" viewBox="0 0 ${w*columns} ${h*rows}">${cells}</svg>`);
 }
 export function actionGraphics(name,action,frame,base){
- if(!base||!supportsMotion(action))return base;
+ if(!base||!supportsMotion(action)||frame===3)return base;
  if(base.mode!=='layered')return base; // original legacy sheet still receives 4 stepped body poses
  let per=cache.get(base);if(!per){per=new Map();cache.set(base,per)}
  const key=name+'|'+action+'|'+frame;if(per.has(key))return per.get(key);
  // Reuse the original pose for retained characters; other actors use the existing 3 gait/body poses.
- const motionBase=keep.has(name)?base:(name==='那由多'?smallCast:originalCast)(name,[0,1,2,0][frame]);
+ let motionBase=keep.has(name)?base:(name==='那由多'?smallCast:originalCast)(name,[0,1,2,0][frame]);
+ // Avoid drawing a second weapon on top of the motion: use the unarmed body with holster/sheath.
+ if(name==='レイン'||name==='ロザ'||name==='那由多')motionBase={...motionBase,layers:{cast:(name==='那由多'?childBody:oldBody)(name,[0,1,2,0][frame])},order:['cast']};
  const {width:w=40,height:h=56,columns=4,rows=2,directionFrames}=motionBase;
  const g={...motionBase,order:[...(motionBase.order||Object.keys(motionBase.layers)), 'motion'],layers:{...motionBase.layers,motion:overlay(name,action,frame,w,h,columns,rows,directionFrames)}};
  per.set(key,g);return g;
