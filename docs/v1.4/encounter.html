@@ -1215,7 +1215,7 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 <script type="module">
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
 import {battleGraphics as childCastGraphics} from '../../v1.5/scene-art.js?v=2';
-import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=1';
+import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
@@ -4249,6 +4249,10 @@ function bindGridMotion(layer, {
             playAction(unit,command.commandId,facing,moved,stepped);
             if(stepped&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
           }
+        }
+        if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
+          playAction(unit,'fire',facing,false,true);
+          playStepped(unit,'fire',battle.grid.nayutaBlastAim||facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
         }
         const hit = battle.lastHits[side];
         if (hit?.tick === battle.tick && hit.damage > 0) {
