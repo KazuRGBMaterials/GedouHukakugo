@@ -76,19 +76,70 @@ function prop(c,o,p){
  else if(t==='gap'||t==='exit'||t==='startline'||t==='flag'||t==='horizon'||t==='wallmark'){r(9,26,46,5,light);l(32,5,32,55,light,2);poly(c,[[32,8],[55,18],[32,28]],stone)}
  c.restore();
 }
+// Pixel-art environmental pass. Geometry and collision stay exactly as authored.
+const tint=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const rnd=(x,y,k=0)=>((Math.imul(x+31,73856093)^Math.imul(y+71,19349663)^Math.imul(k+5,83492791))>>>0)%997;
+function texture(c,m,p){
+ const [ground,floor,stone,light,dark,style]=p;
+ const dark1=tint(ground,dark,.35),mid=tint(ground,floor,.45),hi=tint(ground,light,.24);
+ box(c,0,0,m.width,m.height,ground);
+ for(let y=0;y<m.height;y+=16)for(let x=0;x<m.width;x+=16){
+  const n=rnd(x,y,m.width);box(c,x,y,16,16,n%5===0?mid:ground);
+  if(['tile','metal','stone','wood','runway'].includes(style)){
+   const size=style==='wood'?32:64, yy=style==='wood'?16:32;
+   if(y%yy===0){box(c,x,y,16,2,dark1);box(c,x,y+2,16,2,mid)}
+   if((x+(y%64?size/2:0))%size===0)box(c,x,y,2,16,dark1);
+   if(style==='metal'&&x%32===0&&y%32===0){box(c,x+4,y+4,4,4,dark);box(c,x+4,y+4,2,2,stone)}
+   if(style==='wood'){box(c,x+2,y+6,8,2,mid);if(n%11===0)box(c,x+7,y+9,5,2,dark1)}
+   if(style==='stone'&&n%9===0){box(c,x+2,y+5,6,2,hi);box(c,x+7,y+7,5,2,dark1)}
+  }else if(style==='void'){
+   if(n%7===0){box(c,x+2,y+4,2,2,stone);if(n%29===0){box(c,x,y+5,6,2,hi);box(c,x+2,y+2,2,6,light)}}
+  }else {
+   box(c,x+(n%5)*2,y+(n%6)*2,2+(n%3)*2,2,n%3?mid:hi);
+   if(style==='grass'&&n%3===0){box(c,x+7,y+7,2,5,dark1);box(c,x+5,y+5,2,4,hi);box(c,x+9,y+6,2,3,hi)}
+   if(style==='sand'&&n%6===0){box(c,x+2,y+9,8,2,dark1);box(c,x+4,y+7,5,2,hi)}
+  }
+ }
+}
+function scenery(c,o,p){
+ const [ground,floor,stone,light,dark,style]=p,{x,y,w,h,type}=o;
+ const shadow=tint(ground,dark,.58),shade=tint(stone,dark,.42),glow=tint(stone,light,.6),low=tint(stone,dark,.64);
+ const flat=['grass','rug','cable','crack','leaf','flowers','water','chasm','crater'].includes(type);
+ if(!flat){box(c,x+4,y+7,w,h,shadow);box(c,x+w,y+10,4,Math.max(2,h-6),shadow)}
+ prop(c,o,p);
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ if(['wall','beam','bars'].includes(type)){
+  if(type==='bars'){for(let xx=x+4;xx<x+w;xx+=12){box(c,xx,y+4,2,h-8,glow);box(c,xx+3,y+6,2,h-10,low)}}
+  else {const cap=Math.min(14,h*.25);box(c,x,y,w,3,glow);box(c,x,y+cap,w,3,shade);box(c,x,y+h-6,w,6,low);
+   for(let yy=y+cap+4;yy<y+h-7;yy+=14){box(c,x,yy,w,2,low);for(let xx=x+((Math.floor((yy-y)/14)%2)*14);xx<x+w;xx+=28){box(c,xx,yy,2,12,shade);box(c,xx+2,yy+2,7,2,stone)}}
+   for(let xx=x+4;xx<x+w;xx+=16)box(c,xx,y+5,8,2,stone);
+  }
+ } else if(['rock','rubble','column','splitrock','remains'].includes(type)){
+  for(let yy=y+12;yy<y+h-8;yy+=8)for(let xx=x+8;xx<x+w-8;xx+=8){const n=rnd(xx,yy,w);const dx=(xx-x-w/2)/(w*.42),dy=(yy-y-h*.48)/(h*.35);if(dx*dx+dy*dy<1&&n%3===0)box(c,xx,yy,2+n%3*2,2,n%2?shade:glow)}
+  if(type==='splitrock'){line(c,x+w*.55,y+h*.14,x+w*.35,y+h*.48,dark,3);line(c,x+w*.35,y+h*.48,x+w*.57,y+h*.8,dark,3)}
+ }else if(['terminal','pod','escape','core','machine','anchor','portal','gate','cell','shield','castle','door','vent','ladder'].includes(type)){
+  const metallic=['terminal','pod','escape','core','machine','anchor','portal','gate','cell','vent','ladder'].includes(type);
+  if(metallic){for(const [xx,yy] of [[x+6,y+7],[x+w-10,y+7],[x+6,y+h-10],[x+w-10,y+h-10]]){box(c,xx,yy,3,3,dark);box(c,xx,yy,2,1,light)}}
+  if(['core','machine','anchor','portal'].includes(type)){const cx=x+w/2,cy=y+h*.47;for(let j=0;j<8;j++){const a=j*Math.PI/4,xx=Math.round(cx+Math.cos(a)*w*.31),yy=Math.round(cy+Math.sin(a)*h*.31);box(c,xx,yy,3,3,glow);box(c,xx+1,yy+1,2,2,light)}}
+  if(type==='terminal'){for(let j=0;j<4;j++)box(c,x+w*.35,y+h*.37+j*3,w*.18+(j%2)*4,1,light)}
+ }else if(['table','bench','shelf','kitchen','crate','bed','sofa','dogbed','roundtable','easel','camp'].includes(type)){
+  for(let yy=y+h*.18;yy<y+h*.7;yy+=8){box(c,x+w*.17,yy,w*.62,2,tint(floor,stone,.35));if(rnd(x,yy,w)%2===0)box(c,x+w*.28,yy+3,w*.21,1,shade)}
+  if(type==='table'||type==='roundtable'){for(const f of [.28,.7]){oval(c,x+w*f,y+h*.38,Math.min(8,w*.1),Math.min(6,h*.1),'#e2d9c5');oval(c,x+w*f,y+h*.38,Math.min(4,w*.05),Math.min(3,h*.05),'#9f9282')}}
+  if(type==='shelf'||type==='kitchen')for(let j=0;j<6;j++)box(c,x+w*.17+j*w*.1,y+h*.28,w*.07,h*.14,['#c59a76','#729aa2','#d3c3a8'][j%3]);
+ }else if(['tree','plant','flowers','grass'].includes(type)){
+  for(let j=0;j<18;j++){const xx=x+6+rnd(j,1,w)%Math.max(1,w-12),yy=y+6+rnd(j,2,h)%Math.max(1,h-12);if(type==='tree'||type==='plant'){if(Math.hypot((xx-x-w/2)/(w*.4),(yy-y-h*.36)/(h*.32))<1)box(c,xx,yy,4,3,j%2?'#82a56f':'#315f4c')}else{box(c,xx,yy,2,4,'#55855c');if(type==='flowers')box(c,xx-1,yy-1,4,3,['#f5d291','#e8a2aa','#d8e6de'][j%3])}}
+ }else if(type==='water'){for(let yy=y+10;yy<y+h-5;yy+=12)for(let xx=x+8;xx<x+w-7;xx+=24)box(c,xx+(rnd(xx,yy)%6),yy,8,2,'#99c9cf')}
+ c.restore();
+}
 export function drawCampaignGround(c,m){
  const p=palettes[m.theme],[ground,floor,stone,light,dark,style]=p;
- box(c,0,0,m.width,m.height,ground);
- for(let y=0;y<m.height;y+=32)for(let x=0;x<m.width;x+=32){
- const n=(x*17+y*31)%127;
- if(style==='tile'||style==='metal'||style==='stone'){box(c,x+1,y+1,30,30,n%3===0?floor:ground);line(c,x,y+31,x+31,y+31,dark,.6);if(style==='metal')box(c,x+3,y+3,2,2,stone)}
- else if(style==='wood'){box(c,x,y,32,31,n%3===0?floor:ground);line(c,x,y+31,x+32,y+31,dark,.7);line(c,x+(y%64?15:0),y,x+(y%64?15:0),y+31,dark,.6)}
- else if(style==='void'){box(c,x+n%24,y+7+n%17,2,2,n%3?stone:light)}
- else {box(c,x+n%24,y+5+n%21,3+n%4,2,n%3?floor:stone)}
+ texture(c,m,p);
+ for(const a of m.paths){
+  const {x,y,w,h}=a;box(c,x,y,w,h,tint(ground,floor,.76));box(c,x,y,w,2,tint(floor,light,.3));box(c,x,y+h-3,w,3,tint(floor,dark,.5));
+  for(let yy=y+4;yy<y+h-3;yy+=12)for(let xx=x+4;xx<x+w-3;xx+=12){const n=rnd(xx,yy,w);if(n%4===0)box(c,xx,yy,4,2,tint(floor,stone,.45));else if(n%7===0)box(c,xx,yy,2,2,tint(floor,dark,.2))}
  }
- for(const a of m.paths){box(c,a.x,a.y,a.w,a.h,floor);c.strokeStyle=stone;c.lineWidth=1;c.strokeRect(a.x+.5,a.y+.5,a.w-1,a.h-1)}
- if(style==='runway'||m.theme==='voidpath'){for(let x=64;x<m.width-64;x+=64)box(c,x,m.height/2-2,32,4,light)}
- for(const o of m.objects)prop(c,o,p);
- for(const t of m.targets){if(['rain','mei','ange','jessica','patze'].includes(t.type))continue;prop(c,{x:t.x-19,y:t.y-21,w:38,h:38,type:t.type},p)}
+ if(style==='runway'||m.theme==='voidpath'){for(let x=64;x<m.width-64;x+=64){box(c,x,m.height/2-2,32,4,light);box(c,x,m.height/2+2,32,2,dark)}}
+ for(const o of m.objects)scenery(c,o,p);
+ for(const t of m.targets){if(['rain','mei','ange','jessica','patze'].includes(t.type))continue;scenery(c,{x:t.x-19,y:t.y-21,w:38,h:38,type:t.type},p)}
  c.save();c.font='bold 15px sans-serif';c.fillStyle=light;c.fillText(m.name,12,24);c.restore();
 }
