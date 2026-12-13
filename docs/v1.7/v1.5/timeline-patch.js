@@ -625,7 +625,34 @@ function restoreLateChapters(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-export const TIMELINE_REV=7;
+// Rev8: chapter 8 author transcript (010 U1682,U1740,U1743,U1747,U1758,U1870).
+function restoreRozaTranscript(c){
+ if(c.id!==8)return;
+ const captive=['ロザ','拷問者'], rescue=['メイジ','レイン','那由多','ロザ'];
+ const lab=['メイジ','レイン','ロザ','パッツェ'];
+ const revisions={
+  '拷問者｜あの女の居場所を言え。':[['拷問者｜ロザぁ。命乞いをしろ。あの女の居場所を言えッッ',captive,'author-010-U1740']],
+  '拷問者｜聞こえねえのか？':[['拷問者｜金もくれてやる。さあ吐け！',captive,'author-010-U1743']],
+  'ロザ｜……。':[['ロザ｜…………飯がうまいんだよ。',captive,'author-010-U1743'],['拷問者｜そうかあ。お前もういいわ。',captive,'author-010-U1747'],['拷問者｜喜べよ。お前明日のニュースに載るぜ',captive,'author-010-U1747'],['拷問者｜目障りなんだよ、俺たちに刃向かう愚かな5人……お前は今死ぬがな',captive,'author-010-U1758']],
+  'ロザ｜……レインの飯が、うまいんだよ。':[['ロザ｜いてて。すまんメイジ、姐さん、那由多。',rescue,'author-010-U1682'],['ロザ｜助かったよ。今度ばかりは死ぬかと思った',rescue,'author-010-U1682']],
+  'ロザ｜つまりこの子は……２人の子どもみたいなもんだな！':[['ロザ｜つまりこの子は……',lab,'author-010-U1870'],['ロザ｜2人の子どもみたいなもんだな！',lab,'author-010-U1870']]
+ };
+ const after={'那由多｜ロザ……？':[['収容区｜那由多は黙り込んだ。メイジもまた、静かに怒っていた。',rescue,'provisional-010-U1921']]};
+ for(const anchor of [...Object.keys(revisions),...Object.keys(after)])if(c.events.filter(e=>e===anchor).length!==1)throw Error('Roza transcript anchor missing: '+anchor);
+ const events=[],origin=[],casts={},sources={},map={};
+ const add=(e,o,cast,label)=>{const i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(label)sources[i]=label;};
+ c.events.forEach((e,i)=>{
+  map[i]=events.length;
+  if(revisions[e])revisions[e].forEach(([v,cast,label],j)=>add(v,j===0?c.origin[i]:null,cast,label));
+  else add(e,c.origin[i],c.timelineCast[i],c.lateSources?.[i]);
+  for(const [v,cast,label] of after[e]||[])add(v,null,cast,label);
+ });
+ map[c.events.length]=events.length;
+ c.events=events;c.origin=origin;c.timelineCast=casts;c.lateSources=sources;c.rev7Index=map;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=8;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -665,15 +692,16 @@ export function applyTimeline(data){
   addSistersIncident(c);
   restoreMiddle(c);
   restoreLateChapters(c);
+  restoreRozaTranscript(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
