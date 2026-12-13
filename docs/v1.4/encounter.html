@@ -1484,7 +1484,7 @@ function pauseClock(){
   clearTimeout(battleTimer);
   battleTimer=null;
   paused=true;
-  audio.setMusic(false);
+  audio.setMusic(false,{rewind:false});
   render();
 }
 function resumeClock(){
@@ -2064,10 +2064,10 @@ function createBattleAudio(music,{victoryEffect}={}) {
     }
   }
 
-  function setMusic(wanted) {
+  function setMusic(wanted,{rewind=true}={}) {
     musicWanted = wanted;
     syncMusic();
-    if (!wanted) music.currentTime = 0;
+    if (!wanted && rewind) music.currentTime = 0;
   }
 
   function setEnabled(value) {
