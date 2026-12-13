@@ -1201,10 +1201,12 @@ import {graphics as castGraphics} from '../../v1.4/cast-art.js';
 const moveNames={
  レイン:{quick:'速射',heavy:'コアショット',fire:'拡散射撃',jumpSlash:'空中射撃'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'旋風斬',jumpSlash:'落月斬'},
- 那由多:{quick:'狐火',heavy:'紅蓮',fire:'九尾焔',jumpSlash:'天狐落とし'}
+ 那由多:{quick:'狐火',heavy:'紅蓮',fire:'九尾焔',jumpSlash:'天狐落とし'},
+ ヘルオル:{quick:'銃撃',heavy:'重兵器',fire:'蹂躙する人知',jumpSlash:'強襲'}
 }
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
+ if(parent.shakudo.event[4]==='six'&&side.startsWith('enemy'))return side==='enemy'?'武人':'幹部'+(Number(side.slice(5))-1);
  return roster[['player','ally','ally2','ally3'].indexOf(side)] ||
   (side.startsWith('enemy')?parent.shakudo.event[0]:'')
 }
@@ -1255,7 +1257,8 @@ function atlas(who){
  return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:'data:image/svg+xml,'+encodeURIComponent(svg)}}
 }
 const keepArt=new Set(['メイジ','ナナシ','ネームレス']);
-const artFor=new Map([...new Set([...roster,parent.shakudo.event[0]])].filter(who=>!keepArt.has(who)).map(who=>[who,castGraphics(who)]))
+const encounterArtNames=parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
+const artFor=new Map([...new Set([...roster,...encounterArtNames])].filter(who=>!keepArt.has(who)).map(who=>[who,castGraphics(who)]))
 
 const factories=Object.create(null),cache=Object.create(null);
 function use(id){
