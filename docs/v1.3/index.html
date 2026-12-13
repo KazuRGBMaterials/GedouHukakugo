@@ -179,12 +179,25 @@ function play(kind,event){
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true
  h.textContent=event[0]+'　読込中…';action.hidden=true
- const bridge={event,c:state.c,i:state.i,point:state.point,slot:state.slot,
- hint(msg,ok,label){if(window.shakudo!==bridge)return;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok},
+ let ready=false,watch
+ function run(){bridge.act?.();f.focus()}
+ function fail(reason){
+  if(ready||window.shakudo!==bridge||field)return
+  clearTimeout(watch)
+  h.textContent='戦闘を開始できません　'+String(reason).slice(0,65)
+  action.textContent='再読込';action.hidden=false
+  action.onclick=()=>play(kind,event)
+ }
+ const bridge={fail,event,c:state.c,i:state.i,point:state.point,slot:state.slot,
+ hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok},
  reached(j){state.point=j;save();note(660)},
  done(){if(window.shakudo!==bridge)return;window.shakudo=null;setTimeout(forward,0)}}
- window.shakudo=bridge;action.onclick=()=>{bridge.act?.();f.focus()}
- f.src=field?'field.html':'encounter.html?grid=1';$('host').append(f)
+ window.shakudo=bridge;action.onclick=run
+ if(!field){
+  watch=setTimeout(()=>fail('読込時間超過'),15000)
+  f.addEventListener('error',()=>fail('通信エラー'))
+ }
+ f.src=field?'field.html':'encounter.html?grid=1&rev=solo1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
