@@ -202,7 +202,430 @@ function addSistersIncident(c){
  c.events=events;c.origin=origins;c.timelineCast=casts;c.earlySources=sources;c.rev4Index=map;
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
-export const TIMELINE_REV=6;
+
+// Chapter 7–9 restoration. Author wording is kept separate from provisional connective prose.
+// Sources: 009 USER94; 007 85a91fb1, efde6a84; 011 H0225,H0227,H1012,H1014; 012 H0016,H0018.
+const lateRows={
+ "7": [
+  [
+   "AREA-OASIS｜居住区の外へ延びる通路。非常口の上の表示が、何年も同じ数字で止まっている。",
+   "after",
+   [
+    "AREA-OASIS｜人々を外界の危険から守るためのシェルター。その出口は、今も閉ざされたままだ。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多"
+   ],
+   "provisional"
+  ],
+  [
+   "ＣＡＧＥ｜ガガガ……資格者1名　権限ヲ……移管……",
+   "before",
+   [
+    "中枢｜停止しかけたＣＡＧＥの正面に、メイジが立っている。"
+   ],
+   [
+    "メイジ",
+    "ＣＡＧＥ"
+   ],
+   "provisional"
+  ],
+  [
+   "中枢｜鳥籠の厳父　→　鳥籠の慈母",
+   "after",
+   [
+    "中枢｜権限移管の表示が消える。誰に移されたのかは、表示されなかった。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多"
+   ],
+   "provisional"
+  ],
+  [
+   "レイン｜外へ通じる扉と、もうひとつ。……同じ仕組みではなさそうね。",
+   "after",
+   [
+    "隔壁｜片方はシェルターの外へ通じている。もう片方は開かない。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多"
+   ],
+   "provisional"
+  ]
+ ],
+ "8": [
+  [
+   "ロザ｜……。",
+   "after",
+   [
+    "収容区｜問いは繰り返された。それでもロザは、レインの居場所を明かさなかった。"
+   ],
+   [
+    "ロザ",
+    "拷問者"
+   ],
+   "provisional"
+  ],
+  [
+   "収容区｜監視兵を退けた一行は奥の部屋へ向かった。",
+   "after",
+   [
+    "収容区｜扉の向こうに、傷ついたロザの姿があった。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多"
+   ],
+   "provisional"
+  ],
+  [
+   "メイジ｜……感情の昂りを覚えた。",
+   "after",
+   [
+    "収容区｜あれほど危険を恐れていた男が、自分の身を守るために仲間を売ることはなかった。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多"
+   ],
+   "provisional"
+  ],
+  [
+   "ロザ｜……しゃあねえな。ほれ。",
+   "after",
+   [
+    "居住区｜那由多を背負って歩くロザ。少しずつ、以前の暮らしが戻ってきた。"
+   ],
+   [
+    "ロザ",
+    "那由多",
+    "コロ"
+   ],
+   "provisional"
+  ],
+  [
+   "メイジ｜だから、私が背負う。",
+   "after",
+   [
+    "遺跡｜メイジはレインからジオの遺骨を受け取り、自分の背に負った。"
+   ],
+   [
+    "メイジ",
+    "レイン"
+   ],
+   "provisional"
+  ],
+  [
+   "ロザ｜……そうか、親父さん見つかったんだな。…………俺も、手を合わせてもいいか？",
+   "after",
+   [
+    "ラボ｜ロザは静かに手を合わせた。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ"
+   ],
+   "provisional"
+  ],
+  [
+   "ジェシカ｜……アリガトナ、那由多。",
+   "replace",
+   [
+    "ジェシカ｜那由多、アリガトナ"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ"
+   ],
+   "author-011-H1012"
+  ],
+  [
+   "レイン｜…………",
+   "after",
+   [
+    "ラボ｜ロザの何気ない一言に、レインはメイジの方を見た。これまでとは違う気持ちが、胸に残った。"
+   ],
+   [
+    "レイン",
+    "メイジ",
+    "ロザ",
+    "パッツェ"
+   ],
+   "provisional"
+  ]
+ ],
+ "9": [
+  [
+   "前哨地｜帰投した兵たちが、古い端末の前で順番を待っている。",
+   "after",
+   [
+    "ロザ｜おっ！シントーシュラインだ！手を合わせて行こうぜ！",
+    "レイン｜疲れたわね、一息つきましょうか。",
+    "那由多｜？？　2回お礼して、2回手を叩いて、1回お礼だっけ？"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-007-85a91fb1"
+  ],
+  [
+   "端末｜セーブ中……",
+   "replace",
+   [
+    "端末｜セーブ中です……電源を切らないでください……"
+   ],
+   [],
+   "author-007-efde6a84"
+  ],
+  [
+   "ヘルオル｜……おいおい。誰が休んでいいっつったよ？",
+   "before",
+   [
+    "前哨地｜記録の途中、ヘルオルがシントーシュラインを破壊した。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ",
+    "ヘルオル"
+   ],
+   "author-setting-007"
+  ],
+  [
+   "ジェシカ｜電磁波カ……スマン、アタシハ　動ケナクナル……オ嬢ト　メイジモ　厳シソウダ。",
+   "replace",
+   [
+    "ジェシカ｜電磁波カ……スマン、アタシハ　動ケナクナル……オ嬢ト　メイジモ　厳シソウダ",
+    "ジェシカ｜アレダケ　言ッテテ　スマナイガ、今ハ　ロザト　ナユタガ　頼リダナ……"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-012-H0016"
+  ],
+  [
+   "レイン｜照準が……一割も外すなんて。ロザ、那由多、お願い！",
+   "replace",
+   [
+    "メイジ｜む……ジャミングを受けているようだ　反応が遅れてしまう",
+    "レイン｜私も銃のフォーカスが絞れないわ……普通の銃って当てるの難しいのね……"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-012-H0018"
+  ],
+  [
+   "レイン｜照準が……一割も外すなんて。ロザ、那由多、お願い！",
+   "after",
+   [
+    "前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-setting-012-H0018"
+  ],
+  [
+   "ジェシカ｜那由多。ロザガ　オ前ヲ生カスト言ッタ時……何甘ッチョロイコト言ッテンダト思ッタ。……デモ、殺サナクテヨカッタヨ。",
+   "before",
+   [
+    "前線｜ジェシカは仲間を背にして、敵に向かってファイティングポーズを取った。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-setting-011-H0225"
+  ],
+  [
+   "ジェシカ｜那由多。ロザガ　オ前ヲ生カスト言ッタ時……何甘ッチョロイコト言ッテンダト思ッタ。……デモ、殺サナクテヨカッタヨ。",
+   "after",
+   [
+    "那由多｜ちょっと！ジェシカも……"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "ジェシカ｜ロザ。今ハ　オ前ニ任セル。……メイジ、オ嬢ヲ頼ンダゼ。",
+   "replace",
+   [
+    "ジェシカ｜ロザ　オマエハ　意外ト　骨ノアル　男ダ　ソノママ　励メヨ！",
+    "ロザ｜なんだよ……それじゃ、まるで……",
+    "ジェシカ｜メイジ！アタシハ　ショウジキ！オマエガ　オ嬢ヲ　泣カシタ日、　殺シテヤロウト　思ッタ！",
+    "ジェシカ｜デモ　オマエノ　存在ガ　オ嬢の中デ　大キク　ナルニ　ツレテ…… オ嬢ノ　トナリニ　タツノハ　オマエダッテ　思ッタ　悔シイ　ケドナ！",
+    "メイジ｜……",
+    "ジェシカ｜レイン　ト　パッツェ　ヲ　守レヨ！",
+    "メイジ｜了解した"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "ジェシカ｜パッツェ。オ嬢ノ言ウコト、タマニハ聞イテヤンナ。",
+   "replace",
+   [
+    "ジェシカ｜パッツェ！アンタハ　子ドモダ！最強ニナンテ　ナラナクテイイ！子ドモ　ラシク　遊ビナ！",
+    "パッツェ｜……うん……",
+    "ジェシカ｜ソシテ　オ嬢！　イヤ、レイン！",
+    "ジェシカ｜アンタハ　アタシノ　誇リダ。",
+    "ジェシカ｜泣キ虫ダッタ　アンタガ　コンナニ……",
+    "ジェシカ｜アンタガ　アタシニ　心ヲ　クレタンダ",
+    "ジェシカ｜ドウカ　幸セニナ……"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "レイン｜ジェシカ、あなたの場所もあるわ。早く！",
+   "replace",
+   [
+    "レイン｜だめ……あなたも来るのよ、ジェシカ……"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "ジェシカ｜オ嬢。ココガ　アタシノ　最終到達点　ナノサ。",
+   "replace",
+   [
+    "前線｜ジェシカはチッチッチ、と指を振った。",
+    "ジェシカ｜ココガ　アタシノ　最終到達点　ナノサ"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "前線｜ジェシカは拳を構え、人差し指を左右に振った。",
+   "replace",
+   [],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0225"
+  ],
+  [
+   "ジェシカ｜ダッテ　ソノ方ガ　カッコイイダロ？",
+   "after",
+   [
+    "レイン｜カッコよくなくていいから……生きて……お願いだから",
+    "前線｜敵がなだれ込んできた。直後、脱出ポッドが起動する。"
+   ],
+   [
+    "メイジ",
+    "レイン",
+    "ロザ",
+    "那由多",
+    "ジェシカ",
+    "パッツェ"
+   ],
+   "author-011-H0227"
+  ]
+ ]
+};
+function restoreLateChapters(c){
+ const rows=lateRows[c.id];if(!rows)return;
+ const old=c.events, oldOrigin=c.origin, oldCast=c.timelineCast;
+ for(const [anchor] of rows)if(old.filter(e=>e===anchor).length!==1)throw Error('Late chapter anchor missing: '+anchor);
+ const events=[],origin=[],casts={},map={},sources={};
+ const add=(e,o,cast,source)=>{const i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(source)sources[i]=source;};
+ old.forEach((e,i)=>{
+  const matching=rows.filter(r=>r[0]===e);
+  const emit=(where)=>{for(const [,p,lines,cast,label] of matching)if(p===where)for(let j=0;j<lines.length;j++)add(lines[j],where==='replace'&&j===0?oldOrigin[i]:null,cast,label)};
+  emit('before');map[i]=events.length;
+  if(matching.some(r=>r[1]==='replace'))emit('replace');else add(e,oldOrigin[i],oldCast[i],c.middleSources?.[i]||c.earlySources?.[i]);
+  emit('after');
+ });
+ map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.lateSources=sources;c.rev6Index=map;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=7;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -241,15 +664,16 @@ export function applyTimeline(data){
   expandEarlyChapters(c);
   addSistersIncident(c);
   restoreMiddle(c);
+  restoreLateChapters(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
