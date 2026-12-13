@@ -179,7 +179,29 @@ function restoreNayutaConfession(c){
  for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
 }
 
-export const TIMELINE_REV=4;
+function addSistersIncident(c){
+ if(c.id!==3)return;
+ const field=c.events.indexOf('@居住区｜メイジ｜メイ,アンジェ,ジェシカ'),j=c.events.indexOf('ジェシカ｜残リ二本ヲ誰ニ頼ム気ダ？　……伏セナ、メイジ！');
+ if(field<0||j<0)throw Error('寒色の姉妹たち：イベント位置不明');
+ const cast=['メイジ','レイン','アンジェ','ジェシカ','メイ'];
+ const events=[],origins=[],casts={},map={},sources={};
+ const add=(e,o,who,label)=>{const i=events.length;events.push(e);origins.push(o);if(who!==undefined)casts[i]=who;if(label)sources[i]=label;};
+ c.events.forEach((e,i)=>{
+  if(i===field)add('アンジェ｜メイを捕まえてくれる？',null,cast,'author-request');
+  map[i]=events.length;
+  if(i===j){
+   add('ジェシカ｜残リ二本ヲ誰ニ頼ム気ダ？',c.origin[i],cast);
+   add('居住区｜ガシャーン！！　入口の方から激しい破壊音が響いた。',null,cast,'author-request');
+   add('アンジェ｜な、なに！？',null,cast,'author-request');
+   add('居住区｜破壊音の方から侵入体が現れた。',null,cast,'provisional');
+   add('ジェシカ｜……伏セナ、メイジ！',c.origin[i],cast);
+  }else add(e,c.origin[i],c.timelineCast[i],c.earlySources?.[i]);
+ });
+ map[c.events.length]=events.length;
+ c.events=events;c.origin=origins;c.timelineCast=casts;c.earlySources=sources;c.rev4Index=map;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+export const TIMELINE_REV=5;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -216,15 +238,16 @@ export function applyTimeline(data){
    for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
   }
   expandEarlyChapters(c);
+  addSistersIncident(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
