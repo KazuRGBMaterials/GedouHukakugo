@@ -1360,7 +1360,7 @@ const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const actorVisual = (side, state) => {
   const who=actorName(side),cast=artFor.get(who);
-  if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?castGraphics(who,1):cast}
+  if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?(who==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1'?childCastGraphics(who,1):castGraphics(who,1)):cast}
   if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
   if (visualSelect?.value === "legacy") return battleContent.visualFor(side,state);
   if (side.startsWith("enemy") && !state?.grid) return battleContent.registry.get("characters","nameless")?.graphics;
