@@ -1285,6 +1285,17 @@ function use(id){
  if(!cache[id]){cache[id]={};factories[id](cache[id],use)}
  return cache[id];
 }
+// Shared encounter-specific rules: visible to entry, rules, and grid UI factories.
+const cageBoost=parent.shakudo.event[4]==='cage'&&new URLSearchParams(location.search).get('cageBoost')==='1';
+const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
+// V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
+const nayutaBlastAt=t=>t>=20&&(t-20)%12===0;
+const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
+const nayutaChargeEnd=t=>20+12*Math.floor((t-16)/12);
+const nayutaCharging=(b,t)=>nayutaWarning(t)&&b.grid.nayutaCancelledBlast!==nayutaChargeEnd(t);
+const nayutaSafe=(p,g)=>(p.x===0||p.x===g.columns-1)&&(p.y===0||p.y===g.rows-1);
+const nayutaLive=b=>nayutaBoost&&b.enemy?.hp>0&&b.phase!=='finished';
+const nayutaBlastSpec=Object.freeze({name:'大規模火炎（仮）',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
 factories["next/battle/entry.js"]=function(exports,use){
 
 const {
@@ -1317,16 +1328,7 @@ const [boss,enemyHP,lineup,total,special]=bridge.event;
 const team=lineup.split(',');
 const six=special==='six';
 const cage=special==='cage';
-const cageBoost=cage&&new URLSearchParams(location.search).get('cageBoost')==='1';
-const nayutaBoost=boss==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
-// V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
-const nayutaBlastAt=t=>t>=20&&(t-20)%12===0;
-const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
-const nayutaChargeEnd=t=>20+12*Math.floor((t-16)/12);
-const nayutaCharging=(b,t)=>nayutaWarning(t)&&b.grid.nayutaCancelledBlast!==nayutaChargeEnd(t);
-const nayutaSafe=(p,g)=>(p.x===0||p.x===g.columns-1)&&(p.y===0||p.y===g.rows-1);
-const nayutaLive=b=>nayutaBoost&&b.enemy?.hp>0&&b.phase!=='finished';
-const nayutaBlastSpec=Object.freeze({name:'大規模火炎（仮）',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
+
 if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')}
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
