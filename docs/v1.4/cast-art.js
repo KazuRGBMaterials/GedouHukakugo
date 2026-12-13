@@ -1,4 +1,4 @@
-import {supportingPortrait} from './supporting-portraits.js?v=1';
+import {supportingPortrait} from './supporting-portraits.js?v=2';
 import {pixelFrame} from './pixel-art.js?v=2';
 /* V1.4 provisional cast art. Original MAGE assets remain unchanged. */
 const palettes={
@@ -84,8 +84,20 @@ export function frame(n,d=0,step=0){
 const cache=new Map();
 export function spriteUrl(n,step=0){const k=n+'|'+step;if(!cache.has(k))cache.set(k,url(svg(160,112,Array.from({length:8},(_,d)=>'<g transform="translate('+(d%4*40)+' '+Math.floor(d/4)*56+')"><svg width="40" height="56" viewBox="0 0 40 56">'+frame(n,d,step)+'</svg></g>').join(''))));return cache.get(k)}
 export function graphics(n){return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:spriteUrl(n)}}}
-export function portraitUrl(n){
- const custom=supportingPortrait(n,p(n));if(custom)return custom;
+const referencePortraitColors={
+ 'メイジ':['#d8dbe9','#75849b','#252e45','#df4548','human'],
+ 'レイン':['#393d9d','#262c42','#d4d8e6','#83bfff','long'],
+ 'ロザ':['#24232c','#565054','#29282e','#ad9380','sword'],
+ '那由多':['#a93632','#29252f','#a83b36','#e6b18b','fox'],
+ 'ジェシカ':['#aaa69e','#37373e','#a5a29c','#ff5338','robot'],
+ 'アンジェ':['#6a9da9','#282d36','#c8c7c2','#a8dce0','long'],
+ 'パッツェ':['#9193bf','#39344b','#e1d8d7','#6d97fa','long'],
+ 'ヘルオル':['#bd492e','#252127','#ded9d5','#e7be6b','gun'],
+ 'アルゲノン':['#c4c1ce','#29243b','#c2bfce','#a36ff6','orb']
+};
+export function portraitUrl(n,expression='neutral'){
+ if(n==='社会的責任担当')n='タチバナ';
+ const custom=supportingPortrait(n,referencePortraitColors[n]||p(n),expression);if(custom)return custom;
  const [hair,shadow,coat,accent,kind]=p(n);
  const bg='<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="'+shadow+'"/><stop offset="1" stop-color="#101523"/></linearGradient></defs><rect width="120" height="120" fill="url(#b)"/>';
  let a=path('M12 120L18 89 42 76 79 76 105 90 112 120Z',coat,shadow,2)+path('M32 87L60 113 87 87 75 78 44 78Z',accent,shadow,2);
