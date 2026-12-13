@@ -1105,8 +1105,8 @@ body.hellor-mode .fighter.enemy b {
       <summary>ログ・操作ガイド</summary>
       <div class="note-content">
         <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。待機1枠でスタミナを1回復できます。</p>
-        <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。ジャンプ斬りの着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
-        <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。火炎は術者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
+        <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
+        <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
         <p class="hint battle-links"><a class="version-link" href="../../battle/?grid=1">旧戦闘版</a> <a class="version-link" href="../editor/">次版エディタ</a> <a class="version-link" href="../online/">🌐 オンライン協力・対戦（試験版）</a> <a class="version-link" id="grid-link" href="?grid=1">マス目試作を開く</a> <a class="version-link" href="?grid=1&amp;layers=demo">5層描画デモ</a> <a class="version-link" href="../../battle/ver1/">VER1（保存版）</a> <a class="version-link" href="../../battle/ver2/?grid=1">VER2（保存版）</a> <a class="version-link" href="../../battle/ver3/">VER3（保存版）</a> <a class="version-link" href="../../battle/ver4/">VER4（保存版）</a></p>
         <section class="battle-log" aria-label="直近の戦闘ログ" id="battle-log"></section>
       </div>
@@ -1186,6 +1186,64 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 <script>
 (function(){
 "use strict";
+const moveNames={
+ レイン:{quick:'速射',heavy:'コアショット',fire:'拡散射撃',jumpSlash:'空中射撃'},
+ ロザ:{quick:'一閃',heavy:'断空斬',fire:'旋風斬',jumpSlash:'落月斬'},
+ 那由多:{quick:'狐火',heavy:'紅蓮',fire:'九尾焔',jumpSlash:'天狐落とし'}
+}
+const roster=parent.shakudo.event[2].split(',')
+function actorName(side){
+ return roster[['player','ally','ally2','ally3'].indexOf(side)] ||
+  (side==='enemy'?parent.shakudo.event[0]:'')
+}
+function skill(side,id,fallback){return moveNames[actorName(side)]?.[id]||fallback}
+// One 4 x 2 sprite atlas per character. Frame zero faces south.
+function atlas(who){
+ const fox=who==='那由多',blue=who==='レイン'
+ const [hair,glint,coat,lit,accent]=fox?['#a62c23','#ff8453','#931c22','#ea3e24','#ffcc56']:
+ blue?['#263777','#758ff7','#aebcd5','#f8f6ec','#5fefff']:['#171728','#535169','#21202a','#443a43','#eea95e']
+ function frame(d){
+  const k=Math.min(d,8-d),side=k===2,back=k>2,x=k===0||k===4?0:side?5:3
+  let a=''
+  function path(p,c,edge='#100f1b'){a+='<path d="'+p+'" fill="'+c+'" stroke="'+edge+'" stroke-width="1.2" stroke-linejoin="round"/>'}
+  function r(x,y,w,h,c){a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'}
+  if(fox){
+    path('M19 44Q1 52 2 29L7 34 6 24Q17 27 18 39Z','#da482b')
+    path('M3 32L8 35 7 26 13 32 10 39 6 38Z','#ffdd94','none')
+  }
+  if(blue)path('M10 14Q6 27 3 36L10 32 7 40 23 30 29 39 30 16Z',hair)
+  for(let i of [-1,1]){
+    let b=18+i*(side?3:5)
+    r(b-2,37,6,15,'#110f1e');r(b-1,39,3,9,'#46445b');r(b-2+(x?1:0),49,8,4,'#131223');r(b-1,49,5,1,accent)
+  }
+  path('M14 21L25 21 30 29 27 33 32 46 23 43 20 35 15 45 6 47 12 31 10 25Z',coat)
+  path('M14 23L20 29 16 38 10 43 14 32Z M23 23L27 28 25 32 29 42 23 39Z',lit,'none')
+  r(12,32,15,3,'#211d28');r(18+x,32,4,3,accent)
+  if(fox)path('M11 27L7 40 15 38 16 29 M25 27L26 39 35 37 30 26Z',lit)
+  else {r(9,26,4,10,coat);r(10,36,4,3,'#f4b482')}
+  if(!blue&&!fox)path('M22 36L38 19 35 26 24 38Z','#ccddec')
+  if(blue){r(22,29,16,5,'#202540');r(24,30,12,1,accent);r(25,33,4,5,'#282133')}
+  r(23,34,4,4,'#ffd29d')
+  if(fox)path('M30 29Q22 25 32 16L32 21 36 19Q38 28 30 29Z','#ffad36','#ffee98')
+  r(13,21,14,3,accent)
+  if(fox)path('M10 15L10 1 18 9 25 8 32 1 29 16Z',glint)
+  path('M9 17L10 9 16 6 24 6 30 10 31 19 28 23 12 22Z',hair)
+  if(!back){
+   r(13+x,12,13,9,'#ffcea0');r(15+x,21,9,2,'#e49770')
+   for(let i of side?[22]:[15,23]){r(i+x,16,2,4,'#221629');r(i+x,16,2,1,accent)}
+   r(19+x,21,2,1,'#a95e53')
+  }
+  path('M8 16L11 9 17 5 25 6 30 10 32 15 25 12 19 16 20 12 14 17 12 23 8 21Z',hair,'none')
+  path('M11 13L16 7 25 8 19 9 15 13 16 10Z',glint,'none')
+  if(back&&blue)path('M10 14L29 14 31 37 24 32 21 40 18 34 10 37Z',hair,'none')
+  if(!blue&&!fox)path('M8 16L6 11 10 12 8 6 14 8 17 3 21 7 27 4 26 9 32 7 29 12Z',hair,'none')
+  return '<g transform="translate('+(d%4*40+(d>4?40:0))+' '+(Math.floor(d/4)*56+(fox?8:0))+') scale('+(d>4?-1:1)+' '+(fox?.85:1)+')">'+a+'</g>'
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="112" shape-rendering="crispEdges">'+Array.from({length:8},(_,d)=>frame(d)).join('')+'</svg>'
+ return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:'data:image/svg+xml,'+encodeURIComponent(svg)}}
+}
+const artFor=new Map(Object.keys(moveNames).filter(who=>roster.includes(who)||parent.shakudo.event[0]===who).map(who=>[who,atlas(who)]))
+
 const factories=Object.create(null),cache=Object.create(null);
 function use(id){
  if(!cache[id]){cache[id]={};factories[id](cache[id],use)}
@@ -1246,6 +1304,8 @@ const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const actorVisual = (side, state) => {
+  const cast=artFor.get(actorName(side))
+  if(cast)return cast
   if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
   if (visualSelect?.value === "legacy") return battleContent.visualFor(side,state);
   if (side.startsWith("enemy") && !state?.grid) return battleContent.registry.get("characters","nameless")?.graphics;
@@ -1426,7 +1486,7 @@ if (gridMode) {
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
     terrainFor: battleContent.terrainFor,
-    online:six,canControl,nameFor:side=>six?fighterName(battle,side):({player:"MAGE",ally:"味方",ally2:"味方2",ally3:"味方3",enemy:"敵1",enemy2:"敵2",enemy3:"敵3",enemy4:"敵4"}[side]),
+    online:six,canControl,nameFor:side=>fighterName(battle,side),
     onMove: position => queue("move", position),
     onTarget: side => {
       targets[controlled] = side;
@@ -1440,7 +1500,7 @@ if (gridMode) {
     onLanding: position => {
       if(onlineMode){if(canControl(controlled))onlineAdapter?.send({kind:"landing",...position});return;}
       if (setQueuedLanding(battle, controlled, position)) {
-        el("input-status").textContent = `ジャンプ斬りの着地点 → ${cellName(position)}`;
+        el("input-status").textContent = `空中技の着地点 → ${cellName(position)}`;
         render();
       }
     },
@@ -1529,7 +1589,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   const button = document.createElement("button");
   button.type = "button";
   if (command.color) button.className = command.color;
-  button.append(command.name);
+  const caption=document.createElement("span");caption.textContent=command.name;button.append(caption);
   const data = document.createElement("small");
   data.textContent = id === "wait" ? "TC 1 · SC 0 · ST+1／HP+2（無被弾）"
     : `${command.tc}枠 ★${command.impact} · SC${command.sc} · Lv${command.level}`;
@@ -1545,7 +1605,7 @@ function queue(id, destination) {
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});}return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
   audio.unlock();
-  const message = destination ? `${cellName(destination)}への移動を予約（SC ${MOVE.sc}）。` : `${COMMANDS[id].name}を予約。`;
+  const message = destination ? `${cellName(destination)}への移動を予約（SC ${MOVE.sc}）。` : `${skill(controlled,id,COMMANDS[id].name)}を予約。`;
   el("input-status").textContent = battle.ally ? `${fighterName(battle, controlled)} · ${message}` : message;
   if (battle.phase === "planning") {
     audio.setMusic(true);
@@ -1622,7 +1682,7 @@ function slot(className, text) {
   return item;
 }
 
-function makeTrack(actor, tick) {
+function makeTrack(actor, tick, side) {
   return Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
     const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
@@ -1640,10 +1700,10 @@ function makeTrack(actor, tick) {
     }
     const first = time === action.start;
     const impact = time === action.impact;
-    const text = (first ? labels[action.commandId] : "") + (impact ? "★" : "");
+    const text = (first ? skill(side,action.commandId,labels[action.commandId]||"").slice(0,2) : "") + (impact ? "★" : "");
     const strikeClass = impact ? i === 0 ? " strike imminent" : " strike" : "";
     const node = slot(`beat ${COMMANDS[action.commandId].color ?? ""}${strikeClass}`, text || "–");
-    node.title = `${time}枠目 ${COMMANDS[action.commandId].name}${impact ? " インパクト" : ""}`;
+    node.title = `${time}枠目 ${skill(side,action.commandId,COMMANDS[action.commandId].name)}${impact ? " インパクト" : ""}`;
     return node;
   });
 }
@@ -1653,8 +1713,9 @@ function resources(actor) {
   return `HP ${actor.hp}/${actor.maxHp} · スタミナ ${actor.stamina}${reserved}`;
 }
 
-function commandName(command) {
-  return command.color ? `${command.name}（${colorNames[command.color]}）` : command.name;
+function commandName(command,side) {
+  const display=skill(side,Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
+  return command.color ? `${display}（${colorNames[command.color]}）` : display;
 }
 
 function renderFighter(side) {
@@ -1678,18 +1739,18 @@ function renderFighter(side) {
     message = action.destination ? `次の枠 · ${cellName(action.destination)}へ移動` : "次の枠 · 追跡";
   } else if (command) {
     if (action.status === "stopped") {
-      message = `技が中断された · ${command.name}`;
+      message = `技が中断された · ${skill(side,action.commandId,command.name)}`;
     } else if (!command.damage) {
-      message = `次の枠 · ${command.name}`;
+      message = `次の枠 · ${skill(side,action.commandId,command.name)}`;
     } else if (untilImpact > 1) {
       stage = "windup";
-      message = `${commandName(command)} · ${windups[action.commandId]} · ★まであと${untilImpact}枠`;
+      message = `${commandName(command,side)} · ${moveNames[actorName(side)]?"構え":windups[action.commandId]} · ★まであと${untilImpact}枠`;
     } else if (untilImpact === 1) {
       stage = "strike";
-      message = `次の枠で★ · ${commandName(command)}（${action.impact}枠目）`;
+      message = `次の枠で★ · ${commandName(command,side)}（${action.impact}枠目）`;
     } else {
       stage = "recovery";
-      message = `技の戻り中 · ${commandName(command)}`;
+      message = `技の戻り中 · ${commandName(command,side)}`;
     }
   }
 
@@ -1714,10 +1775,10 @@ function renderImpact(side) {
   }
 
   const heading = slot("impact-time", `${hit.tick}枠目 · ${side === "player" ? "受けた攻撃" : "仕掛けた攻撃"}`);
-  const target = hit.target ? `${commandName(hit.target)}${hit.afterImpact ? "の戻り中" : "中"}` : "空き枠";
+  const target = hit.target ? `${commandName(hit.target,hit.to)}${hit.afterImpact ? "の戻り中" : "中"}` : "空き枠";
   const attacker = hit.from ? fighterName(battle, hit.from) : side === "player" ? names.enemy : names.player;
   const defender = hit.to ? fighterName(battle, hit.to) : names[side];
-  const row = slot("impact-row", `${attacker}の${commandName(hit.attack)} → ${defender}（${target}） · `);
+  const row = slot("impact-row", `${attacker}の${commandName(hit.attack,hit.from)} → ${defender}（${target}） · `);
   if (hit.evading) {
     row.append("回避成功");
   } else {
@@ -1760,8 +1821,8 @@ function renderGridAdvice() {
   const retry = guardFactor < 1
     ? `その攻撃が届くマスから、${tick - 1}枠目までに離れる手を試してみましょう。`
     : `${tick}枠目に間合いを保って「防御」するか、${tick - 1}枠目までに範囲外へ移動してみましょう。`;
-  const during = target ? `${commandName(target)}${afterImpact ? "の戻り中" : "中"}に` : "";
-  el("grid-defeat-tip").textContent = `${tick}枠目に${during}${commandName(attack)}を受け、最大${damage}ダメージ。 ${retry}`;
+  const during = target ? `${commandName(target,largestHit.to)}${afterImpact ? "の戻り中" : "中"}に` : "";
+  el("grid-defeat-tip").textContent = `${tick}枠目に${during}${commandName(attack,largestHit.from)}を受け、最大${damage}ダメージ。 ${retry}`;
 }
 
 function renderParty() {
@@ -1793,7 +1854,7 @@ function render(processed) {
   for (const side of sides) {
     el(`${side}-resources`).textContent = resources(battle[side]);
     renderFighter(side);
-    el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick));
+    el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
   for (const side of ["ally", "ally2", "ally3", "enemy2", "enemy3", "enemy4"]) {
     el(`${side}-state`).hidden = !battle[side];
@@ -1857,7 +1918,11 @@ function render(processed) {
   el("time-axis").replaceChildren(...Array.from({length: TIMELINE_SIZE}, (_,i) => slot("beat-number", battle.tick + i + 1)));
   const manual = canControl(controlled)&&isManual(battle, controlled);
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
-  for (const [id, button] of buttons) button.disabled = !manual || !canReserve(battle, controlled, id);
+  for (const [id, button] of buttons) {
+    const title=skill(controlled,id,COMMANDS[id].name)
+    if(button.children[0].textContent!==title)button.children[0].textContent=title
+    button.disabled = !manual || !canReserve(battle, controlled, id);
+  }
   if(six)for(const side of ["enemy5","enemy6"]){
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
   }
@@ -2573,7 +2638,7 @@ function resolveDependency(battle, side, action) {
   const prerequisite = battle[side].actions.find(item => item.id === action.requiresId);
   if (prerequisite?.status !== "resolved") {
     action.status = "stopped";
-    event(battle, `${fighterName(battle, side)}の${COMMANDS[action.commandId].name}は前提が崩れて不発。`);
+    event(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,COMMANDS[action.commandId].name)}は前提が崩れて不発。`);
   }
 }
 
@@ -2616,6 +2681,7 @@ function reportGrid(battle, message) {
 }
 
 function fighterName(battle, side) {
+  if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
   if (side === "player") return readableName.player;
   if (PARTY_SIDES.includes(side)) return side === "ally" ? "味方" : `味方${side.slice(4)}`;
   const enemy = battle.grid?.enemyName || readableName.enemy;
@@ -2819,7 +2885,7 @@ function advanceGrid(battle, tick) {
         && battle.grid.hellorMercy?.active && teamOf(side)==="enemy") continue;
     const targets = attackTargets(battle, side, action);
     if (targets.length) attacks.set(side, { command, targets });
-    else reportGrid(battle, `${fighterName(battle, side)}の${command.name}は相手が範囲におらず外れた。`);
+    else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}は相手が範囲におらず外れた。`);
   }
 
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
@@ -3317,7 +3383,7 @@ function bindBattleGrid({
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
-      const occupant = online ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
+      const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
         ? (battle.grid.enemyName || "見張り") : shortNames[id];
       const hazardous = danger.has(label);
       const booked = label !== playerCell && label === plannedCell;
@@ -3346,14 +3412,14 @@ function bindBattleGrid({
       const details = [label, occupant, booked ? "移動予定" : "", hazardous ? "攻撃範囲" : "",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
-        landingOption ? currentLanding ? "ジャンプ斬りの着地点" : "着地点に変更" : "",
+        landingOption ? currentLanding ? "空中技の着地点" : "着地点に変更" : "",
         selectable ? controlled === id ? "選択中の味方" : "操作キャラに選ぶ" : ""].filter(Boolean);
       button.setAttribute("aria-label", details.join("、"));
     }
 
     cue.textContent = threats.map(({ side, action }) => {
       const who = online ? nameFor(side) + " " : battle.enemy2 ? shortNames[side] + " " : "";
-      return `${who}${action.impact}枠目★ ${COMMANDS[action.commandId].name}`;
+      return `${who}${action.impact}枠目★ ${skill(side,action.commandId,COMMANDS[action.commandId].name)}`;
     }).join(" ／ ") || (battle.phase === "finished" ? "戦闘終了" : "いま構えている攻撃はありません。");
     const location = plannedCell === playerCell ? playerCell : `${playerCell} → ${plannedCell}`;
     const name = nameFor(controlled);
@@ -3977,7 +4043,7 @@ function bindGridMotion(layer, {
 
       const isHellor = battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
-      layerRenderer.prepare(sprite, graphics);
+      layerRenderer.prepare(sprite, graphics);if(graphics?.layers?.cast)sprite.style.setProperty("--unit-tint","brightness(1)");
       node.classList.toggle("grid-unit-hellor", isHellor);
       node.style.gridColumn = cell.x + 1;
       node.style.gridRow = cell.y + 1;
