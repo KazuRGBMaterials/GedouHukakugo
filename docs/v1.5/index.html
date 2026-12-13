@@ -318,7 +318,7 @@ function play(kind,event){
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
- f.src=field?'field.html?rev=15portrait&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art6&cageBoost=1&nayutaBoost=1&t='+Date.now();$('host').append(f)
+ f.src=field?'field.html?rev=15portrait&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art7&cageBoost=1&nayutaBoost=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
