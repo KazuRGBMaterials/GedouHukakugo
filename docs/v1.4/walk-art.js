@@ -54,6 +54,7 @@ function raster(){
  return {use,D,R,P,L,E,result};
 }
 export function walkPixels(name,d=0,step=0){
+ if(name==='社会的責任担当')name='タチバナ';
  const [ph,ps,pc,pa,kind]=palettes[name]||['#726d78','#353540','#626575','#d4b392','human'],s=profiles[name]||{},cut=s.cut||({robot:'robot',dog:'dog',beast:'beast',long:'long',hood:'hood',orb:'swept'}[kind]||'part'),dress=s.dress||({long:'coat',gun:'uniform',sword:'armor',orb:'orbcoat'}[kind]||'uniform'),gear=s.gear||({gun:'rifle',sword:'sword',orb:'orb'}[kind]||'none'),hair=shades(s.hair||ph),cloth=shades(s.coat||pc),trim=shades(s.trim||ps),accent=shades(s.accent||pa),skin=shades(s.skin||'#e5ac89'),metal=shades('#87919e');
  const {use,D,R,P,L,E,result}=raster(),flip=d>=5,dir=flip?8-d:d,back=dir>=3,side=dir===2,diag=dir===1||dir===3,q=step===1?1:step===2?-1:0,bob=step?1:0,cx=20,hy=5-bob;
  // Companion pets have a completely different silhouette and stance.
@@ -113,6 +114,13 @@ export function walkPixels(name,d=0,step=0){
  if(cut==='crop'||cut==='part'){R(hx-5,hy+2,9,2,hair[2]);L(hx-3,hy+3,hx+5,hy+5,hair[3]);}
  if(cut==='hood'){P([[hx-10,hy+13],[hx-8,hy+1],[hx,hy-4],[hx+8,hy+1],[hx+10,hy+13],[hx+6,hy+9],[hx+4,hy+4],[hx-4,hy+4],[hx-6,hy+9]],cloth[1]);L(hx-8,hy+9,hx-5,hy+1,cloth[3]);}
  if(cut==='jester'){P([[hx-8,hy+5],[hx-11,hy-3],[hx-4,hy],[hx,hy+4],[hx+5,hy-1],[hx+11,hy-3],[hx+8,hy+5]],trim[2]);E(hx-10,hy-2,2,2,accent[2]);E(hx+10,hy-2,2,2,accent[2]);}
+ // Hand-placed cloth folds and character-specific trim, at native resolution.
+ use('clothes');
+ if(name==='レイン'){if(back){L(cx-6,25,cx-8+q,43,cloth[3]);L(cx+6,25,cx+8+q,43,cloth[1]);R(cx-2,26,4,2,trim[1])}else{R(cx-5,30,2,5,cloth[4]);R(cx+4,31,2,3,cloth[1]);D(cx+4,27,accent[4]);}}
+ if(name==='ロザ'){L(cx-8,28,cx-10+q,45,cloth[2]);L(cx+7,29,cx+10+q,46,trim[1]);if(!back){R(cx-5,33,10,1,trim[2]);R(cx-4,36,8,1,trim[0]);D(cx-3,33,metal[3]);D(cx+3,36,metal[2])}}
+ if(name==='那由多'){for(const [x,y] of [[14,26],[25,28],[17,39],[23,42]]){D(x,y,accent[4]);D(x-1,y+1,accent[2]);D(x+1,y+1,accent[2]);}R(cx-4,32,8,2,trim[1]);R(cx-2,32,4,1,accent[3]);}
+ if(name==='パッツェ'||name==='アンジェ'){R(cx-4,30,8,1,cloth[4]);D(cx-5,29,accent[3]);D(cx+5,29,accent[3]);R(cx-3,35,6,2,trim[0]);D(cx,35,accent[4]);}
+ if(name==='ヘルオル'&&!back){D(cx-5,25,accent[4]);D(cx+5,25,accent[3]);R(cx+3,28,4,1,accent[2]);}
  use('accessories');
  if(name==='レイン'||name==='パッツェ'||name==='アンジェ'){R(hx+6,hy+7,2,4,trim[0]);D(hx+6,hy+8,accent[3]);if(name==='パッツェ')E(hx-7,hy+8,2,2,accent[2]);}
  if(gear==='glasses'&&!back){R(hx-5,hy+10,11,3,trim[0]);R(hx-4,hy+10,3,1,metal[2]);R(hx+2,hy+10,3,1,metal[2]);D(hx,hy+10,accent[2])}
