@@ -525,7 +525,7 @@ function newBattle() {
   }
   for(const id of gridSides(state)){
     const hp=FOE_SIDES.includes(id)?Number(enemyHP):id!=='player'?90:
-       six?310:special==='last'?220:team[0]==='メイジ'?135:105;
+       six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
   return state;
