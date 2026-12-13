@@ -1,3 +1,4 @@
+import {expandEarlyChapters} from './early-chapters.js?v=1';
 // Timeline continuity revision, Ver.1.5. Existing authored/approved wording is retained.
 // Source: Ver1.3 scenario full text; 2026-11-05 scenario integration (author vs old draft);
 // 2026-11-14 government/Rain author transcript. New connective prose is provisional.
@@ -178,7 +179,7 @@ function restoreNayutaConfession(c){
  for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
 }
 
-export const TIMELINE_REV=3;
+export const TIMELINE_REV=4;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -214,15 +215,16 @@ export function applyTimeline(data){
    c.timelineCast[at]=['レイン','メイジ','ロザ'];
    for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
   }
+  expandEarlyChapters(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
