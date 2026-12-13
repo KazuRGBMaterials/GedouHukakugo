@@ -1219,9 +1219,14 @@ import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-moti
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
-import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
+import {characterCommand as baseCharacterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
 "use strict";
+// Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
+function characterCommand(name,id,base){
+ const command=baseCharacterCommand(name,id,base);
+ return name==='レイン'&&id==='analyzer'?{...command,tc:10,impact:10}:command;
+}
 const moveNames={
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'旋風斬',jumpSlash:'落月斬'},
@@ -2497,7 +2502,7 @@ const COMMANDS = Object.freeze({
   dodge: { name: "回避", tc: 2, impact: 2, sc: 3, level: 1 },
   jump: { name: "ジャンプ", tc: 2, impact: 2, sc: 1, level: 0 },
   jumpSlash: { name: "ジャンプ斬り", tc: 3, impact: 2, sc: 3, level: 2, color: "blue", damage: 24, requires: "jump" },
-  analyzer: { name: "アナライザー", tc: 5, impact: 5, sc: 3, level: 0 },
+  analyzer: { name: "アナライザー", tc: 10, impact: 10, sc: 3, level: 0 },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
 
