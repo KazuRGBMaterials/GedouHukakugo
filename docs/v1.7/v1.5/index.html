@@ -25,7 +25,7 @@ canvas{image-rendering:auto}
 #speaker-picture:after{box-shadow:inset 0 -5px 14px #060d1833}
 @media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(84px,18vw,134px)}}
 
-#speaker-picture{width:clamp(78px,23vw,138px)} #line article{font-size:clamp(14px,3.4vw,16px);line-height:1.72;white-space:pre-line;overflow-wrap:anywhere;line-break:strict} @media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(68px,15vw,112px)}}
+#speaker-picture{width:clamp(78px,23vw,138px)} #line article{font-size:clamp(14px,3.4vw,16px);line-height:1.72} @media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(68px,15vw,112px)}}
 </style>
 <main><header><b>外道不覚悟</b><small>V1.7　試作</small><div><button id="sound">音 OFF</button> <button id="home">表題へ</button></div></header>
 <div id="art"><canvas width="800" height="408"></canvas><div id="cover"></div><div id="stage"></div></div>
@@ -35,7 +35,6 @@ canvas{image-rendering:auto}
 <dialog id="viewer" aria-label="イベントイラスト"><img id="fullpic" alt=""><button>× 閉じる</button></dialog><script type="module">
 import {spriteUrl,portraitUrl} from './cast-art.js?v=15';
 import {fieldFrameUrl} from './walk-art.js?v=4';
-import {formatDialogue} from './dialogue-format.js?v=1';
 import {standingUrl} from './scene-art.js?v=16';
 import {hasEventSprite,paintEventSprite,warmEventSprites} from './event-sprites.js?v=1';
 import {warmDrawGun,paintDrawGun,drawGunFrame,DRAW_GUN_MS} from './rain-drawgun-motion.js?v=1';
@@ -304,11 +303,11 @@ function show(){
  if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
  panel('<div class="row"><label>'+num(c.id)+'　'+c.title+'</label><small>'+(state.i+1)+' / '+c.events.length+'</small></div><div id="track"><div style="width:'+((state.i+1)*100/c.events.length)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
  const nav=$('nav'),name=$('name'),say=$('say')
- name.textContent=a;say.textContent=formatDialogue(b||'',22);faceOf(a);illustration();
+ name.textContent=a;say.textContent=b||'';faceOf(a);illustration();
  if(a==='時系列'){name.textContent='SCENE CHANGE';cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
- for(const k of [1,3])nav.append(btn(params[k],()=>{state.choice[c.id+'-'+state.i]=params[k];name.textContent=params[k];say.textContent=formatDialogue(params[k+1],22);nav.replaceChildren(btn('次へ　›',forward,true))}))
+ for(const k of [1,3])nav.append(btn(params[k],()=>{state.choice[c.id+'-'+state.i]=params[k];name.textContent=params[k];say.textContent=params[k+1];nav.replaceChildren(btn('次へ　›',forward,true))}))
  }else if(kind==='+'){
  name.textContent='ACTION';nav.append(btn(params[0],()=>{note(120,.7);forward()},true))
  }else if(kind==='%'){
@@ -344,7 +343,7 @@ function play(kind,event){
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
- f.src=field?'field.html?rev=17stealth1&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art10&cageBoost=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=field?'field.html?rev=17wrap2&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art10&cageBoost=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
