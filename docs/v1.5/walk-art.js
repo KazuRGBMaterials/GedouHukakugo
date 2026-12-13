@@ -54,6 +54,18 @@ function raster(){
  return {use,D,R,P,L,E,result};
 }
 export function walkPixels(name,d=0,step=0){
+ // Seated riding pose, derived from the same child design, without changing the normal sheet.
+ if(name==='那由多（頭乗り）'){
+  const child=walkPixels('那由多',d,0),out=Array.from({length:H},()=>Array(W).fill(null));
+  for(let y=0;y<53;y++){
+   const sy=y<47?y-5:42+(y-47)*2;
+   if(sy>=0&&sy<H)out[y]=child[sy].slice();
+  }
+  const robe='#a83b36',edge='#29252f';
+  for(const x of [14,24])for(let y=48;y<=52;y++)for(let dx=0;dx<3;dx++)
+    out[y][x+dx]=[y===52||dx===0?edge:robe,'clothes'];
+  return out;
+ }
  if(name==='社会的責任担当')name='タチバナ';
  const [ph,ps,pc,pa,kind]=palettes[name]||['#726d78','#353540','#626575','#d4b392','human'],s=profiles[name]||{},cut=s.cut||({robot:'robot',dog:'dog',beast:'beast',long:'long',hood:'hood',orb:'swept'}[kind]||'part'),dress=s.dress||({long:'coat',gun:'uniform',sword:'armor',orb:'orbcoat'}[kind]||'uniform'),gear=s.gear||({gun:'rifle',sword:'sword',orb:'orb'}[kind]||'none'),hair=shades(s.hair||ph),cloth=shades(s.coat||pc),trim=shades(s.trim||ps),accent=shades(s.accent||pa),skin=shades(s.skin||'#e5ac89'),metal=shades('#87919e');
  const {use,D,R,P,L,E,result}=raster(),flip=d>=5,dir=flip?8-d:d,back=dir>=3,side=dir===2,diag=dir===1||dir===3,q=step===1?1:step===2?-1:0,bob=step?1:0,cx=20,hy=5-bob;
