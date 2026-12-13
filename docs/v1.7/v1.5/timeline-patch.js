@@ -789,7 +789,75 @@ function restoreOmittedScenes(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-export const TIMELINE_REV=11;
+// Rev12: corpus audit against 4189 indexed author messages, not AI continuations.
+// Ambiguous placement is labeled provisional-placement; source IDs match the archive.
+const corpusRows={
+2:[
+ ['レイン｜守るとか守られるとか勝手に決めないでくれる？　自分のことくらい自分で守れるわよ。','before',['メイジ｜主人を守るのが私の役目だろう','レイン｜やめなさい。私はそんな事を望んでいません。'],['メイジ','レイン'],'011-0480/provisional-placement']
+],
+4:[
+ ['ロザ｜なんだこの豪邸は！？','after',['時系列｜居住区で暮らし始めた頃','ロザ｜難しいことはわからねえけどさ……','ロザ｜先を見過ぎて今が楽しめないのはもったいなくねえか？','ロザ｜…………いやすまん、雇用主に対して失礼だったな……すみません','レイン｜いいえ、ありがとうロザ'],['ロザ','レイン'],'010-0264']
+],
+5:[
+ ['ロザ｜ぐええッ！　ちょっと、首！','replace',['居住区｜メイジを見た那由多は、ロザの頭に飛び乗った。','ロザ｜那由多お前……首が……'],['ロザ','那由多','メイジ','レイン'],'007-0026'],
+ ['ロザ｜ぐええッ！　ちょっと、首！','after',['レイン｜那由多。あなたなんで私たちを襲ってきたの？'],['レイン','那由多','ロザ'],'007-0027'],
+ ['食卓｜レインの顔色をうかがいながら、那由多が鍋を下ろした。皿は四枚。','after',['時系列｜居住区　／　ある日の遊び','那由多｜ロザ！ロザは召使いね！','ロザ｜お嬢様、わたくしめも多忙の身でして……お遊びに付き合っている時間はございません'],['ロザ','那由多'],'007-0070']
+],
+6:[
+ ['ヘルオル｜アルゲノン。お前が何を買ってるかわからんが……三流は悪党としても三流ってこった。','after',['ヘルオル｜わかっただろ？こいつは使えねえ。根っこが俺たちとは違うんだ。','ヘルオル｜同じ世界から来たんだかなんか知らんが、殺すか、どうしても使いたいんなら……まだまだ調整がいるな。俺はそんな価値があるとは思わんが。'],['ヘルオル','アルゲノン','那由多'],'007-0060'],
+ ['円卓の間｜光が弾けた。レインが那由多に手を伸ばしている。','after',['アルゲノン｜どうやら客人が来たようだ','ヘルオル｜ほぉ……生きてやがったか'],['アルゲノン','ヘルオル','那由多','レイン','メイジ','ロザ'],'007-0060'],
+ ['ヘルオル｜空は真っ赤に染めてやるさ。','before',['ヘルオル｜帰すと思うのか？','レイン｜ええ','円卓の間｜レインは銃を撃った。','ヘルオル｜なんだお前……イカれてんな'],['ヘルオル','レイン','メイジ','ロザ','那由多'],'007-0083'],
+ ['ロザ｜煙幕ゥ！','after',['メイジ｜一旦引くぞ。追いつかれたら、私が止める。'],['メイジ','ロザ','レイン','那由多'],'007-0085/pronoun-current'],
+ ['ナナシ｜答えは磁力ッ！　もう手遅れだマヌケェ！','before',['ナナシ｜メイジとか言ったな？お前は死ぬッ！','通路｜ナナシの鎌がメイジをかすめた。','ナナシ｜……触れたな？'],['ナナシ','メイジ'],'007-0092/0094']
+],
+7:[
+ ['時系列｜那由多が戻り、しばらくして　／　AREA-OASIS','before',['時系列｜別の日　／　道中','那由多｜ロザはサムライなの？','ロザ｜そんなものは100年前に滅びたよ','ロザ｜お狐様を見た者は死ぬって逸話があるらしいぞ。お前じゃないよな？','那由多｜何それ！そんなのはじめて聞いた！'],['ロザ','那由多'],'009-0022/011-0144/provisional-placement'],
+ ['AREA-OASIS｜人々を外界の危険から守るためのシェルター。その出口は、今も閉ざされたままだ。','before',['時系列｜探索中　／　タチバナとの合流','道中｜共闘した隻腕の男、タチバナが一行に加わった。','タチバナ｜詳しくは言えないが、ある程度の未来が俺には見える……いつか説明するよ。'],['タチバナ','メイジ','レイン','ロザ','那由多'],'007-0325/0353/provisional-placement']
+],
+8:[
+ ['療養室｜コロがベッドのそばから動こうとしなかった。','after',['療養室｜レインが一人でロザを看ていた。','ロザ｜姐さん、面目ない……護衛が助けられてちゃ、世話ねえな……','レイン｜今は無理に話さなくていいから。','レイン｜動かないで。'],['ロザ','レイン'],'010-0314']
+],
+9:[
+ ['那由多｜？？　2回お礼して、2回手を叩いて、1回お礼だっけ？','after',['タチバナ｜セーブポイントだな。寄って行こう。'],['タチバナ','ロザ','レイン','那由多','メイジ'],'007-0375']
+],
+10:[
+ ['タチバナ｜……ほんの少しでいい。ここに、傷がつけば。','before',['タチバナ｜中庸では届かない。','タチバナ｜蛮勇のみが道を開く。'],['タチバナ'],'007-0509/0512'],
+ ['戦場｜誰もすぐには言葉を発さなかった。メイジは小さなコアを掌に収めた。','after',['戦場｜レインはメイジのそばから動かなかった。','レイン｜メイジ、そこにいて……'],['メイジ','レイン'],'番外006-0059/current-name'],
+ ['戦場｜那由多はパッツェの残した場所を振り返った。そして、仲間たちに別れを告げて修行へ向かった。','after',['時系列｜パッツェを失った後　／　別の戦線','戦場｜タチバナが残した盾の傷を頼りに、メイジはカクリとの決戦に臨む。'],['メイジ','空絶のカクリ'],'番外006-0029']
+],
+11:[
+ ['時系列｜後日　／　政府からの命令','before',['時系列｜決戦前　／　レインとメイジ','レイン｜もう、二人で逃げちゃおうか……','ラボ｜レインはじっとメイジの目を見た。','レイン｜…………','レイン｜…………','レイン｜…………','レイン｜……なんてね。冗談だから真に受けないで。'],['レイン','メイジ'],'番外006-0059/provisional-placement'],
+ ['野狐の影｜九つの尾が空を覆う。那由多はちらりとロザを見て、すぐに前を向いた。','after',['ロザ｜もふもふだ……（ゴクリ）いや、いかん！'],['ロザ','那由多','レイン'],'番外006-0027']
+],
+13:[
+ ['!六幹部｜32｜メイジ｜6｜six','before',['幹部｜気でも触れたか？こちらは6人だぞ','後継機｜俺は貴様の後継機……いわば上位互換というものだ','後継機｜反応速度、演算能力、出力。すべて俺が上回っている……圧倒的にィィ！','武人｜お前の相手はこの私だ','幹部｜殲滅スル……','幹部｜スクラップにしてやるよ！','狭間｜最後の一人が無言で武器を展開した。'],['メイジ'],'004-0167/0168/番外006-0191'],
+ ['!六幹部｜32｜メイジ｜6｜six','after',['幹部｜俺たちが……たった一人にだとォ！','後継機｜馬鹿なァ！スペックではこの俺がぁぁぁぁ……','武人｜お見事','幹部｜バトルレコードヲ　転送シマシタ','幹部｜クソァ！','狭間｜倒れたはずの最後の一人が、執念の一撃を放つ。'],['メイジ'],'004-0169']
+],
+14:[
+ ['荒野｜砂の上に横たわるメイジの傍らに、ローブをまとった人影が膝をついた。そっと砂を払い、その身体を抱き上げた。','after',['時系列｜後日','テイマー｜ほとんど回路が焼き切れていて……ここまで帰って来たこと自体が不思議なんです。'],['テイマー','那由多'],'011-0423']
+ ]
+};
+function restoreCorpusAudit(c){
+ const rows=corpusRows[c.id];if(!rows)return;
+ const old=c.events,oldOrigin=c.origin,oldCast=c.timelineCast;
+ for(const [anchor] of rows)if(old.filter(e=>e===anchor).length!==1)throw Error('Rev12 anchor missing: '+anchor);
+ const events=[],origin=[],casts={},sources={},map={};
+ const add=(e,o,cast,label)=>{let i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(label)sources[i]=label;};
+ const emit=(e,where,i)=>{for(const [,pos,lines,cast,label] of rows.filter(r=>r[0]===e))if(pos===where)lines.forEach((v,j)=>add(v,where==='replace'&&j===0?oldOrigin[i]:null,cast,label));};
+ const existing=i=>{map[i]=events.length;add(old[i],oldOrigin[i],oldCast[i],c.omittedSources?.[i]||c.additionalSources?.[i]||c.endingSources?.[i]||c.lateSources?.[i]||c.middleSources?.[i]||c.earlySources?.[i]);};
+ const kakuri=c.id===10?old.indexOf('!空絶のカクリ｜72｜メイジ｜1'):-1;
+ old.forEach((e,i)=>{
+  if(i===kakuri)return;
+  emit(e,'before',i);map[i]=events.length;
+  if(rows.some(r=>r[0]===e&&r[1]==='replace'))emit(e,'replace',i);else existing(i);
+  emit(e,'after',i);
+ });
+ if(kakuri>=0)existing(kakuri);
+ map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.rev11Index=map;c.corpusSources=sources;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=12;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -833,15 +901,16 @@ export function applyTimeline(data){
   restoreEndingChapters(c);
   restoreFestivalAndReturn(c);
   restoreOmittedScenes(c);
+  restoreCorpusAudit(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9||s.timelineRev===10)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9||s.timelineRev===10||s.timelineRev===11)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
