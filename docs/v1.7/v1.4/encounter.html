@@ -1291,6 +1291,7 @@ function use(id){
 }
 // Shared encounter-specific rules: visible to entry, rules, and grid UI factories.
 const cageBoost=parent.shakudo.event[4]==='cage'&&new URLSearchParams(location.search).get('cageBoost')==='1';
+ const rozaCyborgBoost=parent.shakudo.c===4&&parent.shakudo.event[0]==='サイボーグ';
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
 // V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
 const nayutaBlastAt=t=>t>=20&&(t-20)%12===0;
@@ -1626,7 +1627,7 @@ function newBattle() {
     state.grid.manualEnemySides=[];
   }
   for(const id of gridSides(state)){
-    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
+    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:nayutaBoost||rozaCyborgBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
@@ -3002,7 +3003,7 @@ function advanceGrid(battle, tick) {
       }
     }
     for (const target of targets) {
-      const boosted = teamOf(side)==='enemy'&&(cageBoost||nayutaBoost) ? {...command,damage:Math.round(command.damage*(cageBoost?2:1.5))} : command;
+      const boosted = teamOf(side)==='enemy'&&(cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
       hits.push({ ...hit, tick, from: side, to: target });
     }
@@ -3031,7 +3032,13 @@ function advanceGrid(battle, tick) {
     }
   }
 
-  for(const hit of hits){if(teamOf(hit.from)==="player"&&battle.grid.analysis?.[hit.to]>=tick&&hit.damage>0){hit.damage=Math.round(hit.damage*analysisMultiplier);hit.multiplier*=analysisMultiplier;hit.analyzed=true;}}
+  for(const hit of hits){
+    if(teamOf(hit.from)!=="player"||hit.damage<=0)continue;
+    const analyzed=battle.grid.analysis?.[hit.to]>=tick;
+    const armoredCyborg=rozaCyborgBoost&&teamOf(hit.to)==="enemy";
+    if(analyzed){const multiplier=armoredCyborg?3:analysisMultiplier;hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;}
+    else if(armoredCyborg){hit.damage=Math.max(1,Math.round(hit.damage*0.25));hit.multiplier*=0.25;reportGrid(battle,"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！");}
+   }
   // If the player became the last survivor while another Hellor action was
   // already booked, suppress its killing blow and grant the same one-time
   // chance. This prevents a queued attack from bypassing the mercy rule.
