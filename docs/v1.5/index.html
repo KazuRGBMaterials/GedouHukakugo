@@ -32,8 +32,8 @@ canvas{image-rendering:auto}
 <div id="game" hidden><div id="bar"><button id="exit">表題へ</button><span id="hint"></span><button class="gold" id="act" hidden></button></div><div id="host"></div></div>
 <dialog id="viewer" aria-label="イベントイラスト"><img id="fullpic" alt=""><button>× 閉じる</button></dialog><script type="module">
 import {spriteUrl,portraitUrl} from './cast-art.js?v=15';
-import {fieldSpriteUrl} from '../v1.4/walk-art.js?v=4';
-import {standingUrl} from './scene-art.js?v=15';
+import {fieldSpriteUrl} from './walk-art.js?v=3';
+import {standingUrl} from './scene-art.js?v=16';
 import {hasEventSprite,paintEventSprite,warmEventSprites} from './event-sprites.js?v=1';
 import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from './dialogue-art.js?v=15d';
 import {expand,castFor as baseCastFor,narration,objectDialogue} from '../v1.4/story-patch.js';
@@ -318,7 +318,7 @@ function play(kind,event){
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
- f.src=field?'field.html?rev=15portrait&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art7&cageBoost=1&nayutaBoost=1&t='+Date.now();$('host').append(f)
+ f.src=field?'field.html?rev=15ride&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art8&cageBoost=1&nayutaBoost=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
