@@ -13,6 +13,10 @@
 #viewer{position:fixed;inset:0;border:none;padding:0;background:#07090d;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
 #viewer::backdrop{background:#07090d}#viewer img{width:100%;height:100%;object-fit:contain}
 #viewer button{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;background:#101727d9;color:white}
+
+/* Victory-only centered CTA. */
+#bar #act.victory-next{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;width:clamp(210px,68vw,400px);max-width:calc(100vw - 32px);min-height:clamp(72px,16vh,104px);padding:16px 28px;font-size:clamp(23px,5vw,32px);font-weight:800;letter-spacing:.12em;border:2px solid #ffe6b1;border-radius:12px;background:linear-gradient(120deg,#ffb56b,#ffe0a0);color:#2c2017;box-shadow:0 0 0 8px #10141ec9,0 12px 40px #000c;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#bar #act.victory-next:active:enabled{transform:translate(-50%,-50%) scale(.97)}
 </style>
 <main><header><b>外道不覚悟</b><small>V1.4　試作</small><div><button id="sound">音 OFF</button> <button id="home">表題へ</button></div></header>
 <div id="art"><canvas width="400" height="204"></canvas><div id="cover"></div><div id="stage"></div></div>
@@ -257,18 +261,18 @@ function play(kind,event){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true
- h.textContent=event[0]+'　読込中…';action.hidden=true
+ h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
  let ready=false,watch
  function run(){bridge.act?.();f.focus()}
  function fail(reason){
   if(ready||window.shakudo!==bridge)return
   clearTimeout(watch)
   h.textContent='画面を開始できません　'+String(reason).slice(0,65)
-  action.textContent='再読込';action.hidden=false
+  action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
   action.onclick=()=>play(kind,event)
  }
  const bridge={fail,event,c:state.c,i:state.i,origin:data[state.c].origin[state.i],point:state.point,slot:state.slot,objectDialogue,
- hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok},
+ hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='先へ')},
  reached(j){state.point=j;save();note(660)},
  done(){if(window.shakudo!==bridge)return;window.shakudo=null;setTimeout(forward,0)}}
  window.shakudo=bridge;action.onclick=run
