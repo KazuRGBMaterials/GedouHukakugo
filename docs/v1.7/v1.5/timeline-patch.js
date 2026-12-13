@@ -652,7 +652,58 @@ function restoreRozaTranscript(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-export const TIMELINE_REV=8;
+// Rev9: author transcript / scene restoration, chapters 10–12.
+// 005 user 435,439,441,447,451,455; 007 0467,0473,0246,0248;
+// 002 user 28; 010 U2259,U2294,U2297; 003-3 user 236; 004 user 313;
+// 012 H0174,H0178,H0180,H0182. Added connective lines are marked provisional.
+const endingRows={
+10:[
+ ['戦場｜タチバナが命を賭して刻んだひびが、空絶のカクリの盾を走る。','before',['戦場｜タチバナはカクリの盾だけを執拗に狙っていた。メイジの一撃が、あの盾に阻まれないように。'],['タチバナ','空絶のカクリ'],'author-setting-007-0473'],
+ ['タチバナ｜メイジ……あとは任せたよ……','before',['戦場｜盾にひびが入った。タチバナはそれを確かめ、ようやく安堵の表情を浮かべた。'],['タチバナ','メイジ','空絶のカクリ'],'author-setting-007-0467'],
+ ['ロザ｜キャンドルエンド……使った奴が、必ず死ぬのかよ。','before',['別働隊｜最後の炎が消える。術者自身の命も、その技に費やされた。'],['ロザ','レイン','那由多','ピエロ'],'author-setting-012-H0174'],
+ ['戦場｜また四つ。さらに四つ。那由多の炎が細っていく。奥にそびえる巨大な影から、また同じ姿が降りてきた。','after',['レイン｜あの巨体がネームレスを生産しているのね……。','メイジ｜増援を止めなければ、戦線を維持できない。','戦場｜生産済みの機体も残っていた。倒しても倒しても、仲間の消耗が先に進んでいく。'],['メイジ','レイン','ロザ','那由多','パッツェ'],'provisional-010-U2294-U2297'],
+ ['戦場｜メイジの手に、小さなコアが残った。','before',['戦場｜巨体も、残っていたネームレスの群れも、もう動かなかった。'],['メイジ','レイン','ロザ','那由多'],'author-setting-010-U2297']
+],
+11:[
+ ['作業場｜ロザは記録を書き足した。試験に使った岩と、紙に書いた数値を交互に見た。','after',['作業場｜那由多の魔法を間近で見続けてきた経験をもとに、ロザは独自の理論を組み立てていた。'],['ロザ'],'author-setting-012-H0195'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['時系列｜回想　／　パッツェがまだいた頃','回想｜那由多がメイジを怖いと言っていたのを聞き、ロザは人間性を育てる方法を考えた。'],['ロザ','那由多'],'author-setting-005-435'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['ロザ｜お前には命助けられたからな……リベラルアーツっていうのか？俺もお前も教養がねえ。文化というものに触れてみようぜ','回想｜ロザは自分の伝手で講師を呼んだ。'],['ロザ','メイジ'],'author-005-439'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['音楽講師｜なんですかこの不協和音は……もはや兵器ッ！','俳諧講師｜わびさびの心は人種を問わないと思いますが……二進数はちょっと……','身体表現の講師｜すごくヘタだ！才能がねえ！','回想｜帰り路で売れない画家の絵を見て、メイジが立ち止まった。','ロザ｜……やってみるか？','画家｜偉そうな事は言えないが……あなたが今一番に思い描いた人を書くべきだと思います','メイジ｜……','ロザ｜……','ロザ｜…‥姐さんだろ？','メイジ｜……！','回想｜メイジは描き始めた。'],['ロザ','メイジ'],'author-005-439'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['レイン｜？？？'],['レイン','メイジ','ロザ'],'author-005-439'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['時系列｜現在　／　ラボ','ラボ｜襲撃を経ても、絵は焼けずに残っていた。'],['メイジ'],'author-setting-005-439'],
+ ['通信｜発令者　レイン・バラード。敵主力を時空の狭間に誘導し、次元城を隔離せよ。帰還経路なし。','after',['任務｜任務達成難易度　B'],['メイジ'],'author-setting-003-3-236'],
+ ['メイジ｜…………妥当な判断だ。','after',['ラボ｜メイジとロザは、レインが国から名士として招かれ、一時的に出向しているものと思っていた。'],['メイジ','ロザ'],'author-setting-005-439'],
+ ['ロザ｜……おい。これ、持ってけ。餞別だ。','before',['ラボ｜出立前。メイジはレインの肖像画を仕上げようとしていた。ロザが部屋に入ってきた。'],['メイジ','ロザ'],'author-setting-005-439'],
+ ['ロザ｜……おい。これ、持ってけ。餞別だ。','before',['ロザ｜お前ここにいたのかよ。','ロザ｜姐さんいないのによくそんな正確に描けるな。','メイジ｜……','ロザ｜……やっぱりお前は帰ってくるべきだよ。'],['メイジ','ロザ'],'author-005-447-451'],
+ ['ロザ｜……おい。これ、持ってけ。餞別だ。','replace',['ロザ｜お前にゃ必要ないかも知れないが餞別だ。','ロザ｜使え'],['メイジ','ロザ'],'author-005-455'],
+ ['メイジ｜ロザ、お前は守りの要となる。頼んだぞ。','after',['ラボ｜メイジは絵を描き上げ、出発した。'],['メイジ','ロザ'],'author-setting-005-441'],
+ ['通信追記｜生きて帰って来い。','after',['任務｜任務達成難易度　B　→　SS'],['メイジ'],'author-setting-003-3-236'],
+ ['地上｜レインの前に巨大な魔法機械が立つ。エンジン音が割り込んだ。車体を横滑りさせて、ロザが飛び降りる。','before',['地上｜出力試験に費やした時間のため、ロザの到着はぎりぎりになった。'],['ロザ','レイン'],'author-setting-012-H0180-H0182']
+],
+12:[
+ ['狭間｜明かりがひとつ、開いた戸口から漏れている。皿が四枚。鍋のふたが小刻みに鳴った。','after',['回想｜かつて仲間と囲んだ食卓。遺跡を巡り、時にはのんびり暮らす。手にしていた日常だった。'],['メイジ','レイン','ロザ','那由多'],'provisional-007-60c86f29'],
+ ['狭間｜手を伸ばす。温かい。……一度触れたものから、自分で手を離した。','before',['回想｜出発前のラボ。ロザの言葉がよみがえる。'],['メイジ','ロザ'],'provisional'],
+ ['狭間｜手を伸ばす。温かい。……一度触れたものから、自分で手を離した。','before',['ロザ｜……やっぱりお前は帰ってくるべきだよ。'],['メイジ','ロザ'],'author-005-447-reprise'],
+ ['任務｜次元城の隔離。地上の防衛。達成された任務の表示が切り替わる。','replace',['任務｜次元城を隔離せよ　──　任務完了','任務｜地上を守れ　──　任務完了'],['メイジ'],'author-setting-004-313']
+]};
+function restoreEndingChapters(c){
+ const rows=endingRows[c.id]?.filter(r=>r[1]!=='skip');if(!rows)return;
+ const old=c.events, oldOrigin=c.origin, oldCast=c.timelineCast;
+ for(const [anchor] of rows)if(old.filter(e=>e===anchor).length!==1)throw Error('Ending chapter anchor missing: '+anchor);
+ const events=[],origin=[],casts={},map={},sources={};
+ const add=(e,o,cast,source)=>{const i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(source)sources[i]=source;};
+ old.forEach((e,i)=>{
+  const matching=rows.filter(r=>r[0]===e);
+  const emit=(where)=>{for(const [,p,lines,cast,label] of matching)if(p===where)for(let j=0;j<lines.length;j++)add(lines[j],where==='replace'&&j===0?oldOrigin[i]:null,cast,label)};
+  emit('before');map[i]=events.length;
+  if(matching.some(r=>r[1]==='replace'))emit('replace');else add(e,oldOrigin[i],oldCast[i],c.lateSources?.[i]||c.middleSources?.[i]||c.earlySources?.[i]);
+  emit('after');
+ });
+ map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.endingSources=sources;c.rev8Index=map;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=9;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -693,15 +744,16 @@ export function applyTimeline(data){
   restoreMiddle(c);
   restoreLateChapters(c);
   restoreRozaTranscript(c);
+  restoreEndingChapters(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
