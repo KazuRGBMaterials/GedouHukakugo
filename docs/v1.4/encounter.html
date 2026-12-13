@@ -1215,6 +1215,8 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 <script type="module">
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
 import {battleGraphics as childCastGraphics} from '../../v1.5/scene-art.js?v=2';
+import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=1';
+const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
@@ -4114,7 +4116,7 @@ function animate(element, transforms, duration) {
   element.animate?.(transforms.map(transform => ({ transform })), { duration, easing: "ease-out" });
 }
 
-function playAction(unit, action, heading, moved) {
+function playAction(unit, action, heading, moved, stepped=false) {
   const { sprite, node, effect } = unit;
   effect.getAnimations?.().forEach(a=>a.cancel());
   const motion = node.dataset.actor==="レイン"&&["quick","heavy","fire"].includes(action)?0:thrust[action];
@@ -4122,7 +4124,7 @@ function playAction(unit, action, heading, moved) {
     const scale = Math.hypot(heading.x, heading.y) || 1;
     const x = heading.x / scale * motion;
     const y = heading.y / scale * motion;
-    if (action !== "jumpSlash" || !moved) {
+    if (!stepped&&(action !== "jumpSlash" || !moved)) {
       animate(sprite, [shift(0, 0), shift(x, y - (action === "jumpSlash" ? 5 : 0)), shift(0, 0)], 280);
     }
     effect.style.transform = `rotate(${Math.atan2(heading.y, heading.x)}rad)`;
@@ -4139,6 +4141,33 @@ function playAction(unit, action, heading, moved) {
   }
 }
 
+// Presentation-only four-frame animation. Never changes actions, hits, or turn timing.
+function stopStepped(unit){
+ if(unit.motionTimer!=null){clearTimeout(unit.motionTimer);unit.motionTimer=null;}
+ unit.motionToken=(unit.motionToken||0)+1;
+ unit.motionAnimation?.cancel();unit.motionAnimation=null;unit.motionActive=false;
+}
+function playStepped(unit,action,heading,graphics,isHellor,layerRenderer,actor,tick){
+ stopStepped(unit);unit.motionTick=tick;unit.motionActive=true;
+ const token=unit.motionToken,{sprite}=unit,{duration,poses}=motionFrames(action);
+ const q=Math.hypot(heading.x,heading.y)||1;
+ const dir=(!heading.x&&!heading.y)?{x:0,y:1}:heading;
+ const frames=poses.map((p,i)=>{
+  const travel=actor==='レイン'&&['quick','heavy','fire'].includes(action)?0:p[0];
+  return {transform:shift(dir.x/q*travel,dir.y/q*travel+p[1]),offset:i/4,easing:'steps(1,end)'};
+ });
+ frames.push({transform:shift(0,0),offset:1});
+ unit.motionAnimation=sprite.animate?.(frames,{duration,easing:'linear'});
+ // Precompute four actual graphic states; switch all layers together.
+ let arts;try{arts=[0,1,2,3].map(i=>actionGraphics(actor,action,i,graphics));}catch(e){console.warn('Action art fallback',e);arts=[graphics,graphics,graphics,graphics];}
+ const step=i=>{
+  if(token!==unit.motionToken)return;
+  if(i>=4){unit.motionActive=false;unit.motionTimer=null;face(sprite,dir,isHellor,unit.latestGraphics||graphics,layerRenderer);return;}
+  face(sprite,dir,isHellor,arts[i],layerRenderer);
+  unit.motionTimer=setTimeout(()=>step(i+1),duration/4);
+ };
+ step(0);
+}
 function bindGridMotion(layer, {
   visualFor = () => null,
   layerRenderer = createLayeredSpriteRenderer()
@@ -4171,6 +4200,7 @@ function bindGridMotion(layer, {
       const cell = battle.grid[side];
       node.hidden = !cell || ((battle.ally || battle.enemy2) && battle[side].hp === 0);
       if (!cell) {
+        if(steppedMotion)stopStepped(unit);
         unit.previous = null;
         return;
       }
@@ -4186,13 +4216,16 @@ function bindGridMotion(layer, {
       const isHellor = battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);
-      layerRenderer.prepare(sprite, graphics);if(graphics?.layers?.cast)sprite.style.setProperty("--unit-tint","brightness(1)");
+      unit.latestGraphics=graphics;
+      if(steppedMotion&&(reset||unit.motionTick!==battle.tick||battle[side].hp===0)){stopStepped(unit);if(reset)unit.motionTick=null;}
+      if(!unit.motionActive)layerRenderer.prepare(sprite, graphics);
+      if(graphics?.layers?.cast)sprite.style.setProperty("--unit-tint","brightness(1)");
       node.classList.toggle("grid-unit-hellor", isHellor);
       node.style.gridColumn = cell.x + 1;
       node.style.gridRow = cell.y + 1;
       node.classList.toggle("grid-unit-down", battle[side].hp === 0);
       node.dataset.stance = next?.status === "pending" ? next.commandId : "";
-      if (reset || processed) {
+      if ((reset || processed)&&!unit.motionActive) {
         face(sprite,side==='enemy'&&nayutaBoost&&nayutaPattern(battle.tick)==='front'&&(nayutaCharging(battle,battle.tick)||battle.grid.nayutaBlastTick===battle.tick)&&battle.grid.nayutaAim?battle.grid.nayutaAim:moved ? travel : facing,isHellor,graphics,layerRenderer);
         node.dataset.acting = "";
       }
@@ -4210,7 +4243,13 @@ function bindGridMotion(layer, {
             ? [shift(x, y - 7), shift(x / 2, y / 2 - 13), shift(0, 0)] : [shift(x, y), shift(0, 0)];
           animate(node, trail, 240);
         }
-        if (performed) playAction(unit, command.commandId, facing, moved);
+        if (performed) {
+          const stepped=steppedMotion&&supportsMotion(command.commandId);
+          if(!stepped||unit.motionTick!==battle.tick){
+            playAction(unit,command.commandId,facing,moved,stepped);
+            if(stepped&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
+          }
+        }
         const hit = battle.lastHits[side];
         if (hit?.tick === battle.tick && hit.damage > 0) {
           sprite.animate?.([{ opacity: 1, filter:"brightness(1)" }, { opacity: .65, filter:"brightness(3) saturate(.2)",offset:.22 }, { opacity: 1,filter:"brightness(1)" }], 260);
