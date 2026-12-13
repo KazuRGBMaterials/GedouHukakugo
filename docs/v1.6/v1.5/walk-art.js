@@ -155,5 +155,12 @@ function asset(name,step,layer){
  const url='data:image/svg+xml,'+encodeURIComponent(svg);cache.set(key,url);return url;
 }
 export function fieldSpriteUrl(name,step=0){return asset(name,step,null)}
+// Standalone frame for dialogue and image elements. Never pass an 8-way atlas as a portrait.
+export function fieldFrameUrl(name,direction=0,step=0){
+ const d=((Math.trunc(direction)||0)%8+8)%8,key='single|'+name+'|'+d+'|'+step;
+ if(cache.has(key))return cache.get(key);
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" shape-rendering="crispEdges">'+framePaths(walkPixels(name,d,step),null)+'</svg>';
+ const url='data:image/svg+xml,'+encodeURIComponent(svg);cache.set(key,url);return url;
+}
 export function fieldGraphics(name,step=0){return {mode:'layered',width:W,height:H,columns:4,rows:2,directionFrames:WALK_SPEC.directionFrames,order:WALK_SPEC.layers,layers:Object.fromEntries(WALK_SPEC.layers.map(l=>[l,asset(name,step,l)]))}}
 export const walkNames=Object.keys(palettes).filter(n=>n!=='メイジ');

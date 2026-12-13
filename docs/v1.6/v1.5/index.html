@@ -32,7 +32,7 @@ canvas{image-rendering:auto}
 <div id="game" hidden><div id="bar"><button id="exit">表題へ</button><span id="hint"></span><button class="gold" id="act" hidden></button></div><div id="host"></div></div>
 <dialog id="viewer" aria-label="イベントイラスト"><img id="fullpic" alt=""><button>× 閉じる</button></dialog><script type="module">
 import {spriteUrl,portraitUrl} from './cast-art.js?v=15';
-import {fieldSpriteUrl} from './walk-art.js?v=3';
+import {fieldFrameUrl} from './walk-art.js?v=4';
 import {standingUrl} from './scene-art.js?v=16';
 import {hasEventSprite,paintEventSprite,warmEventSprites} from './event-sprites.js?v=1';
 import {warmDrawGun,paintDrawGun,drawGunFrame,DRAW_GUN_MS} from './rain-drawgun-motion.js?v=1';
@@ -153,10 +153,11 @@ function sceneSprite(n,x,y,scale,flip,t=performance.now()){
  const expression=n===speaker?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,expression,'bust');
  if(spec?.transparent){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
  const key=n+'|neutral';
- if(!sprites.has(key)){const im=new Image();im.src=['コロ','メイ','クリーチャー'].includes(n)?fieldSpriteUrl(n):standingUrl(n,'neutral');sprites.set(key,im)}
+ const smallSprite=['コロ','メイ','クリーチャー'].includes(n);
+ if(!sprites.has(key)){const im=new Image();im.src=smallSprite?fieldFrameUrl(n,1):standingUrl(n,'neutral');sprites.set(key,im)}
  const im=sprites.get(key);if(!im.complete||!im.naturalWidth)return;
  ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;
- const h=Math.min(130,scale*96),w=h*120/184;ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+ const h=Math.min(130,scale*96),w=h*(smallSprite?40/56:120/184);ctx.imageSmoothingEnabled=!smallSprite;ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
 }
 function faceOf(who){
  const box=$('speaker-picture');box.replaceChildren();box.hidden=true;box.style.borderColor='';
@@ -322,24 +323,25 @@ function play(kind,event){
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
- let ready=false,watch
+ let ready=false,failed=false,watch
  function run(){bridge.act?.();f.focus()}
  function fail(reason){
-  if(ready||window.shakudo!==bridge)return
-  clearTimeout(watch)
-  h.textContent='画面を開始できません　'+String(reason).slice(0,65)
+  if(failed||window.shakudo!==bridge||(!field&&ready))return
+  failed=true;clearTimeout(watch)
+  h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
+  if(field)f.remove()
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
   action.onclick=()=>play(kind,event)
  }
  const bridge={fail,event,c:state.c,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,objectDialogue,
- hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='先へ')},
+ hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='先へ')},
  reached(j){state.point=j;save();note(660)},
  done(){if(window.shakudo!==bridge)return;window.shakudo=null;setTimeout(forward,0)}}
  window.shakudo=bridge;action.onclick=run
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
- f.src=field?'field.html?rev=16mei2&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art10&cageBoost=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=field?'field.html?rev=16mei3&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art10&cageBoost=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
