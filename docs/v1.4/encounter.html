@@ -1214,6 +1214,7 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 <style>.clock-paused #battle-status{color:#ffdb88;background:#3d3225}.clock-paused #start{background:#ffd781;color:#241a0e}</style>
 <script type="module">
 import {graphics as castGraphics} from '../../v1.4/cast-art.js';
+import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 (function(){
 "use strict";
 const moveNames={
@@ -1505,7 +1506,9 @@ document.addEventListener("keydown",event=>{
 let largestHit = null;
 const displayedHits = {};
 const buttons = new Map();
-const audio = createBattleAudio(el("battle-bgm"),{victoryEffect:victoryFanfare});
+const bgmElement=el("battle-bgm");
+try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BGM generation unavailable; using existing battle music",error)}
+const audio = createBattleAudio(bgmElement,{victoryEffect:victoryFanfare});
 const victoryGate=createVictoryGate(()=>audio.play("victory"));
 let renderGrid;
 if (gridMode) {
