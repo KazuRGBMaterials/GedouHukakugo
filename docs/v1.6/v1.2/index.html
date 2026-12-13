@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜灼道・帰路</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#28303b,#0c1018 75%);color:#fff1d9;font:15px/1.65 system-ui,sans-serif;min-height:100svh}main{max-width:840px;margin:auto;padding:12px clamp(10px,3vw,26px) 28px}header,footer,.row{display:flex;gap:7px;align-items:center;justify-content:space-between}header{margin-bottom:12px}b,h1,h2,article{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}header b{letter-spacing:.2em}small,footer,a{color:#b3bfce;font-size:12px}a{text-underline-offset:4px}footer{flex-wrap:wrap;margin-top:18px}button{touch-action:manipulation;cursor:pointer;color:inherit;font:inherit;background:#202b39;border:1px solid #455364;padding:9px 13px;border-radius:5px;min-height:43px}button:hover:enabled,button:focus-visible{border-color:#ffba73}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.38;cursor:auto}.gold{background:#ffc079;color:#291b17;font-weight:bold;border-color:#ffdaa3}header button{min-height:34px;font-size:12px;padding:5px 10px}#art{position:relative;overflow:hidden;border-radius:8px 8px 0 0}canvas{display:block;width:100%;image-rendering:pixelated}#cover{position:absolute;inset:0;padding:6%;background:linear-gradient(90deg,#151020bb,transparent 72%);text-shadow:0 2px 10px #160e23}h1{font-size:clamp(36px,8vw,78px);margin:0;letter-spacing:.17em;line-height:1.45}#cover span{letter-spacing:.2em;font-size:clamp(11px,2vw,18px)}#cover strong,label{color:#ffc281;font-size:12px;letter-spacing:.14em}section{padding:clamp(15px,3vw,28px);background:#151d29;border:1px solid #344052;border-top:2px solid #da794d;border-radius:0 0 8px 8px}article{font-size:clamp(17px,2.5vw,22px);min-height:6em;line-height:1.85;margin:12px 0}h2{margin:5px 0 14px;letter-spacing:.09em}p{margin:8px 0 16px}.row button{flex:1}#stage{position:absolute;inset:0}.pin{position:absolute;transform:translate(-50%,-50%)!important;background:#121b29ed;border-color:#ffc079;color:#ffce91;padding:5px 9px;font-size:13px;box-shadow:0 0 14px #ffa35350}.pin:before{content:'◆ ';font-size:10px}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:8px auto;width:min(100%,35svh,325px)}#grid button{width:100%;border-radius:2px;aspect-ratio:1;min-height:0;padding:0;font-weight:bold;font-size:14px;position:relative}#grid button:disabled{opacity:1;background:#19222f;border-color:#273342}#grid button.step{background:#214148;border-color:#438b8a}#grid button.me{background:#176267;border-color:#8cf9de}#grid button.foe{background:#6b3433;border-color:#ff9471}#grid button.aim{box-shadow:inset 0 0 0 2px #ffe59d}i{display:block;height:4px;background:#ffdca9;position:absolute;bottom:0}#combat{padding:10px 12px}.belt{display:grid;grid-template-columns:34px repeat(12,1fr);gap:2px;margin:3px 0;font-size:12px;line-height:23px;text-align:center}.belt span{background:#263342;border-radius:2px}.belt .hit{background:#ffa974;color:#231415}.belt .held{background:#40586c}.cmd{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}.cmd button{padding:4px 0;font-size:14px}.cmd small{display:block;font-size:10px}.log{font-size:13px;min-height:3.4em;color:#ffc78a}details{font-size:13px;color:#c7d1de;margin-top:10px}summary{cursor:pointer}#combat .row{font-size:13px}#combat .row button{padding:6px} [hidden],#cover:empty,#stage:empty{display:none!important}@media(max-height:720px){#grid{width:min(33svh,260px)}header{margin-bottom:5px}main{padding-top:4px}.cmd{margin:5px 0}.belt{line-height:19px}}
+</style>
+<main><header><b>外道不覚悟</b><small>V1.2　試作</small><div><button id="sound">音 OFF</button> <button id="home">表題へ</button></div></header>
+<div id="art"><canvas width="400" height="204"></canvas><div id="cover"></div><div id="stage"></div></div>
+<div id="ui"><section>起動中…</section></div>
+<footer><a href="../next/">V1.1 フィールド・通信</a><a href="../next/battle/?grid=1">自由戦闘</a><a href="../next/editor/">エディタ</a><span id="save"></span></footer></main>
+<script type="module">
+import {createBattle,COMMANDS,canReserve,reserve,startBattle,advanceBattle,canShiftImpact,shiftImpact} from '../battle/rules.js?v=17'
+import {gridSides,plannedPosition} from '../battle/grid-rules.js?v=7'
+import {withWaitHealthRecovery} from '../next/battle/rest-recovery.js'
+const advance=withWaitHealthRecovery(advanceBattle,{sidesForBattle:gridSides})
+const $=id=>document.getElementById(id),ui=$('ui'),art=$('art'),cover=$('cover'),stage=$('stage'),ctx=document.querySelector('canvas').getContext('2d')
+let ac,audible=false,mode='',pos=61,dest=61,travel=null,night=false
+function note(f,d=.14,time=0){
+ if(!audible)return
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+time
+ o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.105,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)
+}
+$('sound').onclick=()=>{ac??=new AudioContext();ac.resume();audible=!audible;$('sound').textContent=audible?'音 ON':'音 OFF';note(440)}
+const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(t){
+ requestAnimationFrame(draw)
+ if(art.hidden)return
+ let seed=76
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ const sky=ctx.createLinearGradient(0,0,0,148)
+ ;(night?['#10152b','#3e4462','#e67e55']:['#413552','#df6650','#ffd37c']).forEach((c,i)=>sky.addColorStop(i*.5,c))
+ rect(0,0,400,204,sky)
+ for(let y=-34;y<=34;y++){const w=Math.floor(Math.sqrt(1156-y*y));rect(290-w,79+y,w*2,1,night?'#fcceaa':'#ffe2a0')}
+ for(let j=0;j<53;j++)rect((rand()*480+t*.002)%480-80,rand()*105,rand()*81+3,1+Math.floor(rand()*3),'#ffb88052')
+ for(let k=0;k<3;k++){
+ let color=['#ad5650','#723949','#38283c'][k]
+ for(let x=0;x<400;){
+ let w=3+Math.floor(rand()*15),y=109+k*13-Math.floor(rand()*32+13*Math.sin(x/25+k))
+ rect(x,y,w,160-y,color);rect(x+2,y-4,3,5,color)
+ if(rand()>.65)rect(x+1,y-17,1,18,color)
+ for(let h=y+4;h<140;h+=5)if(rand()>.6)rect(x+2,h,2,2,'#ffc37d')
+ x+=w+1
+ }}
+ for(let x of [16,365]){
+ rect(x,8,14,160,'#211d30');rect(x-4,28,23,7,'#211d30')
+ for(let j=0;j<82;j++)rect(x+(x>200?-j:j),24+Math.sin(j*.025)*35,2,2,'#211d30')
+ }
+ rect(0,158,400,46,'#171828');rect(0,158,400,2,'#f49355')
+ for(let j=0;j<143;j++)rect(rand()*400,163+rand()*40,rand()*17,2,'#302435')
+ for(let j=0;j<45;j++)rect((rand()*400+t*.009)%400,176-(rand()*140+t*.012)%140,2,1,'#ffca71')
+ const moving=dest!==pos
+ if(moving)pos+=Math.sign(dest-pos)*Math.min(2,Math.abs(dest-pos))
+ function sprite(x,c,pack){
+ let y=158-(moving?Math.round(Math.abs(Math.sin(t/90))*2):0)
+ rect(x-6,y-15,5,15,'#111728');rect(x+2,y-14,5,14,'#111728')
+ rect(x-7,y-30,15,20,'#182033');rect(x-6,y-40,13,11,'#171929');rect(x+3,y-37,5,6,'#ffc37c')
+ rect(x-6,y-39,12,4,c);rect(x-8,y-36,4,14,c);rect(x-8,y-29,16,3,'#e06043')
+ for(let j=0;j<22;j++)rect(x-8-j,y-29+Math.sin(t/330+j/6)*2+j*.27,1,3,'#db4637')
+ if(pack){rect(x-13,y-25,10,15,'#d4b898');rect(x-13,y-20,10,2,'#795752')}
+ }
+ if(mode==='title')sprite(268,'#c7ced9',true)
+ else{sprite(pos-25,'#453643',false);sprite(pos,'#d3dee0',true)}
+ if(!moving&&travel){const cb=travel;travel=null;cb()}
+}
+requestAnimationFrame(draw)
+const key='gedou.syakudou.return.1.2'
+let state
+function read(){try{let s=JSON.parse(localStorage.getItem(key));if(s&&['intro','field','fight','ending','clear'].includes(s.scene))return s}catch{}}
+function checkpoint(scene){
+ state.scene=scene
+ try{localStorage.setItem(key,JSON.stringify(state));$('save').textContent='端末に保存済み'}catch{$('save').textContent='端末保存不可'}
+}
+function screen(m){
+ mode=m;travel=null;stage.replaceChildren();cover.replaceChildren();art.hidden=m==='battle';night=m!=='title'&&state?.leg===2
+ ui.innerHTML='<section></section>';window.scrollTo(0,0)
+}
+function panel(s){ui.firstChild.innerHTML=s}
+function btn(title,fn,gold=false,disabled=false){
+ const b=document.createElement('button');b.textContent=title;b.disabled=disabled;if(gold)b.className='gold'
+ b.onclick=()=>{note(330,.06);fn()};return b
+}
+function title(){
+ screen('title');state=read();pos=dest=61
+ cover.innerHTML='<strong>灼道　／　短編</strong><h1>帰路</h1><span>赤銅色の地平線</span>'
+ panel('<label>STORY　01　／　M-AGE</label><h2>だから、私が背負う。</h2><div class="row" id="menu"></div><p><small>一人用　・　探索とベルト戦闘　・　場面ごとに自動保存<br>本編の一場面をもとにした試作です。道中と一部の台詞は仮案です。</small></p>')
+ if(state)$("menu").append(btn(state.scene==='clear'?'結末を読む':'続きから',resume,true))
+ $('menu').append(btn('はじめから',()=>{if(state&&state.scene!=='clear'&&!confirm('この短編の進行を最初からにしますか？'))return
+ state={leg:0,route:'',herb:false,seen:false};checkpoint('intro');resume()},!state))
+}
+$('home').onclick=title
+function resume(){
+ if(state.scene==='field')field()
+ else if(state.scene==='fight')fight()
+ else if(state.scene==='intro')story(intro,()=>{checkpoint('field');field()})
+ else story(ending(),finish)
+}
+const intro=[
+ ['遺跡の奥','那由多を救い出し、ロザが歩けるようになった頃。瓦礫の下で、レインは父、ジオ・バラードの遺骨を見つけた。'],
+ ['ロザ','……あのさ。手、合わせてもいいか？'],
+ ['レイン','ええ。……ありがとう、ロザ。'],
+ ['遺跡の奥','ロザが目を閉じた。レインは膝をついたまま、父の骨をひとつずつ布に包んでいく。'],
+ ['レイン','よし。……私が背負っていくわ。'],
+ ['メイジ','レイン。ジオ・バラードをレインが背負うと、機動性は43%低下する。クリーチャーが跋扈しているなか帰還するにあたり、それは得策ではない'],
+ ['レイン','……メイジ。私ね、'],
+ ['メイジ','だから、私が背負う。'],
+ ['遺跡の奥','レインは言いかけた言葉を飲み込んだ。結び目を指で確かめてから、メイジの背に布をくくり直した。'],
+ ['レイン','……そこ、きつくない？'],['メイジ','問題ない。帰ろう、レイン。']]
+function ending(){return [
+ ['那由多','ほら、できたぞ。熱いからな。'],
+ ['食卓','湯気の向こうから、那由多の手が伸びてきた。白いシチュー。少し、煮崩れた芋。'],
+ ...(state.seen?[['レイン','あの草ね。名前を教えてくれたの、父なの。']]:[]),
+ ['レイン','……おいしい。'],
+ ['食卓','もうひと口、と思った。スプーンを持った手の甲に、ぽつりと、しずくが落ちた。'],
+ ['食卓','父を見つけてから、レインが泣いたのは、これが初めてだった。'],
+ ['メイジ','……レイン。'],['レイン','うん。……冷めちゃうわね。'],
+ ['食卓','那由多は黙って、鍋の火を弱めた。']]}
+function story(lines,done,i=0){
+ screen('talk');pos=dest=state.leg===2?314:100
+ panel('<div class="row"><label>'+lines[i][0]+'</label><small>'+(i+1)+' / '+lines.length+'</small></div><article>'+lines[i][1]+'</article><div class="row" id="nav"></div>')
+ $('nav').append(btn('戻る',()=>story(lines,done,i-1),false,!i),btn(i===lines.length-1?'先へ':'次へ　▸',()=>i+1<lines.length?story(lines,done,i+1):done(),true))
+}
+function finish(){
+ checkpoint('clear');screen('end')
+ panel('<label>帰還完了　／　短編・終</label><h2>おかえり、ジオ。</h2><p>'+state.route+'を通って帰還した。'+(state.seen?'　野草の記憶を見つけた。':'')+'</p>')
+ ui.firstChild.append(btn('表題へ',title,true))
+}
+function field(){
+ screen('field')
+ const leg=state.leg
+ pos=dest=[61,163,295][leg]
+ panel('<label>帰路　／　'+['遺跡の出口','分岐点','野営地'][leg]+'</label><h2>'+['瓦礫の先へ','帰り道を選ぶ','灯りのもとへ'][leg]+'</h2><p>'+['前方にクリーチャーがいる。草むらに何かが光っている。','高架は敵が１体。水路には２体いるが、ロザが援護に入れる。','鍋のふたが、かたかたと鳴っている。'][leg]+'</p><small>景色の中の ◆ をタップして移動'+(state.herb?'　／　次戦の初期HP ＋20':'')+'</small>')
+ function pin(x,y,name,cb){
+ const b=btn(name,()=>{stage.replaceChildren();dest=x;travel=cb});b.className='pin';b.style.left=x/4+'%';b.style.top=y/2.04+'%';stage.append(b)
+ }
+ function encounter(route){state.route=route;checkpoint('fight');fight()}
+ if(!leg){
+ if(!state.seen)pin(140,83,'草むら',()=>story([['レイン','あ、これ。……こんなところにも、生えるのね。'],['メイジ','踏まないほうがいいのか？'],['レイン','ふふっ。平気よ。踏まれたって、また伸びるんだから。'],['草むら','草の陰から救急用品を回収した。次の戦闘の初期HPが20増える。']],()=>{state.seen=state.herb=true;checkpoint('field');field()}))
+ pin(306,122,'出口へ',()=>encounter('出口'))
+ }else if(leg===1){
+ pin(266,54,'高架',()=>encounter('高架'));pin(317,133,'水路',()=>encounter('水路'))
+ }else pin(230,105,'食卓へ',()=>{checkpoint('ending');resume()})
+}
+let battle,target,history,help=false
+function fight(){
+ screen('battle')
+ const duo=state.route==='水路',n=duo?2:1
+ battle=createBattle(true,{style:state.leg?'power':'hitRun',waste:'rarely'},{players:n,enemies:n,enemyName:'獣',enemyTactics:duo?'focus':'standard'})
+ for(const id of gridSides(battle)){
+ const hp=id==='player'?100+(state.herb?20:0):id==='ally'?70:!state.leg?36:duo?62:80
+ battle[id].hp=battle[id].maxHp=hp
+ }
+ target='enemy';history=[];render()
+}
+const names={player:'メイジ',ally:'ロザ',enemy:'獣１',enemy2:'獣２'}
+const short={quick:'斬',heavy:'強',fire:'炎',guard:'防',dodge:'避',jump:'跳',jumpSlash:'空',wait:'休',move:'歩'}
+function storeAction(fn){
+ const copy=structuredClone(battle)
+ if(fn()!==false)history.push(copy)
+ render()
+}
+function enqueue(id,to){storeAction(()=>reserve(battle,'player',id,to,target))}
+function step(){
+ const b=battle
+ if(b.player.hp&&!b.player.actions.some(a=>a.end>b.tick))reserve(b,'player','wait')
+ startBattle(b)
+ const before=gridSides(b).map(id=>b[id].hp)
+ advance(b);history=[]
+ if(b.player.hp<before[0])note(82,.28)
+ else if(gridSides(b).some((id,i)=>before[i]>b[id].hp)){note(165);note(92,.2,.065)}
+ if(b.phase==='finished'&&b.outcome==='勝利')[330,415,494,660].forEach((f,i)=>note(f,.4,i*.12))
+ render()
+}
+function render(){
+ const b=battle,p=b.player,sides=gridSides(b),over=b.phase==='finished',won=b.outcome==='勝利'
+ if(!b[target].hp)target=sides.find(id=>id.startsWith('enemy')&&b[id].hp)||'enemy'
+ const from=plannedPosition(b)
+ panel('<div class="row"><label>'+state.route+'　'+(state.leg+1)+'/2</label><span>HP '+p.hp+'　ST '+p.stamina+'/12</span><small>刻 '+b.tick+'</small></div><div id="grid"></div><div id="bars"></div><div class="log" id="report"></div><div class="cmd" id="commands"></div><div class="row" id="control"></div>')
+ ui.firstChild.id='combat'
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+ const to={x,y},id=sides.find(s=>b[s].hp&&b.grid[s].x===x&&b.grid[s].y===y),foe=id?.startsWith('enemy')
+ const move=!id&&canReserve(b,'player','move',to),ghost=!id&&from.x===x&&from.y===y
+ const cell=btn(id?(foe?names[id]:id==='ally'?'ロザ':'私'):ghost?'◇':move?'＋':'',()=>{if(foe){target=id;render()}else enqueue('move',to)},false,over||(!foe&&!move))
+ cell.className=id?(foe?'foe'+(id===target?' aim':''):'me'):move?'step':''
+ cell.setAttribute('aria-label',id?names[id]+' HP '+b[id].hp:'移動 '+(x+1)+','+(y+1))
+ if(id)cell.innerHTML+='<i style="width:'+100*b[id].hp/b[id].maxHp+'%"></i>'
+ $('grid').append(cell)
+ }
+ for(const id of sides){
+ let row='<div class="belt"><strong>'+(id==='player'?'私':names[id])+'</strong>'
+ for(let i=1;i<=12;i++){
+ const t=b.tick+i,a=b[id].actions.find(a=>a.start<=t&&a.end>=t&&a.status!=='stopped')
+ row+=a?'<span class="'+(a.impact===t?'hit':'held')+'">'+(a.impact===t?short[a.commandId]:'·')+'</span>':'<span></span>'
+ }
+ $('bars').insertAdjacentHTML('beforeend',row+'</div>')
+ }
+ const report=$('report'),ctrl=$('control')
+ if(over){
+ report.textContent=won?'勝利　道が開けた。':b.outcome+'　再挑戦すると戦闘前の状態に戻ります。'
+ ctrl.append(btn(won?'帰路を進む':'再挑戦',()=>{if(!won)return fight();state.leg++;state.herb=false;checkpoint('field');field()},true))
+ if(!won&&state.leg)ctrl.append(btn('道を選び直す',()=>{checkpoint('field');field()}))
+ return
+ }
+ report.textContent=(b.ally?'ロザ '+b.ally.hp+'　':'')+names[target]+' HP '+b[target].hp+'　'+(b.events[0]?.replaceAll('味方','ロザ').replaceAll('MAGE','メイジ')||'技を予約し「１刻進む」。＋で移動を予約。')
+ for(const [id,c] of Object.entries(COMMANDS)){
+ const button=btn(c.name,()=>enqueue(id),false,!canReserve(b,'player',id))
+ button.innerHTML+='<small>'+c.tc+'刻　ST '+c.sc+'</small>'
+ $('commands').append(button)
+ }
+ ctrl.append(btn('取消',()=>{battle=history.pop();render()},false,!history.length),btn('炎をずらす',()=>storeAction(()=>shiftImpact(b,'player')),false,!canShiftImpact(b)),btn('１刻進む',step,true))
+ const info=document.createElement('details');info.open=help
+ info.innerHTML='<summary>戦い方・行動記録</summary>左端が次の刻。橙の文字が技の発動、点は準備や硬直。予約が空なら自動で待機します。無傷の待機でHP＋2、STも回復。<br>通常・強打は斜めを含む隣接、火炎はさらに縦横２マス先にも届きます。ジャンプ直後にジャンプ斬りを予約できます。＋は移動、◇は移動予定地。複数の敵は予約前にタップして標的を選択。ロザは自動行動です。<br>攻撃の相性は通常が強打、強打が火炎、火炎が通常に有利です。<hr>'+b.events.join('<br>').replaceAll('味方','ロザ').replaceAll('MAGE','メイジ')
+ info.ontoggle=()=>{if(info.isConnected)help=info.open};ui.firstChild.append(info)
+}
+title()
+</script></html>
