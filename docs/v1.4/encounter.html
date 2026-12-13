@@ -1213,7 +1213,7 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 </style>
 <style>.clock-paused #battle-status{color:#ffdb88;background:#3d3225}.clock-paused #start{background:#ffd781;color:#241a0e}</style>
 <script type="module">
-import {graphics as castGraphics} from '../../v1.4/cast-art.js?v=pixel2';
+import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
@@ -1340,8 +1340,8 @@ const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const actorVisual = (side, state) => {
-  const cast=artFor.get(actorName(side))
-  if(cast)return cast
+  const who=actorName(side),cast=artFor.get(who);
+  if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?castGraphics(who,1):cast}
   if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
   if (visualSelect?.value === "legacy") return battleContent.visualFor(side,state);
   if (side.startsWith("enemy") && !state?.grid) return battleContent.registry.get("characters","nameless")?.graphics;
@@ -3467,6 +3467,12 @@ function bindBattleGrid({
       if (occupant) button.className += teamOf(id) === "player" ? " grid-player" : " grid-enemy";
       if (hazardous) button.className += " grid-danger";
       if(aimCells.has(label))button.className+=" v14-aim-range";
+      if(processed&&battle.phase!=="planning"){
+       const hit=battle.grid.roundHits?.find(h=>h.tick===battle.tick&&h.to===id);
+       const fox=Object.entries(processed).some(([who,a])=>a?.status==="resolved"&&a.impact===battle.tick&&a.spec?.area==="fox"&&foxRange(battle.grid[who],position,a.spec.radius));
+       const shot=Object.entries(processed).some(([who,a])=>a?.status==="resolved"&&a.impact===battle.tick&&a.spec?.range&&a.performedTarget&&rayCells(battle.grid[who],battle.grid[a.performedTarget],battle.grid,a.spec.range).some(c=>c.x===position.x&&c.y===position.y));
+       if(fox||shot)button.animate?.([{filter:"brightness(1)"},{filter:fox?"brightness(2) sepia(.8) saturate(3)":"brightness(2.5) saturate(.5)",offset:.3},{filter:"brightness(1)"}],{duration:600});
+      }
       if(id&&battle.grid.analysis?.[id]>=battle.tick)button.className+=" v14-analyzed";
       if (booked) button.className += " grid-booked";
       if (targetable) button.className += " grid-targetable";
