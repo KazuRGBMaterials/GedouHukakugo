@@ -1,3 +1,4 @@
+import {pixelFrame} from './pixel-art.js?v=2';
 /* V1.4 provisional cast art. Original MAGE assets remain unchanged. */
 const palettes={
  'メイジ':['#d8dbe9','#75849b','#252e45','#df4548','human'],
@@ -58,6 +59,7 @@ const path=(d,f,stroke='#171825',sw=1)=>'<path d="'+d+'" fill="'+f+'" stroke="'+
 const rect=(x,y,w,h,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>';
 const ellipse=(x,y,rx,ry,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'"/>';
 export function frame(n,d=0,step=0){
+ if(n!=='メイジ'&&n!=='ナナシ'&&n!=='ネームレス')return pixelFrame(n,d,step,p(n));
  const [hair,shadow,coat,accent,kind]=p(n),side=d===2||d===6,back=d>=3&&d<=5,flip=d>=5,ox=side?3:0;
  let a=ellipse(20,53,13,2,'#10111c66');
  if(kind==='beast'){a+=path('M3 33L7 21 18 24 26 16 37 21 36 32 30 36 33 49 25 51 20 38 15 39 10 51 3 50 8 37Z',coat)+path('M24 20L24 9 30 17 38 12 37 25Z',hair)+rect(31,22,4,2,accent)+path('M9 26L4 16 2 23 5 32Z',shadow);return a} if(kind==='dog'){a+=path('M5 33L10 26 26 26 32 35 34 46 26 48 23 39 15 39 13 49 7 49 7 39Z',coat)+path('M24 23L25 14 32 18 37 15 37 31 32 36 22 30Z',hair)+rect(28,24,2,2,'#161927')+rect(35,28,3,2,shadow)+path('M7 33Q1 25 2 22L6 25 12 33Z',shadow);return a}
