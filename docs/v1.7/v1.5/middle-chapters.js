@@ -52,6 +52,13 @@ export function restoreMiddle(c){
  else add(e,c.origin[i],cast,c.earlySources?.[i]);
  for(const v of extra[c.id]?.[e]||[])add(v,null,cast,'provisional');
  });
+ // Explicit stage membership before Rain's arrival, including added lines with no original index.
+ if(c.id===4){
+  const arrival=events.indexOf('街路｜追手を退けた後、レインが二人に追いついた。');
+  const battle=events.findIndex(e=>e.startsWith('!追手｜'));
+  if(arrival<0||battle<0||battle>=arrival)throw Error('Rain arrival boundary missing');
+  for(let i=1;i<arrival;i++)casts[i]=['メイジ','ロザ'];
+ }
  mapping[c.events.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.middleSources=source;c.rev5Index=mapping;
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=mapping[c[k][i]];
 }
