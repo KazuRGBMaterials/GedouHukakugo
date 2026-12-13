@@ -314,7 +314,7 @@ import { bindGameTaps, isGameTouchControl } from "./assets/game-taps.js?v=1";
 import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE } from "./next/runtime/field-visual.js?v=13";
 import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=15d';
-import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.4/walk-art.js?v=4';
+import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.5/walk-art.js?v=2';
 import {createLayeredCanvas} from './shared/modkit/layered-canvas.js?v=2';
 import {campaignMap,drawCampaignGround} from './v1.4/field-maps.js?v=pixel2';
 import {scoreFor,scoreURL,fallbackStep} from './v1.4/field-music.js?v=1';
@@ -354,6 +354,7 @@ window.shakudoPortrait=portraitUrl;
 window.shakudoDialogueArtwork=(who,line)=>{const spec=artworkFor(who,expressionForDialogue(who,line),'face');if(!spec)return null;const img=makeFaceImage(spec,who);return {src:spec.src,style:img.style.cssText+'max-height:none;object-fit:fill;',transparent:!!spec.transparent};};
 window.addEventListener('error',e=>parent.shakudo?.fail?.(e.message||'フィールド初期化エラー'));
 const oldPort=createFieldVisualPort(),heroName=parent.shakudo?.event?.[1]||'メイジ';
+const carryingNayuta=heroName==='ロザ'&&parent.shakudo?.c===5&&parent.shakudo?.event?.[0]==='荒野・追跡を振り切れ';
 const dirs=['S','SE','E','NE','N','NW','W','SW'],walkRenderer=createLayeredCanvas(),walkingAssets=new Map();
 function walkAsset(name,pose=0){
  const key=name+'|'+pose;
@@ -372,6 +373,7 @@ function frameFor(name,facing,pose,x,y,w,h,ctx){
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,d%4*40,Math.floor(d/4)*56,40,56,x,y,w,h);ctx.restore();return true;
 }
 if(heroName!=='メイジ')for(const p of WALK_SPEC.poses)walkAsset(heroName,p);
+if(carryingNayuta)walkAsset('那由多（頭乗り）',0);
 function drawCast(ctx,player,options={}){
  if(heroName==='メイジ')return oldPort.draw(ctx,player,options);
  const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor),t=options.walkingTime??options.elapsed??0;
@@ -379,6 +381,8 @@ function drawCast(ctx,player,options={}){
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
  // Never momentarily display MAGE in place of another character while loading.
  if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx);
+ // The carried child moves with Roza in all eight directions and follows his gait.
+ if(carryingNayuta)frameFor('那由多（頭乗り）',player.facing,0,x,y-Math.round(h*.79)-(pose?1:0),w,h,ctx);
  return true;
 }
 const fieldVisualPort={...oldPort,draw:drawCast,
