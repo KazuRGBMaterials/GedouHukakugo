@@ -21,6 +21,7 @@
 canvas{image-rendering:auto}
 #speaker-picture{width:clamp(100px,30vw,172px);border-radius:7px;box-shadow:0 5px 18px #050911ab}
 #speaker-picture img{image-rendering:auto}
+#speaker-picture.transparent-cutout{background:transparent;border-color:transparent;box-shadow:none}#speaker-picture.transparent-cutout:after{box-shadow:none}
 #speaker-picture:after{box-shadow:inset 0 -5px 14px #060d1833}
 @media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(84px,18vw,134px)}}
 </style>
@@ -34,7 +35,7 @@ import {spriteUrl,portraitUrl} from './cast-art.js?v=15';
 import {fieldSpriteUrl} from '../v1.4/walk-art.js?v=4';
 import {standingUrl} from './scene-art.js?v=15';
 import {hasEventSprite,paintEventSprite,warmEventSprites} from './event-sprites.js?v=1';
-import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from './dialogue-art.js?v=15b';
+import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from './dialogue-art.js?v=15c';
 import {expand,castFor as baseCastFor,narration,objectDialogue} from '../v1.4/story-patch.js';
 import {applyTimeline,migrateTimelineSave,timelineCast,TIMELINE_REV} from './timeline-patch.js?v=1';
 const castFor=(c,i,speaker,line)=>timelineCast(baseCastFor,c,i,speaker,line);
@@ -133,7 +134,7 @@ function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.s
 function sceneSprite(n,x,y,scale,flip,t=performance.now()){
  if(hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184;if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip))return;}
  const expression=n===speaker?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,expression,'bust');
- if(spec){const h=Math.min(130,scale*106),w=h*.85;paintArtwork(ctx,spec,x-w/2,y-h,w,h);return}
+ if(spec?.transparent){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
  const key=n+'|neutral';
  if(!sprites.has(key)){const im=new Image();im.src=['コロ','メイ','クリーチャー'].includes(n)?fieldSpriteUrl(n):standingUrl(n,'neutral');sprites.set(key,im)}
  const im=sprites.get(key);if(!im.complete||!im.naturalWidth)return;
@@ -147,7 +148,7 @@ function faceOf(who){
  const pic=spec?makeFaceImage(spec,who):document.createElement('img');
  if(!spec){pic.alt=who;pic.src=portraitUrl(identity,'neutral');pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover'}
  pic.onerror=()=>{if(box.firstChild===pic){pic.remove();box.hidden=true}};
- box.style.borderColor=spec?'#bc9d73':'#536475';box.append(pic);box.hidden=false;
+ box.classList.toggle('transparent-cutout',!!spec?.transparent);box.style.borderColor=spec?.transparent?'transparent':spec?'#bc9d73':'#536475';box.append(pic);box.hidden=false;
 }
 function illustration(){
  const spec=scenes[state.c+'.'+state.i]
@@ -198,18 +199,16 @@ function cast(t){
  }
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
  const names=castFor(data[c],state?.i||0,speaker,line).filter(n=>!state?.lost?.includes(n));
- // All present participants are retained, using large illustrated portrait cards.
+ // All present participants are retained; render characters on the scene, without opaque portrait cards.
  const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
  names.forEach((n,i)=>{
   const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
   const x=200-(count*w+(count-1)*gap)/2+idx*(w+gap),y=rows===1?17:10+row*(h+10),active=n===speaker;
-  ctx.save();ctx.fillStyle=active?'#2c302f':'#1a2230';ctx.fillRect(x-1,y-1,w+2,h+2);
-  const exp=active?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,exp,rows===1?'bust':'face');
-  const animated=hasEventSprite(n)&&paintEventSprite(ctx,n,x+1,y+1,w-2,h-17,t,1);
-  if(!animated){if(spec){paintArtwork(ctx,spec,x+1,y+1,w-2,h-17)}else{sceneSprite(n,x+w/2,y+h-16,Math.min(1.2,(h-18)/96),1,t)}}
-  if(!active){ctx.fillStyle='#10172333';ctx.fillRect(x,y,w,h-15)}
-  const grad=ctx.createLinearGradient(0,y+h-22,0,y+h);grad.addColorStop(0,'#0e142144');grad.addColorStop(1,'#0d1421');
-  ctx.fillStyle=grad;ctx.fillRect(x,y+h-22,w,22);ctx.strokeStyle=active?'#ffd492':'#6b7586';ctx.lineWidth=active?1.5:.7;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+  ctx.save();
+  const exp=active?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,exp,'bust');
+  const animated=hasEventSprite(n)&&paintEventSprite(ctx,n,x,y,w,h-17,t,1);
+  if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x,y,w,h-17))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
+  ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
   ctx.fillText(n,x+w/2,y+h-5,w-4);ctx.restore();
  });
