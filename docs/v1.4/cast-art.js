@@ -1,3 +1,4 @@
+import {supportingPortrait} from './supporting-portraits.js?v=1';
 import {pixelFrame} from './pixel-art.js?v=2';
 /* V1.4 provisional cast art. Original MAGE assets remain unchanged. */
 const palettes={
@@ -84,6 +85,7 @@ const cache=new Map();
 export function spriteUrl(n,step=0){const k=n+'|'+step;if(!cache.has(k))cache.set(k,url(svg(160,112,Array.from({length:8},(_,d)=>'<g transform="translate('+(d%4*40)+' '+Math.floor(d/4)*56+')"><svg width="40" height="56" viewBox="0 0 40 56">'+frame(n,d,step)+'</svg></g>').join(''))));return cache.get(k)}
 export function graphics(n){return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:spriteUrl(n)}}}
 export function portraitUrl(n){
+ const custom=supportingPortrait(n,p(n));if(custom)return custom;
  const [hair,shadow,coat,accent,kind]=p(n);
  const bg='<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="'+shadow+'"/><stop offset="1" stop-color="#101523"/></linearGradient></defs><rect width="120" height="120" fill="url(#b)"/>';
  let a=path('M12 120L18 89 42 76 79 76 105 90 112 120Z',coat,shadow,2)+path('M32 87L60 113 87 87 75 78 44 78Z',accent,shadow,2);
