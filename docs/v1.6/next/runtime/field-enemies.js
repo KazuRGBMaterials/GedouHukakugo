@@ -1,5 +1,5 @@
 /** Local FIELD enemies. No DOM, database, or renderer dependencies in the AI. */
-import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat.js?v=10";
+import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat.js?v=11";
 export const LASER_CHARGE_SECONDS=1.5;
 export const ENEMY_SPAWNS=Object.freeze([
  {id:"slash1",type:"slash",label:"近接型",x:1220,y:140,hp:55,halfSize:15,speed:165},
@@ -33,7 +33,7 @@ export class FieldEnemies{
   this.fires=[];
   this.enemies=this.spawns.map(s=>{
    const e={...s,homeX:s.x,homeY:s.y,facing:"W",moving:false,aggro:false,cooldown:.35,windup:null,combo:0,nextSkill:0,dash:null,pose:null};
-   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;this.onDefeat(e);}},s.hp,{onHit:hit=>this.onHit({...hit,target:e.id})});
+   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;this.onDefeat(e);}},s.hp,{invulnerable:!!s.invulnerable,onHit:hit=>this.onHit({...hit,target:e.id})});
    e.combat.enable();return e;
   });
  }
@@ -91,8 +91,8 @@ export class FieldEnemies{
    if(!player){e.windup=null;e.dash=null;continue;}
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy),boss=e.type==="boss";
    const aggro=boss?520:340,leash=boss?530:420;
-   if(d<aggro)e.aggro=true;
-   if(Math.hypot(e.x-e.homeX,e.y-e.homeY)>leash||d>aggro+220){e.aggro=false;e.windup=null;e.dash=null;}
+   if(e.relentless||d<aggro)e.aggro=true;
+   if(!e.relentless&&(Math.hypot(e.x-e.homeX,e.y-e.homeY)>leash||d>aggro+220)){e.aggro=false;e.windup=null;e.dash=null;}
    if(!e.aggro){
     const hx=e.homeX-e.x,hy=e.homeY-e.y;if(Math.hypot(hx,hy)>8){e.facing=facing(hx,hy);move(e,hx,hy,e.speed*.65,dt,world);}continue;
    }
@@ -155,7 +155,7 @@ export function drawFieldEnemies(ctx,system,drawSprite,elapsed=0){
  if(!system.active||!ctx)return;
  for(const e of system.enemies){
   if(e.hp<=0)continue;
-  const boss=e.type==="boss",size=boss?3.2:1.05,hit=e.combat.flash>0;
+  const boss=e.type==="boss",size=e.renderSize??(boss?3.2:1.05),hit=e.combat.flash>0;
   ctx.save();ctx.fillStyle="#09071388";ctx.beginPath();ctx.ellipse(e.x,e.y+10,15*size,5*size,0,0,Math.PI*2);ctx.fill();
   if(!drawSprite(ctx,e,size,elapsed)){
    ctx.fillStyle=boss?"#56263e":"#473658";ctx.fillRect(e.x-14*size,e.y-30*size,28*size,39*size);
