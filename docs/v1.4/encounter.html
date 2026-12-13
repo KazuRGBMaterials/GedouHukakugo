@@ -1317,6 +1317,7 @@ const [boss,enemyHP,lineup,total,special]=bridge.event;
 const team=lineup.split(',');
 const six=special==='six';
 const cage=special==='cage';
+const cageBoost=cage&&new URLSearchParams(location.search).get('cageBoost')==='1';
 if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')}
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
@@ -1604,7 +1605,7 @@ function newBattle() {
     state.grid.manualEnemySides=[];
   }
   for(const id of gridSides(state)){
-    const hp=FOE_SIDES.includes(id)?Number(enemyHP):id!=='player'?90:
+    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
@@ -2966,7 +2967,8 @@ function advanceGrid(battle, tick) {
       }
     }
     for (const target of targets) {
-      const hit = assessHit(command, actions[target], tick, wins.get(side)?.has(target) ?? false);
+      const boosted = cageBoost && teamOf(side)==='enemy' ? {...command,damage:command.damage*2} : command;
+      const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
       hits.push({ ...hit, tick, from: side, to: target });
     }
   }
