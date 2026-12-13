@@ -6,8 +6,8 @@ const palettes={
  '那由多':['#c53229','#f77b4b','#8c252b','#ffd18c','fox'],
  'パッツェ':['#76bce9','#3178af','#e3f5e9','#73dcca','long'],
  'ジェシカ':['#8299ad','#354c60','#43596c','#ff754c','robot'],
- 'アンジェ':['#a5d8d8','#46757e','#d2e4dd','#a6f5ce','robot'],
- 'ヘルオル':['#f37338','#672b25','#453039','#ffae66','sword'],
+ 'アンジェ':['#a5d8d8','#46757e','#d2e4dd','#a6f5ce','long'],
+ 'ヘルオル':['#f37338','#672b25','#453039','#ffae66','gun'],
  'アルゲノン':['#b7adaf','#5c536f','#40364f','#d3abf4','orb'],
  'タチバナ':['#ded1bf','#7b756f','#585f67','#e6c698','human'],
  'ニナ':['#b4bbdf','#666487','#454260','#f1b7d4','long'],
@@ -64,28 +64,28 @@ export function frame(n,d=0,step=0){
  if(kind==='fox')a+=path('M18 43Q1 50 2 24L9 33 8 18Q17 27 20 39Z',hair)+path('M3 26L8 31 8 21 13 31 9 35Z','#ffe0a5','none');
  if(kind==='long')a+=path('M10 10Q3 24 5 40L11 35 13 42 26 35 31 41 34 25 29 9Z',shadow)+path('M9 16L7 35 12 31 13 37 17 28 27 34 29 18Z',hair,'none');
  const leg=step?2:0;
- for(const i of [-1,1]){const x=20+i*(side?3:5),y=step&&i===1?leg:0;a+=path('M'+(x-4)+' 37L'+(x+4)+' 37 '+(x+3)+' '+(50-y)+' '+(x+5)+' '+(52-y)+' '+(x-5)+' '+(52-y)+'Z',shadow)+rect(x-2,40,3,8-y,'#626479')+rect(x-3,50-y,6,1,accent)}
+ for(const i of [-1,1]){const x=20+i*(side?3:5),y=step&&i===(step===2?-1:1)?leg:0;a+=path('M'+(x-4)+' 37L'+(x+4)+' 37 '+(x+3)+' '+(50-y)+' '+(x+5)+' '+(52-y)+' '+(x-5)+' '+(52-y)+'Z',shadow)+rect(x-2,40,3,8-y,'#626479')+rect(x-3,50-y,6,1,accent)}
  a+=path('M12 21L27 21 33 29 29 34 31 43 23 42 20 36 16 43 8 43 12 32 7 28Z',coat)+path('M12 23L18 26 16 35 10 40 13 29Z',accent,'none',0)+path('M24 24L29 28 26 32 29 39 24 37Z',shadow,'none',0)+rect(12,33,16,2,shadow)+rect(18,32,5,4,accent)+rect(19,33,3,2,'#fff1cd');
  a+=path('M8 26L5 32 8 37 12 34 12 26Z',coat)+path('M28 25L34 28 35 36 30 39 27 34Z',coat)+rect(7,35,4,3,'#d9a47e')+rect(30,36,4,3,'#d9a47e');
  if(n==='レイン'||kind==='gun')a+=path('M24 30L38 28 39 32 30 34 30 38 26 37Z','#36445e')+rect(29,30,8,1,accent);
  if(kind==='sword')a+=path('M24 38L37 19 39 19 38 25 27 40Z','#d1e2e7')+rect(25,35,5,2,accent);
  if(kind==='hood')a+=path('M5 25L12 6 20 2 29 7 35 24 29 32 10 32Z',coat); if(kind==='orb')for(const [x,y] of [[5,12],[34,14],[36,43]])a+=ellipse(x,y,3,3,accent)+ellipse(x-1,y-1,1,1,'#fff');
- if(kind==='robot'){a+=path('M10 9L15 6 26 6 31 10 32 19 27 23 13 23 8 18Z',hair)+rect(12,12,16,7,shadow)+rect(15,14,10,2,accent)+rect(19,12,2,6,accent)+rect(13,21,14,2,'#253348');}
+ if(n==='ジェシカ'){a+=path('M7 12L12 5 28 5 34 12 34 22 28 26 12 26 7 22Z',hair)+path('M4 23L13 24 13 40 8 43 3 39Z M27 24L36 22 38 38 32 43 27 37Z',coat)+rect(11,11,18,9,shadow)+ellipse(20,15,5,4,accent)+ellipse(19,14,2,1,'#fff1ce')+rect(14,21,12,2,shadow)} else if(kind==='robot'){a+=path('M10 9L15 6 26 6 31 10 32 19 27 23 13 23 8 18Z',hair)+rect(12,12,16,7,shadow)+rect(15,14,10,2,accent)+rect(19,12,2,6,accent)+rect(13,21,14,2,'#253348');}
  else {if(kind==='fox')a+=path('M10 14L8 2 17 9 24 9 32 2 30 15Z',hair)+path('M10 5L14 10 11 11Z M29 5L26 10 29 11Z',accent,'none');
  a+=path('M9 13L11 8 18 5 26 7 31 12 30 20 26 24 14 23 9 20Z',hair);
  if(!back){a+=path('M13 '+(12)+'L'+(26+ox)+' 12 '+(28+ox)+' 18 24 23 15 22 12 18Z','#efc49d','none')+rect(14+ox,20,10,2,'#c38b70');if(!side)a+=rect(15,15,2,3,'#252539');a+=rect(23+ox,15,2,3,'#252539')+rect(23+ox,15,1,1,accent)+rect(19+ox,20,3,1,'#a46b5c')}
  a+=path('M9 15L12 8 18 5 27 7 31 13 28 15 23 11 19 15 20 11 14 17 11 21Z',hair,'none')+path('M12 11L18 7 25 8 20 9 16 13 17 10Z',shadow,'none');}
  if(kind==='hood')a+=path('M8 17L11 7 20 3 29 8 32 19 27 12 14 12 11 22Z',coat)+path('M13 15L27 15 25 22 16 22Z',shadow)+rect(17,17,2,1,accent)+rect(23,17,2,1,accent); a+=rect(14,24,12,2,accent)+rect(15,27,2,5,shadow)+rect(23,27,2,5,shadow)+rect(18,29,3,2,accent);
- return flip?'<g transform="translate(40 0) scale(-1 1)">'+a+'</g>':a;
+ if(n==='ヘルオル')a='<g transform="translate(-2 -3) scale(1.1 1.06)">'+a+'</g>'; if(n==='那由多')a='<g transform="translate(3 6) scale(.85 .89)">'+a+'</g>'; return flip?'<g transform="translate(40 0) scale(-1 1)">'+a+'</g>':a;
 }
 const cache=new Map();
-export function spriteUrl(n){if(!cache.has(n))cache.set(n,url(svg(160,112,Array.from({length:8},(_,d)=>'<g transform="translate('+(d%4*40)+' '+Math.floor(d/4)*56+')">'+frame(n,d)+'</g>').join(''))));return cache.get(n)}
+export function spriteUrl(n,step=0){const k=n+'|'+step;if(!cache.has(k))cache.set(k,url(svg(160,112,Array.from({length:8},(_,d)=>'<g transform="translate('+(d%4*40)+' '+Math.floor(d/4)*56+')"><svg width="40" height="56" viewBox="0 0 40 56">'+frame(n,d,step)+'</svg></g>').join(''))));return cache.get(k)}
 export function graphics(n){return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:spriteUrl(n)}}}
 export function portraitUrl(n){
  const [hair,shadow,coat,accent,kind]=p(n);
  const bg='<defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="'+shadow+'"/><stop offset="1" stop-color="#101523"/></linearGradient></defs><rect width="120" height="120" fill="url(#b)"/>';
  let a=path('M12 120L18 89 42 76 79 76 105 90 112 120Z',coat,shadow,2)+path('M32 87L60 113 87 87 75 78 44 78Z',accent,shadow,2);
- if(kind==='robot'){a+=path('M29 28L40 17 82 17 94 30 98 63 84 82 42 82 25 64Z',hair,shadow,3)+rect(33,38,57,27,shadow)+rect(40,46,43,8,accent)+rect(58,40,7,21,accent)+rect(45,73,30,3,accent)}
+ if(n==='ジェシカ'){a+=path('M23 31L37 16 82 16 99 32 96 71 81 85 37 85 23 69Z',hair,shadow,3)+rect(31,36,58,29,shadow)+ellipse(60,50,15,10,accent)+ellipse(57,47,5,3,'#fff6d6')+rect(43,74,35,3,shadow)} else if(kind==='robot'){a+=path('M29 28L40 17 82 17 94 30 98 63 84 82 42 82 25 64Z',hair,shadow,3)+rect(33,38,57,27,shadow)+rect(40,46,43,8,accent)+rect(58,40,7,21,accent)+rect(45,73,30,3,accent)}
  else if(kind==='dog'){a+=path('M23 23L47 37 75 37 97 20 96 70 80 91 43 91 25 70Z',hair,shadow,3)+ellipse(45,57,4,5,shadow)+ellipse(78,57,4,5,shadow)+ellipse(61,74,10,6,shadow)}
  else {if(kind==='fox')a+=path('M28 40L20 7 46 24 76 24 101 7 91 42Z',hair,shadow,3)+path('M25 13L40 27 29 31Z M95 13L82 27 92 31Z',accent,'none');
  if(kind==='long')a+=path('M24 26Q10 55 19 96L39 82 83 84 101 98 98 38 80 19Z',hair,shadow,2);
