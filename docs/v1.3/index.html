@@ -59,7 +59,7 @@ function save(){
 }
 function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
 function clear(m){
- mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0)
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -103,9 +103,23 @@ function title(){
  if(state)$('menu').append(btn('記憶の記録',gallery))
 }
 function chapters(){
- clear('list');art.hidden=true
+ preview=false;clear('list');art.hidden=true
  panel('<label>CHAPTER SELECT</label><h2>章別試遊</h2><p class="muted">好きな章を本編と別に試せます。終盤の章には結末が含まれます。</p><div class="shelf" id="shelf"></div>')
- for(const c of data){let b=btn('',()=>begin(c.id,true));b.className='chapter';b.innerHTML='<small>'+num(c.id)+'　'+c.english+'</small>'+c.title;$('shelf').append(b)}
+ for(const c of data){let b=btn('',()=>pick(c));b.className='chapter';b.innerHTML='<small>'+num(c.id)+'　'+c.english+'</small>'+c.title;$('shelf').append(b)}
+}
+function pick(c){
+ preview=true;clear('pick');art.hidden=true
+ panel('<label>'+num(c.id)+'　'+c.english+'</label><h2>'+c.title+'</h2><div class="row" id="from"></div><p class="muted">途中から試す場合は下の場面を選択してください。本編のセーブは変わりません。</p><div id="scenes" class="shelf"></div>')
+ $('from').append(btn('章の冒頭から',()=>begin(c.id,true),true))
+ c.events.forEach((l,i)=>{
+ const prefix={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]]
+ const label=l.split('｜')
+ if(!prefix&&i%5!==0)return
+ const b=btn('',()=>begin(c.id,true,i));b.className='chapter'
+ const caption=document.createElement('small');caption.textContent=num(i+1)+'　'+(prefix||'会話')
+ b.append(caption,document.createTextNode(prefix?label[0].slice(1):label[0]+'「'+label[1].slice(0,12)+'…」'))
+ $('scenes').append(b)
+ })
 }
 function gallery(){
  clear('gallery');art.hidden=true
@@ -121,8 +135,8 @@ function gallery(){
  }
  if(!$('entries').children.length)$('entries').textContent='章を終えると、ここに会話が残ります。'
 }
-function begin(c,test){
- preview=test;state={c,i:0,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
+function begin(c,test,i=0){
+ preview=test;state={c,i,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
  if(c===14)state.lost=['レイン']
  show()
 }
@@ -135,7 +149,7 @@ function show(){
  const final=state.c===data.length-1
  if(final){state.complete=true;save()}
  panel('<label>'+(final?'灼道　終':'第'+num(c.id)+'章　完')+'</label><h2>'+(final?'日はまた昇る':data[c.id+1].title)+'</h2><div class="row" id="nav"></div>')
- if(!final)$('nav').append(btn('次章へ',()=>{state.c++;state.i=0;show()},true))
+ if(!final&&!preview)$('nav').append(btn('次章へ',()=>{state.c++;state.i=0;show()},true))
  $('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
  }
  const kind=l[0],params=l.slice(1).split('｜')
@@ -173,7 +187,7 @@ function play(kind,event){
  f.src=field?'field.html':'encounter.html?grid=1';$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
-$('exit').onclick=$('home').onclick=title
+$('exit').onclick=$('home').onclick=()=>preview?chapters():title()
 document.addEventListener('keydown',e=>{if(e.repeat||mode!=='dialogue'||e.target.tagName==='BUTTON')return
  if(['Enter','Space','KeyX'].includes(e.code)&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 title()
