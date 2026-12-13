@@ -2,8 +2,8 @@ import ange from './ange-art.js';
 // V1.5 conversation-art adapter. Source artwork stays separate from walking/battle.
 // Existing illustrations are sampled in their native coordinate system; no invented
 // replacement face is substituted for a principal character when expression changes.
-const scene=(file,width,height,x,y,w,h)=>({src:'../v1.3/art/'+file+'.webp',width,height,x,y,w,h});
-const local=(file,width,height,x,y,w,h)=>({src:'./art/'+file,width,height,x,y,w,h});
+const scene=(file,width,height,x,y,w,h)=>({src:new URL('../v1.3/art/'+file+'.webp',import.meta.url).href,width,height,x,y,w,h});
+const local=(file,width,height,x,y,w,h)=>({src:new URL('./art/'+file,import.meta.url).href,width,height,x,y,w,h});
 const birth=(x,y,w,h=w)=>scene('birth',768,960,x,y,w,h);
 const party=(x,y,w,h=w)=>scene('party',960,720,x,y,w,h);
 const table=(x,y,w,h=w)=>scene('table',960,640,x,y,w,h);
@@ -15,7 +15,7 @@ const orbit=(x,y,w,h=w)=>scene('orbit',960,540,x,y,w,h);
 const duel=(x,y,w,h=w)=>scene('duel',768,960,x,y,w,h);
 const main={
  'メイジ':{face:birth(112,98,235),bust:party(5,4,252,360),expressions:{smile:table(90,118,220),surprise:awakening(15,270,250),anger:duel(277,335,165),sad:farewell(78,209,150)}},
- 'レイン':{face:birth(400,210,250),bust:party(708,25,252,410),expressions:{smile:table(316,65,202),anger:party(727,28,172),sad:awakening(189,230,235),surprise:party(727,28,172)}},
+ 'レイン':{face:birth(400,210,250),bust:party(708,25,252,410),expressions:{smile:table(316,65,202),anger:party(727,28,172),sad:farewell(548,315,180),surprise:party(727,28,172)}},
  'ロザ':{face:farewell(312,160,160),bust:farewell(230,160,310,500),expressions:{smile:table(620,164,186),anger:party(300,35,175),pain:party(302,41,180)}},
  '那由多':{face:party(102,255,185),bust:party(55,253,340,390),expressions:{smile:table(731,290,220),sad:table(731,290,220),surprise:party(102,255,185)}},
  'パッツェ':{face:birth(230,280,220),bust:patze(40,0,530,600),expressions:{smile:patze(215,0,310)}},
