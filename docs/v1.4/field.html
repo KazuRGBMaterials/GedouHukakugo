@@ -310,8 +310,10 @@ import { FieldDialogue, exampleFieldObjects, fieldObjectDetails, withFieldObject
 import { FieldCombat,HIT_SOUND } from "./next/runtime/field-combat.js?v=10";
 import { FieldEnemies,drawFieldEnemies,enemySnapshot,enemyMirror,initialEnemySnapshot } from "./next/runtime/field-enemies.js?v=8";
 import { bindGameTaps, isGameTouchControl } from "./assets/game-taps.js?v=1";
-import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers } from "./next/runtime/field-visual.js?v=13";
-import {spriteUrl,portraitUrl} from './v1.4/cast-art.js?v=portrait3';
+import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE } from "./next/runtime/field-visual.js?v=13";
+import {portraitUrl} from './v1.4/cast-art.js?v=portrait3';
+import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.4/walk-art.js?v=3';
+import {createLayeredCanvas} from './shared/modkit/layered-canvas.js?v=2';
 import {campaignMap,drawCampaignGround} from './v1.4/field-maps.js?v=pixel2';
 import {scoreFor,scoreURL,fallbackStep} from './v1.4/field-music.js?v=1';
 window.shakudoFieldMusic={scoreFor,scoreURL,fallbackStep};
@@ -323,13 +325,13 @@ window.shakudoSceneRenderer=(Base,scene,dialogue,current)=>class extends Base{
   drawCampaignGround(this.sceneCanvas.getContext('2d'),scene);
   this.sceneActors=new Map();
   const names={rain:'レイン',mei:'メイ',ange:'アンジェ',jessica:'ジェシカ',patze:'パッツェ'};
-  for(const t of scene.targets){if(names[t.type]){const im=new Image();im.src=spriteUrl(names[t.type]);this.sceneActors.set(t,im)}}
+  for(const t of scene.targets){if(names[t.type]){const im=new Image();im.src=fieldSpriteUrl(names[t.type]);this.sceneActors.set(t,im)}}
  }
  render(player,world,dt){super.render(player,world,dt);dialogue.update()}
  drawGround(){
   const c=this.ctx;c.drawImage(this.sceneCanvas,0,0);
   for(const [t,im] of this.sceneActors){
-   if(im.complete&&im.naturalWidth){c.save();c.imageSmoothingEnabled=false;c.drawImage(im,0,0,40,56,t.x-20,t.y-32,40,56);c.restore()}
+   if(im.complete&&im.naturalWidth){c.save();c.imageSmoothingEnabled=false;c.drawImage(im,0,0,40,56,t.x-FIELD_AVATAR_SIZE.width/2,t.y-FIELD_AVATAR_SIZE.height+FIELD_AVATAR_SIZE.baselineOffset,FIELD_AVATAR_SIZE.width,FIELD_AVATAR_SIZE.height);c.restore()}
   }
   for(const [i,t] of scene.targets.entries()){
    if(i<current())continue;
@@ -348,16 +350,47 @@ window.shakudoSceneRenderer=(Base,scene,dialogue,current)=>class extends Base{
 
 window.shakudoPortrait=portraitUrl;
 window.addEventListener('error',e=>parent.shakudo?.fail?.(e.message||'フィールド初期化エラー'));
-const oldPort=createFieldVisualPort(),heroName=parent.shakudo?.event?.[1]||'メイジ',atlasImage=new Image(),walkImages=[new Image(),new Image()];
-if(heroName!=='メイジ'){atlasImage.src=spriteUrl(heroName);walkImages.forEach((im,i)=>im.src=spriteUrl(heroName,i+1));}
-const dirs=['S','SE','E','NE','N','NW','W','SW'];
-function drawCast(ctx,player,options={}){
- if(heroName==='メイジ'||!atlasImage.complete||!atlasImage.naturalWidth)return oldPort.draw(ctx,player,options);
- const d=Math.max(0,dirs.indexOf(player.facing)),factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(32*factor),h=Math.round(45*factor),t=options.walkingTime??options.elapsed??0,bob=player.moving&&!options.airborne?Math.sin(t*15)*1.4:0;
- const gait=player.moving&&!options.airborne?walkImages[Math.floor(t*8)%2]:atlasImage,im=gait.complete&&gait.naturalWidth?gait:atlasImage;
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,d%4*40,Math.floor(d/4)*56,40,56,Math.round(player.x-w/2),Math.round(player.y-h+23+bob),w,h);ctx.restore();return true;
+const oldPort=createFieldVisualPort(),heroName=parent.shakudo?.event?.[1]||'メイジ';
+const dirs=['S','SE','E','NE','N','NW','W','SW'],walkRenderer=createLayeredCanvas(),walkingAssets=new Map();
+function walkAsset(name,pose=0){
+ const key=name+'|'+pose;
+ if(!walkingAssets.has(key)){
+  const graphics=fieldGraphics(name,pose),image=new Image();image.src=fieldSpriteUrl(name,pose);
+  for(const src of Object.values(graphics.layers))walkRenderer.load(src);
+  walkingAssets.set(key,{graphics,image});
+ }
+ return walkingAssets.get(key);
 }
-const fieldVisualPort={...oldPort,draw:drawCast,drawDowned(ctx,player){if(heroName==='メイジ'||!atlasImage.complete||!atlasImage.naturalWidth)return oldPort.drawDowned(ctx,player);ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{return drawCast(ctx,{...player,x:0,y:0,moving:false,facing:'S'})}finally{ctx.restore()}}};
+function frameFor(name,facing,pose,x,y,w,h,ctx){
+ const set=walkAsset(name,pose);
+ if(walkRenderer.draw(ctx,set.graphics,facing,x,y,w,h))return true;
+ const im=set.image,d=Math.max(0,dirs.indexOf(facing));
+ if(!im.complete||!im.naturalWidth)return false;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,d%4*40,Math.floor(d/4)*56,40,56,x,y,w,h);ctx.restore();return true;
+}
+if(heroName!=='メイジ')for(const p of WALK_SPEC.poses)walkAsset(heroName,p);
+function drawCast(ctx,player,options={}){
+ if(heroName==='メイジ')return oldPort.draw(ctx,player,options);
+ const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor),t=options.walkingTime??options.elapsed??0;
+ const pose=player.moving&&!options.airborne?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
+ const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
+ // Never momentarily display MAGE in place of another character while loading.
+ if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx);
+ return true;
+}
+const fieldVisualPort={...oldPort,draw:drawCast,
+ drawDowned(ctx,player){
+  if(heroName==='メイジ')return oldPort.drawDowned(ctx,player);
+  const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
+  ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{frameFor(heroName,'S',0,-w/2,-h/2,w,h,ctx);return true}finally{ctx.restore()}
+ },
+ drawEnemy(ctx,enemy,size,elapsed){
+  const name=enemy.type==='boss'?'ヘルオル':enemy.label==='災厄部隊'?'ネームレス':enemy.label==='追手'?'追手':'監視兵';
+  const w=FIELD_AVATAR_SIZE.width*size,h=FIELD_AVATAR_SIZE.height*size,pose=enemy.moving?WALK_SPEC.poses[Math.floor(Math.max(0,elapsed)*10)%3]:0;
+  const x=enemy.x-w/2,y=enemy.y-h+FIELD_AVATAR_SIZE.baselineOffset*size*.55;
+  return frameFor(name,enemy.facing,pose,x,y,w,h,ctx)||oldPort.drawEnemy(ctx,enemy,size,elapsed);
+ }
+};
 window.__nextMapPort=fieldVisualPort;
 setupFieldControls(fieldVisualPort);
 
