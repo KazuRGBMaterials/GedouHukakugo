@@ -1216,6 +1216,7 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
 import {battleGraphics as childCastGraphics} from '../../v1.5/scene-art.js?v=2';
 import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
+import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
@@ -2850,6 +2851,20 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  // Same flame-first personality for the boss and for an automatically controlled ally.
+  // Manual party input never passes through this AI planner.
+  if(actorName(side)==='那由多'){
+   const fire=characterCommand('那由多','fire',COMMANDS.fire);
+   const choice=chooseNayutaAction({from:grid[side],
+    opponents:opposingSides(battle,side).map(id=>({id,at:grid[id]})),
+    occupied:gridSides(battle).filter(id=>id!==side&&battle[id].hp>0).map(id=>grid[id]),
+    columns:grid.columns,rows:grid.rows,stamina:actor.stamina,fireCost:fire.sc,radius:fire.radius,
+    canChoose});
+   if(reserve(battle,side,choice.id,choice.destination,target)){
+    actor.previousAction=choice.id;actor.decision=(actor.decision??0)+1;
+   }
+   return;
+  }
   if(!enemySide){const n=actorName(side),from=grid[side],to=grid[target];
    if(n==="レイン"||n==="那由多"){
     const choices=[];
