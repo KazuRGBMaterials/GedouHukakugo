@@ -757,7 +757,39 @@ function restoreFestivalAndReturn(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-export const TIMELINE_REV=10;
+// Rev11: omitted author dialogue and scene beats. 2026-12-07 festival author message,
+// 011 U120, 007 4ec2fce1. New transition narration is provisional.
+const missingRows={
+ 6:[
+ ['時系列｜アジトを脱出した後','before',['時系列｜一行が去った後　／　アジト'],[],'provisional'],
+ ['時系列｜アジトを脱出した後','before',['ナナシ｜ヘルオル……様……','ヘルオル｜ナナシ……お前弱かったんだなァ！','ヘルオル｜ご苦労！安らかに眠れ！'],['ナナシ','ヘルオル'],'author-007-4ec2fce1'],
+ ['時系列｜アジトを脱出した後','before',['通路｜ヘルオルは倒れたナナシを足で踏み躙った。'],['ナナシ','ヘルオル'],'author-setting-007-4ec2fce1']
+ ],
+ 7:[
+ ['街路｜屋台の並ぶ通りにロザと那由多がやってきた。那由多は射的の景品の簪に目を留めた。','replace',['街路｜屋台の並ぶ通りにロザと那由多がやってきた。','ロザ｜夏祭りだよ。お前はじめてなのか？','ロザ｜給料入ったから、なんでも買ってやるぞ！','ロザ｜昔は花火ってのがあってな。綺麗なんだぜ。また見てえなあ……','那由多｜あ！あれ欲しいな！','ロザ｜かんざしか。あれは射的の景品なんだよ。姐さんならすぐ取れそうだけど……','ロザ｜よし、俺がとってやる'],['ロザ','那由多'],'author-source-20261207-festival']
+ ],
+ 8:[
+ ['ラボ｜丘の向こうから音が響き、夜空に花火が開いた。','before',['レイン｜そろそろ、中に戻りましょうか。'],['メイジ','レイン','パッツェ','ロザ','那由多','ジェシカ','メイ','アンジェ','タチバナ'],'author-setting-011-U120']
+ ]
+};
+function restoreOmittedScenes(c){
+ const rows=missingRows[c.id];if(!rows)return;
+ const old=c.events,oldOrigin=c.origin,oldCast=c.timelineCast;
+ for(const [anchor] of rows)if(old.filter(e=>e===anchor).length!==1)throw Error('Rev11 anchor missing: '+anchor);
+ const events=[],origin=[],casts={},sources={},map={};
+ const add=(e,o,cast,label)=>{let i=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[i]=cast;if(label)sources[i]=label;};
+ old.forEach((e,i)=>{
+  const matching=rows.filter(r=>r[0]===e);
+  const emit=where=>{for(const [,pos,lines,cast,label] of matching)if(pos===where)lines.forEach((v,j)=>add(v,where==='replace'&&j===0?oldOrigin[i]:null,cast,label));};
+  emit('before');map[i]=events.length;
+  if(matching.some(r=>r[1]==='replace'))emit('replace');else add(e,oldOrigin[i],oldCast[i],c.additionalSources?.[i]||c.endingSources?.[i]||c.lateSources?.[i]||c.middleSources?.[i]||c.earlySources?.[i]);
+  emit('after');
+ });
+ map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.rev10Index=map;c.omittedSources=sources;
+ for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
+}
+
+export const TIMELINE_REV=11;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -800,15 +832,16 @@ export function applyTimeline(data){
   restoreRozaTranscript(c);
   restoreEndingChapters(c);
   restoreFestivalAndReturn(c);
+  restoreOmittedScenes(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9)&&!prior&&c&&Number.isInteger(s.i)){
+ if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9||s.timelineRev===10)&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
