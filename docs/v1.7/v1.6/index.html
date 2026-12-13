@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜灼道 ― 赤銅色の地平線 ―</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#28303b,#0c1018 75%);color:#fff1d9;font:15px/1.65 system-ui,sans-serif;min-height:100svh}main{max-width:840px;margin:auto;padding:12px clamp(10px,3vw,26px) 28px}header,footer,.row{display:flex;gap:7px;align-items:center;justify-content:space-between}header{margin-bottom:12px}b,h1,h2,article{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}header b{letter-spacing:.2em}small,footer,a{color:#b3bfce;font-size:12px}a{text-underline-offset:4px}footer{flex-wrap:wrap;margin-top:18px}button{touch-action:manipulation;cursor:pointer;color:inherit;font:inherit;background:#202b39;border:1px solid #455364;padding:9px 13px;border-radius:5px;min-height:43px}button:hover:enabled,button:focus-visible{border-color:#ffba73}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.38;cursor:auto}.gold{background:#ffc079;color:#291b17;font-weight:bold;border-color:#ffdaa3}header button{min-height:34px;font-size:12px;padding:5px 10px}#art{position:relative;overflow:hidden;border-radius:8px 8px 0 0}canvas{display:block;width:100%;image-rendering:pixelated}#cover{position:absolute;inset:0;padding:6%;background:linear-gradient(90deg,#151020bb,transparent 72%);text-shadow:0 2px 10px #160e23}h1{font-size:clamp(36px,8vw,78px);margin:0;letter-spacing:.17em;line-height:1.45}#cover span{letter-spacing:.2em;font-size:clamp(11px,2vw,18px)}#cover strong,label{color:#ffc281;font-size:12px;letter-spacing:.14em}section{padding:clamp(15px,3vw,28px);background:#151d29;border:1px solid #344052;border-top:2px solid #da794d;border-radius:0 0 8px 8px}article{font-size:clamp(17px,2.5vw,22px);min-height:6em;line-height:1.85;margin:12px 0}h2{margin:5px 0 14px;letter-spacing:.09em}p{margin:8px 0 16px}.row button{flex:1}body{background:linear-gradient(160deg,#252131,#0d111c 70%);min-height:100dvh}main{max-width:780px}#cover{padding:7% 6%}#cover h1{font-size:clamp(40px,10vw,78px)}#cover strong{color:#ffe4ac}#cover span{letter-spacing:.12em}article{line-height:1.9;min-height:5.8em;white-space:pre-wrap}section{box-shadow:0 20px 50px #090b1466}button{font-size:14px;min-height:45px}button.gold{background:linear-gradient(110deg,#ffb871,#ffda9b)}.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(186px,1fr));gap:6px}button.chapter{text-align:left;font-weight:bold;display:flex;flex-direction:column;gap:2px;padding:10px 12px}.chapter small{color:#f1b575;font-size:10px;letter-spacing:.08em}#art{aspect-ratio:400/204}#game{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;background:#0d111b;z-index:4}iframe{flex:1;min-height:0;width:100%;border:none;background:#0d111b}#bar{display:flex;align-items:center;padding:3px 5px;gap:6px;border-bottom:1px solid #5d5546;min-height:44px;color:#ffcc93;font-size:13px}#bar span{flex:1;line-height:1.25}#bar button{font-size:13px;min-height:38px;padding:4px 9px}#menu{display:grid;gap:8px;grid-template-columns:1fr 1fr}#menu button:first-child{grid-column:1/-1}#track{background:#384359;height:3px;margin:12px 0 0}#track div{height:3px;background:#f4ae6d}.burnt{color:#888;background:#101217}#record{font-size:12px}.muted{color:#bdbdcc;font-size:13px}#art.dark{filter:brightness(.04)}#nav button{min-width:0}#hint{max-width:58vw}label{font-weight:bold}#line{animation:enter .22s ease-out}@keyframes enter{from{opacity:.3;transform:translateY(3px)}}@media(max-height:540px) and (orientation:landscape){main{max-width:100%;display:grid;grid-template-columns:40% 60%;padding:4px}header,footer{grid-column:1/-1}#cover h1{font-size:36px}#cover span{font-size:11px}section{padding:12px}article{font-size:16px;min-height:4em;margin:5px 0}#art{position:sticky;top:0}}@media(max-width:390px){button{padding:8px}#bar{font-size:12px}.shelf{grid-template-columns:1fr 1fr}.chapter small{font-size:9px}.chapter{font-size:12px}}
+[hidden],#cover:empty{display:none!important}#host{display:flex;flex:1;min-height:0}#speaker-picture{position:relative;float:left;width:clamp(82px,24vw,128px);aspect-ratio:1;overflow:hidden;margin:4px 15px 7px 0;border:1px solid;border-radius:5px;background:#101622;box-shadow:0 3px 10px #080d18a8}
+#speaker-picture img{position:absolute;max-width:none;height:auto}
+#speaker-picture:after{content:"";position:absolute;inset:0;box-shadow:inset 0 -10px 22px #060d1859;pointer-events:none}
+#line{display:flow-root}#line article{font-size:clamp(15px,3.8vw,18px);line-height:1.78}#name{font-size:1.13rem;color:#ffcc8b}
+.scene{display:grid;position:absolute;inset:0;width:100%;height:100%;padding:0;background-position:center;background-size:cover;border:0;border-radius:0;overflow:hidden;isolation:isolate;place-items:center}
+.scene:before{content:"";position:absolute;inset:-14px;background:inherit;filter:blur(14px) brightness(.36);z-index:-1}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.scene span{position:absolute;right:8px;bottom:7px;font:12px system-ui;color:#fff4de;background:#09101cc9;border:1px solid #ffdeaf65;border-radius:4px;padding:4px 7px}
+#viewer{position:fixed;inset:0;border:none;padding:0;background:#07090d;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
+#viewer::backdrop{background:#07090d}#viewer img{width:100%;height:100%;object-fit:contain}
+#viewer button{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;background:#101727d9;color:white}
+
+/* Victory-only centered CTA. */
+#bar #act.victory-next{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;width:clamp(210px,68vw,400px);max-width:calc(100vw - 32px);min-height:clamp(72px,16vh,104px);padding:16px 28px;font-size:clamp(23px,5vw,32px);font-weight:800;letter-spacing:.12em;border:2px solid #ffe6b1;border-radius:12px;background:linear-gradient(120deg,#ffb56b,#ffe0a0);color:#2c2017;box-shadow:0 0 0 8px #10141ec9,0 12px 40px #000c;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#bar #act.victory-next:active:enabled{transform:translate(-50%,-50%) scale(.97)}
+/* V1.5 dialogue portraits: retain full detail on high-DPI displays. */
+canvas{image-rendering:auto}
+#speaker-picture{width:clamp(100px,30vw,172px);border-radius:7px;box-shadow:0 5px 18px #050911ab}
+#speaker-picture img{image-rendering:auto}
+#speaker-picture.transparent-cutout{background:transparent;border-color:transparent;box-shadow:none}#speaker-picture.transparent-cutout:after{box-shadow:none}
+#speaker-picture:after{box-shadow:inset 0 -5px 14px #060d1833}
+@media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(84px,18vw,134px)}}
+
+#speaker-picture{width:clamp(78px,23vw,138px)} #line article{font-size:clamp(14px,3.4vw,16px);line-height:1.72} @media(max-height:540px) and (orientation:landscape){#speaker-picture{width:clamp(68px,15vw,112px)}}
+</style>
+<main><header><b>外道不覚悟</b><small>V1.7 / v1.6</small><div><button id="sound">音 OFF</button> <button id="home">表題へ</button></div></header>
+<div id="art"><canvas width="800" height="408"></canvas><div id="cover"></div><div id="stage"></div></div>
+<div id="ui"><section>起動中…</section></div>
+<footer><a href="../v1.5/">旧版 v1.5</a><a href="../next/">V1.1 フィールド・通信</a><a href="../v1.3/battle.html?grid=1">自由戦闘</a><a href="../next/editor/">エディタ</a><span id="save"></span></footer></main>
+<div id="game" hidden><div id="bar"><button id="exit">表題へ</button><span id="hint"></span><button class="gold" id="act" hidden></button></div><div id="host"></div></div>
+<dialog id="viewer" aria-label="イベントイラスト"><img id="fullpic" alt=""><button>× 閉じる</button></dialog><script type="module">
+import {spriteUrl,portraitUrl} from '../v1.5/cast-art.js?v=15';
+import {fieldFrameUrl} from '../v1.5/walk-art.js?v=4';
+import {standingUrl} from '../v1.5/scene-art.js?v=16';
+import {hasEventSprite,paintEventSprite,warmEventSprites} from '../v1.5/event-sprites.js?v=1';
+import {warmDrawGun,paintDrawGun,drawGunFrame,DRAW_GUN_MS} from '../v1.5/rain-drawgun-motion.js?v=1';
+import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from '../v1.5/dialogue-art.js?v=17';
+import {expand,castFor as baseCastFor,narration,objectDialogue} from '../v1.4/story-patch.js';
+import {applyTimeline,migrateTimelineSave,timelineCast,TIMELINE_REV} from './timeline-patch.js?v=13authorRestore';
+const castFor=(c,i,speaker,line)=>timelineCast(baseCastFor,c,i,speaker,line);
+narration.add('時系列');narration.add('手記');narration.add('バベル出口');
+const data=[{"id": 0, "title": "プロローグ", "english": "PROLOGUE", "location": "高次世界／第六案件", "events": ["議場｜窓のない部屋。長いテーブルの端に、ひとつだけ色のついていない投票灯がある。", "諮問官｜プロジェクト・ノア？", "議長席｜このままでは、あと２年が限界です。", "?先に読む資料を選ぶ｜ノア｜人類の大半をデータ化し、存続に要する資源を抑える。被験者候補は十代。人類を代表する知性を条件とする。｜バベル｜宇宙へ向けて救援を求める。応答が届くまで、人類はここで生き延びなくてはならない。", "議事録｜ウェイン、四谷。技術を担う二人は否認。軍部のタトールと機械工学のバルバラッドは承認。", "社会的責任担当｜こんなこと、倫理的に許されない……と思うんだが……", "議長席｜痛みを伴う選択でしか、道は切り開けない。あなたが最後です。どうか、ご英断を。", "社会的責任担当｜……わかった。同意する。", "議場｜三つ目の灯がともった。誰も拍手をしなかった。"]}, {"id": 1, "title": "覚醒", "english": "AWAKENING", "location": "荒野のシェルター", "events": ["レイン｜聞こえる？　……ねえ。目を開けて。", "蘇生槽｜まぶたを押し上げる。青い髪が、視界いっぱいに広がった。", "レイン｜……お兄さん！", "蘇生槽｜首に回された腕が震えている。動くと、この人の顔が見えなくなる。", "?反応を試す｜腕を上げる｜動いた指先が、彼女の髪に触れる。彼女は一瞬だけ笑った。｜声を出す｜喉が空気を押し出す。彼女が身を寄せて、息を止めた。", "メイジ｜……誰だ？", "レイン｜私よ。レイン。……四谷吏理。あなたの名前は？", "メイジ｜知らない。", "蘇生槽｜腕がほどけた。彼女は濡れた頬を拭い、さっきまで私を見ていた目で、計器を見た。", "@ラボ・歩行試験｜メイジ｜蘇生槽,記録端末", "端末｜生体反応、安定。素体、四谷吏理。移植したワーム細胞は定着。記憶応答、該当なし。", "レイン｜……生きてる。そこまでは、うまくいったのね。", "レイン｜Ｍ‐ＡＧＥ。……メイジ。これから、そう呼ぶわ。", "メイジ｜メイジ。……わかった。"]}, {"id": 2, "title": "蒼髪の探究者", "english": "THE AZURE SEEKER", "location": "父の足跡", "events": ["@シェルター外縁｜メイジ｜切れた道,レイン", "メイジ｜道が途切れている。ここからでは、助走が足りない。", "レイン｜覚えておきましょう。……それより、足もと。そこ、踏まないでね。", "?何を尋ねる？｜足もとの草｜「雑草という草はない」って。父と歩くと、目の前の草にひとつずつ名前が増えていったの。｜青い髪｜遺伝子を改良したしるし。昔は嫌いだったのよ、この色。……今は、好き。", "レイン｜父はジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。", "メイジ｜私が先に行く。危険があれば、戻れ。", "レイン｜守るとか守られるとか勝手に決めないでくれる？　自分のことくらい自分で守れるわよ。", "@遺跡・外周｜メイジ｜観測器,遺跡の入口｜警戒", "!クリーチャー｜32｜メイジ｜1", "レイン｜怪我、見せて。……もう塞がってる。", "メイジ｜お前のほうは。", "レイン｜……平気よ。ありがとう。"]}, {"id": 3, "title": "寒色の姉妹たち", "english": "COLD COLOR SISTERS", "location": "ラボの家族", "events": ["アンジェ｜おかえり。メイ！　その足で上がったら、また私が拭くのよ！", "居住区｜小型犬に似た機械が、床に点々と砂を落として逃げた。大きな作業機が一つ目をこちらに向けた。", "ジェシカ｜オ嬢。ソイツ、マタ　自分ノ傷ヲ　数エ忘レテルゼ。", "レイン｜ジェシカっていうの。父とリタが作ったのよ。", "@居住区｜メイジ｜メイ,アンジェ,ジェシカ", "アンジェ｜あら、メイを捕まえてくれたの？　じゃ、そのまま足、お願いね。", "メイジ｜……四本ともか？", "ジェシカ｜残リ二本ヲ誰ニ頼ム気ダ？　……伏セナ、メイジ！", "!侵入体｜44｜メイジ,ジェシカ｜2", "メイジ｜なぜ、私の前に出た。お前にも損傷がある。", "ジェシカ｜アンタ、次ニ　アタシガ倒レテタラ　ドウスル？", "メイジ｜起こす。", "ジェシカ｜ジャ、ソウイウコトサ。"]}, {"id": 4, "title": "臆病な番犬", "english": "THE TIMID WATCHDOG", "location": "州境の街", "events": ["街路｜同僚の汚職を背負わされ、ロザは今日、職を失った。制服を返しに行く途中で、妙な男に呼び止められた。", "メイジ｜警官だな？　不審な男たちに追われているんだ。", "ロザ｜いや、俺はもう警官じゃ……それに不審なのはお前じゃないのか。どこの工場から抜けてきたんだ？　製造番号は？", "メイジ｜早く対応しないと、人が死ぬぞ。……来たぞ。", "ロザ｜うわ！　なんだあいつ！？", "!追手｜40｜メイジ,ロザ｜2", "ロザ｜……俺が元々したかったことってこういうことだったよな。ほとんどあいつ一人で戦ってたケド……", "ロザ｜あなたが彼の所有者か？", "レイン｜あまり好きな言い方じゃないけど……そういうことになるわね。……あ！　来た！", "ロザ｜銃刀法違反んんん！", "レイン｜こちらの州では合法！　そんな事言ってたらあなた死ぬわよ！", "追手｜ジオ・バラードの娘に関わるな。", "ロザ｜誰だよ！？", "路地｜家の中から男が出てくる。引き出しも、鞄も、ひっくり返されていた。", "ロザ｜ん？　あいつら警官じゃないな……。犬が居るんだ。帰らないと。", "@ロザの家・裏口｜ロザ｜裏口,天井裏,勝手口", "屋根裏｜いつもの隅っこで、小さな毛玉が震えていた。ロザが両腕を広げると、ようやく鼻を出した。", "ロザ｜お前が臆病でよかったよ。", "勝手口｜抱いた犬をかばって、あの男が背中を向けた。すぐ後ろにサイボーグが立っている。", "!サイボーグ｜63｜メイジ,レイン｜1", "メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。", "レイン｜ごめんなさい……私たちのせいね。ラボに居住区があるから、しばらくそこで暮らしてください。", "ロザ｜ああ、すみません……なんだこの豪邸は！？", "ロザ｜こいつ？　名前はコロだよ。なんかコロコロしてるだろ？"]}, {"id": 5, "title": "茜色の妖狐", "english": "THE CRIMSON FOX SPIRIT", "location": "四人目の食卓", "events": ["荒野｜空気が焼ける。火の向こうで、茜色の髪の小さな妖狐が尻尾を振った。", "那由多｜二人とも、動かないで。……あれ？　一人多い。", "!那由多｜85｜メイジ,ロザ,レイン｜1", "ロザ｜まだガキじゃねぇか……", "荒野｜倒れた妖狐に影が落ちた。狙われているのは、もうこちらの二人ではない。ロザは彼女を脇に抱えた。", "@荒野・追跡を振り切れ｜ロザ｜岩陰,退避口｜逃走", "那由多｜……なんで、私まで？", "ロザ｜いいから舌噛むなよ！", "ジェシカ｜反対ダネ。昨日　自分ヲ殺ソウトシタ奴ニ　背中ヲ預ケル馬鹿ガ　ドコニイル？", "ジェシカ｜オット　ココニイタ。シカモ　アタシノ仲間ダ。冗談ハ顔ダケニシテクレッテコトサ。", "ジェシカ｜マタ牙ヲ剥イタラ　オ嬢ヲ守レルノカ？　ワガママヲ通スニハ　オ前ハ弱スギル。", "ロザ｜……お前男なのか？", "ジェシカ｜アタシハ女ダ。ヤッパお前嫌イ。", "食卓｜レインの顔色をうかがいながら、那由多が鍋を下ろした。皿は四枚。", "那由多｜レインは、これまでに妖狐を見た事がある？", "レイン｜いいえ、あなたがはじめて。", "那由多｜みんなそういうの。お前はとても珍しいって。どこに逃げても追ってくるの。……そうやって逃げてるうちに、あの人たちに出会ったの。", "那由多｜人も、殺したよ。……いいの、慣れてるから。", "ロザ｜そんなもん、慣れる必要ねえ。", "那由多｜因果無き災厄……私を拾って、認めてくれたのがこの人。レインとメイジは、捕縛対象とされてるの。", "ロザ｜……俺は？", "那由多｜ロザは、何もないわ。", "ロザ｜（その割にはやたら狙われたが……）"]}, {"id": 6, "title": "因果無き災厄 I", "english": "CALAMITY WITHOUT CAUSE I", "location": "帰ってくる者", "events": ["円卓の影｜ガキが逃げ出したみてぇだなァ……お前の失策だぞ？　アルゲノンさんよ。", "アルゲノン｜いや……あいつは帰ってくるさ……必ずな……", "居住区｜朝。四枚の皿が洗われ、伏せてあった。那由多の姿がない。", "@アジト潜入｜メイジ｜外壁,通気口,円卓の間｜警戒", "アルゲノン｜戻ってくると思っていたぞ……", "ヘルオル｜ふん、賭けはお前の勝ちのようだなアルゲノン。……それはそうと那由多ぁ。お前の仲間たち、今頃消し炭になってるぜ？", "那由多｜えっ！！？　そんな、約束が違う！", "ヘルオル｜……やっぱこいつ、ダメだわ。三流は悪党としても三流ってこった。", "ヘルオル｜那由多ぁ。よく言うだろ？　井の中の蛙、大海を知らず……", "レイン｜されど、空の深さを知る。", "円卓の間｜那由多の目の前で、光が弾けた。レインが手を伸ばしている。", "レイン｜帰るわよ。那由多。", "ロザ｜煙幕ゥ！", "ナナシ｜答えは磁力ッ！　もう手遅れだマヌケェ！", "!ナナシ｜64｜メイジ｜1", "通路｜ナナシが崩れた。メイジは壁から手を離そうとして、一度、失敗した。", "ロザ｜……おい。今の、ひょっとしてギリギリか？", "メイジ｜……先に行け。", "那由多｜レイン、私……", "レイン｜大体察したわ。何か美味しいものでも食べにいきましょう。……おかえり、那由多。", "那由多｜……ただいま！"]}, {"id": 7, "title": "鳥籠の厳父", "english": "THE CAGE", "location": "バベル／閉ざされた扉", "events": ["AREA-OASIS｜居住区の外へ延びる通路。非常口の上の表示が、何年も同じ数字で止まっている。", "@シェルター深部｜メイジ｜居住者記録,隔壁,中枢｜警戒", "ＣＡＧＥ｜外界ノ安全ヲ確認デキマセン。居住者ノ退去ヲ許可シマセン。", "レイン｜……みんなを守ってるのね。ずっと、ここで。", "ロザ｜で、ここにいたくない奴はどうすりゃいいんだよ。", "那由多｜道をあけて。……私がやる。", "!ＣＡＧＥ｜110｜メイジ,ロザ,レイン,那由多｜1｜cage", "+那由多・最大火力｜中枢の残存出力 １　／　通常攻撃では停止しない", "ＣＡＧＥ｜ガガガ……資格者1名　権限ヲ……移管……", "中枢｜鳥籠の厳父　→　鳥籠の慈母", "隔壁｜正面に二つの扉が現れた。片方の向こうから、乾いた風が入ってくる。", "?もう一方の扉も調べる？｜調べる｜高次世界移行準備。扉は応答しない。何度触れても、同じ表示に戻った。｜外の風を確かめる｜砂埃の匂い。足もとに、内側からついた小さな手の跡がある。", "@バベル出口｜那由多｜外扉", "那由多｜外は危ないよ。……それでも行くなら、一緒に行こう。"]}, {"id": 8, "title": "無機の心", "english": "HEARTS OF STEEL", "location": "帰路と新しい家族", "events": ["居住区｜コロが戸口から動かない。帰ってこない主人の足音を待っている。", "メイジ｜あの男は、犬を置いてはいかない。", "@収容区・ロザを捜せ｜メイジ｜監視室,奥の部屋｜警戒", "!監視兵｜42｜メイジ,那由多,レイン｜3", "ロザ｜……レインの飯が、うまいんだよ。", "収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。", "メイジ｜……感情の昂りを覚えた。", "療養室｜数週間。手すりをつかむ指が、少しずつ動くようになった。", "那由多｜ロザ。……足痛い。おんぶして。", "ロザ｜……しゃあねえな。ほれ。", "@遺跡・父の足跡｜メイジ｜押し葉,奥の瓦礫", "レイン｜……お父さん。", "遺跡｜レインは父の遺骨を一つずつ布に包んだ。自分で背負おうと、紐を肩にかける。", "メイジ｜レイン。ジオ・バラードをレインが背負うと、機動性は43%低下する。クリーチャーが跋扈しているなか帰還するにあたり、それは得策ではない。", "メイジ｜だから、私が背負う。", "ロザ｜……そうか、親父さん見つかったんだな。…………俺も、手を合わせてもいいか？", "@帰路｜メイジ｜岩棚,野営地｜警戒", "那由多｜レイン、今日はシチュー作ったよ！　食べて！", "レイン｜……おいしい。", "食卓｜二口目を運ぶ途中で、レインの手が止まった。父を見つけてから、初めて涙が落ちた。", "ジェシカ｜……アリガトナ、那由多。", "ラボ｜しばらく探索を休んでいたレインが、作業台の上から顔を上げた。", "レイン｜……私、天才かも知れないわ。", "ロザ｜知ってる。", "レイン｜パッツェには、メイジの集めた戦闘データとワーム細胞、私の幼少期の思考データを持たせているの。", "ロザ｜つまりこの子は……２人の子どもみたいなもんだな！", "レイン｜…………", "パッツェ｜ねえ、那由多。いま、いっしょに出るんだよ。", "那由多｜せーのっ！", "レイン｜ひゃあっ！？　……あなたたち、いつからそこにいたの！", "@中庭｜メイジ｜画材,花壇,パッツェ", "パッツェ｜ねえ、この雑草も絵に描くの？", "レイン｜雑草という草はないのよ。……私も、父に教わったの。", "ロザ｜お前も一枚くらい、何か描いてみたらどうだ？", "メイジ｜……何を描けばいい。", "ロザ｜そこから自分で考えるんだよ。"]}, {"id": 9, "title": "蹂躙する人知", "english": "REASON WITHOUT MERCY", "location": "壊された休息", "events": ["前哨地｜帰投した兵たちが、古い端末の前で順番を待っている。", "+記録を開始｜シントーシュライン", "端末｜セーブ中……", "ヘルオル｜……おいおい。誰が休んでいいっつったよ？", "端末｜接続断。今回の記録に失敗しました。", "ジェシカ｜電磁波カ……スマン、アタシハ　動ケナクナル……オ嬢ト　メイジモ　厳シソウダ。", "レイン｜照準が……一割も外すなんて。ロザ、那由多、お願い！", "@前線・退路確保｜ロザ｜退避路,避難ポッド｜逃走", "!追撃隊｜45｜ロザ,那由多｜2", "前線｜バリアの向こうにいた仲間が倒れた。ヘルオルの「蹂躙する人知」。守りの内側に、容赦なく被害が広がっていく。", "ジェシカ｜那由多。ロザガ　オ前ヲ生カスト言ッタ時……何甘ッチョロイコト言ッテンダト思ッタ。……デモ、殺サナクテヨカッタヨ。", "ジェシカ｜ロザ。今ハ　オ前ニ任セル。……メイジ、オ嬢ヲ頼ンダゼ。", "ジェシカ｜パッツェ。オ嬢ノ言ウコト、タマニハ聞イテヤンナ。", "レイン｜ジェシカ、あなたの場所もあるわ。早く！", "ジェシカ｜オ嬢。ココガ　アタシノ　最終到達点　ナノサ。", "前線｜ジェシカは拳を構え、人差し指を左右に振った。", "ジェシカ｜ダッテ　ソノ方ガ　カッコイイダロ？", "+ポッド起動｜敵襲　／　切り離し", "格納庫｜後日。敵の手で姿を変えられた機体が、かつてと同じ歩幅で迫ってきた。", "!改造機体｜68｜メイジ,ロザ｜1", "レイン｜開けて。まだ間に合うかもしれない。……お願い、お願いだから……", "レイン｜だめだ……メモリーが焦げついてる。ジェシカ……"]}, {"id": 10, "title": "因果無き災厄 II", "english": "CALAMITY WITHOUT CAUSE II", "location": "二つの戦線", "events": ["タチバナ｜……ほんの少しでいい。ここに、傷がつけば。", "@盾の前｜メイジ｜割れた床,大盾", "戦場｜タチバナが命を賭して刻んだひびが、空絶のカクリの盾を走る。", "タチバナ｜メイジ……あとは任せたよ……", "!空絶のカクリ｜72｜メイジ｜1", "別働隊｜ピエロの指先で、蝋燭の最後の炎が大きく揺れた。", "!ピエロ｜90｜ロザ,レイン,那由多｜1", "ロザ｜キャンドルエンド……使った奴が、必ず死ぬのかよ。", "警報｜ネームレスが四体現れた。", "パッツェ｜メイジ、レイン！　いっしょに！", "!ネームレス｜32｜メイジ,レイン,パッツェ｜4", "警報｜ネームレスが四体現れた。", "メイジ｜このままでは追いつかない。……機能の一部を、出力に回す。", "+機能を火に焚べる｜出力を引き上げ、次の増援を止める", "!ネームレス｜28｜メイジ,レイン,パッツェ｜4", "戦場｜また四つ。さらに四つ。那由多の炎が細っていく。奥にそびえる巨大な影から、また同じ姿が降りてきた。", "@増援の発生源へ｜パッツェ｜残骸,巨体の懐｜逃走", "戦場｜パッツェが振り向いた。下から見上げているみんなに、にっこり笑いかけた。", "戦場｜もう一度、敵の方を向く。光が白く広がった。……今度は、増援の警報が鳴らなかった。", "レイン｜……パッツェ？", "戦場｜メイジの手に、小さなコアが残った。", "那由多｜……私、行ってくる。もっと、強くなってくる。"]}, {"id": 11, "title": "私たちの世界", "english": "THE WORLD WE CALL OURS", "location": "地上総力戦", "events": ["作業場｜キャンドルエンド。パッツェの最期。メイジが一度だけ、機能を火に焚べたこと。ロザが書きなぐった紙が、床を覆っている。", "ロザ｜あいつがいれば、それとなく聞けたんだがなあ。……レインには聞けねえよな。", "@岩場・出力試験｜ロザ｜試験岩", "ロザ｜……理論的には、もっといけるな……", "ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。", "調べる｜レインの肖像画だ。", "通信｜発令者　レイン・バラード。敵主力を時空の狭間に誘導し、次元城を隔離せよ。帰還経路なし。", "メイジ｜…………妥当な判断だ。", "拘束室｜扉を叩くレインの声は届かない。国が彼女の名で発した命令は、すでに伝達されていた。", "ロザ｜……おい。これ、持ってけ。餞別だ。", "メイジ｜ロザ、お前は守りの要となる。頼んだぞ。", "@滑走路・加速｜メイジ｜助走点,時空の狭間｜加速", "滑走路｜かつて道が切れていた場所に、足場がある。踏み込むたびに、仲間の声が遠くなった。", "通信追記｜生きて帰って来い。", "地上｜レインの前に巨大な魔法機械が立つ。エンジン音が割り込んだ。車体を横滑りさせて、ロザが飛び降りる。", "ロザ｜……間に合った！", "!先遣隊｜42｜レイン,ロザ｜2", "地上｜ヘルオルの後方から、ニナが手引きした敵が現れる。飛来した光を、赤い炎が横からさらった。", "那由多｜ロザ、レイン、水臭いじゃない！", "野狐の影｜九つの尾が空を覆う。那由多はちらりとロザを見て、すぐに前を向いた。", "+九煉宝燈｜くれんほうとう　／　那由多", "!巨大魔法機械｜135｜レイン,那由多,ロザ｜1", "+命を燃やす一撃｜ロザ　／　出力限界", "敵｜きさま！　まだ生に執着するか！　潔く死ねい！", "ロザ｜……当たり前だろうがッ！", "地上｜白くなった髪。レインの手の中で、ロザの指が、わずかに握り返した。", "敵｜死神を欺きやがった！"]}, {"id": 12, "title": "あのあかりを横切って", "english": "ACROSS THE HAPPY ENDING", "location": "時空の狭間", "events": ["一本道｜地上から遠ざけた敵が、道を埋め尽くしていた。背後に援軍はいない。", "@一本道・百の影｜メイジ｜第一陣,第二陣,第三陣,次元城｜百体", "狭間｜明かりがひとつ、開いた戸口から漏れている。皿が四枚。鍋のふたが小刻みに鳴った。", "?明かりの中で｜食卓に座る｜椅子を引く。四人目の皿が、当たり前のように自分の前に置かれた。｜戸口で呼びかける｜呼び終える前に返事があった。そんなふうに、いつでも帰れる場所だった。", "狭間｜手を伸ばす。温かい。……一度触れたものから、自分で手を離した。", "@次元城・係留区｜メイジ｜アンカー基部", "+タイムアンカーを断つ｜次元城を隔離せよ　／　地上を守れ　／　因果無き災厄を殲滅せよ", "任務｜因果無き災厄を殲滅せよ"]}, {"id": 13, "title": "炎のさだめ", "english": "FATED TO BURN", "location": "残された任務", "events": ["時空の狭間｜道を塞ぐ六人。動力が足りない。切り離せる機能を探す。……記憶領域に空きはない。", "%記憶", "!六幹部｜32｜メイジ｜6｜six", "狭間｜最後の一人が道をあける。その向こうに、十二の球体が浮いていた。", "アルゲノン｜……来たか。", "メイジ｜私がここで退けば、私たちの過去はどうなる。", "狭間｜修復も、平衡感覚も、とうに火にくべた。まだ、ひとりだけ、顔が浮かぶ。", "%レイン", "!アルゲノン｜145｜メイジ｜1｜last", "狭間｜球体がひとつずつ光を失っていく。最後に、小さな音がした。", "メイジ｜……帰らなくては。"]}, {"id": 14, "title": "エピローグ「日はまた昇る」", "english": "EPILOGUE: DAWN WILL COME AGAIN", "location": "赤銅色の地平線", "events": ["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。", "地上｜後の戦争でロザは帰らなかった。遠い集落に墓ができた。レインは娘をきつく抱きしめた。", "地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。", "地上｜二つの墓。風に揺れる草。……それすらない荒野。", "@帰還・荒野｜メイジ｜風化した壁,肖像画", "調べる｜青い髪をした女性の肖像画だ。笑顔をたたえている。", "メイジ｜……守らないと。", "@赤銅色の地平線｜メイジ｜地平線", "メイジ｜……私はまだ……", "メイジ｜戦わないと", "暗転｜　", "荒野｜砂の上に横たわるメイジの傍らに、ローブをまとった人影が膝をついた。そっと砂を払い、その身体を抱き上げた。", "遠景｜ニナが小さな子の手を引いている。別の道で、ヒルダが荒野から街へ歩いていく。", "地平線｜日が、昇る。"]}];
+expand(data);applyTimeline(data);
+const $=id=>document.getElementById(id),ui=$('ui'),art=$('art'),cover=$('cover'),stage=$('stage'),ctx=document.querySelector('canvas').getContext('2d')
+ctx.scale(2,2);warmArtwork(artworkNames);warmEventSprites();warmDrawGun();
+let ac,audible=false,mode='',pos=61,dest=61,travel=null,night=false
+function note(f,d=.14,time=0){
+ if(!audible)return
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+time
+ o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.105,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)
+}
+// One-shot generated impact/crash. No external audio dependency; respect sound toggle.
+function invasionCrash(){
+ if(!audible||!ac)return;
+ try{
+ const t=ac.currentTime,d=.64,b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),v=b.getChannelData(0);
+ let seed=9321;
+ for(let i=0;i<v.length;i++){seed=(seed*16807)%2147483647;const x=i/ac.sampleRate;v[i]=(seed/2147483647*2-1)*Math.exp(-x*8)*(.8+.2*Math.cos(x*390));}
+ const n=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();n.buffer=b;f.type='highpass';f.frequency.value=420;g.gain.value=.28;n.connect(f).connect(g).connect(ac.destination);n.start(t);
+ for(const [hz,delay,amp] of [[96,0,.16],[221,.02,.09],[1170,.04,.06],[1870,.10,.04],[710,.16,.04]]){
+ const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
+ }catch(e){console.warn('Crash audio unavailable',e);}
+}
+$('sound').onclick=()=>{ac??=new AudioContext();ac.resume();audible=!audible;$('sound').textContent=audible?'音 ON':'音 OFF';note(440)}
+const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(t){
+ requestAnimationFrame(draw)
+ if(art.hidden)return
+ let seed=76
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ const sky=ctx.createLinearGradient(0,0,0,148)
+ ;(night?['#10152b','#3e4462','#e67e55']:['#413552','#df6650','#ffd37c']).forEach((c,i)=>sky.addColorStop(i*.5,c))
+ rect(0,0,400,204,sky)
+ for(let y=-34;y<=34;y++){const w=Math.floor(Math.sqrt(1156-y*y));rect(290-w,79+y,w*2,1,night?'#fcceaa':'#ffe2a0')}
+ for(let j=0;j<53;j++)rect((rand()*480+t*.002)%480-80,rand()*105,rand()*81+3,1+Math.floor(rand()*3),'#ffb88052')
+ for(let k=0;k<3;k++){
+ let color=['#ad5650','#723949','#38283c'][k]
+ for(let x=0;x<400;){
+ let w=3+Math.floor(rand()*15),y=109+k*13-Math.floor(rand()*32+13*Math.sin(x/25+k))
+ rect(x,y,w,160-y,color);rect(x+2,y-4,3,5,color)
+ if(rand()>.65)rect(x+1,y-17,1,18,color)
+ for(let h=y+4;h<140;h+=5)if(rand()>.6)rect(x+2,h,2,2,'#ffc37d')
+ x+=w+1
+ }}
+ for(let x of [16,365]){
+ rect(x,8,14,160,'#211d30');rect(x-4,28,23,7,'#211d30')
+ for(let j=0;j<82;j++)rect(x+(x>200?-j:j),24+Math.sin(j*.025)*35,2,2,'#211d30')
+ }
+ rect(0,158,400,46,'#171828');rect(0,158,400,2,'#f49355')
+ for(let j=0;j<143;j++)rect(rand()*400,163+rand()*40,rand()*17,2,'#302435')
+ for(let j=0;j<45;j++)rect((rand()*400+t*.009)%400,176-(rand()*140+t*.012)%140,2,1,'#ffca71')
+cast(t)
+}
+requestAnimationFrame(draw)
+const key='gedou.shakudo.story.1.7.v1.6';
+let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
+const gunDrawLine='レインは銃を取り出した。';
+const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法！そんな事言ってたらあなた死ぬわよ！');
+const num=n=>String(n).padStart(2,'0')
+function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
+function read(){for(const k of [key,'gedou.shakudo.story.1.7','gedou.shakudo.story.1.6','gedou.shakudo.story.1.5','gedou.shakudo.story.1.4'])try{let s=JSON.parse(localStorage.getItem(k));s=migrateTimelineSave(s,data);if(valid(s))return s}catch{}}
+function save(){
+ if(preview){$('save').textContent='章別試遊・保存なし';return}
+ try{state.timelineRev=TIMELINE_REV;localStorage.setItem(key,JSON.stringify(state));$('save').textContent='端末に保存済み'}catch{$('save').textContent='保存不可'}
+}
+function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
+// Coordinates in the uncropped illustration, measured in its preview space.
+const faces={
+ メイジ:['party',960,190,61,100,'#ef9364'],
+ レイン:['party',960,799,110,154,'#79baff'],
+ ロザ:['party',960,388,126,153,'#bdada3'],
+ 那由多:['party',960,218,355,160,'#ff7461'],
+ パッツェ:['patze',960,378,135,246,'#bfb5ff'],
+ ジェシカ:['awakening',768,392,67,134,'#fd855d'],
+ アンジェ:['awakening',768,571,239,164,'#b3dbd9'],
+ ヘルオル:['hellor',960,350,152,305,'#ff9c66'],
+ アルゲノン:['orbit',960,310,258,178,'#c2a0ff'],
+ メイ:['awakening',768,650,481,124,'#83d5ff']
+};
+const moods={
+ メイジ:{smile:['table',960,203,201,148],surprise:['awakening',768,141,391,232],anger:['duel',768,350,395,126],sad:['farewell',768,149,280,143],pain:['awakening',768,141,391,232]},
+ レイン:{smile:['table',960,418,155,165],sad:['birth',768,506,360,220],surprise:['awakening',768,307,350,208]},
+ ロザ:{smile:['table',960,710,251,156],sad:['farewell',768,400,235,150]},
+ 那由多:{smile:['table',960,842,413,194],sad:['party',960,218,355,160]},
+ パッツェ:{surprise:['birth',768,340,374,157],sad:['birth',768,340,374,157]},
+ アルゲノン:{anger:['duel',768,557,196,172]}
+};
+function actualFace(name,expression='neutral'){
+ const f=faces[name];if(!f)return null;const v=moods[name]?.[expression];return v?[...v,f[5]]:f;
+}
+const originalScenes={
+ '1.3':['awakening','蘇生槽でメイジを抱きしめるレイン'],
+ '6.5':['hellor','ヘルオル'],
+ '7.5':['party','中枢に挑む四人'],
+ '8.24':['birth','パッツェの誕生'],
+ '10.18':['light','戦場を覆う光'],
+ '11.10':['farewell','別れを前にした三人'],
+ '12.2':['table','四人の食卓'],
+ '13.4':['orbit','アルゲノンと十二の球体'],
+ '13.6':['duel','メイジとアルゲノンの決戦'],
+ '14.5':['portrait','青い髪の女性の肖像画']
+}
+const scenes={};for(const c of data){for(const [k,v] of Object.entries(originalScenes)){const [ch,i]=k.split('.').map(Number);if(ch===c.id)scenes[ch+'.'+c.origin.indexOf(i)]=v;}}
+const sprites=new Map();
+const sourceImages=new Map();
+function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.src='../v1.3/art/'+file+'.webp';sourceImages.set(file,im)}return sourceImages.get(file)}
+const dialogueHeight=n=>n==='那由多'?.8:n==='メイジ'?.89:1;
+function sceneSprite(n,x,y,scale,flip,t=performance.now()){
+ scale*=dialogueHeight(n);
+ if(hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184;if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip))return;}
+ const expression=n===speaker?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,expression,'bust');
+ if(spec?.transparent){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
+ const key=n+'|neutral';
+ const smallSprite=['コロ','メイ','クリーチャー'].includes(n);
+ if(!sprites.has(key)){const im=new Image();im.src=smallSprite?fieldFrameUrl(n,1):standingUrl(n,'neutral');sprites.set(key,im)}
+ const im=sprites.get(key);if(!im.complete||!im.naturalWidth)return;
+ ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;
+ const h=Math.min(130,scale*96),w=h*(smallSprite?40/56:120/184);ctx.imageSmoothingEnabled=!smallSprite;ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+}
+function faceOf(who){
+ const box=$('speaker-picture');box.replaceChildren();box.hidden=true;box.style.borderColor='';
+ if(!who||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who))return;
+ const identity=identityFor(who),expression=expressionForDialogue(identity,line),spec=artworkFor(identity,expression,'face',{chapter:state.c});
+ const pic=spec?makeFaceImage(spec,who):document.createElement('img');
+ if(!spec){pic.alt=who;pic.src=portraitUrl(identity,'neutral');pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover'}
+ pic.onerror=()=>{if(box.firstChild===pic){pic.remove();box.hidden=true}};
+ box.classList.toggle('transparent-cutout',!!spec?.transparent);box.style.borderColor=spec?.transparent?'transparent':spec?'#bc9d73':'#536475';box.append(pic);box.hidden=false;
+}
+function illustration(){
+ const spec=scenes[state.c+'.'+state.i]
+ if(!spec)return
+ const [file,alt]=spec,src='../v1.3/art/'+file+'.webp',shot=document.createElement('button'),pic=document.createElement('img')
+ shot.className='scene';shot.setAttribute('aria-label',alt+'を拡大');shot.hidden=true
+ pic.alt=alt;pic.onload=()=>{shot.hidden=false};pic.src=src
+ shot.style.backgroundImage='url("'+src+'")'
+ const icon=document.createElement('span');icon.textContent='⤢　拡大'
+ shot.append(pic,icon);stage.replaceChildren(shot)
+ shot.onclick=()=>{
+  const dlg=$('viewer'),big=$('fullpic')
+  big.src=src;big.alt=alt
+  dlg.onclick=()=>dlg.close();dlg.showModal()
+ }
+}
+
+function clear(m){
+ stage.replaceChildren()
+ $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0)
+}
+const panel=html=>ui.firstChild.innerHTML=html
+function portrait(name,x,y,scale=1,flip=1){
+ const hair={レイン:'#419adb',ロザ:'#242133',那由多:'#d7382f',メイジ:'#d4dce4',パッツェ:'#6fbdf0',ジェシカ:'#6f849a',ヘルオル:'#fc762f',ニナ:'#bbc9ed',タチバナ:'#fff1dc',アルゲノン:'#b9aaa7'}
+ const c=hair[name]||'#655574',fox=name==='那由多',dress=fox?'#b83239':name==='レイン'?'#c7dbed':name==='パッツェ'?'#77d6db':'#283549'
+ ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale)
+ rect(-11,-2,22,3,'#0c0c19')
+ if(name==='ジェシカ'){rect(-13,-26,26,22,c);rect(-9,-33,18,11,'#2b3444');rect(-4,-31,9,5,'#fa7258');rect(-18,-22,6,16,'#485267');rect(12,-22,6,16,'#485267');rect(-9,-6,17,6,'#28334b')}
+ else{
+ if(fox){for(let i=0;i<13;i++)rect(-16+i,-22+i,6,9,i<4?'#ffdaac':c);for(let j of [-7,4])for(let i=0;i<7;i++)rect(j,-43+i,1+i/2,1,c)}
+ rect(-6,-12,4,12,'#15192a');rect(2,-12,4,12,'#15192a')
+ rect(-7,-24,14,16,dress);rect(-8,-12,17,4,dress);rect(-7,-17,14,2,'#b88651')
+ rect(-6,-36,13,12,c);rect(-8,-34,15,8,c);rect(-2,-32,10,8,'#fed29f');rect(5,-31,2,3,'#282433');rect(-5,-34,13,3,c);rect(-7,-37,10,2,c)
+ rect(-8,-26,15,3,name==='メイジ'?'#d44035':'#edb25e')
+ if(name==='レイン'||fox||name==='パッツェ')rect(-9,-32,6,20,c)
+ if(name==='メイジ')for(let i=0;i<17;i++)rect(-8-i,-26+Math.sin(performance.now()/350+i/5)*2+i/3,1,3,'#d44035')
+ if(state?.lost?.includes(name))rect(-10,-41,21,17,'#151526')
+ }
+ ctx.restore()
+}
+function cast(t){
+ const c=state?.c||0
+ if(mode==='title'){sceneSprite('メイジ',257,159,1.35,1,t);sceneSprite('レイン',334,159,1.25,-1,t);return}
+ if(c===0){rect(24,108,352,51,'#202337');for(let j=0;j<5;j++){rect(72+j*58,94,23,15,'#161d2c');rect(76+j*58,98,15,6,j<2?'#e46457':j===4&&state.i<8?'#555669':'#76dfbc')}}
+ if([1,3,7].includes(c)||speaker==='ラボ'){
+ for(let i=0;i<4;i++){let x=37+i*96;rect(x,21,40,122,'#192639');rect(x+4,26,32,106,'#367284');rect(x+8,29,4,101,'#71b8bc');rect(x+16,52,10,60,'#30566b');rect(x+6,136,27,2,'#92e3db')}
+ }
+ if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
+ const names=castFor(data[c],state?.i||0,speaker,line).filter(n=>!state?.lost?.includes(n));
+ // All present participants are retained; render characters on the scene, without opaque portrait cards.
+ const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
+ names.forEach((n,i)=>{
+  const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
+  const x=200-(count*w+(count-1)*gap)/2+idx*(w+gap),y=rows===1?17:10+row*(h+10),active=n===speaker;
+  ctx.save();
+  const exp=active?expressionForDialogue(n,line):'neutral',spec=artworkFor(n,exp,'bust');
+  const ratio=dialogueHeight(n),spriteH=(h-17)*ratio;
+  const special=n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
+  const animated=special||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
+  if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
+  ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
+  ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n,x+w/2,y+h-5,w-4);ctx.restore();
+ });
+
+}
+function title(){
+ preview=false;state=read();clear('title')
+ cover.innerHTML='<strong>外道不覚悟　／　STORY</strong><h1>灼道</h1><span>赤銅色の地平線</span>'
+ panel('<label>V1.7 / v1.6　・　全15章　／　一人用試作</label><h2>いま、誰のために戦うのか。</h2><div id="menu"></div><p class="muted">場面ごとにこの端末へ自動保存。章別試遊では本編の記録を上書きしません。<br>台詞の補完・戦闘設定・マップ・人物の絵は仮のものです。</p>')
+ if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters))
+ if(state)$('menu').append(btn('記憶の記録',gallery))
+}
+function chapters(){
+ preview=false;clear('list');art.hidden=true
+ panel('<label>CHAPTER SELECT</label><h2>章別試遊</h2><p class="muted">好きな章を本編と別に試せます。終盤の章には結末が含まれます。</p><div class="shelf" id="shelf"></div>')
+ for(const c of data){let b=btn('',()=>pick(c));b.className='chapter';b.innerHTML='<small>'+num(c.id)+'　'+c.english+'</small>'+c.title;$('shelf').append(b)}
+}
+function pick(c){
+ preview=true;clear('pick');art.hidden=true
+ panel('<label>'+num(c.id)+'　'+c.english+'</label><h2>'+c.title+'</h2><div class="row" id="from"></div><p class="muted">途中から試す場合は下の場面を選択してください。本編のセーブは変わりません。</p><div id="scenes" class="shelf"></div>')
+ $('from').append(btn('章の冒頭から',()=>begin(c.id,true),true))
+ c.events.forEach((l,i)=>{
+ const prefix=scenes[c.id+'.'+i]?'一枚絵':{'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]]
+ const label=l.split('｜')
+ 
+ if(!prefix&&!scenes[c.id+'.'+i]&&i%5!==0)return
+ const b=btn('',()=>begin(c.id,true,i));b.className='chapter'
+ const caption=document.createElement('small');caption.textContent=num(i+1)+'　'+(prefix||'会話')
+ b.append(caption,document.createTextNode(prefix==='一枚絵'?scenes[c.id+'.'+i][1]:prefix?label[0].slice(1):label[0]+'「'+label[1].slice(0,12)+'…」'))
+ $('scenes').append(b)
+ })
+}
+function gallery(){
+ clear('gallery');art.hidden=true
+ panel('<label>MEMORIES</label><h2>記憶の記録</h2><div id="entries"></div>')
+ for(const c of data.slice(0,state.c+(state.complete?1:0))){
+ const el=document.createElement('details'),sum=document.createElement('summary')
+ sum.textContent=num(c.id)+'　'+c.title;el.append(sum)
+ for(const l of c.events){if('@!?+%'.includes(l[0]))continue
+ let [a,s]=l.split('｜');const p=document.createElement('p')
+ for(const n of state.lost){a=a.replaceAll(n,'■■■');s=s.replaceAll(n,'■■■')}
+ p.textContent=a+'　'+s;el.append(p)}
+ $('entries').append(el)
+ }
+ if(!$('entries').children.length)$('entries').textContent='章を終えると、ここに会話が残ります。'
+}
+function begin(c,test,i=0){
+ preview=test;state={c,i,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
+ if(c===14)state.lost=['レイン']
+ show()
+}
+function forward(){state.i++;state.point=0;show()}
+function show(){
+ const c=data[state.c],l=c.events[state.i]
+ save()
+ if(!l){
+ clear('end');cover.innerHTML='<strong>CHAPTER '+num(c.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+c.title+'</h1><span>'+c.english+'</span>'
+ const final=state.c===data.length-1
+ if(final){state.complete=true;save()}
+ panel('<label>'+(final?'灼道　終':'第'+num(c.id)+'章　完')+'</label><h2>'+(final?'日はまた昇る':data[c.id+1].title)+'</h2><div class="row" id="nav"></div>')
+ if(!final&&!preview)$('nav').append(btn('次章へ',()=>{state.c++;state.i=0;show()},true))
+ $('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
+ }
+ const kind=l[0],params=l.slice(1).split('｜')
+ if(kind==='@'||kind==='!')return play(kind,params)
+ clear('dialogue')
+ const [a,b]=l.split('｜');speaker=a;line=b||'';if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
+ if(a==='暗転'||a==='時系列')art.className='dark';
+ if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
+ panel('<div class="row"><label>'+num(c.id)+'　'+c.title+'</label><small>'+(state.i+1)+' / '+c.events.length+'</small></div><div id="track"><div style="width:'+((state.i+1)*100/c.events.length)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
+ const nav=$('nav'),name=$('name'),say=$('say')
+ name.textContent=a;say.textContent=b||'';faceOf(a);illustration();
+ if(a==='時系列'){name.textContent='SCENE CHANGE';cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
+ if(kind==='?'){
+ name.textContent='選択';say.textContent=params[0]
+ for(const k of [1,3])nav.append(btn(params[k],()=>{state.choice[c.id+'-'+state.i]=params[k];name.textContent=params[k];say.textContent=params[k+1];nav.replaceChildren(btn('次へ　›',forward,true))}))
+ }else if(kind==='+'){
+ name.textContent='ACTION';nav.append(btn(params[0],()=>{note(120,.7);forward()},true))
+ }else if(kind==='%'){
+ name.textContent='炎のさだめ';say.textContent='火に焚べる記憶を選ぶ。記録の中からも、その名が失われる。'
+ const mem={那由多:'自分を指差し、頬を膨らませた。',ロザ:'目を丸くして頭を掻いた。背を向け、手を挙げた。',パッツェ:'振り返り、にっこりと笑った。',レイン:'ただ、まっすぐにこちらを見ている。'}
+ for(const n of params[0]==='レイン'?['レイン']:['ロザ','那由多','パッツェ'])nav.append(btn(n,()=>{speaker=n;faceOf(n);name.textContent=n;say.textContent=mem[n];nav.replaceChildren(btn('戻る',show),btn('火に焚べる',()=>{state.lost.push(n);note(90,.65);forward()},true))}))
+ }else{
+ if(state.i>0&&!('@!?+%'.includes(c.events[state.i-1][0])))nav.append(btn('前の台詞',()=>{state.i--;show()}))
+ const next=c.events[state.i+1]?.[0];const advance=btn(next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
+ if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
+ }
+}
+function play(kind,event){
+ clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
+ const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
+ f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true
+ h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
+ let ready=false,failed=false,watch
+ function run(){bridge.act?.();f.focus()}
+ function fail(reason){
+  if(failed||window.shakudo!==bridge||(!field&&ready))return
+  failed=true;clearTimeout(watch)
+  h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
+  if(field)f.remove()
+  action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
+  action.onclick=()=>play(kind,event)
+ }
+ const bridge={fail,event,c:state.c,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,objectDialogue,
+ hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='先へ')},
+ reached(j){state.point=j;save();note(660)},
+ done(){if(window.shakudo!==bridge)return;window.shakudo=null;setTimeout(forward,0)}}
+ window.shakudo=bridge;action.onclick=run
+ {watch=setTimeout(()=>fail('読込時間超過'),15000)
+  f.addEventListener('error',()=>fail('通信エラー'))
+ }
+ f.src=field?'../v1.5/field.html?rev=17wrap2&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art10&cageBoost=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
+}
+$('exit').onclick=$('home').onclick=()=>preview?chapters():title()
+document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='dialogue'||e.target.tagName==='BUTTON')return
+ if(['Enter','Space','KeyX'].includes(e.code)&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
+title()
+</script></html>
