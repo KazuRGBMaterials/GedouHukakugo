@@ -938,7 +938,7 @@ document.addEventListener('dblclick',function(e){
  const selection=window.getSelection();if(selection&&!selection.isCollapsed)selection.removeAllRanges();
 });
 </script>
-</head>
+<style>.grid-board .grid-cell.v14-aim-range{box-shadow:inset 0 0 0 2px #ffd17b99}.grid-board .grid-cell.v14-analyzed{outline:2px dashed #79f0ff;outline-offset:-4px}.grid-unit[data-actor="レイン"][data-acting="fire"] .grid-unit-effect{width:72px;height:7px;background:linear-gradient(90deg,#fff,#74eaff,transparent);border:0;box-shadow:0 0 9px #8af1ff}.grid-unit[data-acting="analyzer"] .grid-unit-effect{width:54px;height:54px;border:2px dashed #79faff;border-radius:50%;box-shadow:0 0 10px #76eaff;background:transparent}.grid-unit[data-actor="那由多"][data-stance="fire"] .grid-unit-sprite{filter:drop-shadow(0 0 5px #ff893e)}#commands [hidden]{display:none!important}</style></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -1215,12 +1215,13 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 <script type="module">
 import {graphics as castGraphics} from '../../v1.4/cast-art.js?v=pixel2';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
+import {characterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
 "use strict";
 const moveNames={
- レイン:{quick:'速射',heavy:'コアショット',fire:'拡散射撃',jumpSlash:'空中射撃'},
+ レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'旋風斬',jumpSlash:'落月斬'},
- 那由多:{quick:'狐火',heavy:'紅蓮',fire:'九尾焔',jumpSlash:'天狐落とし'},
+ 那由多:{quick:'打撃',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
  ヘルオル:{quick:'銃撃',heavy:'重兵器',fire:'蹂躙する人知',jumpSlash:'強襲'}
 }
 const roster=parent.shakudo.event[2].split(',')
@@ -1751,7 +1752,7 @@ function resources(actor) {
 }
 
 function commandName(command,side) {
-  const display=skill(side,Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
+  const display=skill(side,command.id||Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
   return command.color ? `${display}（${colorNames[command.color]}）` : display;
 }
 
@@ -1765,7 +1766,7 @@ function renderFighter(side) {
   const pose = el(`${side}-pose`);
   const cue = el(`${side}-cue`);
   const action = battle.phase === "finished" ? null : nextAction(battle, side);
-  const command = action && COMMANDS[action.commandId];
+  const command = action && (action.spec||COMMANDS[action.commandId]);
   const untilImpact = action ? action.impact - battle.tick : 0;
 
   let stage = "idle";
@@ -1956,8 +1957,11 @@ function render(processed) {
   const manual = canControl(controlled)&&isManual(battle, controlled);
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
   for (const [id, button] of buttons) {
-    const title=skill(controlled,id,COMMANDS[id].name)
-    if(button.children[0].textContent!==title)button.children[0].textContent=title
+    const c=characterCommand(actorName(controlled),id,COMMANDS[id]);
+    const title=skill(controlled,id,c.name);
+    button.hidden=!allowsCommand(actorName(controlled),id);
+    if(button.children[0].textContent!==title)button.children[0].textContent=title;
+    if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     button.disabled = !manual || !canReserve(battle, controlled, id);
   }
   if(six)for(const side of ["enemy5","enemy6"]){
@@ -2359,6 +2363,13 @@ function fireReaches(from, to, grid) {
 
 function attackTargets(battle, side, action) {
   const from = battle.grid[side];
+  const spec=action.spec;
+  if(spec?.area==="fox")return opposingSides(battle,side).filter(id=>foxRange(from,battle.grid[id],spec.radius));
+  if(spec?.area==="ray"){
+   const target=targetFor(battle,side,action.targetSide);if(!target)return [];
+   const keys=new Set(rayCells(from,battle.grid[target],battle.grid,spec.range).map(cellName));
+   return opposingSides(battle,side).filter(id=>keys.has(cellName(battle.grid[id])));
+  }
   if (action.commandId === "fire") {
     return opposingSides(battle, side).filter(id => fireReaches(from, battle.grid[id], battle.grid));
   }
@@ -2367,7 +2378,7 @@ function attackTargets(battle, side, action) {
   if (action.commandId === "jumpSlash") {
     return jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ? [target] : [];
   }
-  return adjacent8(from, battle.grid[target]) ? [target] : [];
+  return (spec?.range?straight(from,battle.grid[target],spec.range):adjacent8(from, battle.grid[target])) ? [target] : [];
 }
 
 function resolveMovement(battle, actions, landings, report) {
@@ -2463,6 +2474,7 @@ const COMMANDS = Object.freeze({
   dodge: { name: "回避", tc: 2, impact: 2, sc: 3, level: 1 },
   jump: { name: "ジャンプ", tc: 2, impact: 2, sc: 1, level: 0 },
   jumpSlash: { name: "ジャンプ斬り", tc: 3, impact: 2, sc: 3, level: 2, color: "blue", damage: 24, requires: "jump" },
+  analyzer: { name: "アナライザー", tc: 5, impact: 5, sc: 3, level: 0 },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
 
@@ -2533,10 +2545,10 @@ function canReserve(battle, side, commandId, destination) {
     if (!battle.grid) return false;
     const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
     if (!canStep(battle, side, from, destination)) return false;
-  } else if (!Object.hasOwn(COMMANDS, commandId)) {
+  } else if (!Object.hasOwn(COMMANDS, commandId) || !allowsCommand(actorName(side),commandId)) {
     return false;
   }
-  const command = commandId === "move" ? MOVE : COMMANDS[commandId];
+  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId]);
   if (actor.stamina < command.sc) {
     const scheduledRecovery = actor.actions.filter(action =>
       action.commandId === "wait" && action.impact > battle.tick && action.status === "pending"
@@ -2552,7 +2564,7 @@ function canReserve(battle, side, commandId, destination) {
 function reserve(battle, side, commandId, destination, targetSide) {
   if (!canReserve(battle, side, commandId, destination)) return false;
   const actor = battle[side];
-  const command = commandId === "move" ? MOVE : COMMANDS[commandId];
+  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId]);
   const previous = lastAction(actor);
   const start = Math.max(battle.tick + 1, (previous?.end ?? battle.tick) + 1);
   const immediateCost = Math.min(actor.stamina, command.sc);
@@ -2560,10 +2572,10 @@ function reserve(battle, side, commandId, destination, targetSide) {
   actor.recoveryReserved += command.sc - immediateCost;
   const action = {
     id: battle.nextId++, commandId, start, impact: start + command.impact - 1, end: start + command.tc - 1,
-    requiresId: command.requires ? previous.id : null, status: "pending", shifted: false
+    requiresId: command.requires ? previous.id : null, status: "pending", shifted: false, spec:command
   };
   if (commandId === "move" && destination) action.destination = { x: destination.x, y: destination.y };
-  if (battle.grid && command.damage && commandId !== "fire") {
+  if (battle.grid && (command.analysis || (command.damage && (commandId !== "fire" || command.area==="ray")))) {
     action.targetSide = targetFor(battle, side, targetSide, plannedPosition(battle, side));
     if (commandId === "jumpSlash" && action.targetSide) {
       action.landing = jumpLanding(battle, side, action.targetSide, plannedPosition(battle, side));
@@ -2579,7 +2591,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
 function editableAttack(battle, side) {
   if (!battle.grid || !isManual(battle, side) || battle.phase === "finished") return null;
   const candidates = battle[side].actions.filter(action => action.status === "pending"
-    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash"));
+    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.spec?.area==="ray"));
   return battle.phase === "planning" ? (candidates[0] ?? null)
     : (candidates.find(action => action.impact === battle.tick + 1) ?? null);
 }
@@ -2681,7 +2693,7 @@ function resolveDependency(battle, side, action) {
 
 function attackAt(action, tick) {
   if (!action || action.status !== "pending" || action.impact !== tick) return null;
-  const command = COMMANDS[action.commandId];
+  const command = action.spec || COMMANDS[action.commandId];
   return command?.damage ? command : null;
 }
 
@@ -2698,7 +2710,7 @@ function colorMultiplier(attack, targetCommand) {
 
 function assessHit(attack, targetAction, tick, clashWin) {
   if (!attack) return null;
-  const target = targetAction?.commandId === "move" ? MOVE : targetAction ? COMMANDS[targetAction.commandId] : null;
+  const target = targetAction?.commandId === "move" ? MOVE : targetAction ? (targetAction.spec||COMMANDS[targetAction.commandId]) : null;
   const guardFactor = targetAction?.commandId === "guard" ? .45 : 1;
   const evading = targetAction?.commandId === "dodge" && targetAction.impact === tick;
   const multiplier = clashWin ? 2 : colorMultiplier(attack, target);
@@ -2817,6 +2829,20 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(!enemySide){const n=actorName(side),from=grid[side],to=grid[target];
+   if(n==="レイン"||n==="那由多"){
+    const choices=[];
+    if(n==="レイン"){if((grid.analysis?.[target]??-1)<battle.tick+3)choices.push("analyzer");if(straight(from,to))choices.push("heavy","quick");}
+    else if(foxRange(from,to))choices.push("fire");
+    for(const id of choices)if(canChoose(id)&&reserve(battle,side,id,undefined,target))return;
+    if(n==="レイン"&&!straight(from,to)||n==="那由多"&&!foxRange(from,to)){
+     const cells=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({x:from.x+x,y:from.y+y})).filter(c=>canChoose("move",c));
+     cells.sort((a,b)=>(n==="レイン"?Number(!straight(a,to))-Number(!straight(b,to)):0)||Math.max(Math.abs(a.x-to.x),Math.abs(a.y-to.y))-Math.max(Math.abs(b.x-to.x),Math.abs(b.y-to.y)));
+     if(cells.length&&reserve(battle,side,"move",cells[0]))return;
+    }
+    reserve(battle,side,"wait");return;
+   }
+  }
   const isHellor = enemySide && grid.enemyType === "hellor";
   const nextStart = Math.max(battle.tick + 1, (lastAction(actor)?.end ?? battle.tick) + 1);
   const opponents = opposingSides(battle, side).map(id => ({
@@ -2912,6 +2938,7 @@ function advanceGrid(battle, tick) {
   const sides = gridSides(battle).filter(side => battle[side].hp > 0);
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
+  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
@@ -2952,7 +2979,7 @@ function advanceGrid(battle, tick) {
     if (defender && guardAction?.commandId === "guard" && guardAction.status === "pending") {
       const intercepted = hits.find(hit =>
         teamOf(hit.from) === "player" && teamOf(hit.to) === "enemy"
-        && hit.to !== defender && hit.attack !== COMMANDS.fire
+        && hit.to !== defender && hit.attack !== COMMANDS.fire && !hit.attack.area
         && adjacent8(battle.grid[defender], battle.grid[hit.to]));
       if (intercepted) {
         const originalTarget = intercepted.to;
@@ -2967,6 +2994,7 @@ function advanceGrid(battle, tick) {
     }
   }
 
+  for(const hit of hits){if(teamOf(hit.from)==="player"&&battle.grid.analysis?.[hit.to]>=tick&&hit.damage>0){hit.damage=Math.round(hit.damage*analysisMultiplier);hit.multiplier*=analysisMultiplier;hit.analyzed=true;}}
   // If the player became the last survivor while another Hellor action was
   // already booked, suppress its killing blow and grant the same one-time
   // chance. This prevents a queued attack from bypassing the mercy rule.
@@ -2993,7 +3021,7 @@ function advanceGrid(battle, tick) {
     for (const { damage, evading } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。`);
+        event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}`);
         if (action?.commandId === "jump" && action.status === "pending") {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}のジャンプが中断された。`);
@@ -3329,7 +3357,7 @@ function chooseEnemyAction(view, canChoose) {
 factories["battle/grid-ui.js"]=function(exports,use){
 const {
   GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition,
-  gridSides, teamOf, jumpLandingCandidates, jumpLanding, targetFor
+  gridSides, teamOf, jumpLandingCandidates, jumpLanding, targetFor, cellName:rangeCellName
 }=use("battle/grid-rules.js");
 const { COMMANDS, canReserve, isManual, editableAttack }=use("battle/rules.js");
 const { bindGridMotion }=use("battle/grid-motion.js");
@@ -3417,6 +3445,9 @@ function bindBattleGrid({
     const landingKey = cellName(jumpLanding(battle, controlled, previewTarget,
       battle.grid[controlled], editing?.landing, editing?.manualLanding) ?? { x: -10, y: -10 });
     const candidateKeys = new Set(landingOptions.map(cellName));
+    const queued=battle[controlled].actions.find(a=>a.status==="pending"&&a.spec?.area==="fox");
+    const profile=actorName(controlled),from=plannedPosition(battle,controlled),to=previewTarget&&battle.grid[previewTarget];
+    const aimCells=new Set((profile==="那由多"&&queued?foxCells(from,battle.grid,3):profile==="レイン"&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
@@ -3424,7 +3455,7 @@ function bindBattleGrid({
         ? (battle.grid.enemyName || "見張り") : shortNames[id];
       const hazardous = danger.has(label);
       const booked = label !== playerCell && label === plannedCell;
-      const targetable = manual && id && (online ? teamOf(id) !== teamOf(controlled) : battle.enemy2 && teamOf(id) === "enemy");
+      const targetable = manual && id && teamOf(id) !== teamOf(controlled);
       const selectable = id && battle.phase !== "finished" && (online ? canControl(id) && id === controlled : battle.ally && teamOf(id) === "player");
       const landingOption = manual && editing?.commandId === "jumpSlash" && candidateKeys.has(label);
       const currentLanding = landingOption && label === landingKey;
@@ -3435,6 +3466,8 @@ function bindBattleGrid({
       button.className = `grid-cell terrain-${terrainFor(position.x, position.y, scene)}`;
       if (occupant) button.className += teamOf(id) === "player" ? " grid-player" : " grid-enemy";
       if (hazardous) button.className += " grid-danger";
+      if(aimCells.has(label))button.className+=" v14-aim-range";
+      if(id&&battle.grid.analysis?.[id]>=battle.tick)button.className+=" v14-analyzed";
       if (booked) button.className += " grid-booked";
       if (targetable) button.className += " grid-targetable";
       if (targetable && (previewTarget ?? selected) === id) button.className += " grid-aimed";
@@ -4018,7 +4051,7 @@ function animate(element, transforms, duration) {
 function playAction(unit, action, heading, moved) {
   const { sprite, node, effect } = unit;
   effect.getAnimations?.().forEach(a=>a.cancel());
-  const motion = thrust[action];
+  const motion = node.dataset.actor==="レイン"&&["quick","heavy","fire"].includes(action)?0:thrust[action];
   if (motion) {
     const scale = Math.hypot(heading.x, heading.y) || 1;
     const x = heading.x / scale * motion;
@@ -4028,9 +4061,9 @@ function playAction(unit, action, heading, moved) {
     }
     effect.style.transform = `rotate(${Math.atan2(heading.y, heading.x)}rad)`;
   }
-  if (motion || action === "fire" || action === "guard" || action === "dodge") {
+  if (motion || action === "fire" || action === "guard" || action === "dodge" || action==="analyzer" || node.dataset.actor==="レイン"&&["quick","heavy"].includes(action)) {
     node.dataset.acting = action;
-    if (!motion) effect.style.transform = "";
+    if (!motion) effect.style.transform = node.dataset.actor==="レイン"?`rotate(${Math.atan2(heading.y,heading.x)}rad)`:"";
     const rotation=effect.style.transform||"rotate(0rad)";
     const gun=node.dataset.actor==="レイン",fire=action==="fire",slash=["quick","heavy","jumpSlash"].includes(action);
     const frames=gun&&slash?[{opacity:0,transform:rotation+" translateX(0) scaleX(.1)"},{opacity:1,offset:.2,transform:rotation+" translateX(10px) scaleX(1.3)"},{opacity:0,transform:rotation+" translateX(28px) scaleX(.3)"}]:
