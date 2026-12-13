@@ -313,13 +313,14 @@ import { bindGameTaps, isGameTouchControl } from "./assets/game-taps.js?v=1";
 import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers } from "./next/runtime/field-visual.js?v=13";
 import {spriteUrl,portraitUrl} from './v1.4/cast-art.js';
 window.shakudoPortrait=portraitUrl;
-const oldPort=createFieldVisualPort(),heroName=parent.shakudo?.event?.[1]||'メイジ',atlasImage=new Image();
-if(heroName!=='メイジ')atlasImage.src=spriteUrl(heroName);
+const oldPort=createFieldVisualPort(),heroName=parent.shakudo?.event?.[1]||'メイジ',atlasImage=new Image(),walkImages=[new Image(),new Image()];
+if(heroName!=='メイジ'){atlasImage.src=spriteUrl(heroName);walkImages.forEach((im,i)=>im.src=spriteUrl(heroName,i+1));}
 const dirs=['S','SE','E','NE','N','NW','W','SW'];
 function drawCast(ctx,player,options={}){
  if(heroName==='メイジ'||!atlasImage.complete||!atlasImage.naturalWidth)return oldPort.draw(ctx,player,options);
  const d=Math.max(0,dirs.indexOf(player.facing)),factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(32*factor),h=Math.round(45*factor),t=options.walkingTime??options.elapsed??0,bob=player.moving&&!options.airborne?Math.sin(t*15)*1.4:0;
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(atlasImage,d%4*40,Math.floor(d/4)*56,40,56,Math.round(player.x-w/2),Math.round(player.y-h+23+bob),w,h);ctx.restore();return true;
+ const gait=player.moving&&!options.airborne?walkImages[Math.floor(t*8)%2]:atlasImage,im=gait.complete&&gait.naturalWidth?gait:atlasImage;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,d%4*40,Math.floor(d/4)*56,40,56,Math.round(player.x-w/2),Math.round(player.y-h+23+bob),w,h);ctx.restore();return true;
 }
 const fieldVisualPort={...oldPort,draw:drawCast,drawDowned(ctx,player){if(heroName==='メイジ'||!atlasImage.complete||!atlasImage.naturalWidth)return oldPort.drawDowned(ctx,player);ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{return drawCast(ctx,{...player,x:0,y:0,moving:false,facing:'S'})}finally{ctx.restore()}}};
 window.__nextMapPort=fieldVisualPort;
