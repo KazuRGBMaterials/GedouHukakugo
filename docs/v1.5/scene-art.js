@@ -1,5 +1,5 @@
 import {portraitUrl} from './cast-art.js?v=15';
-import {fieldSpriteUrl,walkPixels,WALK_SPEC} from '../v1.4/walk-art.js?v=4';
+import {fieldSpriteUrl,walkPixels,WALK_SPEC} from './walk-art.js?v=1';
 // Standing illustrations and battle art are separate from the walking renderer.
 const costumes={
 '四谷':['#e4e3d8','#5a493d','#a7c9df','lab',.98],
@@ -7,7 +7,7 @@ const costumes={
 'メイジ':['#293348','#77849b','#bd373d','coat',1],
 'レイン':['#d4d8e6','#30354d','#83bfff','lab',1],
 'ロザ':['#29282e','#565054','#ad9380','cloak',1.05],
-'那由多':['#a83b36','#29252f','#e6b18b','kimono',.83],
+'那由多':['#a83b36','#29252f','#e6b18b','kimono',.62],
 'ジェシカ':['#a5a29c','#37373e','#ff5338','robot',1.12],
 'アンジェ':['#c8c7c2','#282d36','#a8dce0','android',.98],
 'パッツェ':['#e1d8d7','#39344b','#6d97fa','android',.84],
@@ -78,7 +78,7 @@ export function battleGraphics(name,pose=0){
  for(let d=0;d<8;d++){const x=d%4*40,y=Math.floor(d/4)*56,back=d>=3&&d<=5,flip=d>=5;
  if(n==='レイン')gear+='<g transform="translate('+x+' '+y+')'+(flip?' translate(40 0) scale(-1 1)':'')+'">'+P(back?'M12 27L30 17 33 19 16 31Z':'M20 31L37 25 39 27 36 31 28 33 26 37 22 36Z','#29374a',ink,.7)+L(back?'M14 27L30 18':'M23 31L37 27','#9bc8ef',1.2)+'</g>';
  if(n==='ロザ'&&pose)gear+='<g transform="translate('+x+' '+y+')'+(flip?' translate(40 0) scale(-1 1)':'')+'">'+P('M25 35L36 15 38 16 36 21 28 38Z','#d6dfe3',ink,.7)+R(23,34,7,2,'#ab927c')+'</g>';
- if(n==='那由多'&&pose)gear+='<g transform="translate('+x+' '+y+')">'+P('M32 33Q26 26 34 22Q33 28 38 29Q40 35 34 37Z','#f47838','#763b37',.7)+P('M33 34Q31 30 35 28Q38 33 33 34Z','#ffe5a3','none')+'</g>';
+ if(n==='那由多'&&pose)gear+='<g transform="translate('+x+' '+y+') translate(7.6 19.76) scale(.62)">'+P('M32 33Q26 26 34 22Q33 28 38 29Q40 35 34 37Z','#f47838','#763b37',.7)+P('M33 34Q31 30 35 28Q38 33 33 34Z','#ffe5a3','none')+'</g>';
  }
  const out={mode:'layered',width:40,height:56,columns:4,rows:2,directionFrames:WALK_SPEC.directionFrames,order:['cast'],layers:{cast:url(raw.slice(0,end)+gear+raw.slice(end))}};cache.set(key,out);return out;
 }
