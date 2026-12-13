@@ -140,7 +140,45 @@ const overrides={
  '11.9':['レイン','敵'],'11.16':['レイン'],'11.19':['レイン','ロザ','ヘルオル','ニナ'],'11.20':['レイン','ロザ','那由多']
 };
 const replacements={'5.4':'荒野｜追い詰められた妖狐に影が落ちた。狙われているのは、もうこちらの二人ではない。ロザは彼女を脇に抱えた。','8.59':'レイン｜パッツェには、メイジの集めた戦闘データとワーム細胞、私の幼少期の思考データを持たせているの。'};
-export const TIMELINE_REV=1;
+
+// Author transcript: 主軸シナリオ整理_007, messages 1d10bb35, ccb66719,
+// a906e940, 152d49cd, 99206bed. Wording retained, including original spelling.
+// The separate 011 exchange about enduring injustice is NOT inserted here.
+const nayutaConfession=[
+  "レイン｜大事な話があるの。単刀直入に効くわね。あなた、人を殺したことはあるの？",
+  "那由多｜………………ある。",
+  "レイン｜……それはどうして？",
+  "那由多｜レインは、これまでに妖狐を見た事がある？",
+  "レイン｜いいえ、あなたがはじめて。",
+  "那由多｜そうだよね。とても珍しいんだって。",
+  "那由多｜みんなそういうの。お前はとても珍しいって。どこに逃げても追ってくるの。",
+  "那由多｜そうやって逃げてるうちに、あの人たちに出会ったの。",
+  "那由多｜あの人が指を振ると……私を追いかけてきたハンターの一人が、バラバラになった。",
+  "那由多｜お前もやってみろって。お前にはその力があるって。",
+  "那由多｜私が手を振ると……目の前の男が炎に包まれて……怖いのに……その時、私は笑っていたと思う",
+  "那由多｜それから私は力を磨き続けた……",
+  "那由多｜逃げて、殺して、逃げて逃げて、殺して、逃げて、殺して、殺して、殺して、殺して……",
+  "レイン｜そんな危なっかしい子、放っとけないじゃない……"
+];
+function restoreNayutaConfession(c){
+ const from=c.events.indexOf('那由多｜レインは、これまでに妖狐を見た事がある？');
+ const last=c.events.indexOf('ロザ｜そんなもん、慣れる必要ねえ。',from);
+ if(from<0||last<from||!c.events.slice(from,last+1).includes('那由多｜人も、殺したよ。……いいの、慣れてるから。'))throw Error('那由多の原案復元位置が見つかりません');
+ const end=last+1,count=end-from,delta=nayutaConfession.length-count,origin=c.origin[from];
+ // Map existing v1.5 saved positions, without shifting the anchors used by older saves.
+ const map=i=>i<from?i:i>=end?i+delta:from;
+ c.rev1Index={};
+ for(let i=0;i<=c.events.length;i++)c.rev1Index[i]=map(i);
+ c.events.splice(from,count,...nayutaConfession);
+ c.origin.splice(from,count,...nayutaConfession.map(()=>origin));
+ const casts={};
+ for(const [i,v] of Object.entries(c.timelineCast))if(+i<from||+i>=end)casts[map(+i)]=v;
+ for(let i=0;i<nayutaConfession.length;i++)casts[from+i]=['メイジ','レイン','ロザ','那由多'];
+ c.timelineCast=casts;
+ for(const k of Object.keys(c.priorIndex))c.priorIndex[k]=map(c.priorIndex[k]);
+}
+
+export const TIMELINE_REV=2;
 export function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -162,16 +200,23 @@ export function applyTimeline(data){
    if(c.id===8&&i===50){insert(49,'after');push(prev[48],origin[48],overrides['8.48'],48)}
   }
   c.priorIndex[prev.length]=c.events.length;
+  if(c.id===5)restoreNayutaConfession(c);
  }
  return data;
 }
 export function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
- const c=data[s.c],prior=c?.priorIndex;
+ const c=data[s.c];
+ const mapping=ch=>s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const prior=mapping(s.c);
+ if(s.timelineRev===1&&!prior&&c&&Number.isInteger(s.i)){
+  const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
+  return {...s,choice,timelineRev:TIMELINE_REV};
+ }
  if(!prior||!Number.isInteger(s.i)||prior[s.i]===undefined)return null;
  const choice={};
  for(const [key,value] of Object.entries(s.choice||{})){
-  const [ch,i]=key.split('-').map(Number),mapped=data[ch]?.priorIndex?.[i];
+  const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];
   choice[mapped===undefined?key:ch+'-'+mapped]=value;
  }
  return {...s,i:prior[s.i],choice,timelineRev:TIMELINE_REV};
