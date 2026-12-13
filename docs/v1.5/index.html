@@ -35,7 +35,7 @@ import {spriteUrl,portraitUrl} from './cast-art.js?v=15';
 import {fieldSpriteUrl} from '../v1.4/walk-art.js?v=4';
 import {standingUrl} from './scene-art.js?v=15';
 import {hasEventSprite,paintEventSprite,warmEventSprites} from './event-sprites.js?v=1';
-import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from './dialogue-art.js?v=15c';
+import {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor} from './dialogue-art.js?v=15d';
 import {expand,castFor as baseCastFor,narration,objectDialogue} from '../v1.4/story-patch.js';
 import {applyTimeline,migrateTimelineSave,timelineCast,TIMELINE_REV} from './timeline-patch.js?v=1';
 const castFor=(c,i,speaker,line)=>timelineCast(baseCastFor,c,i,speaker,line);
@@ -318,7 +318,7 @@ function play(kind,event){
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
- f.src=field?'field.html?rev=15status&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art4&cageBoost=1&t='+Date.now();$('host').append(f)
+ f.src=field?'field.html?rev=15portrait&t='+Date.now():'../v1.4/encounter.html?grid=1&rev=art4&cageBoost=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
