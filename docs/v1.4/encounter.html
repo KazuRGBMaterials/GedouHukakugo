@@ -1322,6 +1322,8 @@ const nayutaBoost=boss==='那由多'&&new URLSearchParams(location.search).get('
 // V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
 const nayutaBlastAt=t=>t>=20&&(t-20)%12===0;
 const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
+const nayutaChargeEnd=t=>20+12*Math.floor((t-16)/12);
+const nayutaCharging=(b,t)=>nayutaWarning(t)&&b.grid.nayutaCancelledBlast!==nayutaChargeEnd(t);
 const nayutaSafe=(p,g)=>(p.x===0||p.x===g.columns-1)&&(p.y===0||p.y===g.rows-1);
 const nayutaLive=b=>nayutaBoost&&b.enemy?.hp>0&&b.phase!=='finished';
 const nayutaBlastSpec=Object.freeze({name:'大規模火炎（仮）',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
@@ -3021,8 +3023,26 @@ function advanceGrid(battle, tick) {
     }
   }
 
-  if(nayutaLive(battle)&&nayutaWarning(tick)&&(tick-16)%12===0){reportGrid(battle,'那由多が炎を集めている！　4枠後に大規模火炎。四隅へ退避せよ！');}
-  if(nayutaLive(battle)&&nayutaBlastAt(tick)){
+  // Rain's landed core shot staggers Nayuta, even at a blocked edge.
+  if(nayutaLive(battle)){
+    const core=hits.find(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.damage>0);
+    if(core){
+      const grid=battle.grid,from=grid[core.from],pos=grid.enemy;
+      const to={x:pos.x+Math.sign(pos.x-from.x),y:pos.y+Math.sign(pos.y-from.y)};
+      const free=to.x>=0&&to.y>=0&&to.x<grid.columns&&to.y<grid.rows&&!sides.some(id=>id!=='enemy'&&battle[id].hp>0&&grid[id].x===to.x&&grid[id].y===to.y);
+      if(free)grid.enemy=to;
+      const pending=actions.enemy;
+      if(pending?.status==='pending'){pending.status='stopped';landings.delete('enemy');}
+      // The shot interrupts a simultaneous enemy impact as well.
+      for(let i=hits.length-1;i>=0;i--)if(hits[i].from==='enemy')hits.splice(i,1);
+      if(tick>=16&&(tick-16)%12<=4){
+        grid.nayutaCancelledBlast=nayutaChargeEnd(tick);
+        reportGrid(battle,'レインのコアショット！　那由多の大規模火炎を中断した！');
+      }else reportGrid(battle,'レインのコアショット！　那由多が'+(free?'ノックバック':'よろめいた')+'。');
+    }
+  }
+  if(nayutaLive(battle)&&nayutaCharging(battle,tick)&&(tick-16)%12===0){reportGrid(battle,'那由多が炎を集めている！　4枠後に大規模火炎。コアショットで中断、または四隅へ退避せよ！');}
+  if(nayutaLive(battle)&&nayutaBlastAt(tick)&&battle.grid.nayutaCancelledBlast!==tick){
     // A separate boss hazard, no changes to ordinary attack range or global command data.
     if(hits.filter(h=>h.to==='enemy').reduce((n,h)=>n+h.damage,0)<battle.enemy.hp){
       battle.grid.nayutaBlastTick=tick;
@@ -3060,7 +3080,7 @@ function advanceGrid(battle, tick) {
     return;
   }
   // Attacks use the positions at the start of the slot. Steps take effect afterwards.
-  resolveMovement(battle, actions, landings, message => reportGrid(battle, message));
+  resolveMovement(battle, nayutaBoost&&actions.enemy?.status==='stopped'?{...actions,enemy:null}:actions, landings, message => reportGrid(battle, message));
   mercyOnEachTick(battle,tick,actions);
   planEnemy(battle);
 }
@@ -3474,7 +3494,7 @@ function bindBattleGrid({
       const id = occupants.get(label);
       const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
         ? (battle.grid.enemyName || "見張り") : shortNames[id];
-      const blastWarning=nayutaLive(battle)&&nayutaWarning(battle.tick)&&!nayutaSafe(position,battle.grid);
+      const blastWarning=nayutaLive(battle)&&nayutaCharging(battle,battle.tick)&&!nayutaSafe(position,battle.grid);
       const hazardous = danger.has(label)||blastWarning;
       const booked = label !== playerCell && label === plannedCell;
       const targetable = manual && id && teamOf(id) !== teamOf(controlled);
@@ -3521,7 +3541,7 @@ function bindBattleGrid({
       const who = online ? nameFor(side) + " " : battle.enemy2 ? shortNames[side] + " " : "";
       return `${who}${action.impact}枠目★ ${skill(side,action.commandId,COMMANDS[action.commandId].name)}`;
     }).join(" ／ ") || (battle.phase === "finished" ? "戦闘終了" : "いま構えている攻撃はありません。");
-    if(nayutaLive(battle)&&nayutaWarning(battle.tick))cue.textContent='⚠ 那由多：大規模火炎まで '+(4-(battle.tick-16)%12)+' 枠！　四隅が安全地帯 ／ '+cue.textContent;
+    if(nayutaLive(battle)&&nayutaCharging(battle,battle.tick))cue.textContent='⚠ 那由多：大規模火炎まで '+(4-(battle.tick-16)%12)+' 枠！　コアショットで中断可・四隅が安全地帯 ／ '+cue.textContent;
     const location = plannedCell === playerCell ? playerCell : `${playerCell} → ${plannedCell}`;
     const name = nameFor(controlled);
     const aiming = previewTarget && manual ? ` · 狙い ${nameFor(previewTarget)}` : "";
