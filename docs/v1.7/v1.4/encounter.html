@@ -1627,7 +1627,7 @@ function newBattle() {
     state.grid.manualEnemySides=[];
   }
   for(const id of gridSides(state)){
-    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(cageBoost?3:nayutaBoost||rozaCyborgBoost?2:1):id!=='player'?90:
+    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(rozaCyborgBoost?4:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
