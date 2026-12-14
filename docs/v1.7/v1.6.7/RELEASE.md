@@ -6,3 +6,5 @@ Audio update: default sound ON; six original story cue loops for title, opening,
 Author MIDI kasu001-be(1).mid (200 BPM; original source SHA256 35fa1b904c18e457fafa52965dca46e74339ace3f648789f40fd7fffdbc30cd3). Exact compressed bytes embedded, browser synthesizer; chapter 1 later lab dialogue uses 120 BPM softer arrangement; original prologue/opening and walk BGM retained. Final Algenon story battle switches once at HP <= 50% to 200 BPM arrangement, existing boss BGM before. No battle rules changed. Live playback unverified.
 
 Initial lab field also requests slow author arrangement, original field score remains fallback if decode/playback unavailable.
+
+Humming melody update: source MIDI 64 notes, 114 BPM, original tick/pitch/duration/velocity retained, flute-like synthesized tone. Chapter 8 dialogue indices 116–134 only: garden return, future plans, first love, nine-person fireworks. All previous BGM tracks remain, including author lab and final boss motifs. No scene order or combat changes. Real Safari playback not tested.

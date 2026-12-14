@@ -67,6 +67,19 @@ const scores={
  reflection:{id:'reflection',bpm:62,key:55,roots:[0,-3,-5,2],melody:[7,10,12,7,5,3,2,0],voice:'wind',rhythm:'sparse',major:0},
  finale:{id:'finale',bpm:68,key:53,roots:[0,5,-3,7],melody:[0,4,7,12,11,9,7,4],voice:'glass',rhythm:'sparse',major:1}
 };
+// Author's 64-note hummed melody: exact MIDI tick, duration, pitch and velocity.
+const hummingNotes=[[67,146,64,80],[263,59,64,81],[380,356,64,82],[915,168,64,80],[1145,46,65,78],[1258,376,64,82],[1685,50,64,78],[1806,163,64,82],[2027,59,64,82],[2149,334,64,81],[2541,55,64,79],[2654,176,62,82],[2872,67,62,83],[2985,501,62,83],[3557,176,62,84],[3779,62,62,82],[3892,367,62,83],[4435,288,63,89],[4769,360,61,82],[5179,46,61,77],[5284,175,60,81],[5493,58,61,80],[5626,339,61,81],[6028,54,61,79],[6140,168,61,82],[6366,54,59,79],[6475,226,59,80],[6976,55,64,79],[7085,171,64,83],[7298,55,65,80],[7403,384,65,82],[7838,41,65,77],[8021,134,65,79],[8205,55,65,79],[8322,381,64,81],[8761,55,64,80],[8882,176,65,80],[9104,54,65,82],[9225,368,65,81],[9673,45,65,79],[9794,171,63,80],[10128,284,63,81],[10688,167,62,84],[10901,63,62,82],[11014,364,62,82],[11424,88,62,80],[11566,138,62,80],[11758,46,62,79],[11867,171,60,81],[12080,46,61,78],[12181,41,61,76],[12281,46,60,78],[12381,172,60,82],[12607,42,60,78],[12707,147,60,79],[12908,46,60,78],[13008,167,60,79],[13221,176,60,82],[13443,54,60,79],[13552,154,59,81],[13752,188,60,80],[13957,280,59,79],[14250,104,58,78],[14367,489,58,78]];
+function makeHummingWave(rate=16000){
+ const unit=526315/1000000/220,length=Math.ceil((14857*unit+1.2)*rate),mix=new Float32Array(length);
+ for(const [tick,duration,pitch,velocity] of hummingNotes){
+  const start=Math.round(tick*unit*rate),dur=duration*unit,f=440*Math.pow(2,(pitch-69)/12);
+  const count=Math.min(length-start,Math.ceil((dur+.18)*rate));
+  for(let j=0;j<count;j++){const t=j/rate,p=2*Math.PI*f*t+.06*Math.sin(2*Math.PI*5*t)*Math.min(1,t/.25),env=Math.min(1,t/.028)*Math.exp(-Math.max(0,t-dur)/.045);mix[start+j]+=(Math.sin(p)*.86+Math.sin(2*p)*.1+Math.sin(3*p)*.04)*env*velocity/127*.48;}
+ }
+ const bytes=new Uint8Array(44+length*2),v=new DataView(bytes.buffer),tag=(o,s)=>{for(let i=0;i<s.length;i++)bytes[o+i]=s.charCodeAt(i);};
+ tag(0,'RIFF');v.setUint32(4,bytes.length-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,length*2,true);
+ for(let j=0;j<length;j++)v.setInt16(44+j*2,Math.round(Math.max(-1,Math.min(1,mix[j]))*32767),true);return bytes;
+}
 function cueFor(mode,chapter,eventIndex=0){
  if(mode==='play')return null;
  if(mode==='title'||mode==='list'||mode==='pick'||mode==='gallery')return 'title';
@@ -74,6 +87,8 @@ function cueFor(mode,chapter,eventIndex=0){
  if(chapter===1&&eventIndex>=8)return 'authorLab';
  if(chapter===0||chapter===1)return 'opening';
  if(chapter===14)return 'finale';
+ // In the quiet lab, after the garden scene: future plans, first love, and the nine-person fireworks.
+ if(chapter===8&&eventIndex>=116&&eventIndex<=134)return 'humming';
  if([4,8,12].includes(chapter))return 'warmth';
  if([3,6,7,9,10,11,13].includes(chapter))return 'tension';
  return 'reflection';
@@ -83,7 +98,7 @@ function createStoryMusic(){
  let current=null,wanted=true,pending=null,attempt=0;
  if(audio){audio.loop=true;audio.preload='auto';audio.volume=.42;}
  function source(id){
-  if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([makeWave(scores[id],16000)],{type:'audio/wav'})));
+  if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([id==='humming'?makeHummingWave():makeWave(scores[id],16000)],{type:'audio/wav'})));
   return cache.get(id);
  }
  function pause(){attempt++;pending=null;audio?.pause();}
