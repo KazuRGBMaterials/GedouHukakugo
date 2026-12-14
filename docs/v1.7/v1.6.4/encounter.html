@@ -2019,7 +2019,7 @@ function render(processed) {
   }
   for(const s of PARTY_SIDES)if(battle[s])el(s+'-belt-label').textContent=fighterName(battle,s);
   if(localVersus)bridge.switchSide=()=>selectFighter(controlled==='player'?'enemy':'player');
-  if(freeVersus){el('enemy-belt-label').textContent=boss;bridge.activeSide=controlled;}
+  if(freeVersus){el('enemy-belt-label').textContent=boss;bridge.activeSide=controlled;bridge.outcome=battle.outcome;}
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):boss+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?'先へ':'再戦'):gift?'ロザからの餞別':'');
