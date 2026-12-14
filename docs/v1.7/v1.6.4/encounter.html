@@ -1221,10 +1221,12 @@ import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-moti
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
-import {characterCommand as baseCharacterCommand,allowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
+import {characterCommand as baseCharacterCommand,allowsCommand as baseAllowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
 "use strict";
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
+const isMagnetic=name=>name==='ナナシ'||name==='ネームレス';
+const allowsCommand=(name,id)=>id==='magnet'?isMagnetic(name):baseAllowsCommand(name,id);
 function characterCommand(name,id,base){
  const command=baseCharacterCommand(name,id,base);
  // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
@@ -1357,7 +1359,7 @@ const advanceBattle = withWaitHealthRecovery(advanceCoreBattle, {
 });
 
 const el = id => document.getElementById(id);
-const labels = { quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
+const labels = { magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
 const colorNames = { yellow: "黄", blue: "青", red: "赤" };
 const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
 const bridge=parent.shakudo;
@@ -1940,7 +1942,8 @@ function render(processed) {
   }
   const sides = battle.grid ? gridSides(battle) : ["player", "enemy"];
   for (const side of sides) {
-    el(`${side}-resources`).textContent = resources(battle[side]);
+    const markedBy=Object.keys(battle.grid?.magneticMarks??{}).filter(id=>battle[id]?.hp&&battle.grid.magneticMarks[id]?.[side]);
+    el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
@@ -2012,6 +2015,7 @@ function render(processed) {
     button.hidden=!allowsCommand(actorName(controlled),id);
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
     button.disabled = !manual || !canReserve(battle, controlled, id);
   }
   if(six)for(const side of ["enemy5","enemy6"]){
@@ -2514,7 +2518,7 @@ function bindBattleFullscreen(main, button) {
 factories["battle/rules.js"]=function(exports,use){
 const { footprint,
   MOVE, createGrid, gridSides, opposingSides, teamOf, targetFor, plannedPosition, PARTY_SIDES, FOE_SIDES,
-  canStep, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement
+  canStep, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
 const { chooseHellorAction }=use("battle/hellor-ai.js");
@@ -2529,6 +2533,7 @@ const COMMANDS = Object.freeze({
   jump: { name: "ジャンプ", tc: 2, impact: 2, sc: 1, level: 0 },
   jumpSlash: { name: "ジャンプ斬り", tc: 3, impact: 2, sc: 3, level: 2, color: "blue", damage: 24, requires: "jump" },
   analyzer: { name: "アナライザー", tc: 10, impact: 10, sc: 3, level: 0 },
+  magnet: { name: "磁力引き寄せ", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
 
@@ -2592,9 +2597,19 @@ function setAutomatic(battle, side, automatic) {
   return true;
 }
 
+function markedTargets(battle,side){return opposingSides(battle,side).filter(id=>battle.grid.magneticMarks?.[side]?.[id]);}
+function magneticDestination(battle,side,target){
+ const grid=battle.grid,from=grid[side],initial=grid[target];let pos={...initial};
+ for(let i=0;i<2;i++){
+  const candidates=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({...pos,x:pos.x+x,y:pos.y+y})).filter(p=>canStep(battle,target,pos,p)&&distance(p,from)<distance(pos,from));
+  candidates.sort((a,b)=>distance(a,from)-distance(b,from));if(!candidates.length)break;pos=candidates[0];
+ }
+ return pos.x===initial.x&&pos.y===initial.y?null:pos;
+}
 function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished") return false;
+  if(commandId==='magnet'&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if (commandId === "move") {
     if (!battle.grid) return false;
     const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
@@ -2629,6 +2644,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
     requiresId: command.requires ? previous.id : null, status: "pending", shifted: false, spec:command
   };
   if (commandId === "move" && destination) action.destination = { x: destination.x, y: destination.y };
+  if(command.magnet){const marked=markedTargets(battle,side);action.targetSide=marked.includes(targetSide)?targetSide:marked[0];}
   if (battle.grid && (command.analysis || (command.damage && (commandId !== "fire" || command.area==="ray")))) {
     action.targetSide = targetFor(battle, side, targetSide, plannedPosition(battle, side));
     if (commandId === "jumpSlash" && action.targetSide) {
@@ -2645,7 +2661,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
 function editableAttack(battle, side) {
   if (!battle.grid || !isManual(battle, side) || battle.phase === "finished") return null;
   const candidates = battle[side].actions.filter(action => action.status === "pending"
-    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.spec?.area==="ray"));
+    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.commandId==='magnet' || action.spec?.area==="ray"));
   return battle.phase === "planning" ? (candidates[0] ?? null)
     : (candidates.find(action => action.impact === battle.tick + 1) ?? null);
 }
@@ -2653,6 +2669,7 @@ function editableAttack(battle, side) {
 function setQueuedTarget(battle, side, target) {
   const action = editableAttack(battle, side);
   if (!action || !opposingSides(battle, side).includes(target)) return false;
+  if(action.commandId==='magnet'&&!markedTargets(battle,side).includes(target))return false;
   action.targetSide = target;
   if (action.commandId === "jumpSlash") {
     action.manualLanding = false;
@@ -2883,6 +2900,7 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(isMagnetic(actorName(side))&&canChoose('magnet')){const marked=markedTargets(battle,side).find(id=>!adjacent8(grid[side],grid[id])&&magneticDestination(battle,side,id));if(marked&&reserve(battle,side,'magnet',undefined,marked))return;}
   // Same flame-first personality for the boss and for an automatically controlled ally.
   // Manual party input never passes through this AI planner.
   if(actorName(side)==='那由多'){
@@ -3007,6 +3025,15 @@ function advanceGrid(battle, tick) {
   const sides = gridSides(battle).filter(side => battle[side].hp > 0);
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
+  // Magnetic pull resolves before attack range is evaluated. A landed hit from a previous slot is required.
+  battle.grid.magneticPulls=[];
+  for(const side of sides){const a=actions[side];if(a?.commandId!=='magnet'||a.status!=='pending'||a.impact!==tick)continue;
+   const target=a.targetSide;if(!markedTargets(battle,side).includes(target)){reportGrid(battle,'磁力引き寄せ：対象を失った。');continue;}
+   const from={...battle.grid[target]},to=magneticDestination(battle,side,target);
+   if(!to){reportGrid(battle,`${fighterName(battle,side)}の磁力引き寄せ：これ以上引き寄せられない。`);continue;}
+   battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick});
+   reportGrid(battle,`${fighterName(battle,side)}が磁力で${fighterName(battle,target)}を引き寄せた！`);
+  }
   for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
   for (const side of sides) {
     const action = actions[side];
@@ -3125,6 +3152,9 @@ function advanceGrid(battle, tick) {
         hits.push({...hit,tick,from:'enemy',to:side});
       }
     }
+  }
+  for(const hit of hits){if(hit.damage<=0||!isMagnetic(actorName(hit.from))||!['quick','heavy','jumpSlash'].includes(actions[hit.from]?.commandId))continue;
+   battle.grid.magneticMarks??={};battle.grid.magneticMarks[hit.from]??={};if(!battle.grid.magneticMarks[hit.from][hit.to]){battle.grid.magneticMarks[hit.from][hit.to]=true;reportGrid(battle,`${fighterName(battle,hit.to)}に磁力を付与！`);}
   }
   battle.grid.roundHits = hits;
   for (const side of sides) {
