@@ -18,7 +18,7 @@ else if(k==='+'){if(parts.length!==2||!parts[0])fail();}
 else if(!text.includes('｜')||!text.split('｜')[0])fail();
 const origin=r.origin==null?null:r.origin;if(origin!==null&&(!Number.isInteger(origin)||origin<0||origin>10000))fail();
 const cast=r.cast==null?null:r.cast;if(cast!==null&&(!Array.isArray(cast)||cast.length>20||cast.some(x=>!good(x,80))))fail();
-const direction=g.GedouDirection.normalize(r.direction);if('@!?+%'.includes(k))direction.visualOnly=false;count++;return {text,origin,cast,direction};});return {id:j,title:c.title,english:c.english,location:c.location,rows};});
+const direction=g.GedouDirection.normalize('@!?+%'.includes(k)?null:r.direction);count++;return {text,origin,cast,direction};});return {id:j,title:c.title,english:c.english,location:c.location,rows};});
 if(count>12000)throw Error('イベント数が上限を超えました');
 return {schema:'gedou.shakudo.scenario',version:1,base:String(p.base||'unknown').slice(0,80),name:p.name,chapters};
 }

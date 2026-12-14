@@ -2884,6 +2884,9 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
  for(const k of ['priorIndex',...Array.from({length:14},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const j of Object.keys(c[k])){const v=c[k][j];if(v===w)c[k][j]=r;else if(v===r)c[k][j]=s;else if(v===s)c[k][j]=w;}
  c.events[h]="ロザ｜うっ！家宅捜索か！？";
 }
+// First image-led cuts: preserve dialogue text, direct the already implemented motion.
+const directedPresets=[{"ch":4,"text":"街路｜レインは銃を取り出した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":4,"text":"勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":6,"text":"円卓の間｜ヘルオルが那由多に向けて発砲した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":8,"text":"レイン｜……お父さん。","direction":{"before":3000,"after":2000,"speed":12,"expression":"sad","camera":"close","visualOnly":false,"bgm":"auto"}}];
+for(const c of data)c.directions=c.events.map(text=>directedPresets.find(p=>p.ch===c.id&&p.text===text)?.direction??window.GedouDirection.defaults);
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 if(draftMode){
  const p=window.GedouScenario.validate(JSON.parse(localStorage.getItem(window.GedouScenario.previewKey)));
@@ -3083,7 +3086,7 @@ function cutSprite(n,x,y,h,d,t,step=0){
  else if(n==='コロ'){ctx.save();ctx.translate(x,y);ctx.fillStyle='#b69d7f';ctx.fillRect(-12,-13,22,11);ctx.fillRect(3,-19,11,12);ctx.fillStyle='#42352d';ctx.fillRect(11,-17,4,4);ctx.fillRect(-8,-5,4,5);ctx.fillRect(6,-5,4,5);ctx.restore();}
  else portrait(n,x,y,h/40,d===2?1:-1);
 }
-function cutCaption(s){ctx.fillStyle='#080c17bb';ctx.fillRect(0,180,400,24);ctx.fillStyle='#f8ead5';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(s,200,195);}
+function cutCaption(s){if(currentDirection().visualOnly)return;ctx.fillStyle='#080c17bb';ctx.fillRect(0,180,400,24);ctx.fillStyle='#f8ead5';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(s,200,195);}
 function cutLine(x,y,X,Y,color,width){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
 function cutSpark(x,y,p,color='#fbe0a1'){if(p<0||p>1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<12;i++){const a=i*Math.PI/6,r=5+25*p;cutLine(x+Math.cos(a)*r,y+Math.sin(a)*r,x+Math.cos(a)*(r+8),y+Math.sin(a)*(r+8),color,1.5);}ctx.restore();}
 function cutBarrier(x,y,ry,p){if(p<0)return;const a=smooth(p*9);ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.fillStyle='#4dd7ff24';ctx.strokeStyle='#a3f0ff';ctx.lineWidth=2;ctx.shadowBlur=10;ctx.shadowColor='#66d9ff';ctx.beginPath();ctx.ellipse(0,0,ry*.37*a,ry*a,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#90e7ff88';ctx.lineWidth=.8;for(let j=-2;j<=2;j++){const yy=j*ry/3;const xx=Math.sqrt(Math.max(0,1-(yy/ry)**2))*ry*.36*a;cutLine(-xx,yy*a,xx,yy*a,'#8fe8ff88',.8);}ctx.restore();}
@@ -3221,7 +3224,7 @@ function forward(){state.i++;state.point=0;show()}
 function applyDirection(l,say,name,nav){
  const d=currentDirection();if('@!?+%'.includes(l[0]))return;
  art.dataset.camera=d.camera;
- if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;}
+ if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;const reveal=btn('原文を見る',()=>{name.hidden=!name.hidden;say.hidden=name.hidden;reveal.textContent=name.hidden?'原文を見る':'原文を隠す';});$('line').append(reveal);}
  const text=say.textContent,chars=Array.from(text),epoch=directionEpoch;
  if(!d.before&&!d.after&&!d.speed)return;
  let finished=false,skip;
@@ -3291,7 +3294,7 @@ function show(){
  applyDirection(l,say,name,nav);
 }
 function revisitPlaces(){return preview||draftMode?[]:window.GedouTravel.allowed(state,data);}
-function updateTravelButtons(){const can=revisitPlaces().length>0;$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=!can||mode!=='play';}
+function updateTravelButtons(){const can=revisitPlaces().length>0;$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
 function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitMode=false;dest==='title'?title():show();}
 function travelMenu(){
  const places=revisitPlaces();if(!places.length)return;
@@ -3315,7 +3318,7 @@ function visitField(place){
 function play(kind,event){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
- f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true
+ f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;$('travel-field').hidden=!field||!revisitPlaces().length
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
  let ready=false,failed=false,watch
  function run(){bridge.act?.();f.focus()}

@@ -14,3 +14,6 @@ Independent copy of v1.6.7. Optional direction data per dialogue row; before/aft
 
 ## v1.6.8 travel step 2
 12 safe revisitable map candidates, unlocked by completed story field event. Menu from title/dialogue/field, no active objectives or scripted battle, no progression or save mutation, separate revisit field key, dead/lost actors excluded. Current-story travel closes after departure to the void. Geographic routes and dynamic terrain not yet authored; map selection teleport only. Syntax and access policy tested; DOM/Safari not tested.
+
+## v1.6.8 step 3 — typed modules and visual pilots
+Strict TypeScript source for direction and revisit policy, compiled JavaScript remains the browser runtime; compile with tsc -p tsconfig.json. Local TypeScript 5.8.3 strict compilation passed for both modules. Existing engine stays JS. Three existing motion cuts default to image-only (gun draw, Koro rescue, Nayuta barrier); source text view available. Gio discovery uses 3s before/2s after, slow speech. Published editor data matches these defaults; text and order unchanged. Travel disabled in battles. Only the pilot scenes are directed, not the whole narrative. Browser/Safari testing pending.
