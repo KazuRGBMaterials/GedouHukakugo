@@ -30,3 +30,6 @@ Stage 3: scenario JSON boundary migrated from dynamic input to strict unknown va
 
 ## v1.6.9 DI1
 Strict TS game director, assets and system controllers integrated with actual main-story field/battle mounts, dialogue art, story music and save/load. Core compiled locally with TS 5.8.3 and injected fake host/audio/storage tests passed. Legacy TS migration build preserved; internal field and battle engines, character profiles and shared online adapters remain transitional. Live Safari/Pages verification pending.
+
+## DI build correction
+Compile namespace fragments together rather than concatenating individually transpiled fragments. Fixes ReferenceError: AssetCatalog is not defined after build; preserves the system boundaries and tests. Reproduced failing and corrected compilation locally with TypeScript 5.8.3. No gameplay changes.
