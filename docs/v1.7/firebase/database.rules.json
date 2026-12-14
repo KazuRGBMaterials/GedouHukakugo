@@ -351,7 +351,7 @@
                 ".validate": "newData.isString() && (newData.val() == 'reserve' || newData.val() == 'shift' || newData.val() == 'target' || newData.val() == 'landing')"
               },
               "command": {
-                ".validate": "newData.isString() && (newData.val() == '' || newData.val() == 'quick' || newData.val() == 'heavy' || newData.val() == 'fire' || newData.val() == 'guard' || newData.val() == 'dodge' || newData.val() == 'jump' || newData.val() == 'jumpSlash' || newData.val() == 'wait' || newData.val() == 'move')"
+                ".validate": "newData.isString() && (newData.val() == '' || newData.val() == 'quick' || newData.val() == 'heavy' || newData.val() == 'fire' || newData.val() == 'guard' || newData.val() == 'dodge' || newData.val() == 'jump' || newData.val() == 'jumpSlash' || newData.val() == 'analyzer' || newData.val() == 'magnet' || newData.val() == 'wait' || newData.val() == 'move')"
               },
               "x": {
                 ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 30"
