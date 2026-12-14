@@ -1576,7 +1576,7 @@ if (gridMode) {
   el("grid-link").href = "./";
   el("grid-link").textContent = "通常のベルトライン戦闘";
   document.title = "外道不覚悟 | 戦闘 V1.3";
-  el("battle-title").textContent = boss;
+  el("battle-title").textContent = freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss;
   document.body.classList.add("grid-mode");
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
@@ -2032,10 +2032,11 @@ function render(processed) {
    for(const id of sides){el(id+'-belt-label').textContent=fighterName(battle,id);el(id+'-belt').classList.toggle('party-belt',id===controlled);el(id+'-belt-label').classList.toggle('party-belt-label',id===controlled);}
    bridge.activeSide=controlled;bridge.outcome=battle.outcome;bridge.winner=battle.grid.versusWinner;bridge.canSwitch=alive.length>1;
    if(battle.phase==='finished'&&versusMode==='ffa')el('battle-status').textContent=bridge.winner?fighterName(battle,bridge.winner)+' 優勝':'引き分け';
+   if(battle.phase==='finished'&&versusMode==='team')el('battle-status').textContent=battle.outcome==='相打ち'?'引き分け':battle.outcome==='勝利'?'Aチーム 勝利':'Bチーム 勝利';
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
-  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):boss+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?'先へ':'再戦'):gift?'ロザからの餞別':'');
+  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?'先へ':'再戦'):gift?'ロザからの餞別':'');
   bridge.act=()=>{
     if(finished){if(won)bridge.done(!!battle.gift);else el('reset').click();return}
     if(gift){
@@ -2815,6 +2816,7 @@ function reportGrid(battle, message) {
 }
 
 function fighterName(battle, side) {
+  if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
   if (side === "player") return readableName.player;
   if (PARTY_SIDES.includes(side)) return side === "ally" ? "味方" : `味方${side.slice(4)}`;
@@ -3086,7 +3088,7 @@ function advanceGrid(battle, tick) {
 
   // A guarding front defender may take one direct strike aimed at a nearby ally.
   // Fire is an area attack and cannot be intercepted; the technique costs a guard turn.
-  if (battle.grid.enemyTactics === "protect") {
+  if (battle.grid.versusMode!=='ffa' && battle.grid.enemyTactics === "protect") {
     const defender = FOE_SIDES.find(id => battle[id]?.hp > 0);
     const guardAction = actions[defender];
     if (defender && guardAction?.commandId === "guard" && guardAction.status === "pending") {
