@@ -1227,8 +1227,11 @@ import {characterCommand as baseCharacterCommand,allowsCommand,straight,foxRange
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
 function characterCommand(name,id,base){
  const command=baseCharacterCommand(name,id,base);
- // Current campaign only: Roza can respond immediately with any attack color.
- if(name==='ロザ'&&command.color&&new URLSearchParams(location.search).get('rozaFast')==='1')return {...command,impact:1};
+ // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
+ if(name==='ロザ'&&command.color&&new URLSearchParams(location.search).get('rozaFast')==='1'){
+  const damage={quick:6,heavy:8,fire:9,jumpSlash:8}[id];
+  if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,rozaAgile:true};
+ }
  if(name==='パッツェ'){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
   if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
@@ -1294,6 +1297,8 @@ function atlas(who){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="112" shape-rendering="crispEdges">'+Array.from({length:8},(_,d)=>frame(d)).join('')+'</svg>'
  return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:'data:image/svg+xml,'+encodeURIComponent(svg)}}
 }
+const freeVersus=parent.shakudo.freeVersus===true;
+const localVersus=freeVersus&&parent.shakudo.localVersus===true;
 const keepArt=new Set(['メイジ','ナナシ','ネームレス']);
 const bossSpan=footprintFor(parent.shakudo.event);
 const spanArt=(who,pose=0)=>{const span=who===parent.shakudo.event[0]?bossSpan:1;const a=battleArt(who,pose,span);if(a)return a;const b=who==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1'?childCastGraphics(who,pose):castGraphics(who,pose);return span===1?b:{...b,width:b.width*span,height:b.height*span};};
@@ -1385,6 +1390,7 @@ const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const actorVisual = (side, state) => {
   const who=actorName(side),cast=artFor.get(who);
+  if(freeVersus&&keepArt.has(who)){const key=who==='メイジ'?'mage-next':who==='ネームレス'?'nameless':null; if(key){const g=battleContent.registry.get('characters',key)?.graphics;if(g)return g;} if(who==='ナナシ')return castGraphics(who,0);}
   if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?(spanArt(who,1)):cast}
   if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
   if (visualSelect?.value === "legacy") return battleContent.visualFor(side,state);
@@ -1568,7 +1574,7 @@ if (gridMode) {
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
     terrainFor: battleContent.terrainFor,
-    online:six,canControl,nameFor:side=>fighterName(battle,side),
+    online:six||localVersus,canControl,nameFor:side=>fighterName(battle,side),
     onMove: position => queue("move", position),
     onTarget: side => {
       targets[controlled] = side;
@@ -1639,7 +1645,7 @@ function newBattle() {
       enemyDefinitionId: encounterId,
       deciders: battleAI.forEnemy(encounter),
       enemyTactics: boss==="ヘルオル"||cageHard?"optimal":tacticsField.value,
-      automatic, columns, rows,manualEnemySides:six?FOE_SIDES:[] });
+      automatic, columns, rows,manualEnemySides:localVersus?['enemy']:six?FOE_SIDES:[] });
   state.grid.enemyName=boss;
   if(six){
     state.enemy5=structuredClone(state.enemy);
@@ -1650,7 +1656,7 @@ function newBattle() {
   for(const id of gridSides(state)){
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
-    state[id].hp=state[id].maxHp=hp;
+    state[id].hp=state[id].maxHp=freeVersus?100:hp;
   }
   return state;
 }
@@ -2012,6 +2018,8 @@ function render(processed) {
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
   }
   for(const s of PARTY_SIDES)if(battle[s])el(s+'-belt-label').textContent=fighterName(battle,s);
+  if(localVersus)bridge.switchSide=()=>selectFighter(controlled==='player'?'enemy':'player');
+  if(freeVersus){el('enemy-belt-label').textContent=boss;bridge.activeSide=controlled;}
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):boss+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?'先へ':'再戦'):gift?'ロザからの餞別':'');
@@ -2744,7 +2752,7 @@ function attackAt(action, tick) {
 }
 
 function winsClash(a, b) {
-  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && a.level >= b.level;
+  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && (a.rozaAgile || a.level >= b.level);
 }
 
 function colorMultiplier(attack, targetCommand) {
