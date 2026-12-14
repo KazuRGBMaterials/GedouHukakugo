@@ -1249,6 +1249,7 @@ const moveNames={
 }
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
+ if(parent.shakudo.freeVersus&&parent.shakudo.versusRoster?.[side])return parent.shakudo.versusRoster[side];
  if(parent.shakudo.event[4]==='six'&&side.startsWith('enemy'))return side==='enemy'?'武人':'幹部'+(Number(side.slice(5))-1);
  return roster[['player','ally','ally2','ally3'].indexOf(side)] ||
   (side.startsWith('enemy')?parent.shakudo.event[0]:'')
@@ -1301,10 +1302,13 @@ function atlas(who){
 }
 const freeVersus=parent.shakudo.freeVersus===true;
 const localVersus=freeVersus&&parent.shakudo.localVersus===true;
+const versusMode=freeVersus?(parent.shakudo.versusMode||'duel'):null;
+const versusRoster=freeVersus?(parent.shakudo.versusRoster||{player:roster[0],enemy:parent.shakudo.event[0]}):{};
+const versusHumans=freeVersus?(parent.shakudo.versusHumans||['player',...(localVersus?['enemy']:[])]):[];
 const keepArt=new Set(['メイジ','ナナシ','ネームレス']);
 const bossSpan=footprintFor(parent.shakudo.event);
 const spanArt=(who,pose=0)=>{const span=who===parent.shakudo.event[0]?bossSpan:1;const a=battleArt(who,pose,span);if(a)return a;const b=who==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1'?childCastGraphics(who,pose):castGraphics(who,pose);return span===1?b:{...b,width:b.width*span,height:b.height*span};};
-const encounterArtNames=parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
+const encounterArtNames=freeVersus?Object.values(versusRoster):parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
 const artFor=new Map([...new Set([...roster,...encounterArtNames])].filter(who=>!keepArt.has(who)).map(who=>[who,spanArt(who)]))
 
 const factories=Object.create(null),cache=Object.create(null);
@@ -1372,6 +1376,7 @@ if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
+  if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(team[PARTY_SIDES.indexOf(side)])return team[PARTY_SIDES.indexOf(side)];
   if(six&&FOE_SIDES.includes(side))return side==='enemy'?'武人':'幹部'+FOE_SIDES.indexOf(side);
   if(onlineMode&&onlineState?.roster?.[side])return onlineState.roster[side].label;
@@ -1386,7 +1391,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const onlineMode=false;
 const gridMode=true;
 let onlineState=null,onlineSide=null,onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
-const canControl = side=>!onlineMode||onlineSide===side;
+const canControl = side=>freeVersus?versusHumans.includes(side):!onlineMode||onlineSide===side;
 const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
@@ -1576,7 +1581,7 @@ if (gridMode) {
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
     terrainFor: battleContent.terrainFor,
-    online:six||localVersus,canControl,nameFor:side=>fighterName(battle,side),
+    online:six||freeVersus,canControl,nameFor:side=>fighterName(battle,side),
     onMove: position => queue("move", position),
     onTarget: side => {
       targets[controlled] = side;
@@ -1633,11 +1638,11 @@ function newBattle() {
   if (!profileFields) return createBattle();
   const { risk, waste, style } = profileFields;
   const [players, enemies] = (sizeField.value || "1:1").split(":").map(Number);
-  const columns=Math.max(normalizeGridSize(columnsField.value),bossSpan===3?11:bossSpan===2?9:5);
-  const rows=Math.max(normalizeGridSize(rowsField.value),bossSpan===3?9:bossSpan===2?7:5);
+  const columns=Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:5);
+  const rows=Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2?7:5);
   columnsField.value = columns;
   rowsField.value = rows;
-  const encounterId = boss==="ヘルオル"?"hellor":"nameless";
+  const encounterId = boss==="ヘルオル"&&(!freeVersus||versusMode==='duel')?"hellor":"nameless";
   const encounter = battleContent.enemyFor(encounterId);
   const state=createBattle(true, { risk: risk.value, waste: waste.value, style: style.value },
     { players, enemies,
@@ -1646,8 +1651,8 @@ function newBattle() {
       enemyType: encounter?.battleType === "hellor" ? "hellor" : "default",
       enemyDefinitionId: encounterId,
       deciders: battleAI.forEnemy(encounter),
-      enemyTactics: boss==="ヘルオル"||cageHard?"optimal":tacticsField.value,
-      automatic, columns, rows,manualEnemySides:localVersus?['enemy']:six?FOE_SIDES:[] });
+      enemyTactics: freeVersus&&versusMode!=='duel'?'standard':boss==="ヘルオル"||cageHard?"optimal":tacticsField.value,
+      automatic:freeVersus?Object.fromEntries(PARTY_SIDES.map(id=>[id,!versusHumans.includes(id)])):automatic, columns, rows,versusMode,versusHumans,manualEnemySides:freeVersus?versusHumans.filter(id=>FOE_SIDES.includes(id)):six?FOE_SIDES:[] });
   state.grid.enemyName=boss;
   if(six){
     state.enemy5=structuredClone(state.enemy);
@@ -1924,7 +1929,7 @@ function renderParty() {
     const selector = el(`${side}-select`);
     const name = fighterName(battle, side);
     const inactive = !actor?.hp || battle.phase === "finished";
-    mode.disabled = inactive||onlineMode;
+    mode.disabled = inactive||onlineMode||freeVersus;
     selector.disabled = inactive||!canControl(side);
     selector.textContent=name;
     mode.textContent = actor?.automatic ? "AUTO" : "手動";
@@ -1939,7 +1944,7 @@ function renderParty() {
 function render(processed) {
   if(onlineMode){controlled=onlineSide&&battle[onlineSide]?onlineSide:"player";}
   else if (!battle[controlled]?.hp) {
-    controlled = PARTY_SIDES.find(side => battle[side]?.hp) ?? "player";
+    controlled = (freeVersus?versusHumans:PARTY_SIDES).find(side => battle[side]?.hp) ?? controlled;
   }
   const sides = battle.grid ? gridSides(battle) : ["player", "enemy"];
   for (const side of sides) {
@@ -2023,8 +2028,11 @@ function render(processed) {
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
   }
   for(const s of PARTY_SIDES)if(battle[s])el(s+'-belt-label').textContent=fighterName(battle,s);
-  if(localVersus)bridge.switchSide=()=>selectFighter(controlled==='player'?'enemy':'player');
-  if(freeVersus){el('enemy-belt-label').textContent=boss;bridge.activeSide=controlled;bridge.outcome=battle.outcome;}
+  if(freeVersus){const alive=versusHumans.filter(id=>battle[id]?.hp>0);bridge.switchSide=alive.length>1?()=>selectFighter(alive[(alive.indexOf(controlled)+1)%alive.length]):null;
+   for(const id of sides){el(id+'-belt-label').textContent=fighterName(battle,id);el(id+'-belt').classList.toggle('party-belt',id===controlled);el(id+'-belt-label').classList.toggle('party-belt-label',id===controlled);}
+   bridge.activeSide=controlled;bridge.outcome=battle.outcome;bridge.winner=battle.grid.versusWinner;bridge.canSwitch=alive.length>1;
+   if(battle.phase==='finished'&&versusMode==='ffa')el('battle-status').textContent=bridge.winner?fighterName(battle,bridge.winner)+' 優勝':'引き分け';
+  }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):boss+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?'先へ':'再戦'):gift?'ロザからの餞別':'');
@@ -2336,7 +2344,7 @@ const cellsAround = ({ x, y }, offsets, grid) =>
 
 const teamOf = side => PARTY_SIDES.includes(side) ? "player" : "enemy";
 const gridSides = battle => [...PARTY_SIDES, ...FOE_SIDES].filter(side => Boolean(battle[side]));
-const opposingSides = (battle, side) => gridSides(battle).filter(id => teamOf(id) !== teamOf(side) && battle[id].hp > 0);
+const opposingSides = (battle, side) => gridSides(battle).filter(id => id!==side && (battle.grid?.versusMode==='ffa'||teamOf(id) !== teamOf(side)) && battle[id].hp > 0);
 
 function createGrid(players, enemies, columns = GRID_COLUMNS, rows = GRID_ROWS) {
   const width = normalizeGridSize(columns);
@@ -2560,6 +2568,9 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     const players = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.players) || 1)));
     const enemies = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.enemies) || 1)));
     battle.grid = createGrid(players, enemies, gridOptions.columns, gridOptions.rows);
+    if(gridOptions.versusMode){battle.grid.versusMode=gridOptions.versusMode;battle.grid.versusHumans=gridOptions.versusHumans||['player'];
+      if(gridOptions.versusMode==='ffa'){const w=battle.grid.columns-1,h=battle.grid.rows-1;const spots=[[1,1],[w-1,h-1],[w-1,1],[1,h-1],[Math.floor(w/2),0],[Math.floor(w/2),h],[0,Math.floor(h/2)],[w,Math.floor(h/2)]];const ids=[...PARTY_SIDES.slice(0,players),...FOE_SIDES.slice(0,enemies)];ids.forEach((id,i)=>{battle.grid[id]={x:spots[i][0],y:spots[i][1]};});}
+    }
     battle.grid.enemyProfile = makeEnemyProfile(enemyProfile);
     battle.grid.enemyName = gridOptions.enemyName;
     battle.grid.enemyType = gridOptions.enemyType === "hellor" ? "hellor" : "default";
@@ -2588,11 +2599,12 @@ function lastAction(actor) {
 }
 
 function isManual(battle, side) {
+  if(battle.grid?.versusMode)return !!battle[side]?.hp&&battle.grid.versusHumans.includes(side);
   return (teamOf(side) === "player" || !!battle.grid?.manualEnemySides?.includes(side)) && !!battle[side]?.hp && !battle[side].automatic;
 }
 
 function setAutomatic(battle, side, automatic) {
-  if (!battle.grid || teamOf(side) !== "player" || !battle[side]?.hp || battle.phase === "finished") return false;
+  if (!battle.grid || battle.grid.versusMode || teamOf(side) !== "player" || !battle[side]?.hp || battle.phase === "finished") return false;
   battle[side].automatic = automatic;
   if (automatic && battle.phase === "running") planGridActor(battle, side);
   return true;
@@ -2817,6 +2829,7 @@ const allyProfile = makeEnemyProfile({ risk: "balanced", waste: "rarely", style:
 function planEnemy(battle) {
   if (battle.grid) {
     for (const side of gridSides(battle)) {
+      if(battle.grid.versusMode){if(!battle.grid.versusHumans.includes(side))planGridActor(battle,side);continue;}
       if(battle.grid.manualEnemySides?.includes(side))continue;
       // Optimizer waits until combat starts, after the player's initial queue is
       // visible. Other tactics keep their historical pre-booked first action.
@@ -2917,10 +2930,10 @@ function planGridActor(battle, side) {
    }
    return;
   }
-  if(!enemySide){const n=actorName(side),from=grid[side],to=grid[target];
+  if(!enemySide||grid.versusMode){const n=actorName(side),from=grid[side],to=grid[target];
    if(n==="レイン"||n==="那由多"||n==="パッツェ"){
     const choices=[];
-    if(n==="レイン"){if((grid.analysis?.[target]??-1)<battle.tick+3)choices.push("analyzer");if(footprint(to).some(p=>straight(from,p)))choices.push("heavy","quick");}
+    if(n==="レイン"){if(((grid.versusMode?grid.analysisBy?.[grid.versusMode==='ffa'?side:teamOf(side)]?.[target]:grid.analysis?.[target])??-1)<battle.tick+3)choices.push("analyzer");if(footprint(to).some(p=>straight(from,p)))choices.push("heavy","quick");}
     else if(n==="パッツェ"){if(footprint(to).some(p=>straight(from,p)))choices.push("fire","heavy","quick");}
     else if(footprint(to).some(p=>foxRange(from,p)))choices.push("fire");
     for(const id of choices)if(canChoose(id)&&reserve(battle,side,id,undefined,target))return;
@@ -3036,7 +3049,7 @@ function advanceGrid(battle, tick) {
    battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick});
    reportGrid(battle,`${fighterName(battle,side)}が磁力で${fighterName(battle,target)}を引き寄せた！`);
   }
-  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
+  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;if(battle.grid.versusMode){const group=battle.grid.versusMode==='ffa'?side:teamOf(side);battle.grid.analysisBy??={};battle.grid.analysisBy[group]??={};battle.grid.analysisBy[group][target]=tick+analysisDuration;}else{battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;}reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
@@ -3095,8 +3108,8 @@ function advanceGrid(battle, tick) {
   }
 
   for(const hit of hits){
-    if(teamOf(hit.from)!=="player"||hit.damage<=0)continue;
-    const analyzed=battle.grid.analysis?.[hit.to]>=tick;
+    if((!battle.grid.versusMode&&teamOf(hit.from)!=="player")||hit.damage<=0)continue;
+    const analyzed=(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?hit.from:teamOf(hit.from)]?.[hit.to]:battle.grid.analysis?.[hit.to])>=tick;
     const armoredCyborg=rozaCyborgBoost&&teamOf(hit.to)==="enemy";
     if(analyzed){const multiplier=armoredCyborg?3:analysisMultiplier;hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;}
     else if(cageHard&&teamOf(hit.to)==="enemy"){hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");}
@@ -3177,9 +3190,13 @@ function advanceGrid(battle, tick) {
     finishAction(actor, action, tick);
   }
 
+  if(battle.grid.versusMode==='ffa'){
+    const alive=sides.filter(id=>battle[id].hp>0);
+    if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
+  }
   const players = sides.some(side => teamOf(side) === "player" && battle[side].hp > 0);
   const enemies = sides.some(side => teamOf(side) === "enemy" && battle[side].hp > 0);
-  if (!players || !enemies) {
+  if (battle.grid.versusMode!=='ffa' && (!players || !enemies)) {
     battle.phase = "finished";
     battle.outcome = players ? "勝利" : enemies ? "敗北" : "相打ち";
     return;
@@ -3602,7 +3619,7 @@ function bindBattleGrid({
       const blastWarning=nayutaLive(battle)&&nayutaCharging(battle,battle.tick)&&!nayutaSafe(position,battle.grid,battle.tick);
       const hazardous = danger.has(label)||blastWarning;
       const booked = label !== playerCell && label === plannedCell;
-      const targetable = manual && id && teamOf(id) !== teamOf(controlled);
+      const targetable = manual && id && id!==controlled && (battle.grid.versusMode==='ffa'||teamOf(id) !== teamOf(controlled));
       const selectable = id && battle.phase !== "finished" && (online ? canControl(id) && id === controlled : battle.ally && teamOf(id) === "player");
       const landingOption = manual && editing?.commandId === "jumpSlash" && candidateKeys.has(label);
       const currentLanding = landingOption && label === landingKey;
@@ -3611,7 +3628,7 @@ function bindBattleGrid({
       cell.crew = selectable ? id : null;
       cell.landing = landingOption ? position : null;
       button.className = `grid-cell terrain-${terrainFor(position.x, position.y, scene)}`;
-      if (occupant) button.className += teamOf(id) === "player" ? " grid-player" : " grid-enemy";
+      if (occupant) button.className += (battle.grid.versusMode==='ffa'?id===controlled:teamOf(id) === "player") ? " grid-player" : " grid-enemy";
       if (hazardous) button.className += " grid-danger";
       if(aimCells.has(label))button.className+=" v14-aim-range";
       if(blastWarning)button.style.boxShadow='inset 0 0 0 2px #ff642c,inset 0 0 18px #ff441c99';else button.style.boxShadow='';
@@ -3622,7 +3639,7 @@ function bindBattleGrid({
        const shot=Object.entries(processed).some(([who,a])=>a?.status==="resolved"&&a.impact===battle.tick&&a.spec?.range&&a.performedTarget&&rayCells(battle.grid[who],battle.grid[a.performedTarget],battle.grid,a.spec.range).some(c=>c.x===position.x&&c.y===position.y));
        if(fox||shot)button.animate?.([{filter:"brightness(1)"},{filter:fox?"brightness(2) sepia(.8) saturate(3)":"brightness(2.5) saturate(.5)",offset:.3},{filter:"brightness(1)"}],{duration:600});
       }
-      if(id&&battle.grid.analysis?.[id]>=battle.tick)button.className+=" v14-analyzed";
+      if(id&&(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?controlled:teamOf(controlled)]?.[id]:battle.grid.analysis?.[id])>=battle.tick)button.className+=" v14-analyzed";
       if (booked) button.className += " grid-booked";
       if (targetable) button.className += " grid-targetable";
       if (targetable && (previewTarget ?? selected) === id) button.className += " grid-aimed";
