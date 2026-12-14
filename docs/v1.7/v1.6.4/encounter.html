@@ -1390,10 +1390,10 @@ const warnings = { heavy: "heavyWarning", fire: "fireWarning" };
 const outcomeSounds = { 勝利: "victory", 敗北: "defeat", 相打ち: "draw" };
 const planningSeconds = 8;
 const urlParams = new URLSearchParams(window.location.search);
-const onlineMode=false;
+const onlineMode=freeVersus&&bridge.networkVersus===true;
 const gridMode=true;
 let onlineState=null,onlineSide=null,onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
-const canControl = side=>freeVersus?versusHumans.includes(side):!onlineMode||onlineSide===side;
+const canControl = side=>onlineMode?onlineSide===side:freeVersus?versusHumans.includes(side):true;
 const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
@@ -1697,7 +1697,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   el("commands").append(button);
 }
 
-function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&["quick","heavy","jumpSlash"].includes(a.commandId)&&(battle.phase==="planning"||a.impact===battle.tick+1));}
+function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&(["quick","heavy","jumpSlash","analyzer","magnet"].includes(a.commandId)||a.spec?.area==='ray')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queue(id, destination) {
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});}return;}
   if(id==='magnet'&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
@@ -2117,6 +2117,38 @@ visualSelect?.addEventListener("change",()=>render());
 characterSelect?.addEventListener("change",()=>render());
 bindBattleFullscreen(el("battle-main"), el("battle-fullscreen"));
 bindGameTaps(document);
+if(onlineMode){
+ onlineSide=bridge.networkSide||null;onlineHost=!!bridge.networkHost;
+ onlineAdapter={send:input=>bridge.networkSend(input),start:()=>bridge.networkStart()};
+ const clone=value=>JSON.parse(JSON.stringify(value));
+ // The host executes the very same rules as local play. Guests render only host snapshots.
+ const port={
+  initial:()=>clone(battle),
+  apply:(state,side,input)=>{
+   if(!state?.[side]?.hp||state.phase==='finished'||!isManual(state,side))return false;
+   const cell=Number.isInteger(input.x)&&Number.isInteger(input.y)&&input.x>=0&&input.y>=0?{x:input.x,y:input.y}:undefined;
+   if(input.kind==='reserve')return reserve(state,side,input.command,cell,input.target||undefined);
+   if(input.kind==='shift')return shiftImpact(state,side);
+   if(input.kind==='target')return setQueuedTarget(state,side,input.target);
+   if(input.kind==='landing')return setQueuedLanding(state,side,cell);
+   return false;
+  },
+  begin:state=>startBattle(state),
+  tick:state=>{const processed=Object.fromEntries(gridSides(state).map(id=>[id,nextAction(state,id)]));advanceBattle(state);return clone(Object.fromEntries(Object.entries(processed).filter(([,a])=>a)));},
+  display:(state,processed)=>{
+   const phase=battle.phase,prev=battle.tick;
+   if(!onlineHasBattle){battle=clone(state);onlineHasBattle=true;targets={};}
+   else Object.assign(battle,clone(state));
+   if(phase==='planning'&&battle.phase==='running'){audio.setMusic(true);audio.play('start');}
+   if(battle.tick>prev)playImpact();
+   if(battle.phase==='finished')audio.setMusic(false);
+   render(battle.tick>prev?processed:undefined);
+  },
+  status:message=>{el('input-status').textContent=message;}
+ };
+ el('reset').hidden=true;
+ bridge.networkReady(port);
+}
 render();
 
 ;Object.assign(exports,{});
