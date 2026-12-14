@@ -1309,6 +1309,7 @@ const cageBoost=parent.shakudo.event[4]==='cage'&&new URLSearchParams(location.s
 const cageHard=cageBoost&&new URLSearchParams(location.search).get('cageHard')==='1';
 // Current story: only the second Hellor encounter, in chapter 11.
 const hellorRematch=parent.shakudo.c===11&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorRematch')==='1';
+const hellorFirst=parent.shakudo.c===9&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorFirst')==='1';
  const rozaCyborgBoost=parent.shakudo.c===4&&parent.shakudo.event[0]==='サイボーグ';
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
 // V1.5 only: telegraphed high-output attack at slot 20, then every 12 slots.
@@ -1645,7 +1646,7 @@ function newBattle() {
     state.grid.manualEnemySides=[];
   }
   for(const id of gridSides(state)){
-    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
+    const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     state[id].hp=state[id].maxHp=hp;
   }
@@ -3024,7 +3025,7 @@ function advanceGrid(battle, tick) {
       }
     }
     for (const target of targets) {
-      const boosted = teamOf(side)==='enemy'&&(hellorRematch||cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(hellorRematch?2:cageHard?3:cageBoost?2:1.5))} : command;
+      const boosted = teamOf(side)==='enemy'&&(hellorRematch||hellorFirst||cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(hellorRematch?2:hellorFirst?1.7:cageHard?3:cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
       if(command.beams>1)reportGrid(battle,`${fighterName(battle,side)}：${command.beams}本のレーザーを一点に集中！`);
       hits.push({ ...hit, tick, from: side, to: target });
