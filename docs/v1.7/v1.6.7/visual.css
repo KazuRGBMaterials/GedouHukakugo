@@ -30,3 +30,6 @@ button.gold,#launch{color:#271910;background:linear-gradient(135deg,#ffe0a2,#cc8
 #field{filter:contrast(1.035) saturate(1.08)}
 .game-frame{box-shadow:inset 0 0 0 1px #ae9d7855,0 8px 28px #0008}
 @media(prefers-reduced-motion:reduce){#line{animation:none!important}}
+
+/* Steel HUD trims and illuminated timeline without resizing controls. */
+.grid-unit .sprite-part{image-rendering:auto}.fighter,.grid-info{border-color:#8092ac66}.belt-name{color:#f2d4af;text-shadow:0 1px 4px #000}.grid-unit-enemy .grid-unit-sprite{filter:drop-shadow(0 3px 2px #050714aa) drop-shadow(0 -1px 1px #ffbca955)}
