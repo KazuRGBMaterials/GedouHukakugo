@@ -1,0 +1,60 @@
+{
+  "scripts": [
+    {
+      "source": "src/legacy/author-music.ts",
+      "output": "author-music.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/battle-art.ts",
+      "output": "battle-art.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/boot.ts",
+      "output": "boot.js",
+      "strict": false
+    },
+    {
+      "source": "src/direction.ts",
+      "output": "direction.js",
+      "strict": true
+    },
+    {
+      "source": "src/legacy/field-maps.ts",
+      "output": "field-maps.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/published.ts",
+      "output": "published.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/scenario-schema.ts",
+      "output": "scenario-schema.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/story-music.ts",
+      "output": "story-music.js",
+      "strict": false
+    },
+    {
+      "source": "src/travel.ts",
+      "output": "travel.js",
+      "strict": true
+    },
+    {
+      "source": "src/legacy/versus-room.ts",
+      "output": "versus-room.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/walk-art.ts",
+      "output": "walk-art.js",
+      "strict": false
+    }
+  ],
+  "pages": []
+}
