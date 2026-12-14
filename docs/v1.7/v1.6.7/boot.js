@@ -3292,7 +3292,7 @@ function play(kind,event){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  const runway=field&&state.c===11&&event[0]==='滑走路・加速'&&event[1]==='メイジ';
- f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=hd1&t='+Date.now():'./encounter.html?grid=1&rev=author1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=author1&t='+Date.now():'./encounter.html?grid=1&rev=author1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
