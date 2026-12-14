@@ -2876,6 +2876,16 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
 }
 // Author correction, Dec 14: preserve event indices and origin metadata.
 {const c=data[4],i=c.events.indexOf("勝手口｜抱いた犬をかばって、あの男が背中を向けた。すぐ後ろにサイボーグが立っている。");if(i<0)throw Error('Roza rescue anchor missing');c.events[i]="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。";c.timelineCast[i]=['ロザ','コロ','サイボーグ','メイジ','レイン'];}
+// Author corrections: Roza protects civilians, and receives the warning alone.
+{const c=data[4];const find=s=>{const i=c.events.indexOf(s);if(i<0||c.events.lastIndexOf(s)!==i)throw Error('Roza correction anchor missing: '+s);return i;};
+ const a=find("街路｜ロザはとっさに剣を構えた。警官ではなくなったばかりの男が、見知らぬ二人の騒動に巻き込まれた。"),b=find("街路｜追手を退けた後、レインが二人に追いついた。"),w=find("追手｜ジオ・バラードの娘に関わるな。"),r=find("ロザ｜誰だよ！？"),s=find("路地｜街での騒ぎを避け、ロザは自宅へ向かった。"),h=find("ロザ｜見ろ！家宅捜索受けてるじゃないか！押収された！あぁ、もうダメだ……");
+ if(r!==w+1||s!==r+1)throw Error('Roza warning order changed');
+ c.events[a]="街路｜追手が迫ると、通りは悲鳴に包まれた。逃げ惑う市民の中で、親子が逃げ遅れている。ロザは「こっちだ！　早く逃げろ！」と声をかけ、二人を逃がすために追手との間に立った。剣を握る手は震えていた。";c.events[b]="街路｜追手を退け、逃げ遅れていた親子も無事に避難できた。市民が通りから離れたのを見届けた頃、レインが二人に追いついた。";
+ const wo=c.origin[w],ro=c.origin[r],so=c.origin[s];c.events[w]="路地｜ロザはメイジとレインと別れ、自宅へ向かった。一人になったロザを、追手が呼び止めた。";c.events[r]="追手｜ジオ・バラードの娘に関わるな。";c.events[s]="ロザ｜誰だよ！？";
+ c.origin[w]=so;c.origin[r]=wo;c.origin[s]=ro;c.timelineCast[w]=['ロザ'];c.timelineCast[r]=['ロザ','追手'];c.timelineCast[s]=['ロザ','追手'];
+ for(const k of ['priorIndex',...Array.from({length:14},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const j of Object.keys(c[k])){const v=c[k][j];if(v===w)c[k][j]=r;else if(v===r)c[k][j]=s;else if(v===s)c[k][j]=w;}
+ c.events[h]="ロザ｜うっ！家宅捜索か！？";
+}
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 if(draftMode){
  const p=window.GedouScenario.validate(JSON.parse(localStorage.getItem(window.GedouScenario.previewKey)));
