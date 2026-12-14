@@ -3,17 +3,19 @@
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,a{font:inherit}button,select{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden]{display:none}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}
 </style></head><body>
-<main id="setup"><a href="./index.html?rev=166roza2">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>味方・敵の区別なく、灼道の戦闘登場キャラを両側に選べます。1対1、HPは双方100。同キャラ対戦も可能です。</p>
+<main id="setup"><a href="./index.html?rev=166magnet1">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>味方・敵の区別なく、戦闘登場キャラと追加の設定済み人物を両側に選べます。1対1、HPは双方100。同キャラ対戦も可能です。</p>
 <label>1P（自分）<select id="p1"></select></label><label>2P（相手）<select id="p2"></select></label>
 <label>操作方法<select id="mode"><option value="cpu">1人 VS CPU</option><option value="local">同じ端末で2人（操作切替）</option></select></label>
-<button id="launch">対戦開始</button><p><small>本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は従来のモードを利用してください。</small></p></main>
+<button id="launch">対戦開始</button><p><small>ナナシ・ネームレスは打撃命中後に磁力引き寄せを使えます。本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は従来のモードを利用してください。</small></p></main>
 <section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button id="swap" hidden disabled>操作切替</button><span id="status" aria-live="polite"></span></div><iframe id="frame" title="自由対戦"></iframe></section>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const groups=[
  ['主要キャラクター',['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','ナナシ','ヘルオル','ピエロ','アルゲノン','空絶のカクリ','タチバナ','アンジェ']],
- ['敵・兵器',['ネームレス','サイボーグ','巨大魔法機械','ＣＡＧＥ','狭間の敵','クリーチャー','侵入体','追手','監視兵','追撃隊','改造機体','先遣隊','武人','幹部1','幹部2','幹部3','幹部4','幹部5']]
+ ['敵・兵器',['ネームレス','サイボーグ','巨大魔法機械','ＣＡＧＥ','狭間の敵','クリーチャー','侵入体','追手','監視兵','追撃隊','改造機体','先遣隊','武人','幹部1','幹部2','幹部3','幹部4','幹部5','拷問者','ローブの人影','敵']],
+ ['その他の灼道登場人物（暫定性能）',['ウェイン','四谷','タトール','バルバラッド','ジオ','ニナ','ヒルダ','ヴィクトール','テイマー','諮問官','議長席','社会的責任担当','メイ','コロ']],
+ ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']]
 ];
 for(const id of ['p1','p2'])for(const [label,names] of groups){const g=document.createElement('optgroup');g.label=label;for(const name of names){const o=document.createElement('option');o.value=o.textContent=name;g.append(o)}$(id).append(g)}
 $('p1').value='ロザ';$('p2').value='ヘルオル';
@@ -27,7 +29,7 @@ function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v1.6.4/encounter.html?grid=1&rozaFast=1&motion4=1&rev=roza2versus1&t='+Date.now();
+ $('frame').src='../v1.6.4/encounter.html?grid=1&rozaFast=1&motion4=1&rev=magnet1&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{window.shakudo?.switchSide?.();const b=window.shakudo;if(b&&match)$('status').textContent='操作：'+(b.activeSide==='enemy'?match.b:match.a);};
 $('back').onclick=()=>{generation++;$('frame').src='about:blank';window.shakudo=null;$('play').hidden=true;$('setup').hidden=false;};
