@@ -2886,7 +2886,7 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
 }
 // First image-led cuts: preserve dialogue text, direct the already implemented motion.
 const directedPresets=[{"ch":4,"text":"街路｜レインは銃を取り出した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":4,"text":"勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":6,"text":"円卓の間｜ヘルオルが那由多に向けて発砲した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":8,"text":"レイン｜……お父さん。","direction":{"before":3000,"after":2000,"speed":12,"expression":"sad","camera":"close","visualOnly":false,"bgm":"auto"}}];
-for(const c of data)c.directions=c.events.map(text=>directedPresets.find(p=>p.ch===c.id&&p.text===text)?.direction??window.GedouDirection.defaults);
+for(const c of data)c.directions=c.events.map(text=>window.GedouDirection.normalize(directedPresets.find(p=>p.ch===c.id&&p.text===text)?.direction));
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 if(draftMode){
  const p=window.GedouScenario.validate(JSON.parse(localStorage.getItem(window.GedouScenario.previewKey)));
@@ -2900,7 +2900,7 @@ let ac,audible=readAudioPreference(),mode='',pos=61,dest=61,travel=null,night=fa
 const storyMusic=window.GedouStoryMusic?.createStoryMusic();
 function syncStoryAudio(){
  audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
- storyMusic?.update((currentDirection().bgm==='mute'?null:window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0)),audible);
+ {const selection=selectedMusic();storyMusic?.update(selection.cue,audible,selection.volume);}
 }
 function unlockStoryAudio(){
  if(!audible)return;
@@ -2925,7 +2925,7 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));storyMusic?.update((currentDirection().bgm==='mute'?null:window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0)),audible);if(audible){unlockStoryAudio();note(440);}};
+$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();storyMusic?.update(selection.cue,audible,selection.volume);}if(audible){unlockStoryAudio();note(440);}};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)storyMusic?.pause();else syncStoryAudio();});
@@ -2955,6 +2955,8 @@ const key='gedou.shakudo.story.1.7.v1.6.8';
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
+const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
+function selectedMusic(){const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'?null:d.bgm==='auto'?window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0):d.bgm,volume:d.volume/100};}
 const expressionForScene=(name,text)=>{const e=currentDirection().expression;return e==='auto'?expressionForDialogue(name,text):e;};
 const gunDrawLine='レインは銃を取り出した。';
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法！そんな事言ってたらあなた死ぬわよ！');
@@ -3029,10 +3031,14 @@ function faceOf(who){
  box.classList.toggle('transparent-cutout',!!spec?.transparent);box.style.borderColor=spec?.transparent?'transparent':spec?'#bc9d73':'#536475';box.append(pic);box.hidden=false;
 }
 function illustration(){
- const spec=scenes[state.c+'.'+state.i]
- if(!spec)return
- const [file,alt]=spec,src=file==='hellor'?'../v1.6.2/hellor-character.svg':'../v1.3/art/'+file+'.webp',shot=document.createElement('button'),pic=document.createElement('img')
- shot.className='scene';shot.setAttribute('aria-label',alt+'を拡大');shot.hidden=true
+ const d=resolvedMedia('picture');
+ if(d.picture==='hide')return;
+ const manual=d.picture!=='auto',spec=manual?[d.picture,window.GedouDirection.catalog.pictures[d.picture]]:scenes[state.c+'.'+state.i];
+ if(!spec)return;
+ const [file,alt]=spec,src=window.GedouDirection.pictureURL(file),shot=document.createElement('button'),pic=document.createElement('img');
+ if(!src)return;
+ shot.className='scene';if(manual){shot.dataset.manualPicture='true';shot.dataset.position=d.picturePosition;shot.style.opacity=String(d.pictureOpacity/100);shot.style.setProperty('--picture-size',Math.max(1,d.pictureSize)+'%');}
+ shot.setAttribute('aria-label',alt+'を拡大');shot.hidden=true
  pic.alt=alt;pic.onload=()=>{shot.hidden=false};pic.src=src
  shot.style.backgroundImage='url("'+src+'")'
  const icon=document.createElement('span');icon.textContent='⤢　拡大'
@@ -3046,7 +3052,7 @@ function illustration(){
 
 function clear(m){
  $('travel-field').textContent='再訪';
- clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;
+ clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  stage.replaceChildren()
  $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
@@ -3221,9 +3227,10 @@ function begin(c,test,i=0){
  show()
 }
 function forward(){state.i++;state.point=0;show()}
+function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
 function applyDirection(l,say,name,nav){
  const d=currentDirection();if('@!?+%'.includes(l[0]))return;
- art.dataset.camera=d.camera;
+ art.dataset.camera=d.camera;art.dataset.effect=d.effect;art.style.setProperty('--effect-ms',d.effectMs+'ms');playDirectionSE(d.se);
  if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;const reveal=btn('原文を見る',()=>{name.hidden=!name.hidden;say.hidden=name.hidden;reveal.textContent=name.hidden?'原文を見る':'原文を隠す';});$('line').append(reveal);}
  const text=say.textContent,chars=Array.from(text),epoch=directionEpoch;
  if(!d.before&&!d.after&&!d.speed)return;
