@@ -1,2 +1,4 @@
 # Ver1.6.7 HD — 2026-12-15
 Independent visual preview from v1.6.6-net1. Title: 1200×612 cached atmospheric skyline. Terrain: up to 2× rendering, texture/lighting. Walking: 3× 480×336 atlases for 45 named walk sprites, eight directions and three gait poses retained. Existing 8-direction battle SVGs use material gradients; visual effects and UI updated. Existing approved illustrations, pixel sprites, story and combat data preserved. Save key isolated, reads v1.6.6. Network and Firebase deployment require live testing. No fully redrawn character asset set; existing art retained.
+
+Audio update: default sound ON; six original story cue loops for title, opening, chapter scenes and ending. Same cue continues across dialogue lines, pauses during field/battle; shared sound preference. Browser gesture restrictions apply.

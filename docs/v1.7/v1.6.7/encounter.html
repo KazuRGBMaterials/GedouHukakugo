@@ -2069,11 +2069,15 @@ el("start").addEventListener("click", () => {
   launch();
 });
 const soundButton = el("battle-sound");
+const audioPreference="gedo-field-sound-enabled-v1";
+let initialSound=true;try{initialSound=localStorage.getItem(audioPreference)!=="off"}catch{}
+soundButton.setAttribute("aria-pressed",String(initialSound));el("battle-sound-state").textContent=initialSound?"ON":"OFF";audio.setEnabled(initialSound);
 soundButton.addEventListener("click", () => {
   const enabled = soundButton.getAttribute("aria-pressed") !== "true";
   soundButton.setAttribute("aria-pressed", String(enabled));
   el("battle-sound-state").textContent = enabled ? "ON" : "OFF";
   audio.setEnabled(enabled);
+  try{localStorage.setItem(audioPreference,enabled?"on":"off")}catch{}
   if (enabled) audio.unlock();
 });
 document.addEventListener("visibilitychange", audio.syncMusic);

@@ -2891,15 +2891,28 @@ if(draftMode){
 }
 const $=id=>document.getElementById(id),ui=$('ui'),art=$('art'),cover=$('cover'),stage=$('stage'),ctx=document.querySelector('canvas').getContext('2d')
 ctx.canvas.width=1200;ctx.canvas.height=612;ctx.scale(3,3);
-let ac,audible=false,mode='',pos=61,dest=61,travel=null,night=false
+const audioPreference='gedo-field-sound-enabled-v1';
+function readAudioPreference(){try{return localStorage.getItem(audioPreference)!=='off'}catch{return true}}
+let ac,audible=readAudioPreference(),mode='',pos=61,dest=61,travel=null,night=false
+const storyMusic=window.GedouStoryMusic?.createStoryMusic();
+function syncStoryAudio(){
+ audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
+ storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0),audible);
+}
+function unlockStoryAudio(){
+ if(!audible)return;
+ try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state==='suspended')ac.resume().catch(()=>{});}}catch{}
+ storyMusic?.retry();
+}
+
 function note(f,d=.14,time=0){
- if(!audible)return
+ if(!audible||!ac||ac.state!=='running')return
  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+time
  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.105,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)
 }
 // One-shot generated impact/crash. No external audio dependency; respect sound toggle.
 function invasionCrash(){
- if(!audible||!ac)return;
+ if(!audible||!ac||ac.state!=='running')return;
  try{
  const t=ac.currentTime,d=.64,b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),v=b.getChannelData(0);
  let seed=9321;
@@ -2909,7 +2922,12 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{ac??=new AudioContext();ac.resume();audible=!audible;$('sound').textContent=audible?'音 ON':'音 OFF';note(440)}
+$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0),audible);if(audible){unlockStoryAudio();note(440);}};
+document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
+document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)storyMusic?.pause();else syncStoryAudio();});
+window.addEventListener('pagehide',()=>storyMusic?.pause());
+window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
 function cinematicSky(dark){
@@ -3024,7 +3042,7 @@ function clear(m){
  rescueCut=null;
  stage.replaceChildren()
  $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
- $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0)
+ $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio()
 }
 const panel=html=>ui.firstChild.innerHTML=html
 function portrait(name,x,y,scale=1,flip=1){
@@ -3274,7 +3292,7 @@ function play(kind,event){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  const runway=field&&state.c===11&&event[0]==='滑走路・加速'&&event[1]==='メイジ';
- f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=hd1&t='+Date.now():'./encounter.html?grid=1&rev=hd1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=hd1&t='+Date.now():'./encounter.html?grid=1&rev=audio1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
