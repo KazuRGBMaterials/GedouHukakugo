@@ -22,9 +22,9 @@
       for(let i=index;i>=0;i--){
         const d=normalize(rows[i]);
         if(d[key]==='reset')return {...defaults};
-        if(d[key]!=='auto'&&(i===index||d[hold]))return d;
+        if(d[key]!=='auto')return i===index||d[hold]?d:{...defaults};
       }
-      return {...defaults};
+      return {...defaults,volume:normalize(rows[index]).volume};
     };
     const catalog=Object.freeze({bgms:{"auto":"自動（従来の場面曲）","reset":"自動選曲へ戻す","mute":"無音","title":"タイトル","opening":"オープニング","tension":"緊迫","warmth":"温かな日常","reflection":"回想","finale":"終幕","authorLab":"作者曲・ラボ120 BPM","authorFast":"作者曲・200 BPM","humming":"鼻歌のメロディ"},pictures:{"auto":"自動（従来の一枚絵）","reset":"自動表示へ戻す","hide":"消去","awakening":"蘇生槽・レイン","birth":"パッツェ誕生","duel":"メイジとアルゲノン","farewell":"別れ","hellor":"ヘルオル","light":"戦場の光","orbit":"十二の球体","party":"四人","patze":"パッツェ","portrait":"レインの肖像画","table":"食卓"},effects:{"none":"なし","fade":"暗転からフェードイン","dark":"暗転","flash":"白い閃光","shake":"画面揺れ"},sounds:{"none":"なし","bell":"鐘","impact":"衝撃","alert":"警告","step":"足音"}});
     const pictureURL=id=>Object.prototype.hasOwnProperty.call(catalog.pictures,id)&&!['auto','reset','hide'].includes(id)?id==='hellor'?'../v1.6.2/hellor-character.svg':'../v1.3/art/'+id+'.webp':null;

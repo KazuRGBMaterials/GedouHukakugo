@@ -20,3 +20,5 @@ Strict TypeScript source for direction and revisit policy, compiled JavaScript r
 
 ## v1.6.8 media1 — event media palette
 Nine existing story/music choices including both author arrangements and humming, BGM audition/volume/hold/stop, eleven existing illustrations with preview, show/hide/hold, position/size/opacity, four SE and four screen effects (fade-in, dark, flash, shake), insert a visual-only direction event. Row and chapter scoped deterministic media resolution, JSON compatibility retained. Existing automatic cues and pictures retained; no original story text changed. Existing assets only, no new upload/asset import or multi-picture layering. TS direction source updated with JS runtime; compiler not executed in this connector session. Real Safari and Pages deployment unverified.
+
+Media2 follow-up: subsequent explicit commands cancel earlier held commands; row-only commands return to automatic on following rows. BGM preview reflects previous held cue; launching draft stops preview. Image size control applies at all positions. Mock media/audio tests passed.
