@@ -3162,7 +3162,7 @@ function title(){
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('エディタに戻る',()=>{window.location.href='./editor.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  $('menu').append(btn('シナリオ編集',()=>{window.location.href='./editor.html'}));
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=roza2versus1'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=magnet1'}))
  if(state)$('menu').append(btn('記憶の記録',gallery))
 }
 function chapters(){
@@ -3284,7 +3284,7 @@ function play(kind,event){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  const runway=field&&state.c===11&&event[0]==='滑走路・加速'&&event[1]==='メイジ';
- f.src=runway?'../v1.5/field.html?runway=2&rev=runway4&t='+Date.now():field?'../v1.5/field.html?rev=17wrap2&t='+Date.now():'../v1.6.4/encounter.html?grid=1&rev=art16roza2&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=runway?'../v1.5/field.html?runway=2&rev=runway4&t='+Date.now():field?'../v1.5/field.html?rev=17wrap2&t='+Date.now():'../v1.6.4/encounter.html?grid=1&rev=art16magnet1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
