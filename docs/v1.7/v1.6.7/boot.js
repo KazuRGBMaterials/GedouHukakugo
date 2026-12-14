@@ -3170,7 +3170,7 @@ function title(){
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('エディタに戻る',()=>{window.location.href='./editor.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  $('menu').append(btn('シナリオ編集',()=>{window.location.href='./editor.html'}));
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=hd1'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=audio1'}))
  if(state)$('menu').append(btn('記憶の記録',gallery))
 }
 function chapters(){
