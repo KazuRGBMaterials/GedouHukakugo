@@ -1231,7 +1231,9 @@ function characterCommand(name,id,base){
  const command=baseCharacterCommand(name,id,base);
  // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
  if(name==='ロザ'&&command.color&&new URLSearchParams(location.search).get('rozaFast')==='1'){
-  const damage={quick:6,heavy:8,fire:9,jumpSlash:8}[id];
+  // Lunar slash is the deliberate, heavier exception to Roza's fast ground attacks.
+  if(id==='jumpSlash')return {...command,id,tc:2,impact:2,sc:2,damage:16,rozaAgile:true};
+  const damage={quick:6,heavy:8,fire:9}[id];
   if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,rozaAgile:true};
  }
  if(name==='パッツェ'){
