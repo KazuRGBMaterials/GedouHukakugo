@@ -1,0 +1,29 @@
+name: Shakudo TypeScript migration check
+on:
+  push:
+    branches: [main, migration-v1.6.9-ts]
+    paths:
+      - 'docs/v1.7/v1.6.9/**'
+      - '.github/workflows/shakudo-ts-check.yml'
+  pull_request:
+    paths:
+      - 'docs/v1.7/v1.6.9/**'
+      - '.github/workflows/shakudo-ts-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  typescript-and-runtime:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/v1.7/v1.6.9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm test
