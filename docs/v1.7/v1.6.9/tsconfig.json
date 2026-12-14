@@ -12,6 +12,7 @@
   },
   "files": [
     "src/direction.ts",
-    "src/travel.ts"
+    "src/travel.ts",
+    "src/scenario-schema.ts"
   ]
 }

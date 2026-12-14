@@ -31,9 +31,9 @@
       "strict": false
     },
     {
-      "source": "src/legacy/scenario-schema.ts",
+      "source": "src/scenario-schema.ts",
       "output": "scenario-schema.js",
-      "strict": false
+      "strict": true
     },
     {
       "source": "src/legacy/story-music.ts",
