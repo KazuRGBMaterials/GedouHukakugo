@@ -13,7 +13,8 @@
 'use strict';const $=id=>document.getElementById(id),S=window.GedouScenario,clone=S.copy;let p=S.validate(window.GEDOU_PUBLISHED),ch=0,ix=0,dirty=false,history=[],savedName='';
 const status=(t,bad=false)=>{$('status').textContent=t;$('status').classList.toggle('error',bad)};
 const readDirection=()=>window.GedouDirection.normalize({before:Math.round(Number($('dir-before').value)*1000),after:Math.round(Number($('dir-after').value)*1000),speed:Number($('dir-speed').value),expression:$('dir-expression').value,camera:$('dir-camera').value,bgm:$('dir-bgm').value,visualOnly:$('dir-visual').checked});
-const formChanged=()=>JSON.stringify(current().direction??window.GedouDirection.defaults)!==JSON.stringify(readDirection())||current().text!==$('text').value||(current().cast?.join(',')||'')!==$('cast').value||p.name!==$('project-name').value||p.chapters[ch].title!==$('title').value;
+const directionChanged=()=>{try{return JSON.stringify(current().direction??window.GedouDirection.defaults)!==JSON.stringify(readDirection())}catch{return true}};
+const formChanged=()=>directionChanged()||current().text!==$('text').value||(current().cast?.join(',')||'')!==$('cast').value||p.name!==$('project-name').value||p.chapters[ch].title!==$('title').value;
 const guard=()=>!(dirty||formChanged())||confirm('未保存の変更を破棄しますか？');
 const snapshot=()=>{history.push({p:clone(p),ch,ix});if(history.length>30)history.shift();dirty=true};
 const current=()=>p.chapters[ch].rows[ix];

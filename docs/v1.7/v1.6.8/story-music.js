@@ -82,7 +82,7 @@ function makeHummingWave(rate=16000){
 }
 function cueFor(mode,chapter,eventIndex=0){
  if(mode==='play')return null;
- if(mode==='title'||mode==='list'||mode==='pick'||mode==='gallery')return 'title';
+ if(mode==='title'||mode==='list'||mode==='pick'||mode==='gallery'||mode==='travel')return 'title';
  if(mode==='end')return chapter===14?'finale':'reflection';
  if(chapter===1&&eventIndex>=8)return 'authorLab';
  if(chapter===0||chapter===1)return 'opening';

@@ -11,3 +11,6 @@ Humming melody update: source MIDI 64 notes, 114 BPM, original tick/pitch/durati
 
 ## v1.6.8 direction step 1
 Independent copy of v1.6.7. Optional direction data per dialogue row; before/after wait, typewriter, existing expression assets, camera crop, visual-only, per-row mute, skip, selected-row draft preview. No original story text deleted. Old save read, separate new save; legacy editor JSON accepted. All existing events default unchanged. Browser verification pending.
+
+## v1.6.8 travel step 2
+12 safe revisitable map candidates, unlocked by completed story field event. Menu from title/dialogue/field, no active objectives or scripted battle, no progression or save mutation, separate revisit field key, dead/lost actors excluded. Current-story travel closes after departure to the void. Geographic routes and dynamic terrain not yet authored; map selection teleport only. Syntax and access policy tested; DOM/Safari not tested.

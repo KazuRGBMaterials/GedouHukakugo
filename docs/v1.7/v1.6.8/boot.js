@@ -2950,7 +2950,7 @@ function draw(t){requestAnimationFrame(draw);if(art.hidden)return;ctx.imageSmoot
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.8';
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
-let directionTimer=null,directionEpoch=0;
+let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const expressionForScene=(name,text)=>{const e=currentDirection().expression;return e==='auto'?expressionForDialogue(name,text):e;};
 const gunDrawLine='レインは銃を取り出した。';
@@ -3042,11 +3042,12 @@ function illustration(){
 }
 
 function clear(m){
+ $('travel-field').textContent='再訪';
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;
  rescueCut=null;
  stage.replaceChildren()
  $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
- $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio()
+ $('game').hidden=true;$('host').replaceChildren();window.shakudo=null;document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
 }
 const panel=html=>ui.firstChild.innerHTML=html
 function portrait(name,x,y,scale=1,flip=1){
@@ -3168,14 +3169,14 @@ function cast(t){
 
 }
 function title(){
- preview=draftMode;state=draftMode?null:read();clear('title')
+ travelReturn=null;revisitMode=false;preview=draftMode;state=draftMode?null:read();clear('title')
  cover.innerHTML='<strong>外道不覚悟　／　STORY</strong><h1>灼道</h1><span>赤銅色の地平線</span>'
  panel('<label>V1.7 / v1.6.8 演出版　・　全15章　／　一人用試作</label><h2>いま、誰のために戦うのか。</h2><div id="menu"></div><p class="muted">場面ごとにこの端末へ自動保存。章別試遊では本編の記録を上書きしません。<br>台詞の補完・戦闘設定・マップ・人物の絵は仮のものです。</p>')
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('エディタに戻る',()=>{window.location.href='./editor.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  $('menu').append(btn('シナリオ編集',()=>{window.location.href='./editor.html'}));
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
  $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=author1'}))
- if(state)$('menu').append(btn('記憶の記録',gallery))
+ if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu))
 }
 function chapters(){
  preview=false;clear('list');art.hidden=true
@@ -3289,6 +3290,28 @@ function show(){
  }
  applyDirection(l,say,name,nav);
 }
+function revisitPlaces(){return preview||draftMode?[]:window.GedouTravel.allowed(state,data);}
+function updateTravelButtons(){const can=revisitPlaces().length>0;$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=!can||mode!=='play';}
+function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitMode=false;dest==='title'?title():show();}
+function travelMenu(){
+ const places=revisitPlaces();if(!places.length)return;
+ if(travelReturn===null)travelReturn=mode==='title'?'title':'story';
+ revisitMode=false;clear('travel');art.hidden=true;
+ panel('<label>FIELD TRAVEL</label><h2>訪問済みフィールド</h2><p>探索済みの場所を再訪できます。過去の任務は再発生せず、本編の進行は変わりません。</p><div class="shelf" id="travel-list"></div><div class="row" id="travel-nav"></div>');
+ for(const place of places){const item=btn(place.label,()=>visitField(place));item.className='chapter';$('travel-list').append(item);}
+ $('travel-nav').append(btn('元の場面へ戻る',leaveTravel,true));
+}
+function visitField(place){
+ if(!revisitPlaces().some(p=>p.name===place.name))return;
+ revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
+ $('exit').textContent='元の場面へ';$('travel-field').textContent='移動先';$('travel-field').hidden=false;
+ const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;
+ action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
+ const bridge={revisit:true,event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
+ fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
+ hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
+ window.shakudo=bridge;watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));f.src='./field.html?rev=168travel1&t='+Date.now();$('host').append(f);
+}
 function play(kind,event){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
@@ -3314,10 +3337,11 @@ function play(kind,event){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  const runway=field&&state.c===11&&event[0]==='滑走路・加速'&&event[1]==='メイジ';
- f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=author1&t='+Date.now():'./encounter.html?grid=1&rev=author1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=168travel1&t='+Date.now():'./encounter.html?grid=1&rev=author1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
-$('exit').onclick=$('home').onclick=()=>preview?chapters():title()
+$('travel').onclick=$('travel-field').onclick=travelMenu;
+$('exit').onclick=()=>revisitMode?leaveTravel():preview?chapters():title();$('home').onclick=()=>travelReturn!==null?leaveTravel():preview?chapters():title();
 document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='dialogue'||e.target.tagName==='BUTTON')return
  if(['Enter','Space','KeyX'].includes(e.code)&&!$('nav')?.inert&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 const draftParams=new URLSearchParams(location.search);
