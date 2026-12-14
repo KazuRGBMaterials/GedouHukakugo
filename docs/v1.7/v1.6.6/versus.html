@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜自由対戦</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,a{font:inherit}button,select{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden]{display:none}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,a{font:inherit}button,select{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden],[hidden]{display:none!important}#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 12px}#counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}
 </style></head><body>
-<main id="setup"><a href="./index.html?rev=166magnet1">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>味方・敵の区別なく、戦闘登場キャラと追加の設定済み人物を両側に選べます。1対1、HPは双方100。同キャラ対戦も可能です。</p>
-<label>1P（自分）<select id="p1"></select></label><label>2P（相手）<select id="p2"></select></label>
-<label>操作方法<select id="mode"><option value="cpu">1人 VS CPU</option><option value="local">同じ端末で2人（操作切替）</option></select></label>
+<main id="setup"><a href="./index.html?rev=166multi1">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>58種類から全参加者を自由に選択。同キャラも可。HPは各100。</p>
+<label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
+<div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div>
+<label>操作方法<select id="mode"><option value="cpu">自分・味方を手動／相手はCPU</option><option value="local">同じ端末で全参加者を手動（操作切替）</option></select></label>
+<div id="fighters"></div><p id="rule-help"></p>
 <button id="launch">対戦開始</button><p><small>ナナシ・ネームレスは打撃命中後に磁力引き寄せを使えます。本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は従来のモードを利用してください。</small></p></main>
 <section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button id="swap" hidden disabled>操作切替</button><span id="status" aria-live="polite"></span></div><iframe id="frame" title="自由対戦"></iframe></section>
 <script>
@@ -17,20 +19,47 @@ const groups=[
  ['その他の灼道登場人物（暫定性能）',['ウェイン','四谷','タトール','バルバラッド','ジオ','ニナ','ヒルダ','ヴィクトール','テイマー','諮問官','議長席','社会的責任担当','メイ','コロ']],
  ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']]
 ];
-for(const id of ['p1','p2'])for(const [label,names] of groups){const g=document.createElement('optgroup');g.label=label;for(const name of names){const o=document.createElement('option');o.value=o.textContent=name;g.append(o)}$(id).append(g)}
-$('p1').value='ロザ';$('p2').value='ヘルオル';
+const A=['player','ally','ally2','ally3'],B=['enemy','enemy2','enemy3','enemy4'];
+const defaults=['ロザ','レイン','ナナシ','メイジ','ヘルオル','那由多','パッツェ','ネームレス'];
+const remembered={player:'ロザ',enemy:'ヘルオル'};
+function fillNumbers(el,min,max,value){el.replaceChildren();for(let i=min;i<=max;i++){const o=document.createElement('option');o.value=o.textContent=i;el.append(o)}el.value=value}
+function selection(){
+ const rule=$('rule').value;
+ if(rule==='duel')return {rule,a:A.slice(0,1),b:B.slice(0,1)};
+ if(rule==='team')return {rule,a:A.slice(0,+$('count-a').value),b:B.slice(0,+$('count-b').value)};
+ const n=+$('count-a').value,split=Math.ceil(n/2);return {rule,a:A.slice(0,split),b:B.slice(0,n-split)};
+}
+function redraw(){
+ const {rule,a,b}=selection();$('counts').hidden=rule==='duel';$('b-label').hidden=rule!=='team';
+ $('a-title').textContent=rule==='ffa'?'参加人数':'Aチーム人数';
+ const local=$('mode').value==='local',ids=[...a,...b];$('fighters').replaceChildren();
+ for(const [i,id] of ids.entries()){
+  const label=document.createElement('label'),select=document.createElement('select');select.id='fighter-'+id;
+  label.textContent=(rule==='ffa'?(i+1)+'P':rule==='duel'?(i+1)+'P':(a.includes(id)?'A'+(a.indexOf(id)+1):'B'+(b.indexOf(id)+1)))+'（'+(local||id==='player'||rule==='team'&&a.includes(id)?'手動':'CPU')+'）';
+  for(const [name,names] of groups){const g=document.createElement('optgroup');g.label=name;for(const who of names){const o=document.createElement('option');o.value=o.textContent=who;g.append(o)}select.append(g)}
+  select.value=remembered[id]||defaults[[...A,...B].indexOf(id)];select.onchange=()=>remembered[id]=select.value;label.append(select);$('fighters').append(label);
+ }
+ $('rule-help').textContent=rule==='ffa'?'最後の1人が優勝。全員が敵で、同じ色の表示でも味方ではありません。CPU戦では1Pが手動、残りはCPU。':rule==='team'?'最後まで生き残ったチームが勝利。味方にダメージ・技潰し・磁力は発生しません。CPU戦ではA側を切り替えて操作します。':'1対1。相手を倒せば勝利。';
+ $('mode').options[0].textContent=rule==='team'?'Aチーム手動／BチームCPU':'1P手動／残りCPU';
+}
+function changeRule(){const rule=$('rule').value;fillNumbers($('count-a'),rule==='ffa'?3:1,rule==='ffa'?8:4,rule==='ffa'?4:2);fillNumbers($('count-b'),1,4,2);redraw()}
+$('rule').onchange=changeRule;$('count-a').onchange=$('count-b').onchange=$('mode').onchange=redraw;changeRule();
 let generation=0,match=null;
 function start(){
- const g=++generation;match={a:$('p1').value,b:$('p2').value,local:$('mode').value==='local'};
- $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=!match.local;$('swap').disabled=true;$('status').textContent='読込中…';
- const {a,b,local}=match;
- const bridge={freeVersus:true,localVersus:local,c:0,event:[b,100,a,1,'versus',1],giftAvailable:false,activeSide:'player',
- hint(message,finished){if(g!==generation)return;const done=!!finished;$('status').textContent=done?(bridge.outcome==='相打ち'?'引き分け':bridge.outcome==='勝利'?'1P 勝利':bridge.outcome==='敗北'?'2P 勝利':message):message;$('swap').disabled=done||!bridge.switchSide;if(local)$('status').textContent+=(done?'':' ｜ 操作：'+(bridge.activeSide==='enemy'?b:a));},
+ const g=++generation,{rule,a,b}=selection(),ids=[...a,...b],local=$('mode').value==='local';
+ const roster=Object.fromEntries(ids.map(id=>[id,$('fighter-'+id).value]));
+ const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};
+ $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
+ const bridge={freeVersus:true,localVersus:local,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
+ hint(message,finished){if(g!==generation)return;const done=!!finished;
+ $('status').textContent=done?(bridge.outcome==='相打ち'?'引き分け':rule==='ffa'?(bridge.winner?(ids.indexOf(bridge.winner)+1)+'P '+roster[bridge.winner]+' 優勝':'引き分け'):bridge.outcome==='勝利'?(rule==='team'?'Aチーム 勝利':'1P 勝利'):bridge.outcome==='敗北'?(rule==='team'?'Bチーム 勝利':'2P 勝利'):message):message;
+ $('swap').disabled=done||!bridge.canSwitch;if(!done)$('status').textContent+=' ｜ 操作：'+roster[bridge.activeSide];
+ },
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v1.6.4/encounter.html?grid=1&rozaFast=1&motion4=1&rev=magnet1&t='+Date.now();
+ $('frame').src='../v1.6.4/encounter.html?grid=1&rozaFast=1&motion4=1&rev=multi1&t='+Date.now();
 }
-$('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{window.shakudo?.switchSide?.();const b=window.shakudo;if(b&&match)$('status').textContent='操作：'+(b.activeSide==='enemy'?match.b:match.a);};
+$('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.shakudo?.switchSide?.();
 $('back').onclick=()=>{generation++;$('frame').src='about:blank';window.shakudo=null;$('play').hidden=true;$('setup').hidden=false;};
 </script></body></html>
