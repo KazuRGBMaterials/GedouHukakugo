@@ -10,6 +10,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 </script><script>if(self===parent)location.replace('../v1.3/battle.html?grid=1')</script>
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <base href="../next/battle/">
+<script src="../../v1.6.7/author-music.js?v=1"></script>
 
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101924">
@@ -1569,6 +1570,15 @@ const buttons = new Map();
 const bgmElement=el("battle-bgm");
 try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BGM generation unavailable; using existing battle music",error)}
 const audio = createBattleAudio(bgmElement,{victoryEffect:victoryFanfare});
+const finalAuthorCue=!freeVersus&&boss==='アルゲノン'&&special==='last';
+const originalBossMusic=bgmElement.src;
+let authorBossURL=null,authorBossStarted=false;
+if(finalAuthorCue)window.GedouAuthorMusic?.prepare('fast').then(url=>{authorBossURL=url;switchFinalMusic();}).catch(e=>console.warn('Author boss music fallback',e));
+function switchFinalMusic(){
+ if(!finalAuthorCue||!authorBossURL||authorBossStarted||battle.phase!=='running'||!battle.enemy?.hp||battle.enemy.hp>battle.enemy.maxHp/2)return;
+ authorBossStarted=true;bgmElement.pause();bgmElement.src=authorBossURL;bgmElement.loop=true;audio.syncMusic();
+}
+
 const victoryGate=createVictoryGate(()=>audio.play("victory"));
 let renderGrid;
 if (gridMode) {
@@ -1761,6 +1771,7 @@ function stepBattle() {
   for (const hit of battle.grid?.roundHits ?? []) {
     if (teamOf(hit.to) === "player" && hit.damage > (largestHit?.damage ?? 0)) largestHit = hit;
   }
+  switchFinalMusic();
   const impacted = playImpact();
   if (battle.phase === "finished") {
     clearTimeout(battleTimer);
@@ -2100,6 +2111,7 @@ el("reset").addEventListener("click", () => {
   paused=false; remaining=intervalMs;
   preparation = planningSeconds;
   battle = newBattle();
+  if(authorBossStarted){authorBossStarted=false;bgmElement.src=originalBossMusic;}
   controlled = "player";
   targets = {};
   largestHit = null;

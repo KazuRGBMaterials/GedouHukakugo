@@ -67,10 +67,11 @@ const scores={
  reflection:{id:'reflection',bpm:62,key:55,roots:[0,-3,-5,2],melody:[7,10,12,7,5,3,2,0],voice:'wind',rhythm:'sparse',major:0},
  finale:{id:'finale',bpm:68,key:53,roots:[0,5,-3,7],melody:[0,4,7,12,11,9,7,4],voice:'glass',rhythm:'sparse',major:1}
 };
-function cueFor(mode,chapter){
+function cueFor(mode,chapter,eventIndex=0){
  if(mode==='play')return null;
  if(mode==='title'||mode==='list'||mode==='pick'||mode==='gallery')return 'title';
  if(mode==='end')return chapter===14?'finale':'reflection';
+ if(chapter===1&&eventIndex>=8)return 'authorLab';
  if(chapter===0||chapter===1)return 'opening';
  if(chapter===14)return 'finale';
  if([4,8,12].includes(chapter))return 'warmth';
@@ -93,7 +94,7 @@ function createStoryMusic(){
  }
  function update(id,enabled){
   wanted=!!enabled;
-  if(id!==current){pause();current=id;if(audio&&id){try{audio.src=source(id);}catch(error){console.warn('Story BGM preparation failed',error);current=null;}}}
+  if(id!==current){pause();current=id;if(audio&&id){try{if(id==='authorLab'){audio.src=source('opening');global.GedouAuthorMusic?.prepare('slow').then(url=>{if(current!=='authorLab')return;pause();audio.src=url;retry();}).catch(e=>console.warn('Author lab music fallback',e));}else audio.src=source(id);}catch(error){console.warn('Story BGM preparation failed',error);current=null;}}}
   if(!wanted||!current||global.document.hidden)pause();else retry();
  }
  function dispose(){pause();if(audio){audio.removeAttribute('src');audio.load();}for(const url of cache.values())global.URL.revokeObjectURL(url);cache.clear();}

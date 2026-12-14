@@ -2897,7 +2897,7 @@ let ac,audible=readAudioPreference(),mode='',pos=61,dest=61,travel=null,night=fa
 const storyMusic=window.GedouStoryMusic?.createStoryMusic();
 function syncStoryAudio(){
  audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
- storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0),audible);
+ storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0),audible);
 }
 function unlockStoryAudio(){
  if(!audible)return;
@@ -2922,7 +2922,7 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0),audible);if(audible){unlockStoryAudio();note(440);}};
+$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));storyMusic?.update(window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0),audible);if(audible){unlockStoryAudio();note(440);}};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)storyMusic?.pause();else syncStoryAudio();});
@@ -3170,7 +3170,7 @@ function title(){
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('エディタに戻る',()=>{window.location.href='./editor.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  $('menu').append(btn('シナリオ編集',()=>{window.location.href='./editor.html'}));
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=audio1'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus.html?rev=author1'}))
  if(state)$('menu').append(btn('記憶の記録',gallery))
 }
 function chapters(){
@@ -3292,7 +3292,7 @@ function play(kind,event){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  const runway=field&&state.c===11&&event[0]==='滑走路・加速'&&event[1]==='メイジ';
- f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=hd1&t='+Date.now():'./encounter.html?grid=1&rev=audio1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
+ f.src=runway?'./field.html?runway=2&rev=hd1&t='+Date.now():field?'./field.html?rev=hd1&t='+Date.now():'./encounter.html?grid=1&rev=author1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+Date.now();$('host').append(f)
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('exit').onclick=$('home').onclick=()=>preview?chapters():title()
