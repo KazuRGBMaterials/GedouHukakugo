@@ -1693,6 +1693,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
 function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&["quick","heavy","jumpSlash"].includes(a.commandId)&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queue(id, destination) {
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});}return;}
+  if(id==='magnet'&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
   audio.unlock();
   const message = destination ? `${cellName(destination)}への移動を予約（SC ${MOVE.sc}）。` : `${skill(controlled,id,COMMANDS[id].name)}を予約。`;
@@ -2632,6 +2633,7 @@ function canReserve(battle, side, commandId, destination) {
 
 function reserve(battle, side, commandId, destination, targetSide) {
   if (!canReserve(battle, side, commandId, destination)) return false;
+  if(commandId==='magnet'&&targetSide&&!markedTargets(battle,side).includes(targetSide))return false;
   const actor = battle[side];
   const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId]);
   const previous = lastAction(actor);
