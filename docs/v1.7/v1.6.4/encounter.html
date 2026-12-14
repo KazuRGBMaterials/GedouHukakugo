@@ -1227,6 +1227,8 @@ import {characterCommand as baseCharacterCommand,allowsCommand,straight,foxRange
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
 function characterCommand(name,id,base){
  const command=baseCharacterCommand(name,id,base);
+ // Current campaign only: Roza can respond immediately with any attack color.
+ if(name==='ロザ'&&command.color&&new URLSearchParams(location.search).get('rozaFast')==='1')return {...command,impact:1};
  if(name==='パッツェ'){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
   if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
