@@ -17,3 +17,12 @@ const manifest=JSON.parse(read('build-manifest.json'));
 for(const s of manifest.scripts){const code=read(s.output);if(!/^\s*(?:import|export)\s/m.test(code))new vm.Script(code,{filename:s.output});}
 for(const p of manifest.pages)assert(!read(p.output).includes('<!-- TS_INLINE:'));
 console.log('Runtime contract tests passed; 811 events, travel, media and JSON.');
+
+// Real system substitutions with no DOM, network or browser storage.
+const G=new vm.Script(read('director.js')+'\nGedouCore;').runInContext(vm.createContext({}));
+const events=[],memory=new Map();
+const D=G.createGame({host:{mount:(frame,bridge,url)=>events.push(['mount',url]),unmount:()=>events.push(['unmount'])},assets:{scene:r=>r.kind+':'+r.event[0],picture:id=>'pic/'+id,character:n=>n,portrait:n=>n,standing:n=>n,fieldFrame:n=>n},audio:{update:(...x)=>events.push(['audio',...x]),retry(){},pause(){}},storage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},migrate:x=>x,validate:x=>!!x?.c});
+const a={},b={};D.open({kind:'field',chapter:1,event:['lab']},{},a);D.open({kind:'battle',chapter:2,event:['enemy']},{},b);
+assert.equal(D.isCurrent(a),false);assert.equal(D.isCurrent(b),true);assert.equal(events[1][0],'unmount');
+D.music.select({cue:'humming',volume:.42},true);D.saves.write('a',{c:1});assert.equal(D.saves.read(['missing','a']).c,1);assert.equal(D.dialogue.picture('party'),'pic/party');
+D.close();assert.equal(D.isCurrent(b),false);console.log('DI contract tests passed.');

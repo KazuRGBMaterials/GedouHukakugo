@@ -13,6 +13,7 @@ function transpile(file,inline=false){
 }
 const output=new Map();
 for(const s of manifest.scripts)output.set(s.output,transpile(s.source));
+for(const bundle of manifest.bundles??[])output.set(bundle.output,bundle.sources.map(source=>transpile(source)).join('\n'));
 for(const page of manifest.pages){let html=read(page.template);for(const b of page.blocks){
  if(html.split(b.marker).length!==2)throw Error('Missing or duplicate inline marker: '+b.marker);
  html=html.replace(b.marker,()=>'<script'+b.attrs+'>'+transpile(b.source,true)+'</script>');

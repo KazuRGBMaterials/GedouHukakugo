@@ -148,5 +148,16 @@
         }
       ]
     }
+  ],
+  "bundles": [
+    {
+      "sources": [
+        "src/core/contracts.ts",
+        "src/core/systems.ts",
+        "src/core/director.ts"
+      ],
+      "output": "director.js",
+      "strict": true
+    }
   ]
 }

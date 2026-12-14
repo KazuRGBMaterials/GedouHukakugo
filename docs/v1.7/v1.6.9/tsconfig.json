@@ -13,6 +13,9 @@
   "files": [
     "src/direction.ts",
     "src/travel.ts",
-    "src/scenario-schema.ts"
+    "src/scenario-schema.ts",
+    "src/core/contracts.ts",
+    "src/core/systems.ts",
+    "src/core/director.ts"
   ]
 }

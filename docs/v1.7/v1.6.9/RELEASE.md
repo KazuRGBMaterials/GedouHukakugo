@@ -27,3 +27,6 @@ Media2 follow-up: subsequent explicit commands cancel earlier held commands; row
 Independent version. 11 standalone JS files and all inline page scripts now represented by TS source and build manifest. Direction and travel remain strict; legacy TS uses explicit @ts-nocheck. Existing JS runtime retained for compatibility; compiler build pending. Shared and embedded bundled JS still require migration. No story/battle behavior change intended.
 
 Stage 3: scenario JSON boundary migrated from dynamic input to strict unknown validation and typed rows/chapters. Local tsc 5.8.3 strict build passed; compiled validator returns identical 811-event data including all media metadata. Five invalid inputs rejected. Full build and live testing pending.
+
+## v1.6.9 DI1
+Strict TS game director, assets and system controllers integrated with actual main-story field/battle mounts, dialogue art, story music and save/load. Core compiled locally with TS 5.8.3 and injected fake host/audio/storage tests passed. Legacy TS migration build preserved; internal field and battle engines, character profiles and shared online adapters remain transitional. Live Safari/Pages verification pending.
