@@ -2,7 +2,7 @@
 // Transitional TypeScript source; legacy dynamic behavior retained. Full type checking pending.
 
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
-import {battleArt,hasBattleArt,footprintFor} from '../../v1.6.9/battle-art.js?v=1';
+import {battleArt,hasBattleArt,footprintFor} from './battle-art.js?v=1';
 import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-art.js?v=2';
 import {referenceFor,assets as referenceAssets} from './cutin-reference-art.js';
 import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
@@ -187,6 +187,11 @@ const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const actorVisual = (side, state) => {
   const who=actorName(side),cast=artFor.get(who);
+  // Free versus resolves each slot from its selected character, never the story/default dropdown.
+  if(freeVersus&&!keepArt.has(who)){
+    const a=state?.[side]?.actions?.find(a=>a.status==='pending'&&a.start<=state.tick+1&&a.impact>=state.tick+1);
+    return a?.spec?.damage||a?.commandId==='analyzer'?spanArt(who,1):(cast||spanArt(who));
+  }
   if(freeVersus&&keepArt.has(who)){const key=who==='メイジ'?'mage-next':who==='ネームレス'?'nameless':null; if(key){const g=battleContent.registry.get('characters',key)?.graphics;if(g)return g;} if(who==='ナナシ')return castGraphics(who,0);}
   if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?(spanArt(who,1)):cast}
   if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
@@ -209,6 +214,7 @@ if (characterSelect) {
   });
   characterSelect.replaceChildren(...choices);
   characterSelect.value="mage-next";
+  if(freeVersus){characterSelect.disabled=true;const label=characterSelect.closest("label");if(label)label.hidden=true;}
 }
 const battleAI = createBattleAI();
 const enemyName = urlParams.get("encounter")?.trim().slice(0, 40);
@@ -3257,7 +3263,7 @@ function bindGridMotion(layer, {
       const target = command?.performedTarget ?? command?.targetSide ?? targetFor(battle, side);
       const facing = previous[target] ? offset(from, previous[target]) : { x: 0, y: 1 };
 
-      const isHellor = battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
+      const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);
       unit.latestGraphics=graphics;
