@@ -1,6 +1,7 @@
 {
   "version": 1,
   "maps": [
+    "highland-traps.json",
     "ruin-course.json",
     "training-yard.json"
   ],
