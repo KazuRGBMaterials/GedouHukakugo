@@ -2963,7 +2963,7 @@ function selectedMusic(){const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now();if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field.html?'+(runway?'runway=2&':'')+'rev=169di1&t='+t}return './encounter.html?grid=1&rev=1613original1&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+t},
+  scene(request){const e=request.event,t=Date.now();if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field.html?'+(runway?'runway=2&':'')+'rev=169di1&t='+t}return './encounter.html?grid=1&rev=1613original2&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1&t='+t},
   picture:id=>window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
