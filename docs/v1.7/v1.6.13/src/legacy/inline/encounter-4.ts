@@ -2,11 +2,11 @@
 // Transitional TypeScript source; legacy dynamic behavior retained. Full type checking pending.
 
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
-import {battleArt,hasBattleArt,footprintFor} from './battle-art.js?v=1';
+import {battleArt,hasBattleArt,footprintFor} from '../../v1.6.13/battle-art.js?v=1';
 import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-art.js?v=2';
-import {referenceFor,assets as referenceAssets} from './cutin-reference-art.js';
+import {referenceFor,assets as referenceAssets} from '../../v1.6.13/cutin-reference-art.js';
 import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
-import {chooseNayutaAction} from '../v1.5/nayuta-ai.js?v=1';
+import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand as baseCharacterCommand,allowsCommand as baseAllowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
@@ -573,7 +573,7 @@ const referenceImages=new Map();
 for(const [id,src] of Object.entries(referenceAssets)){const im=new Image();im.src=src;referenceImages.set(id,im);}
 const cutinSheets=new Map();
 for(const [name,file] of Object.entries({'メイジ':'event-mage.js','レイン':'event-rain.js','ロザ':'event-roza.js','那由多':'event-nayuta.js'})){
- import('../v1.5/'+file).then(mod=>{const im=new Image();im.src=mod.default;cutinSheets.set(name,im);}).catch(()=>{});
+ import('../../v1.5/'+file).then(mod=>{const im=new Image();im.src=mod.default;cutinSheets.set(name,im);}).catch(()=>{});
 }
 const cutinPortraits=new Map();
 function cutinArt(name){
