@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "maps": [
+    "ruin-course.json",
+    "training-yard.json"
+  ],
+  "characters": [
+    "practice-swordsman.json"
+  ]
+}
