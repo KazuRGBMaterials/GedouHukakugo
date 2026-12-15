@@ -55,7 +55,7 @@ function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613fix3&t='+Date.now();
+ $('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613original1&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.shakudo?.switchSide?.();
 $('back').onclick=()=>{if(room){leaveNetwork();return;}closeFrame();};
@@ -93,7 +93,7 @@ function mountNetwork(state,host){
    networkSend:sendNetwork,networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);reject(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613fix3&t='+Date.now();
+  window.shakudo=bridge;$('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613original1&t='+Date.now();
  });
 }
 const engine={

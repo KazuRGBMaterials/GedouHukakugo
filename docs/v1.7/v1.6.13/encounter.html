@@ -1218,7 +1218,7 @@ body.belt-online .party-mode{cursor:default}body.belt-online #online-command-sta
 import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
 import {battleArt,hasBattleArt,footprintFor} from '../../v1.6.13/battle-art.js?v=1';
 import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-art.js?v=2';
-import {referenceFor,assets as referenceAssets} from '../../v1.6.13/cutin-reference-art.js';
+import {referenceFor,assets as referenceAssets} from '../../v1.6.13/cutin-reference-art.js?v=original1';
 import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
@@ -1785,6 +1785,14 @@ function selectBattleCutins(hits,processed,tick){
 }
 const referenceImages=new Map();
 for(const [id,src] of Object.entries(referenceAssets)){const im=new Image();im.src=src;referenceImages.set(id,im);}
+// Keep original PNG transfers off the critical battle startup path; only preload active actors.
+const originalImages=new Map();
+for(const name of new Set([...roster,...encounterArtNames]))for(const jump of [false,true]){
+ const art=referenceFor(name,jump);if(!art?.original||originalImages.has(art.id))continue;
+ const im=new Image();im.decoding='async';im.src=art.original;originalImages.set(art.id,im);
+}
+const readyImage=im=>!!(im?.complete&&im.naturalWidth);
+function availableReference(art){return !art?null:readyImage(originalImages.get(art.id))?art.original:readyImage(referenceImages.get(art.id))?art.thumbnail:null;}
 const cutinSheets=new Map();
 for(const [name,file] of Object.entries({'メイジ':'event-mage.js','レイン':'event-rain.js','ロザ':'event-roza.js','那由多':'event-nayuta.js'})){
  import('../../v1.5/'+file).then(mod=>{const im=new Image();im.src=mod.default;cutinSheets.set(name,im);}).catch(()=>{});
@@ -1855,12 +1863,12 @@ function presentBattleTick(processed,done){
  cutinTimer=setTimeout(()=>{
   if(battle!==current||battle.tick!==tick){clearBattleCutin();return;}
   const refs=entries.map(entry=>({entry,art:referenceFor(actorName(entry.side),entry.jump)}))
-   .filter(({art})=>art&&referenceImages.get(art.id)?.complete&&referenceImages.get(art.id)?.naturalWidth);
+   .map(row=>({...row,src:availableReference(row.art)})).filter(row=>row.src);
   if(!refs.length){finish();return;}
   cutinOverlay.replaceChildren();cutinOverlay.dataset.stage='reference';
-  for(const {entry,art} of refs){
+  for(const {entry,art,src} of refs){
    const panel=document.createElement('div');panel.className='cutin-reference';
-   const img=document.createElement('img');img.src=art.src;img.alt=actorName(entry.side);img.style.setProperty('--focus',art.position);
+   const img=document.createElement('img');img.src=src;img.alt=actorName(entry.side);img.style.setProperty('--focus',art.position);
    panel.append(img);cutinOverlay.append(panel);
   }
   cutinTimer=setTimeout(finish,360);
