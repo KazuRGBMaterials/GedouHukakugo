@@ -6,7 +6,7 @@ import {battleArt,hasBattleArt,footprintFor} from './battle-art.js?v=1';
 import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-art.js?v=2';
 import {referenceFor,assets as referenceAssets} from './cutin-reference-art.js';
 import {actionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
-import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
+import {chooseNayutaAction} from '../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand as baseCharacterCommand,allowsCommand as baseAllowsCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';

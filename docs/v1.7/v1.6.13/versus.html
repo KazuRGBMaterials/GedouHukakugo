@@ -57,15 +57,16 @@ function start(){
  const roster=Object.fromEntries(ids.map(id=>[id,$('fighter-'+id).value]));
  const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};
  $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
+ let ready=false;const watch=setTimeout(()=>{if(!ready&&g===generation)bridge.fail('戦闘画面の読み込み時間超過');},15000);
  const bridge={freeVersus:true,localVersus:local,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
- hint(message,finished){if(g!==generation)return;const done=!!finished;
+ hint(message,finished){if(g!==generation)return;ready=true;clearTimeout(watch);const done=!!finished;
  $('status').textContent=done?(bridge.outcome==='相打ち'?'引き分け':rule==='ffa'?(bridge.winner?(ids.indexOf(bridge.winner)+1)+'P '+roster[bridge.winner]+' 優勝':'引き分け'):bridge.outcome==='勝利'?(rule==='team'?'Aチーム 勝利':'1P 勝利'):bridge.outcome==='敗北'?(rule==='team'?'Bチーム 勝利':'2P 勝利'):message):message;
  $('swap').disabled=done||!bridge.canSwitch;if(!done)$('status').textContent+=' ｜ 操作：'+roster[bridge.activeSide];
  },
- done(){if(g===generation)start()},fail(message){if(g!==generation)return;$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
+ done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=169ts1&t='+Date.now();
+ $('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613fix2&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.shakudo?.switchSide?.();
 $('back').onclick=()=>{if(room){leaveNetwork();return;}closeFrame();};
@@ -103,7 +104,7 @@ function mountNetwork(state,host){
    networkSend:sendNetwork,networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);reject(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=169ts1&t='+Date.now();
+  window.shakudo=bridge;$('frame').src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1613fix2&t='+Date.now();
  });
 }
 const engine={
