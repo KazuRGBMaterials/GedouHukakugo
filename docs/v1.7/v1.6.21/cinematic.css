@@ -1,0 +1,44 @@
+
+/* v1.6.15 — independent cinematic presentation, no gameplay/layout changes. */
+:root{--hd-gold:#e9bd81;--hd-ice:#9edcf9;--hd-dark:#070c16}
+body{background:radial-gradient(ellipse at 20% -10%,#4c2832 0,transparent 42%),radial-gradient(ellipse at 100% 25%,#133c51 0,transparent 45%),#080c15!important}
+#app{background:radial-gradient(ellipse at 50% 0,#2a4650,#0b1521 70%)}
+header,.topbar,#bar,.page-header{border-bottom:1px solid #a88b6066;background:linear-gradient(110deg,#101826,#253344 45%,#111925);box-shadow:0 3px 14px #0008}
+#ui section,#setup,#network-room,.arena,.grid-panel,.timeline,.note-content,.game-menu,#field-dialogue{background:linear-gradient(140deg,#28394b 0%,#121c2b 42%,#0b1320 100%);border-color:#96a9bb66;box-shadow:inset 0 1px #ffffff22,0 5px 18px #0007}
+button:not(.grid-cell),select{background-image:linear-gradient(150deg,#d3e8ff1c,transparent 45%,#0005);box-shadow:inset 0 1px #fff3,0 3px 8px #0006}
+button:not(.grid-cell):active{filter:brightness(1.25)}
+#art{border:1px solid #edbc7e88;box-shadow:0 0 0 1px #000,0 10px 35px #000b,0 0 24px #bc7e4026}
+#art canvas{filter:contrast(1.06) saturate(1.13)}
+#cover h1{text-shadow:0 1px #ffe1b2,0 3px #6b2d29,0 6px 18px #000,0 0 28px #e69b5077}
+#cover{background:linear-gradient(90deg,#080c17e8,transparent 86%)}
+.game-frame{border-color:#d8c2967a;background:#0b1720;box-shadow:0 0 0 1px #0009,0 10px 35px #000a}
+.game-frame:after{box-shadow:inset 0 0 45px #05091488;pointer-events:none}
+#field{filter:contrast(1.1) saturate(1.15);image-rendering:auto}
+.field-label,#campaign-status,.action-hud,.action-toast{border-color:#d6be8c78;background:linear-gradient(135deg,#233444ed,#0b1522ef);box-shadow:0 4px 16px #0008}
+.joystick{background:radial-gradient(circle,#8cbcd544,#132635bb 50%,#050c17df);border-color:#bdd5e695;box-shadow:inset 0 0 22px #0009,0 0 18px #76bdd62c}
+.joystick-knob{background:radial-gradient(circle at 32% 25%,#fff1ce,#a68d66 55%,#4a3d2d);border-color:#ffe3ac;box-shadow:0 3px 12px #000a}
+.face-btn,.shoulder-btn{border-color:#becde3a0;box-shadow:inset 0 1px #fff7,inset 0 -4px #0005,0 4px 14px #0009}
+.face-a{background-image:radial-gradient(circle at 30% 20%,#b6f9cc55,transparent 55%)}.face-b{background-image:radial-gradient(circle at 30% 20%,#a7dfff55,transparent 55%)}
+.face-x{background-image:radial-gradient(circle at 30% 20%,#f6ebaa55,transparent 55%)}.face-y{background-image:radial-gradient(circle at 30% 20%,#ffbba555,transparent 55%)}
+#field-dialogue,.field-portrait,#speaker-picture{border-color:#ebc38d99;box-shadow:0 0 18px #f6c4851a,0 5px 20px #000a}
+.grid-playfield{background:radial-gradient(ellipse at 50% 15%,#3f5b68,#111e2b 65%,#080e18);box-shadow:inset 0 0 28px #000a,0 4px 16px #0009}
+.grid-board{background:#111d29;box-shadow:0 0 0 1px #b0c5d677,0 0 18px #8bb3c02a}
+.grid-board .grid-cell{border-color:#7d9caa58;background-image:radial-gradient(ellipse at 25% 15%,#e4f1ff1d,transparent 55%),linear-gradient(145deg,#e2e9ee13,transparent 40%,#07111b55),repeating-linear-gradient(120deg,transparent 0 14px,#03070e20 15px 16px);box-shadow:inset 0 1px #c8e3ef24,inset 0 -2px #0005}
+.grid-board .terrain-grass{background-color:#34564e;background-image:radial-gradient(ellipse at 30% 25%,#9cbf7c38,transparent 50%),repeating-linear-gradient(100deg,#6c8b6a20 0 1px,transparent 2px 6px),linear-gradient(140deg,#68826444,#152e30aa)}
+.grid-board .terrain-ruins{background-color:#53616a;background-image:linear-gradient(145deg,#b6bdbe33,transparent 40%,#08142288),repeating-linear-gradient(28deg,transparent 0 11px,#14233177 12px 13px,transparent 14px 25px)}
+.grid-board .terrain-rubble{background-color:#514b50;background-image:radial-gradient(ellipse at 15% 25%,#c8b19c44 0 9%,transparent 10%),radial-gradient(ellipse at 80% 75%,#c8b19c44 0 11%,transparent 12%),linear-gradient(135deg,#7a6c5a33,#121b2b99)}
+.grid-board .grid-cell.grid-danger{background-color:#80383c;background-image:repeating-linear-gradient(135deg,#f9864124 0 6px,transparent 7px 13px),radial-gradient(ellipse,#ff9d6340,transparent 85%);box-shadow:inset 0 0 10px #e66d4866}
+.grid-board .grid-cell.grid-controlled{box-shadow:inset 0 0 12px #61e7da77,inset 0 -3px #74e7dc,0 0 5px #50e4dc50}
+.grid-board .grid-cell.grid-aimed{box-shadow:inset 0 0 14px #ffb96c66,inset 0 -3px #ffbd7b}
+.grid-unit-sprite{filter:drop-shadow(0 3px 2px #000b) drop-shadow(-1px -1px 1px #ceefff55) drop-shadow(0 0 3px #0004)}
+.grid-unit-enemy .grid-unit-sprite{filter:drop-shadow(0 3px 2px #000b) drop-shadow(-1px -1px 1px #ffc0a755)}
+.grid-unit-effect{mix-blend-mode:screen}
+.grid-unit[data-acting="fire"] .grid-unit-effect{background:radial-gradient(circle,#fff 0 9%,#ffeeb1 15%,#ffad58 28%,#ff4d21 45%,#ab255f66 60%,transparent 74%);filter:drop-shadow(0 0 12px #ff6b30)}
+.grid-unit[data-actor="レイン"][data-acting="fire"] .grid-unit-effect{background:linear-gradient(90deg,#fff,#b9f4ff 20%,#559cff 55%,transparent);filter:drop-shadow(0 0 6px #6bdaff)}
+.grid-unit[data-acting="heavy"] .grid-unit-effect,.grid-unit[data-acting="jumpSlash"] .grid-unit-effect{background:conic-gradient(from 35deg,transparent 0 10%,#70d2ff11 13%,#fff 20%,#a7edff 24%,#39aaff77 29%,transparent 42%);filter:drop-shadow(0 0 8px #54adff)}
+.beat{border-color:#69819b66;box-shadow:inset 0 1px #ffffff19}.beat.yellow{background-image:linear-gradient(160deg,#fff9af44,#74512322)}.beat.blue{background-image:linear-gradient(160deg,#8deaff44,#244c7522)}.beat.red{background-image:linear-gradient(160deg,#ffb68d44,#7f263922)}
+.beat.strike{box-shadow:inset 0 0 8px #fff4,0 0 5px #ffb76e44}
+.hd-atmosphere,.hd-impact-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none!important;touch-action:none}
+.hd-atmosphere{z-index:1;opacity:.78;mix-blend-mode:screen}
+.hd-impact-canvas{z-index:18}
+@media(prefers-reduced-motion:reduce){.hd-atmosphere,.hd-impact-canvas{display:none}}
