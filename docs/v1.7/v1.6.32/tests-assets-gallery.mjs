@@ -28,3 +28,8 @@ for(const item of items){
  assert(item.verdict==='unjudged'||item.verdict==='selected'||item.verdict==='rejected');
 }
 console.log('Verified title route, save fallback, Mage/other draw geometry, and '+items.length+' asset records.');
+const gallery=read('assets-gallery.js','utf8');
+const helpers=gallery.slice(gallery.indexOf('function sniff('),gallery.indexOf('async function previewUrl('));
+const joined=runInNewContext(helpers+"\nconst bytes=joinChunks(['iVBORw==','DQoaCg==']); [Array.from(bytes),sniff(bytes)];",{atob});
+assert.equal(JSON.stringify(joined),JSON.stringify([[137,80,78,71,13,10,26,10],'image/png']));
+console.log('Verified concatenation of separately padded Base64 chunks.');
