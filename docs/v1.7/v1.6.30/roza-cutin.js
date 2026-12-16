@@ -1,0 +1,2 @@
+const paths={standing:'standing.jpg',iai:'iai.jpg',lunar:'lunar.webp',life:'life.webp'};
+export async function loadRozaCutin(key){if(!Object.hasOwn(paths,key))return null;const src=new URL('./roza-cutin/'+paths[key],import.meta.url).href;const im=new Image();im.decoding='async';im.src=src;if(im.decode)await im.decode();else if(!im.complete)await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=reject});if(!im.naturalWidth)throw Error('Roza image failed '+key);return src;}
