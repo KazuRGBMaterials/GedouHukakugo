@@ -3361,15 +3361,18 @@ function show(){
  const mem={那由多:'自分を指差し、頬を膨らませた。',ロザ:'目を丸くして頭を掻いた。背を向け、手を挙げた。',パッツェ:'振り返り、にっこりと笑った。',レイン:'ただ、まっすぐにこちらを見ている。やがて、小さく手を振った。'}
  const last=params[0]==='レイン',names=last?['レイン']:['ロザ','那由多','パッツェ','レイン'];
  const remaining=()=>names.filter(n=>n!=='レイン'&&!state.lost.includes(n));
- if(!last&&remaining().length===0){nav.append(btn('次へ　›',forward,true));}
+ const showBurnedRain=()=>{
+  name.textContent='炎のさだめ';say.textContent='手を振る姿が、火の奥へ消えていった。';
+  art.className='dark';$('speaker-picture').hidden=true;cover.replaceChildren();art.hidden=true;
+  nav.replaceChildren(btn('戦いへ　›',forward,true));
+ };
+ if(last&&state.lost.includes('レイン'))showBurnedRain();
+ else if(!last&&remaining().length===0){nav.append(btn('次へ　›',forward,true));}
  else for(const n of names){
   const b=btn(n,()=>{
    if(n==='レイン'&&!last){note(170,.11);say.textContent='……';const target=[...nav.children].find(x=>x.textContent!=='レイン'&&!x.disabled);target?.focus();return;}
    speaker=n;faceOf(n);name.textContent=n;say.textContent=mem[n];
-   nav.replaceChildren(btn('戻る',show),btn('火に焚べる',()=>{if(!state.lost.includes(n))state.lost.push(n);note(90,.65);save();if(last){
-    say.textContent='手を振る姿が、火の奥へ消えていった。';art.className='dark';$('speaker-picture').hidden=true;cover.replaceChildren();art.hidden=true;
-    nav.replaceChildren(btn('戦いへ　›',forward,true));
-   }else if(remaining().length===0)forward();else show()},true));
+   nav.replaceChildren(btn('戻る',show),btn('火に焚べる',()=>{if(!state.lost.includes(n))state.lost.push(n);note(90,.65);save();if(last)showBurnedRain();else if(remaining().length===0)forward();else show()},true));
   });
   if(state.lost.includes(n)){b.disabled=true;b.classList.add('burnt');b.textContent='■■■';}
   nav.append(b);

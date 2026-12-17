@@ -45,6 +45,7 @@ for(const f of ['boot.js','src/legacy/boot.ts']){
  assert.match(src,/const key='gedou\.shakudo\.story\.1\.7\.v1\.6\.37'/);
  assert.match(src,/read\(\[key,'gedou\.shakudo\.story\.1\.7\.v1\.6\.36'/);
  assert.match(src,/手を振る姿が、火の奥へ消えていった/);
+ assert.match(src,/if\(last&&state\.lost\.includes\('レイン'\)\)showBurnedRain\(\)/);
  const now=story(f), prior=story('../v1.6.36/'+f);
  assert.equal(now.reduce((n,c)=>n+c.events.length,0),811);
  assert.deepEqual(now,prior);
