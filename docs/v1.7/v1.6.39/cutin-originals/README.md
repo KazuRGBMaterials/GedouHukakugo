@@ -1,0 +1,2 @@
+# Cut-in original artwork
+Nine exact source PNGs recovered from the author's Drive and matched against the gallery Ver4 thumbnails using pixel comparisons. V-0006, V-0021, V-0023, V-0026, V-0031: 1122×1402; V-0033, V-0048, V-0050, V-0084: 1448×1086. Unresolved V-0091 retains its existing thumbnail. Original images unchanged; preload active characters asynchronously and fall back to thumbnails. No approval status changes.
