@@ -797,7 +797,7 @@ const R={
 'ロザ｜うわ！　なんだあいつ！？':['ロザ｜うわ！なんだあいつ！？'],
 'ロザ｜……俺が元々したかったことってこういうことだったよな。ほとんどあいつ一人で戦ってたケド……':['ロザ｜……俺が元々したかったことってこういうことだったよな','ロザ｜ほとんどあいつ一人で戦ってたケド……'],
 'レイン｜あまり好きな言い方じゃないけど……そういうことになるわね。……あ！　来た！':['レイン｜あまり好きな言い方じゃないけど……そういうことになるわね','レイン｜あ！来た！'],
-'レイン｜こちらの州では合法！　そんな事言ってたらあなた死ぬわよ！':['レイン｜こちらの州では合法！そんな事言ってたらあなた死ぬわよ！'],
+'レイン｜こちらの州では合法！　そんな事言ってたらあなた死ぬわよ！':['レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。'],
 'ロザ｜ん？　あいつら警官じゃないな……。犬が居るんだ。帰らないと。':[],
 'ロザ｜見ろ！家宅捜索受けてるじゃないか！押収された！あぁ、もうダメだ……':['ロザ｜見ろ！家宅捜索受けてるじゃないか！押収された！あぁ、もうダメだ……','ロザ｜ダメだ、もう帰れない……','ロザ｜ん？あいつら警官じゃないな……なんだあいつら？','ロザ｜犬が居るんだ。帰らないと。','路地｜ロザは物陰を伝い、裏口へ回った。見つかれば命はない。'],
 '@ロザの家・裏口｜ロザ｜裏口,天井裏,勝手口':['@ロザの家・裏口｜ロザ｜裏口,天井裏,貴重品,勝手口｜潜入'],
@@ -2999,7 +2999,7 @@ const gameDirector=GedouCore.createGame({
 });
 const expressionForScene=(name,text)=>{const e=currentDirection().expression;return e==='auto'?expressionForDialogue(name,text):e;};
 const gunDrawLine='レインは銃を取り出した。';
-const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法！そんな事言ってたらあなた死ぬわよ！');
+const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
 function read(){return gameDirector.saves.read([key,'gedou.shakudo.story.1.7.v1.6.53','gedou.shakudo.story.1.7.v1.6.52','gedou.shakudo.story.1.7.v1.6.51','gedou.shakudo.story.1.7.v1.6.50','gedou.shakudo.story.1.7.v1.6.49','gedou.shakudo.story.1.7.v1.6.48','gedou.shakudo.story.1.7.v1.6.47','gedou.shakudo.story.1.7.v1.6.46','gedou.shakudo.story.1.7.v1.6.45','gedou.shakudo.story.1.7.v1.6.44','gedou.shakudo.story.1.7.v1.6.43','gedou.shakudo.story.1.7.v1.6.42','gedou.shakudo.story.1.7.v1.6.41','gedou.shakudo.story.1.7.v1.6.40','gedou.shakudo.story.1.7.v1.6.39','gedou.shakudo.story.1.7.v1.6.38','gedou.shakudo.story.1.7.v1.6.37','gedou.shakudo.story.1.7.v1.6.36','gedou.shakudo.story.1.7.v1.6.35','gedou.shakudo.story.1.7.v1.6.34','gedou.shakudo.story.1.7.v1.6.33','gedou.shakudo.story.1.7.v1.6.32','gedou.shakudo.story.1.7.v1.6.31','gedou.shakudo.story.1.7.v1.6.30','gedou.shakudo.story.1.7.v1.6.29','gedou.shakudo.story.1.7.v1.6.28','gedou.shakudo.story.1.7.v1.6.27','gedou.shakudo.story.1.7.v1.6.26','gedou.shakudo.story.1.7.v1.6.25','gedou.shakudo.story.1.7.v1.6.24','gedou.shakudo.story.1.7.v1.6.23','gedou.shakudo.story.1.7.v1.6.22','gedou.shakudo.story.1.7.v1.6.21','gedou.shakudo.story.1.7.v1.6.20','gedou.shakudo.story.1.7.v1.6.19','gedou.shakudo.story.1.7.v1.6.18','gedou.shakudo.story.1.7.v1.6.17','gedou.shakudo.story.1.7.v1.6.16','gedou.shakudo.story.1.7.v1.6.15','gedou.shakudo.story.1.7.v1.6.14','gedou.shakudo.story.1.7.v1.6.13','gedou.shakudo.story.1.7.v1.6.12','gedou.shakudo.story.1.7.v1.6.11','gedou.shakudo.story.1.7.v1.6.10','gedou.shakudo.story.1.7.v1.6.9','gedou.shakudo.story.1.7.v1.6.8','gedou.shakudo.story.1.7.v1.6.7','gedou.shakudo.story.1.7.v1.6.6','gedou.shakudo.story.1.7.v1.6.5','gedou.shakudo.story.1.7.v1.6.4','gedou.shakudo.story.1.7.v1.6.3','gedou.shakudo.story.1.7.v1.6.2','gedou.shakudo.story.1.7.v1.6.1','gedou.shakudo.story.1.7.v1.6','gedou.shakudo.story.1.7','gedou.shakudo.story.1.6','gedou.shakudo.story.1.5','gedou.shakudo.story.1.4'])}
