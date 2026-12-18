@@ -1535,8 +1535,7 @@ import {createBattleAudio as createFinaleAudio} from '../../v1.6.38/finale-audio
 import {INTERRUPTS,INTERRUPT_COOLDOWN,interruptCost,canPayInterrupt,insertInterrupt} from '../../v1.6.31/interrupt-rules.js';
 import {installTerrainArt} from '../../v1.6.31/terrain-art.js';
 import {MAX_STAMINA,staminaRate,staminaSource,scheduledStaminaRecovery,staminaRecoveryAmounts,applyStaminaRecovery} from '../../v1.6.31/stamina-rules.js';
-import {allowsCharacterCommand,isMagnetic} from '../../v1.6.25/command-access.js';
-import {MAGE_COMBO_SPEC,mageUnarmedProfile,mageMayUse,mageRejectUnavailable,mageStrikeReach,createMageMartialPicker} from '../../v1.6.52/mage-combat-rules.js?v=1';
+import {allowsCharacterCommand,isMagnetic,rejectUnauthorizedAction} from '../../v1.6.25/command-access.js';
 import {hasAssignedCutins,cutinPlan,preloadCutins,loadCutinAsset} from '../../v1.6.25/battle-cutins.js';
 import {defaultElevation,heightTile,isHigh,canWalkHeight,canClimbHeight} from '../../v1.6.25/elevation.js';
 import {mapPassable,terrainAtMap} from '../../v1.6.25/content-core.js';
@@ -1557,8 +1556,7 @@ import {characterCommand as baseCharacterCommand,straight,foxRange,rayCells,foxC
 (function(){
 "use strict";
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
-const allowsCommand=(name,id)=>mageMayUse(name,id,allowsCharacterCommand);
-const rejectUnauthorizedAction=(name,action)=>mageRejectUnavailable(name,action,allowsCharacterCommand);
+const allowsCommand=allowsCharacterCommand;
 function rozaFinalScene(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);}
 function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.nayutaTrained===true;}
 function originalCharacterCommand(name,id,base){
@@ -1567,7 +1565,6 @@ function originalCharacterCommand(name,id,base){
  if(name==='那由多'&&id==='fire'&&nayutaTrained())command={...command,name:'九煉宝燈'};
  if(name==='ロザ'){if(id==='fire')command={...command,name:'居合い'};if(id==='heavy'&&rozaFinalScene())command={...command,name:'瞬命閃'};}
  if(name==='メイジ'){
-  const direct=mageUnarmedProfile(name,id,command);if(direct!==command)return direct;
   if(id==='fire')return {...command,id,name:'灼紅砲',area:'mageFan',radius:3};
   if(id==='jump')return {...command,id,name:'力溜め',mageCharge:true};
   if(id==='jumpSlash')return {...command,id,name:'突撃',area:'mageRush',radius:3};
@@ -1587,7 +1584,7 @@ function originalCharacterCommand(name,id,base){
 }
 function characterCommand(name,id,base){const d=originalCharacterCommand(name,id,base),custom=practice?.character;return custom&&name===custom.base&&custom.damage?.[id]!==undefined?{...d,damage:custom.damage[id]}:d;}
 const moveNames={
- メイジ:{quick:'パンチ',heavy:'キック',mageCombo:'パンチ→キック',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
+ メイジ:{fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'居合い',jumpSlash:'落月斬'},
  那由多:{quick:'ビンタ',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
@@ -1729,9 +1726,9 @@ const advanceBattle = withWaitHealthRecovery(advanceCoreBattle, {
 });
 
 const el = id => document.getElementById(id);
-const labels = { mageCombo:"連撃", climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
+const labels = { climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
 const colorNames = { yellow: "黄", blue: "青", red: "赤" };
-const windups = { mageCombo:"連撃の構え", quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
+const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
 const bridge=parent.shakudo;
 const [boss,enemyHP,lineup,total,special]=bridge.event;
 const finalDuel=isFinalDuel(bridge);
@@ -2107,7 +2104,6 @@ function selectFighter(side) {
   render();
 }
 
-const mageMartialPicker=createMageMartialPicker(document,el("commands"));
 for (const [id, command] of Object.entries(COMMANDS)) {
   if(id==="climb")continue;
   const button = document.createElement("button");
@@ -2120,10 +2116,9 @@ for (const [id, command] of Object.entries(COMMANDS)) {
     : `${command.tc}枠 ★${command.impact} · SC${command.sc} · Lv${command.level}`;
   button.append(data);
   if (command.requires) button.title = "直前にジャンプを予約してください";
-  button.addEventListener("click", () => {queue(id);mageMartialPicker.closeIfStrike(id);});
+  button.addEventListener("click", () => queue(id));
   buttons.set(id, button);
   el("commands").append(button);
-  mageMartialPicker.register(id,button);
 }
 
 const interruptButtons=[];
@@ -2167,7 +2162,7 @@ function renderInterruptPanel(manual){
  const overlap=nextAction(battle,controlled);
  el('interrupt-hint').textContent=(overlap&&!overlap.interrupt?'重なる予約「'+skill(controlled,overlap.commandId,overlap.spec?.name||'移動')+'」を中断。':'次の枠を使用。')+' 返金なし・反応に再反応不可。移動は矢印で方向指定。';
 }
-function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","mageCombo","jumpSlash","analyzer","magnet"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
+function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function queue(id, destination) {
   if(!allowsCommand(actorName(controlled),id))return;
@@ -2617,7 +2612,6 @@ function render(processed) {
   el("time-axis").replaceChildren(...Array.from({length: TIMELINE_SIZE}, (_,i) => slot("beat-number", battle.tick + i + 1)));
   const manual = canControl(controlled)&&isManual(battle, controlled);
   renderInterruptPanel(manual);
-  mageMartialPicker.update(actorName(controlled)==="メイジ",manual);
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
   for (const [id, button] of buttons) {
     const allowed=allowsCommand(actorName(controlled),id);
@@ -2626,7 +2620,7 @@ function render(processed) {
     const c=characterCommand(actorName(controlled),id,COMMANDS[id]);
     const title=skill(controlled,id,c.name);
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
-    if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.mageStrike==="kick"?"最大2マス":c.mageStrike?"近接1マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?"直前に力溜めを予約してください":"直前にジャンプを予約してください";
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -2979,7 +2973,6 @@ function attackTargets(battle, side, action) {
   if (action.commandId === "jumpSlash") {
     return jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ? [target] : [];
   }
-  if(spec?.mageStrike)return footprint(battle.grid[target]).some(p=>mageStrikeReach(from,p,spec.mageStrike,(mid,end)=>clearCell(battle,side,mid)&&canWalkHeight(battle.grid,from,mid)&&canWalkHeight(battle.grid,mid,end)))?[target]:[];
   return (spec?.range?footprint(battle.grid[target]).some(p=>straight(from,p,spec.range)):adjacent8(from,battle.grid[target]))?[target]:[];
 }
 
@@ -3010,11 +3003,6 @@ function enemyThreats(battle, perspective = "player") {
     // Foxfire covers the full square, not the standard flame offsets.
     if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(mageRushOrigin(battle,side,action),grid,action.spec.radius)}];
     if (action?.commandId === "fire") return [{ side, action, cells: fireCells(grid[side], grid) }];
-    if(action?.spec?.mageStrike){
-      const from=grid[side], cells=[];
-      for(let y=Math.max(0,from.y-2);y<=Math.min(grid.rows-1,from.y+2);y++)for(let x=Math.max(0,from.x-2);x<=Math.min(grid.columns-1,from.x+2);x++){const to={x,y};if(mageStrikeReach(from,to,action.spec.mageStrike,(mid,end)=>clearCell(battle,side,mid)&&canWalkHeight(grid,from,mid)&&canWalkHeight(grid,mid,end)))cells.push(to);}
-      return [{side,action,cells}];
-    }
     if (action?.commandId === "heavy" || action?.commandId === "quick") {
       return [{ side, action, cells: footprint(grid[side]).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(grid[side],p)) }];
     }
@@ -3076,7 +3064,6 @@ const { ENEMY_TACTICS, chooseEnemyTactic }=use("battle/grid-tactics.js");
 const COMMANDS = Object.freeze({
   quick: { name: "通常攻撃", tc: 2, impact: 1, sc: 2, level: 1, color: "yellow", damage: 12 },
   heavy: { name: "強打", tc: 3, impact: 3, sc: 3, level: 2, color: "blue", damage: 24 },
-  mageCombo: MAGE_COMBO_SPEC,
   fire: { name: "火炎", tc: 5, impact: 3, sc: 4, level: 3, color: "red", damage: 26 },
   guard: { name: "防御", tc: 1, impact: 1, sc: 1, level: 0 },
   dodge: { name: "回避", tc: 2, impact: 2, sc: 3, level: 1 },
@@ -3218,7 +3205,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
 function editableAttack(battle, side) {
   if (!battle.grid || !isManual(battle, side) || battle.phase === "finished") return null;
   const candidates = battle[side].actions.filter(action => action.status === "pending" && !action.interrupt
-    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "mageCombo" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.commandId==='magnet' || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
+    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.commandId==='magnet' || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
   return battle.phase === "planning" ? (candidates[0] ?? null)
     : (candidates.find(action => action.impact === battle.tick + 1) ?? null);
 }
@@ -4895,7 +4882,7 @@ const { nextAction }=use("battle/rules.js");
 const { createLayeredSpriteRenderer }=use("shared/modkit/layered-sprite.js");
 
 const sides = [...PARTY_SIDES, ...FOE_SIDES];
-const thrust = { quick: 9, heavy: 14, mageCombo: 13, jumpSlash: 12 };
+const thrust = { quick: 9, heavy: 14, jumpSlash: 12 };
 const offset = (from, to) => ({ x: to.x - from.x, y: to.y - from.y });
 const shift = (x, y) => `translate(${x}px,${y}px)`;
 
@@ -5080,7 +5067,7 @@ function bindGridMotion(layer, {
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
             if(!mageCharge)playAction(unit,command.commandId,facing,moved,stepped);else node.dataset.acting="charge";
-            if(stepped&&!command.spec?.mageStrike&&!authoredVisible&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
+            if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
           }
         }
         if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
