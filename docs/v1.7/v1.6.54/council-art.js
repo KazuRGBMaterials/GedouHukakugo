@@ -21,9 +21,9 @@
  }
  function label(name){return Object.hasOwn(cast,name)?cast[name][1]:name;}
  function warm(){for(const name of Object.keys(cast))asset(name);}
- function draw(ctx,name,mid,base,boxW,boxH,active=false){
+ function draw(ctx,name,mid,base,boxW,boxH,active=false,closeUp=false){
   const im=asset(name);if(!im?.complete||!im.naturalWidth||!im.naturalHeight)return false;
-  const scale=Math.min(boxW/im.naturalWidth,boxH/im.naturalHeight,cast[name][2]/im.naturalHeight);
+  const scale=Math.min(boxW/im.naturalWidth,boxH/im.naturalHeight,closeUp?Infinity:cast[name][2]/im.naturalHeight);
   const w=im.naturalWidth*scale,h=im.naturalHeight*scale;
   ctx.save();ctx.imageSmoothingEnabled=false;
   if(active){ctx.shadowColor='#d6b17873';ctx.shadowBlur=4;}
@@ -37,13 +37,13 @@
  // The seven seats are fixed. A circular tabletop is seen in perspective;
  // each ballot lamp sits just inside its occupant's edge of the table.
  const seating=[
-  {name:'諮問官',x:99,y:74,lx:121,ly:90,kind:'desk'},
-  {name:'議長席',x:194,y:61,lx:194,ly:80,kind:'desk'},
-  {name:'タチバナ',identity:'社会的責任担当',x:288,y:74,lx:268,ly:90,kind:'deciding'},
-  {name:'ウェイン',x:333,y:119,lx:304,ly:117,kind:'no'},
-  {name:'四谷',x:280,y:184,lx:260,ly:148,kind:'no'},
-  {name:'タトール',x:158,y:189,lx:169,ly:151,kind:'yes'},
-  {name:'バルバラッド',x:69,y:153,lx:97,ly:127,kind:'yes'}
+  {name:'諮問官',x:122,y:82,lx:137,ly:103,kind:'desk'},
+  {name:'議長席',x:196,y:71,lx:196,ly:93,kind:'desk'},
+  {name:'タチバナ',identity:'社会的責任担当',x:270,y:82,lx:254,ly:103,kind:'deciding'},
+  {name:'ウェイン',x:307,y:134,lx:277,ly:121,kind:'no'},
+  {name:'四谷',x:244,y:185,lx:217,ly:141,kind:'no'},
+  {name:'タトール',x:150,y:188,lx:174,ly:143,kind:'yes'},
+  {name:'バルバラッド',x:85,y:137,lx:112,ly:124,kind:'yes'}
  ];
  const lampColor=(kind,step)=>step>=10?'#454450':kind==='deciding'?(step>=8?'#8eeac0':'#777888'):kind==='yes'?'#8eeac0':kind==='no'?'#f18978':'#af946a';
  function lamp(ctx,s,step){
@@ -55,8 +55,8 @@
   ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y+1,6,2.9,0,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  function participant(ctx,s,speaker,depth){
-  const key=s.identity||s.name,active=key===speaker,H=depth?51:48;
-  if(!draw(ctx,key,s.x,s.y,56,H,active)){
+  const key=s.identity||s.name,active=key===speaker,H=depth?77:68;
+  if(!draw(ctx,key,s.x,s.y,62,H,active,true)){
    ctx.fillStyle='#242734';ctx.beginPath();ctx.ellipse(s.x,s.y-13,9,13,0,0,Math.PI*2);ctx.fill();
    ctx.beginPath();ctx.arc(s.x,s.y-30,6,0,Math.PI*2);ctx.fill();
   }
@@ -74,19 +74,55 @@
   ctx.lineWidth=1;ctx.strokeStyle='#76644b66';
   for(let i=0;i<5;i++)ctx.strokeRect(7+i*79,5,69,87);
   ctx.fillStyle='#120f1bbb';ctx.fillRect(0,91,400,6);
-  ctx.fillStyle='#10101999';ctx.beginPath();ctx.ellipse(198,137,148,56,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#10101999';ctx.beginPath();ctx.ellipse(196,139,126,49,0,0,Math.PI*2);ctx.fill();
   seating.slice(0,3).forEach(s=>participant(ctx,s,speaker,false));
   const rim=ctx.createLinearGradient(0,73,0,166);
   rim.addColorStop(0,'#655340');rim.addColorStop(1,'#2e221e');
-  ctx.fillStyle=rim;ctx.beginPath();ctx.ellipse(198,121,116,45,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=rim;ctx.beginPath();ctx.ellipse(196,124,92,37,0,0,Math.PI*2);ctx.fill();
   const top=ctx.createLinearGradient(0,70,0,157);top.addColorStop(0,'#745a49');top.addColorStop(.58,'#493735');top.addColorStop(1,'#362b2a');
   ctx.fillStyle=top;ctx.strokeStyle='#ab8a5c';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.ellipse(198,114,116,43,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#b28d5a80';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(198,114,106,36,0,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#84725488';ctx.beginPath();ctx.ellipse(198,113,24,11,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(196,119,92,35,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#b28d5a80';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(196,119,84,30,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#84725488';ctx.beginPath();ctx.ellipse(196,118,19,8,0,0,Math.PI*2);ctx.fill();
   seating.forEach(s=>lamp(ctx,s,step));
   seating.slice(3).forEach(s=>participant(ctx,s,speaker,true));
   ctx.restore();return true;
  }
- root.GedouCouncilArt=Object.freeze({draw,label,warm,portrait,drawMeeting});
+ // Establishing shot: the distant Earth starts in darkness and slowly approaches.
+ const earth=new Image();earth.decoding='async';earth.src=new URL('prologue-earth.webp',scriptURL).href;
+ let earthLayer=null;
+ function featheredEarth(){
+  if(earthLayer)return earthLayer;
+  const w=earth.naturalWidth,h=earth.naturalHeight;
+  const layer=earth.ownerDocument.createElement('canvas');layer.width=w;layer.height=h;layer.dataset.prologueEarth='true';
+  const g=layer.getContext('2d');
+  if(!g)return earth;
+  g.drawImage(earth,0,0);
+  g.globalCompositeOperation='destination-in';
+  for(const [x,y,margin] of [[w,0,.1],[0,h,.052]]){
+   const edge=g.createLinearGradient(0,0,x,y);
+   edge.addColorStop(0,'transparent');edge.addColorStop(margin,'black');edge.addColorStop(1-margin,'black');edge.addColorStop(1,'transparent');
+   g.fillStyle=edge;g.fillRect(0,0,w,h);
+  }
+  g.globalCompositeOperation='source-over';
+  earthLayer=layer;return layer;
+ }
+ const ease=x=>{const p=Math.max(0,Math.min(1,x));return p*p*(3-2*p);};
+ function drawEarth(ctx,ms,reduce,opacity=1){
+  const fade=reduce?1:ease(ms/1250),push=reduce?.67:ease(ms/4000);
+  ctx.save();ctx.globalAlpha*=opacity;ctx.fillStyle='#060912';ctx.fillRect(0,0,400,204);
+  ctx.globalAlpha*=fade;
+  if(earth.complete&&earth.naturalWidth&&earth.naturalHeight){
+   const frame=Math.max(400/earth.naturalWidth,204/earth.naturalHeight);
+   const scale=frame*(.72+.38*push),w=earth.naturalWidth*scale,h=earth.naturalHeight*scale;
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(featheredEarth(),200-w/2,102-h/2,w,h);
+  }else{
+   const r=30+28*push,grad=ctx.createRadialGradient(194-r*.36,97-r*.38,1,200,102,r);
+   grad.addColorStop(0,'#8b817a');grad.addColorStop(.66,'#544952');grad.addColorStop(1,'#192338');
+   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(200,102,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();return true;
+ }
+ root.GedouCouncilArt=Object.freeze({draw,label,warm,portrait,drawMeeting,drawEarth});
 })(window,document.currentScript.src);

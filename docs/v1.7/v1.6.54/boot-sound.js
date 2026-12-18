@@ -3295,15 +3295,28 @@ function puppetPose(t,n,names,c){
  const power=quiet?.24:gag?1.4:loud?1:.46,side=active?1:-1;
  return [side*recoil*2.8*power,-peak*(active?8:4)*power,side*recoil*.105*power,1+peak*(active?.035:.017)*power];
 }
+let openingEarthAge=-1;
 function cast(t){
  const c=state?.c||0
- const council=mode!=='title'&&c===0?window.GedouCouncilArt:null;
+ const council=mode==='dialogue'&&c===0?window.GedouCouncilArt:null;
  if(mode==='title'){
+  openingEarthAge=-1;
   const count=titleCharacters.length, spacing=Math.min(77,176/Math.max(1,count)), scale=Math.min(1.35,spacing/56);
   titleCharacters.forEach((name,i)=>sceneSprite(name,296+(i-(count-1)/2)*spacing,166,scale,i<count/2?1:-1,t,name==='レイン'&&titleRainMasked(state)));
   return;
  }
- if(council?.drawMeeting(ctx,state?.i??0,speaker))return;
+ if(council){
+  const step=state?.i??0,age=Math.max(0,t-puppetStart),reduce=puppetMotion.matches;
+  if(step===0&&council.drawEarth){
+   openingEarthAge=age;council.drawEarth(ctx,age,reduce);return;
+  }
+  if(council.drawMeeting(ctx,step,speaker)){
+   if(step===1&&openingEarthAge>=0&&age<750&&!reduce&&council.drawEarth){
+    const p=age/750;council.drawEarth(ctx,openingEarthAge,false,1-p*p*(3-2*p));
+   }else openingEarthAge=-1;
+   return;
+  }
+ }else openingEarthAge=-1;
  if([1,3,7].includes(c)||speaker==='ラボ'){
  for(let i=0;i<4;i++){let x=37+i*96;rect(x,21,40,122,'#192639');rect(x+4,26,32,106,'#367284');rect(x+8,29,4,101,'#71b8bc');rect(x+16,52,10,60,'#30566b');rect(x+6,136,27,2,'#92e3db')}
  }
@@ -3443,13 +3456,14 @@ function show(){
  if(kind==='@'||kind==='!')return play(kind,params)
  clear('dialogue')
  const [a,b]=l.split('｜');speaker=a;line=b||'';puppetStart=performance.now();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
- if(a==='暗転'||a==='時系列')art.className='dark';
+ const earthOpening=state.c===0&&state.i===0&&a==='時系列';
+ if(!earthOpening&&(a==='暗転'||a==='時系列'))art.className='dark';
  if(state.c===14&&l==='任務｜「生きて帰って来い」　──　任務完了。')note(440,.13);
  if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
  panel('<div class="row"><label>'+num(c.id)+'　'+c.title+'</label><small>'+(state.i+1)+' / '+c.events.length+'</small></div><div id="track"><div style="width:'+((state.i+1)*100/c.events.length)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
  const nav=$('nav'),name=$('name'),say=$('say')
  name.textContent=(state.c===0?window.GedouCouncilArt?.label(a):null)??a;say.textContent=b||'';faceOf(a);illustration();
- if(a==='時系列'){name.textContent='SCENE CHANGE';cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
+ if(a==='時系列'){name.textContent='SCENE CHANGE';if(!earthOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
  for(let k=1;k+1<params.length;k+=2)nav.append(btn(params[k],()=>{
