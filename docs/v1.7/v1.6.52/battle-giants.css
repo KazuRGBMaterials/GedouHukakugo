@@ -1,0 +1,21 @@
+/* Scale art, not the unit/grid allocation or its interactive surface. */
+#battle-main .grid-unit:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"]) {
+ --battle-art-multiplier:2;
+ z-index:0!important;
+}
+#battle-main .grid-unit:is([data-actor="ヘルオル"],[data-actor="空絶のカクリ"],[data-actor="ジェシカ"]) {
+ --battle-art-multiplier:1.5;
+ z-index:1!important;
+}
+#battle-main .grid-units:has(.grid-unit:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"],[data-actor="ヘルオル"],[data-actor="空絶のカクリ"],[data-actor="ジェシカ"])) .grid-unit:not(:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"],[data-actor="ヘルオル"],[data-actor="空絶のカクリ"],[data-actor="ジェシカ"])) {z-index:3}
+:where(#battle-main .grid-unit>.grid-unit-sprite) {
+ scale:var(--battle-art-multiplier,1);
+ transform-origin:50% 100%;
+}
+#battle-main .grid-unit>.authored-battle-sprite {
+ scale:var(--battle-art-multiplier,1);
+ transform-origin:50% 90%;
+}
+#battle-main .grid-unit :is(.authored-battle-sprite,.grid-unit-sprite) {pointer-events:none}
+/* Keep oversized art inside the original playfield and out of the scroll geometry. */
+#battle-main .grid-units:has(.grid-unit:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"],[data-actor="ヘルオル"],[data-actor="空絶のカクリ"],[data-actor="ジェシカ"])) {overflow:clip}

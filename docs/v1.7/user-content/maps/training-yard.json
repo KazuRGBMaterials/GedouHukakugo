@@ -1,0 +1,1 @@
+{"schema":"gedou.map","version":1,"id":"training-yard","name":"基本訓練場","width":7,"height":7,"tiles":["ggggggg","ggggggg","ggggggg","ggggggg","ggggggg","ggggggg","ggggggg"],"spawn":{"player":{"x":2,"y":3},"dummy":{"x":3,"y":3}}}

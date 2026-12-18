@@ -1,0 +1,198 @@
+// Presentation-only lazy atlas reader; normal layered graphics remain the fallback.
+const directions = ['S','SE','E','NE','N','NW','W','SW'];
+const actionAliases = Object.freeze({
+ move:['move','walk'], walk:['walk','move'], rush:['rush','jumpSlash','dash'],
+ charge:['charge','idle'], down:['down','ko','knockdown'], hit:['hit','hurt'], climb:['climb'],
+ fireTrained:['fireTrained','fire'], fireBoss:['fireBoss','fire'],
+ analyzerBlood:['analyzerBlood','analyzer'], heavyFinal:['heavyFinal','heavy'],
+});
+const knownDirection = v=>directions.includes(v);
+const bound = (n,min,max,fallback)=>typeof n==='number'&&Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
+export function directionFromVector(vector,fallback='S'){
+ const {x,y}=vector||{};
+ return Number.isFinite(x)&&Number.isFinite(y)&&(x||y)
+   ?directions[(Math.round(Math.atan2(x,y)*4/Math.PI)+8)%8]
+   :(knownDirection(fallback)?fallback:'S');
+}
+export function spriteActor(manifest,name){
+ const actors=manifest?.actors;
+ if(!actors||typeof name!=='string')return null;
+ const canonical=name.normalize('NFKC'), mapped=manifest.aliases?.[name]||manifest.aliases?.[canonical];
+ for(const key of [mapped,name,canonical]){
+  if(key&&Object.hasOwn(actors,key))return {key,actor:actors[key]};
+ }
+ return null;
+}
+export function spriteAction(actor,action,dir){
+ if(typeof action!=='string')return null;
+ for(const key of (actionAliases[action]||[action])){
+  const value=actor?.actions?.[key];
+  const explicit=value?.framesByFacing?.[dir];
+  if(Array.isArray(explicit)&&explicit.length)return {key,frames:explicit,hold:value.hold===true};
+  if(value?.facing===dir&&Array.isArray(value.frames)&&value.frames.length)return {key,frames:value.frames,hold:value.hold===true};
+ }
+ return null;
+}
+const manifestURL = new URL('./sprite-art/manifest.json',import.meta.url);
+const C=160, PX=80, PY=144;
+// Only fighters that actually have a stand atlas wait for it. Legacy-only fighters never wait.
+const authoredNames=new Set(['メイジ','ロザ','レイン','那由多','タチバナ','ジェシカ','ネームレス','ナナシ','CAGE','空絶のカクリ','アルゲノン','ヘルオル','M-AGE','MAGE','那由他','カクリ']);
+const hasAuthoredStand=name=>typeof name==='string'&&authoredNames.has(name.normalize('NFKC'));
+const standWaitMs=4200;
+const usableFrame=f=>f&&typeof f.file==='string'&&/^[a-zA-Z0-9_.-]+\.webp$/.test(f.file)
+ &&Number.isInteger(f.x)&&Number.isInteger(f.y)&&Number.isInteger(f.w)&&Number.isInteger(f.h)&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.w<=320&&f.h<=320;
+function paint(ctx,img,f){
+ if(!usableFrame(f)||f.x+f.w>img.naturalWidth||f.y+f.h>img.naturalHeight)return false;
+ const scale=.99*bound(f.scale,.95,1.08,1); // stand-only correction keeps the foot pivot fixed
+ const x=PX-bound(f.pivotX,0,f.w,Math.floor(f.w/2))*scale,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
+ if(x<-30||y<-30||x+f.w*scale>C+30||y+f.h*scale>C+30)return false;
+ ctx.clearRect(0,0,C,C);ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(img,f.x,f.y,f.w,f.h,Math.round(x),Math.round(y),Math.round(f.w*scale),Math.round(f.h*scale));
+ return true;
+}
+/** @param {Document} doc @param {Window} win */
+export function createBattleSpriteDeck(doc=document,win=window){
+ const planes=new WeakMap(),waiting=new Set(), images=new Map();
+ let manifest=null,loading=null,manifestFinished=false;
+ const warmed=new Set();
+ const ensureManifest=()=>{
+  if(!loading){
+   loading=win.fetch(manifestURL,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(m=>{
+    if(m?.schemaVersion===1&&m.actors)manifest=m;
+   }).catch(()=>{}).finally(()=>{manifestFinished=true;const ready=[...waiting];waiting.clear();for(const p of ready)redraw(p);});
+  }
+ };
+ function imageFor(file,state,low=false){
+  if(typeof file!=='string'||!/^[a-zA-Z0-9_.-]+\.webp$/.test(file))return null;
+  if(!images.has(file)){
+   const img=new win.Image(),entry={img,ready:false,failed:false,waiting:new Set()};
+   const finish=ok=>{entry.ready=ok;entry.failed=!ok;const q=[...entry.waiting];entry.waiting.clear();for(const p of q)redraw(p);};
+   img.onload=()=>finish(true);img.onerror=()=>finish(false);img.decoding='async';
+   if(low)img.fetchPriority='low';
+   images.set(file,entry);img.src=new URL(file,manifestURL).href;
+  }
+  const entry=images.get(file);
+  if(entry.ready)return entry.img;
+  if(state&&!entry.failed){entry.img.fetchPriority="auto";entry.waiting.add(state);}
+  return null;
+ }
+ function warmActions(resolved,state){
+  if(warmed.has(resolved.key))return;
+  warmed.add(resolved.key);
+  const work=()=>{
+   if(!state.node.isConnected||!state.req?.enabled||spriteActor(manifest,state.req.name)?.key!==resolved.key){
+    warmed.delete(resolved.key);return;
+   }
+   const files=new Set();
+   for(const action of Object.values(resolved.actor.actions??{})){
+    for(const frame of action.frames??[])if(usableFrame(frame))files.add(frame.file);
+   }
+   for(const file of files)imageFor(file,null,true);
+  };
+  if(typeof win.requestIdleCallback==='function')win.requestIdleCallback(work,{timeout:1400});
+  else win.setTimeout(work,200);
+ }
+ function plane(node){
+  if(planes.has(node))return planes.get(node);
+  const canvas=doc.createElement('canvas');canvas.className='authored-battle-sprite';canvas.width=C;canvas.height=C;
+  canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
+  node.append(canvas);
+  const state={node,canvas,ctx:canvas.getContext('2d'),req:null,clock:0,from:null,eventKey:null,raf:0,dir:'S',active:false,painted:'',standTimer:null,legacyLocked:false};
+  planes.set(node,state);return state;
+ }
+ function clearPending(state){
+  state.node.removeAttribute('data-authored-pending');
+  if(state.standTimer!==null){win.clearTimeout?.(state.standTimer);state.standTimer=null;}
+ }
+ function waitForStand(state){
+  if(state.active||state.legacyLocked||state.node.dataset.authoredPending)return;
+  state.node.dataset.authoredPending='true';
+  if(win.setTimeout)state.standTimer=win.setTimeout(()=>{
+   state.legacyLocked=true;inactive(state);
+  },standWaitMs);
+ }
+ function inactive(state){
+  clearPending(state);
+  state.canvas.hidden=true;state.canvas.removeAttribute('data-clip');
+  state.node.removeAttribute('data-authored');state.node.removeAttribute('data-authored-dir');state.node.removeAttribute('data-authored-action');state.node.removeAttribute('data-authored-frame');
+  state.active=false;state.painted='';
+ }
+ function visible(state,hit,view,logical,readyImg,frameIndex=0){
+  const key=[hit.file,hit.x,hit.y,view,logical].join(':');
+  if(state.painted!==key){if(!paint(state.ctx,readyImg,hit))return false;state.painted=key;}
+  clearPending(state);state.canvas.hidden=false;state.node.dataset.authored='true';state.node.dataset.authoredDir=view;
+  state.node.dataset.authoredAction=logical;state.node.dataset.authoredFrame=String(frameIndex);state.active=true;return true;
+ }
+ const clock=()=>win.performance?.now?.()??Date.now();
+ const schedule=state=>{if(!state.raf)state.raf=win.requestAnimationFrame(()=>{state.raf=0;redraw(state)});};
+ function redraw(state){
+  const r=state.req;
+  if(!r?.enabled||!state.node.isConnected||!state.ctx){inactive(state);return false;}
+  if(state.legacyLocked||!hasAuthoredStand(r.name)){inactive(state);return false;}
+  if(!manifest){if(!manifestFinished){waitForStand(state);waiting.add(state);ensureManifest();}else inactive(state);return false;}
+  const resolved=spriteActor(manifest,r.name);
+  if(!resolved){inactive(state);return false;}
+  const {actor}=resolved, stand=actor.facing?.[state.dir];
+  if(!usableFrame(stand)){inactive(state);return false;}
+  if(state.scale!==actor.displayScale){
+   state.scale=actor.displayScale;
+   state.canvas.style?.setProperty("--authored-actor-scale",String(bound(actor.displayScale,.8,1.8,1)));
+  }
+  if(r.clearAction){state.eventKey=null;state.clip=null;}
+  const newEvent=r.event&&state.eventKey!==r.event;
+  if(newEvent) {
+   state.from=clock();state.eventKey=r.event;
+   state.clip=r.action?spriteAction(actor,r.action,state.dir):null;
+  }
+  const clip=state.clip, down=r.down;
+  let f=stand,logical='stand',playing=false;
+  if(clip&&(down||clip.hold||!r.reduced)){
+   const elapsed=Math.max(0,clock()-(state.from??clock()));
+   let duration=0,next=null;
+   for(const frame of clip.frames){
+    duration+=bound(frame.ms,16,1000,80);
+    if(!next&&elapsed<duration)next=frame;
+   }
+   if(next||down||clip.hold){
+    f=r.reduced||!next?clip.frames.at(-1):next;logical=clip.key;
+    playing=!!next&&!r.reduced&&clip.frames.length>1;
+   }
+  }
+  // The stand is the first visible frame, even if a move was requested during loading.
+  const standby=imageFor(stand.file,state);
+  if(!standby){
+   if(images.get(stand.file)?.failed){state.legacyLocked=true;inactive(state);}
+   else waitForStand(state);
+   return state.active;
+  }
+  const ready=usableFrame(f)&&imageFor(f.file,state);
+  const drawn=ready&&visible(state,f,state.dir,logical,ready,clip&&f!==stand?clip.frames.indexOf(f):0);
+  if(playing)schedule(state);
+  if(!drawn&&f!==stand){
+   if(visible(state,stand,state.dir,'stand',standby)){warmActions(resolved,state);return true;}
+  }
+  if(!drawn){inactive(state);return false;}
+  warmActions(resolved,state);
+  return true;
+ }
+ function update(node,req){
+  let p=planes.get(node);
+  if(!req?.enabled){
+   if(p){
+    p.req=null;p.clip=null;p.eventKey=null;if(p.raf){win.cancelAnimationFrame(p.raf);p.raf=0;}
+    inactive(p);
+   }
+   return false;
+  }
+  p=p||plane(node);
+  if(p.req?.name!==req.name||req.reset){
+   inactive(p);p.legacyLocked=false;p.eventKey=null;p.clip=null;p.from=null;p.dir='S';p.painted='';
+   if(p.raf){win.cancelAnimationFrame(p.raf);p.raf=0;}
+  }
+  const dir=directionFromVector(req.heading,p.dir);
+  if(dir!==p.dir){p.clip=null;p.eventKey=null;}
+  p.dir=dir;p.req=req;
+  return redraw(p);
+ }
+ return Object.freeze({update});
+}

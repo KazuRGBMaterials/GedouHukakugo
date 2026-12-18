@@ -1,0 +1,3 @@
+// @ts-nocheck
+// Transitional TypeScript source; legacy dynamic behavior retained. Full type checking pending.
+(function(){window.__gedouStarted=false;window.__gedouBootFail=function(reason){if(window.__gedouStarted)return;var section=document.querySelector('#ui section');if(!section)return;section.textContent='起動エラー：'+String(reason&&reason.message||reason).slice(0,240);var b=document.createElement('button');b.textContent='再読み込み';b.onclick=function(){location.reload()};section.appendChild(b);};window.addEventListener('error',function(e){if(!window.__gedouStarted)window.__gedouBootFail(e.message||'起動ファイルを読み込めません');});window.__gedouBootTimer=setTimeout(function(){window.__gedouBootFail('起動ファイルの読込時間超過');},20000);})();

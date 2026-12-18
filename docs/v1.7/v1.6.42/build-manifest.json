@@ -1,0 +1,163 @@
+{
+  "scripts": [
+    {
+      "source": "src/legacy/author-music.ts",
+      "output": "author-music.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/battle-art.ts",
+      "output": "battle-art.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/boot.ts",
+      "output": "boot.js",
+      "strict": false
+    },
+    {
+      "source": "src/direction.ts",
+      "output": "direction.js",
+      "strict": true
+    },
+    {
+      "source": "src/legacy/field-maps.ts",
+      "output": "field-maps.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/published.ts",
+      "output": "published.js",
+      "strict": false
+    },
+    {
+      "source": "src/scenario-schema.ts",
+      "output": "scenario-schema.js",
+      "strict": true
+    },
+    {
+      "source": "src/legacy/story-music.ts",
+      "output": "story-music.js",
+      "strict": false
+    },
+    {
+      "source": "src/travel.ts",
+      "output": "travel.js",
+      "strict": true
+    },
+    {
+      "source": "src/legacy/versus-room.ts",
+      "output": "versus-room.js",
+      "strict": false
+    },
+    {
+      "source": "src/legacy/walk-art.ts",
+      "output": "walk-art.js",
+      "strict": false
+    }
+  ],
+  "pages": [
+    {
+      "template": "templates/index.html",
+      "output": "index.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/index-1.ts",
+          "marker": "<!-- TS_INLINE:index-1 -->",
+          "attrs": ""
+        }
+      ]
+    },
+    {
+      "template": "templates/editor.html",
+      "output": "editor.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/editor-1.ts",
+          "marker": "<!-- TS_INLINE:editor-1 -->",
+          "attrs": ""
+        }
+      ]
+    },
+    {
+      "template": "templates/field.html",
+      "output": "field.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/field-1.ts",
+          "marker": "<!-- TS_INLINE:field-1 -->",
+          "attrs": ""
+        },
+        {
+          "source": "src/legacy/inline/field-2.ts",
+          "marker": "<!-- TS_INLINE:field-2 -->",
+          "attrs": " type=\"module\""
+        }
+      ]
+    },
+    {
+      "template": "templates/encounter.html",
+      "output": "encounter.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/encounter-1.ts",
+          "marker": "<!-- TS_INLINE:encounter-1 -->",
+          "attrs": ""
+        },
+        {
+          "source": "src/legacy/inline/encounter-2.ts",
+          "marker": "<!-- TS_INLINE:encounter-2 -->",
+          "attrs": ""
+        },
+        {
+          "source": "src/legacy/inline/encounter-3.ts",
+          "marker": "<!-- TS_INLINE:encounter-3 -->",
+          "attrs": ""
+        },
+        {
+          "source": "src/legacy/inline/encounter-4.ts",
+          "marker": "<!-- TS_INLINE:encounter-4 -->",
+          "attrs": " type=\"module\""
+        }
+      ]
+    },
+    {
+      "template": "templates/versus.html",
+      "output": "versus.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/versus-1.ts",
+          "marker": "<!-- TS_INLINE:versus-1 -->",
+          "attrs": " type=\"module\""
+        }
+      ]
+    },
+    {
+      "template": "templates/runway.html",
+      "output": "runway.html",
+      "blocks": [
+        {
+          "source": "src/legacy/inline/runway-1.ts",
+          "marker": "<!-- TS_INLINE:runway-1 -->",
+          "attrs": ""
+        },
+        {
+          "source": "src/legacy/inline/runway-2.ts",
+          "marker": "<!-- TS_INLINE:runway-2 -->",
+          "attrs": " type=\"module\""
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "sources": [
+        "src/core/contracts.ts",
+        "src/core/systems.ts",
+        "src/core/director.ts"
+      ],
+      "output": "director.js",
+      "strict": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+/* The old node retains its layout box and remains available as a loading fallback. */
+.authored-battle-sprite {
+ --authored-size:92px;
+ display:none; position:absolute; left:50%; top:50%; pointer-events:none; z-index:2;
+ width:var(--authored-size); height:var(--authored-size); max-width:none; max-height:none; image-rendering:pixelated;
+ transform:translate(-50%,-78%); transform-origin:50% 90%; background:none; opacity:1;
+ filter:drop-shadow(0 1px 2px #05070c);
+}
+#battle-main .grid-unit[data-authored=true] .authored-battle-sprite:not([hidden]) {display:block}
+#battle-main .grid-unit[data-authored=true]>.grid-unit-sprite {visibility:hidden}
+#battle-main .grid-unit[data-authored=true][data-span="2"] .authored-battle-sprite {--authored-size:126px}
+#battle-main .grid-unit[data-authored=true][data-span="3"] .authored-battle-sprite {--authored-size:166px}
+#battle-main .grid-unit-down[data-authored-action=stand] .authored-battle-sprite {opacity:.55;filter:grayscale(.45) drop-shadow(0 1px 2px #05070c)}
+body.battle-compact #battle-main .grid-unit[data-authored=true] .authored-battle-sprite {
+ width:calc(var(--authored-size) * var(--compact-actor-scale,.78));height:calc(var(--authored-size) * var(--compact-actor-scale,.78));
+}

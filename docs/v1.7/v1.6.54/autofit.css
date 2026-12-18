@@ -1,0 +1,151 @@
+/* Fit the visible browser area, without scaling touch targets or the page. */
+:root { --fit-height:100vh }
+@supports(height:100dvh){ :root { --fit-height:100dvh } }
+html:fullscreen,html:-webkit-full-screen { background:#0d111b }
+[data-full-fit] { flex:none;white-space:nowrap;min-width:38px;font-weight:700;touch-action:manipulation }
+[data-full-fit][aria-pressed=true] { border-color:#f4bd82;color:#ffdaac }
+#bar [data-full-fit] { min-height:36px;padding:4px 7px }
+#bar #status { min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis }
+@media(max-width:520px){
+ body>main:has(>#ui)>header>small,[data-full-fit] span {display:none}
+ body>main:has(>#ui)>header>div {display:flex;gap:3px}
+ body>main:has(>#ui)>header button {padding-inline:6px}
+}
+html:has(#game:not([hidden])),html:has(#play:not([hidden])),
+body:has(#game:not([hidden])),body:has(#play:not([hidden])),
+html:has(body>main:not([hidden]) #line),body:has(>main:not([hidden]) #line) {
+ overflow:hidden;overscroll-behavior:none;
+}
+#game:not([hidden]),#play:not([hidden]) {
+ position:fixed;top:var(--fit-top,0px);left:var(--fit-left,0px);right:auto;bottom:auto;
+ width:var(--fit-width,100%);height:var(--fit-visible-height,var(--fit-height));max-height:none;min-height:0;
+ display:flex;flex-direction:column;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+:is(#game,#play)>#bar { flex:none;min-width:0 }
+#game>#host,#play>iframe,#game>#host>iframe { flex:1 1 0;min-width:0;min-height:0 }
+#game>#host>iframe,#play>iframe { display:block;width:100%;height:auto }
+body>main:not([hidden]):has(#line) {
+ position:fixed;top:var(--fit-top,0px);left:var(--fit-left,0px);margin:0;
+ width:var(--fit-width,100%);height:var(--fit-visible-height,var(--fit-height));max-width:none;max-height:none;
+ display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr);
+ padding:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));gap:4px;
+}
+body>main:has(#line)>header {margin:0;min-width:0}
+body>main:has(#line)>#art {position:relative;top:auto;width:100%;height:100%;min-height:0;aspect-ratio:auto}
+body>main:has(#line)>#art canvas {width:100%;height:100%;object-fit:contain}
+body>main:has(#line)>#ui {min-width:0;min-height:0;overflow:hidden}
+body>main:has(#line)>#ui>section {height:100%;display:flex;flex-direction:column;gap:3px;padding:clamp(4px,1.6vw,16px)}
+body>main:has(#line) section>#line {flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+body>main:has(#line) section>#line>#name {margin:3px 0 0!important}
+body>main:has(#line) section>#line>article {min-height:0;margin:4px 0}
+body>main:has(#line) section>#track {margin:0;flex:none}
+body>main:has(#line) section>#nav {position:static;flex:none;display:flex;flex-wrap:wrap;margin:0;padding:0;gap:4px}
+body>main:has(#line) section>#nav button {white-space:normal;line-height:1.15;padding:4px 6px;min-height:38px}
+body>main:has(#line)>footer {display:none}
+@media (orientation:landscape) and (min-width:600px){
+ body>main:not([hidden]):has(#line) {
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+ }
+ body>main:has(#line)>header {grid-column:1/-1}
+}
+@media (max-width:559px) and (max-height:345px){
+ body>main:has(#line) section>#nav button {min-height:34px;font-size:12px}
+}
+body.battle-compact #battle-main #grid-viewport {overflow:hidden}
+body.battle-compact #battle-main #grid-playfield {max-width:100%}
+body.battle-compact #battle-main .grid-board .grid-cell {min-height:0;min-width:0;overflow:hidden}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){
+ body.battle-compact #battle-main {padding:12px;gap:10px}
+ body.battle-compact #battle-main>.commands {align-content:center;gap:6px}
+ body.battle-compact #battle-main>.commands button,
+ body.battle-compact #battle-main>.controls button {font-size:14px;min-height:45px}
+ body.battle-compact #battle-main>.page-header h1{font-size:17px}
+ body.battle-compact #battle-main .compact-vitals-card{font-size:11px;padding:3px 5px}
+}
+/* On browsers without native fullscreen, still maximize the playable area. */
+html.fit-expanded #game>#bar,html.fit-expanded #play>#bar{padding-top:2px;padding-bottom:2px;min-height:0}
+html.fit-expanded body>main:has(#line) {gap:2px}
+
+/* Keep the iframe's entire budget available when mobile chrome takes space. */
+#game:has(#host>iframe[src*="encounter"]),#play:has(>iframe[src*="encounter"]){min-height:0}
+#game:has(#host>iframe[src*="encounter"])>#bar,
+#play:has(>iframe[src*="encounter"])>#bar {
+ flex:none;min-height:0;gap:3px;flex-wrap:nowrap;
+ padding:2px 4px;overflow:hidden
+}
+#game:has(#host>iframe[src*="encounter"])>#bar :is(#hint,#status),
+#play:has(>iframe[src*="encounter"])>#bar #status{
+ min-width:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0
+}
+#game:has(#host>iframe[src*="encounter"])>#bar button:not(.victory-next),
+#play:has(>iframe[src*="encounter"])>#bar button{
+ min-height:30px;min-width:0;font-size:11px;line-height:1.15;padding:3px 6px;flex:none;white-space:nowrap
+}
+body.battle-compact #battle-main {box-sizing:border-box;box-shadow:none;min-height:0}
+body.battle-compact #battle-main #grid-viewport{height:0;flex:1 1 0;min-height:0}
+body.battle-compact #battle-main #grid-playfield{min-width:0;max-width:100%}
+body.battle-compact #battle-main #grid-board{grid-auto-rows:var(--compact-cell,1px)}
+body.battle-compact #battle-main .battle-snug-tray[hidden] {display:none}
+body.battle-compact #battle-main .battle-skill-menu {display:none}
+body.battle-compact #battle-main.battle-snug {
+ display:grid;grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr);
+ grid-template-rows:28px minmax(0,1fr);grid-template-areas:"header header" "field tray";
+ gap:3px 5px;padding:3px;min-height:0;height:100%;max-height:100%;
+}
+body.battle-compact #battle-main.battle-snug>.page-header {min-height:0;height:28px;gap:3px}
+body.battle-compact #battle-main.battle-snug>.page-header h1 {flex:1 1 0;min-width:0;font-size:11px}
+body.battle-compact #battle-main.battle-snug>.page-header button {min-height:27px;padding:1px 5px;font-size:10px}
+body.battle-compact #battle-main.battle-snug>.page-header .battle-compact-tools{gap:3px}
+body.battle-compact #battle-main.battle-snug>.grid-panel {padding:2px;gap:2px;min-height:0;overflow:hidden}
+body.battle-compact #battle-main.battle-snug>.grid-panel>.grid-layout {flex:1 1 0;min-height:0}
+body.battle-compact #battle-main.battle-snug>.grid-panel #grid-threat {max-height:26px;line-height:1.14;font-size:10px;overflow:auto;flex:none}
+body.battle-compact #battle-main .battle-snug-tray:not([hidden]) {
+ grid-area:tray;display:grid;grid-template-rows:auto auto auto minmax(28px,1fr);min-height:0;
+ align-content:start;gap:2px;min-width:0
+}
+body.battle-compact #battle-main .battle-snug-tray>.battle-status {padding:0;font-size:9px;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
+body.battle-compact #battle-main .battle-snug-tray>.battle-compact-belt:not([hidden]){display:grid;gap:0;padding:1px 2px;line-height:.95;font-size:8px;min-height:0;min-width:0}
+body.battle-compact #battle-main .battle-snug-tray .compact-belt-row{grid-template-columns:24px minmax(0,1fr)}
+body.battle-compact #battle-main .battle-snug-tray .compact-vitals-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+body.battle-compact #battle-main .battle-snug-tray .compact-vitals-card {display:block;min-width:0;padding:1px 2px;font-size:9px;line-height:1.02;overflow:hidden}
+body.battle-compact #battle-main .battle-snug-tray .compact-vitals-name {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.battle-compact #battle-main .battle-snug-tray .compact-vitals-hp {display:block;overflow:hidden;text-overflow:clip}
+body.battle-compact #battle-main .battle-snug-tray .controls {display:flex;gap:3px;margin:0;min-width:0;align-self:end}
+body.battle-compact #battle-main .battle-snug-tray .controls button {display:block;min-height:29px;min-width:0;padding:3px 5px;font-size:11px;line-height:1.05;flex:1 1 0}
+body.battle-compact #battle-main .battle-snug-tray .controls #start {flex:2 1 0;white-space:normal}
+body.battle-compact #battle-main .battle-snug-tray .controls button[hidden]{display:none!important}
+body.battle-compact #battle-main .battle-snug-extra:not([hidden]) {display:flex;gap:5px;flex-wrap:wrap}
+body.battle-compact #battle-main .battle-snug-extra button {min-height:35px}
+body.battle-compact #battle-main .battle-skill-sheet #commands {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:4px;margin:4px 0;min-height:0}
+body.battle-compact #battle-main .battle-skill-sheet #commands>button {min-height:39px;padding:3px 4px;font-size:12px}
+body.battle-compact #battle-main.battle-snug .battle-compact-sheet[open] {max-height:calc(100% - 4px)}
+body.battle-compact #battle-main.battle-snug .battle-compact-sheet>header button {min-height:30px}
+body.battle-compact #battle-main .battle-compact-sheet .grid-info {max-height:none;font-size:12px}
+@media(max-height:165px){
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-team {grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-card {font-size:8px;padding:1px 2px}
+}
+/* The command row is reserved first, even if the log or party list grows. */
+body.battle-compact #battle-main .battle-snug-tray:not([hidden]){
+ grid-template-rows:11px minmax(0,1fr) 23px 30px
+}
+body.battle-compact #battle-main .battle-snug-tray>.battle-status{grid-row:1;max-height:11px}
+body.battle-compact #battle-main .battle-snug-tray>.battle-compact-vitals{grid-row:2;min-height:0;overflow:auto;align-content:start}
+body.battle-compact #battle-main .battle-snug-tray>.battle-compact-belt{grid-row:3;min-height:0;overflow:hidden}
+body.battle-compact #battle-main .battle-snug-tray>.controls{grid-row:4;height:30px;align-self:stretch;align-items:stretch}
+body.battle-compact #battle-main .battle-snug-tray>.controls button{height:30px}
+@media(max-width:490px){
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-team{grid-template-columns:minmax(0,1fr)}
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-card{display:flex;gap:1px;padding:1px;flex-wrap:nowrap;line-height:1.05}
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-name{flex:1;min-width:0}
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-prefix{display:none}
+}
+@media(max-height:147px){
+ body.battle-compact #battle-main .battle-snug-tray:not([hidden]){grid-template-rows:9px minmax(0,1fr) 18px 30px}
+ body.battle-compact #battle-main .battle-snug-tray .compact-belt-beat{line-height:5px}
+}
+
+.battle-skill-menu{display:none}
