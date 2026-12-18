@@ -1,1 +1,0 @@
-{"schema":"gedou.map","version":1,"id":"ruin-course","name":"廃墟・障害物コース","width":9,"height":7,"tiles":["uuuuuuuuu","urrrurruu","ug#gu#guu","ugggggguu","ug#gu#guu","urrrurruu","uuuuuuuuu"],"spawn":{"player":{"x":1,"y":3},"dummy":{"x":7,"y":3}}}
