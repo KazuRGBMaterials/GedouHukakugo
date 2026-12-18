@@ -181,4 +181,4 @@ $('net-copy').onclick=async()=>{const r=await shareInvite($('net-url').value);if
 window.addEventListener('pagehide',()=>room?.leave().catch(()=>{}));
 const invite=new URLSearchParams(location.search).get('room');if(invite)$('net-code').value=invite.toUpperCase().slice(0,12);
 changeRule();if(!gateway.realtimeConfigured)networkStatus('Firebase Realtime Database未設定');
-</script></body></html>
+</script></body><link rel="stylesheet" href="./autofit.css?v=3"><script defer src="./autofit.js?v=2"></script></html>

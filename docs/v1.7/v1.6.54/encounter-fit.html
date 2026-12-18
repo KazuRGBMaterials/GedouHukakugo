@@ -2168,11 +2168,13 @@ function renderInterruptPanel(manual){
  el('interrupt-hint').textContent=(overlap&&!overlap.interrupt?'重なる予約「'+skill(controlled,overlap.commandId,overlap.spec?.name||'移動')+'」を中断。':'次の枠を使用。')+' 返金なし・反応に再反応不可。移動は矢印で方向指定。';
 }
 function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","mageCombo","jumpSlash","analyzer","magnet"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
+function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function queue(id, destination) {
   if(!allowsCommand(actorName(controlled),id))return;
-  if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});}return;}
+  if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();}return;}
   if(id==='magnet'&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
+  queuedBattleCommand();
   audio.unlock();
   const message = destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${id==="climb"?COMMANDS.climb.sc:MOVE.sc}）。` : `${skill(controlled,id,COMMANDS[id].name)}を予約。`;
   el("input-status").textContent = battle.ally ? `${fighterName(battle, controlled)} · ${message}` : message;
@@ -5754,7 +5756,7 @@ use("next/battle/entry.js");
 <link rel="stylesheet" href="../../v1.6.54/battle-fit.css?v=1">
 <link rel="stylesheet" href="../../v1.6.50/battle-giants.css?v=1">
 <link rel="stylesheet" href="../../v1.6.54/phone-fit.css?v=1">
-<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=1"><script type="module" src="../../v1.6.54/battle-fit.js?v=1"></script>
+<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=3"><script type="module" src="../../v1.6.54/battle-fit.js?v=2"></script>
 <link rel="stylesheet" href="../../v1.6.47/battle-sprite-deck.css?v=1">
 </body>
 </html>

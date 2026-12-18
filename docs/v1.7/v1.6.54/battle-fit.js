@@ -20,7 +20,7 @@ export function installCompactBattle(doc=document,win=window){
  let vitalsKey='';
  function vitals(){
   if(!on||!arena)return;
-  const specs=[['player','ally','ally2','ally3'],['enemy','enemy2','enemy3','enemy4']];
+  const specs=[['player','ally','ally2','ally3'],['enemy','enemy2','enemy3','enemy4','enemy5','enemy6']];
   const teams=specs.map(team=>team.flatMap(side=>{
    const row=doc.getElementById(side+'-resources');
    if(!row||row.closest('.fighter')?.hidden)return [];
@@ -38,7 +38,7 @@ export function installCompactBattle(doc=document,win=window){
     const card=doc.createElement('div');card.className='compact-vitals-card';card.dataset.side=side;
     card.dataset.active=active;card.dataset.ko=Number(hp)===0;
     const label=doc.createElement('span');label.className='compact-vitals-name';label.textContent=name;
-    const value=doc.createElement('span');value.className='compact-vitals-hp';value.textContent='HP '+hp+'/'+max;
+    const value=doc.createElement('span');value.className='compact-vitals-hp';const prefix=doc.createElement('span');prefix.className='compact-vitals-prefix';prefix.textContent='HP ';value.append(prefix,hp+'/'+max);
     const bar=doc.createElement('span');bar.className='compact-vitals-bar';bar.setAttribute('aria-hidden','true');
     bar.style.setProperty('--hp',Math.max(0,Math.min(100,Number(hp)/Math.max(1,Number(max))*100))+'%');
     card.title=name+'　HP '+hp+'/'+max+'　スタミナ '+st;
@@ -96,7 +96,7 @@ export function installCompactBattle(doc=document,win=window){
   const t=ev.touches[0],from=touch;if(!t||!from){ev.preventDefault();return}
   touch={x:t.clientX,y:t.clientY};
   const dx=from.x-touch.x,dy=from.y-touch.y,axis=Math.abs(dx)>Math.abs(dy)?'x':'y',delta=axis==='x'?dx:dy;
-  const places=[...ev.composedPath()].filter(e=>e?.nodeType===1&&(e===board||e===sheet||
+  const places=[...ev.composedPath()].filter(e=>e?.nodeType===1&&(e===board||e===sheet||e===commandSheet||commandSheet.open&&commandSheet.contains(e)||e.id==='grid-threat'||
      sheet.open&&sheet.contains(e)||e.closest?.('#battle-cutin')));
   const room=places.some(e=>{
    const style=win.getComputedStyle(e), vertical=axis==='y';
@@ -125,7 +125,39 @@ export function installCompactBattle(doc=document,win=window){
   if(event.target!==sheet)return;const r=sheet.getBoundingClientRect();
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)hide();
  });
+ const commandPanel=$('#commands'), controls=$('.controls'), status=$('.battle-status'), plan=$('.grid-info'), result=$('#grid-result');
+ const tray=doc.createElement('aside');tray.className='battle-snug-tray';tray.hidden=true;
+ const skillButton=doc.createElement('button');skillButton.type='button';skillButton.className='battle-skill-menu';skillButton.textContent='技';
+ const commandSheet=doc.createElement('dialog');commandSheet.className='battle-compact-sheet battle-skill-sheet';commandSheet.id='battle-skill-sheet';
+ commandSheet.setAttribute('aria-label','戦闘の技');
+ skillButton.setAttribute('aria-controls',commandSheet.id);skillButton.setAttribute('aria-haspopup','dialog');skillButton.setAttribute('aria-expanded','false');
+ const cmdHead=doc.createElement('header'),cmdTitle=doc.createElement('strong'),cmdClose=doc.createElement('button');
+ cmdTitle.textContent='戦闘の技';cmdClose.textContent='閉じる';cmdClose.type='button';cmdHead.append(cmdTitle,cmdClose);commandSheet.append(cmdHead);
+ const controlsExtra=doc.createElement('div');controlsExtra.className='battle-snug-extra';
+ const resetNodes=[$('#shift'),$('#reset')].filter(Boolean);
+ const menuMoves=[
+   [commandPanel,commandSheet],[status,tray],[compactVitals,tray],[mini,tray],[controls,tray],
+   [plan,contents],[result,contents],[feedback,contents],...resetNodes.map(e=>[e,controlsExtra])
+ ].filter(([el])=>el).map(([el,parent])=>({el,parent,marker:doc.createComment('fit-anchor')}));
+ contents.append(controlsExtra);
+ main.append(tray,commandSheet);controls.append(skillButton);
+ let snug=false;
+ function closeCommands(){if(commandSheet.open){if(commandSheet.close)commandSheet.close();else commandSheet.removeAttribute('open')};skillButton.setAttribute('aria-expanded','false')}
+ cmdClose.onclick=closeCommands;commandSheet.addEventListener('close',()=>skillButton.setAttribute('aria-expanded','false'));
+ skillButton.onclick=()=>{if(!snug||commandSheet.open)return;skillButton.setAttribute('aria-expanded','true');if(commandSheet.showModal)commandSheet.showModal();else commandSheet.setAttribute('open','');commandSheet.scrollTop=0;cmdClose.focus({preventScroll:true})};
+ doc.addEventListener('gedou-command-reserved',()=>{if(commandSheet.open)win.queueMicrotask(closeCommands)});
+ commandSheet.addEventListener('click',event=>{if(event.target!==commandSheet)return;const r=commandSheet.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeCommands()});
+ function syncSnug(){
+  // Measure the battle iframe itself; the outer Safari chrome and safe areas can shrink it.
+  const next=on&&(win.innerHeight<=278||win.innerWidth<360&&win.innerHeight<=370);
+  if(next===snug)return;
+  snug=next;main.classList.toggle('battle-snug',snug);tray.hidden=!snug;controlsExtra.hidden=!snug;
+  if(snug){for(const {el,parent,marker} of menuMoves){el.before(marker);parent.append(el)}}
+  else{closeCommands();for(const {el,marker} of menuMoves)if(marker.parentNode)marker.replaceWith(el)}
+ }
+ controlsExtra.hidden=true;
  function size(){
+  syncSnug();
   if(!on||!board.clientHeight)return;
   const rowCount=Number(field.style.getPropertyValue('--grid-rows'))||5;
   const colCount=Number(field.style.getPropertyValue('--grid-columns'))||5;
@@ -139,12 +171,12 @@ export function installCompactBattle(doc=document,win=window){
  const refresh=()=>{win.cancelAnimationFrame(frame);frame=win.requestAnimationFrame(size)};
  function update(){
   const toggle=doc.body.classList.contains('grid-mode')&&!doc.body.classList.contains('online-lobby')&&mq.matches;
-  if(toggle===on)return;
+  if(toggle===on){refresh();return;}
   on=toggle;doc.body.classList.toggle('battle-compact',on);
   feedback.hidden=!on;compactVitals.hidden=!on;mini.hidden=!on;if(on){vitals();syncBelt();}feedback.textContent=input?.textContent||'';
   if(on){for(const {el,marker} of moves){el.before(marker);contents.append(el)};if(input)input.hidden=true;}
   else{
-   hide();if(beltDraw){win.cancelAnimationFrame(beltDraw);beltDraw=0;}for(const {el,marker} of moves)if(marker.parentNode)marker.replaceWith(el);
+   syncSnug();hide();if(beltDraw){win.cancelAnimationFrame(beltDraw);beltDraw=0;}for(const {el,marker} of moves)if(marker.parentNode)marker.replaceWith(el);
    if(input)input.hidden=false;
    field.style.removeProperty('width');field.style.removeProperty('--compact-cell');field.style.removeProperty('--compact-actor-scale');
   }
