@@ -2928,7 +2928,7 @@ function syncStoryAudio(){
 function unlockStoryAudio(){
  if(!audible)return;
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state==='suspended')ac.resume().catch(()=>{});}}catch{}
- gameDirector.music.retry();
+ storyMusic?.retry(true);
 }
 
 function note(f,d=.14,time=0){
@@ -2951,6 +2951,7 @@ function invasionCrash(){
 $('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(audible){unlockStoryAudio();note(440);}};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
+document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)gameDirector.music.pause();else syncStoryAudio();});
 window.addEventListener('pagehide',()=>gameDirector.music.pause());
 window.addEventListener('pageshow',()=>syncStoryAudio());
@@ -2979,12 +2980,15 @@ let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'?null:d.bgm==='auto'?window.GedouStoryMusic.cueFor(mode,state?.c??0,state?.i??0):d.bgm,volume:d.volume/100};}
+function selectedMusic(){const d=resolvedMedia('bgm'), chapter=state?.c??0;
+ const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
+ const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
+ return {cue:d.bgm==='mute'?null:defaultCue?window.GedouStoryMusic.cueFor(mode,chapter,state?.i??0):d.bgm,volume:d.volume/100};}
 // Composition root: browser/legacy adapter bindings, never accessed by typed domain systems.
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now();if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field.html?'+(runway?'runway=2&':'')+'rev=1631mob&t='+t}return './encounter-fit.html?grid=1&rev=1631mob&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t},
+  scene(request){const e=request.event,t=Date.now();if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=1631mob&t='+t}return './encounter-fit.html?grid=1&rev=1631mob&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',location.href).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),

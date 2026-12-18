@@ -13,7 +13,7 @@
    button.querySelector('span').textContent=' '+text;
   }
   root.classList.toggle('fit-expanded',active);
-  for(const frame of document.querySelectorAll('#host iframe[src*="field.html"]')){
+  for(const frame of document.querySelectorAll('#host iframe[src*="field.html"],#host iframe[src*="field-sound-fit.html"]')){
    try{
     const doc=frame.contentDocument;
     if(!doc?.getElementById('app'))continue;

@@ -2671,7 +2671,8 @@ el("start").addEventListener("click", () => {
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
   launch();
 });
-document.addEventListener('pointerdown',()=>audio.unlock(),{capture:true,passive:true});
+document.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch')audio.unlock();},{capture:true,passive:true});
+document.addEventListener('touchend',()=>audio.unlock(),{capture:true,passive:true});
 const soundButton = el("battle-sound");
 const audioPreference="gedo-field-sound-enabled-v1";
 let initialSound=true;try{initialSound=localStorage.getItem(audioPreference)!=="off"}catch{}
