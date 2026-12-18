@@ -161,6 +161,7 @@ export function installCompactBattle(doc=document,win=window){
   else{closeCommands();for(const {el,marker} of menuMoves)if(marker.parentNode)marker.replaceWith(el)}
  }
  controlsExtra.hidden=true;
+ let artViewport='',artScale=1;
  function size(){
   syncSnug();
   if(!on||!board.clientHeight)return;
@@ -168,10 +169,19 @@ export function installCompactBattle(doc=document,win=window){
   const colCount=Number(field.style.getPropertyValue('--grid-columns'))||5;
   // Standard boards fit. Very wide custom boards keep minimum tap size and pan inside the board only.
   const width=board.clientWidth,height=Math.max(1,Math.floor(Math.min((board.clientHeight-2)/rowCount,width/colCount,110)));
-  const scale=Math.max(.28,Math.min(1.35,height/52));
+  // The board can reflow when a fighter falls or the restart UI appears.
+  // Keep sprite scale keyed to the actual screen, not transient battle controls.
+  let screenW=win.innerWidth,screenH=win.innerHeight;
+  try{
+   const outer=win.top;
+   screenW=outer.visualViewport?.width||outer.innerWidth;
+   screenH=outer.visualViewport?.height||outer.innerHeight;
+  }catch{}
+  const artKey=[Math.round(screenW),Math.round(screenH),rowCount,colCount].join(':');
+  if(artViewport!==artKey){artViewport=artKey;artScale=Math.max(.28,Math.min(1.35,height/52));}
   field.style.width=width+'px';
   field.style.setProperty('--compact-cell',height+'px');
-  field.style.setProperty('--compact-actor-scale',scale.toFixed(3));
+  field.style.setProperty('--compact-actor-scale',artScale.toFixed(3));
  }
  const refresh=()=>{win.cancelAnimationFrame(frame);frame=win.requestAnimationFrame(size)};
  function update(){
@@ -183,7 +193,7 @@ export function installCompactBattle(doc=document,win=window){
   else{
    syncSnug();hide();if(beltDraw){win.cancelAnimationFrame(beltDraw);beltDraw=0;}for(const {el,marker} of moves)if(marker.parentNode)marker.replaceWith(el);
    if(input)input.hidden=false;
-   field.style.removeProperty('width');field.style.removeProperty('--compact-cell');field.style.removeProperty('--compact-actor-scale');
+   artViewport='';field.style.removeProperty('width');field.style.removeProperty('--compact-cell');field.style.removeProperty('--compact-actor-scale');
   }
   refresh();
  }

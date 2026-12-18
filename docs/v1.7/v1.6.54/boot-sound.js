@@ -3126,6 +3126,54 @@ function portrait(name,x,y,scale=1,flip=1){
 // Event-only canvas animation. No combat rules or shared art are changed.
 let rescueCut=null;
 const rescueImages=new Map();
+// The dog rescue uses the same newest sprites as their playable counterparts.
+// Specific existing damage/kneeling frames are preserved rather than shrinking the standing art.
+const dogArtRoot=new URL('./',document.currentScript?.src||document.baseURI);
+const dogAtlases=Object.freeze({
+ koro:'rescue-koro.webp',
+ roza:'sprite-art/active-chibi-roza.webp',
+ mage:'sprite-art/active-chibi-mage.webp',
+ rain:'rain-field-body.webp',
+ injured:'../v1.6.52/sprite-art/roza-redrawn-actions.webp',
+ cyborg:'../v1.6.52/mob-assets/cyborg.webp'
+});
+const dogReceives=[128,2160,128,144,64,118],dogKneels=[640,2304,128,144,64,118];
+function dogAtlas(id){
+ const key='dog-atlas|'+id;
+ if(!rescueImages.has(key)){
+  const image=new Image();image.decoding='async';image.src=new URL(dogAtlases[id],dogArtRoot).href;rescueImages.set(key,image);
+ }
+ return rescueImages.get(key);
+}
+function paintDogActor(id,x,y,scale,frame){
+ const img=dogAtlas(id),[sx,sy,w,h,px,py]=frame;
+ if(!img.complete||img.naturalWidth<sx+w||img.naturalHeight<sy+h)return false;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(img,sx,sy,w,h,Math.round(x-px*scale),Math.round(y-py*scale),Math.round(w*scale),Math.round(h*scale));
+ ctx.restore();return true;
+}
+function dogSprite(actor,x,y,t){
+ if(actor==='コロ')return paintDogActor('koro',x,y,.54,[t>=.86?3*96:0,0,96,80,48,68]);
+ if(actor==='ロザ'){
+  if(t>=1.1)return paintDogActor('injured',x,y,.98,dogKneels);
+  if(t>=.86)return paintDogActor('injured',x,y,.98,dogReceives);
+  return paintDogActor('roza',x,y,.96,[2*128,128,128,128,64,112]);
+ }
+ if(actor==='メイジ'){
+  const moving=t<2.11,frame=moving?[3*128,2*128,128,128,64,112]:[2*128,128,128,128,64,112];
+  return paintDogActor('mage',x,y,1.02,frame);
+ }
+ if(actor==='レイン'){
+  const moving=t<2.11,row=moving?1+Math.floor((t-1.65)/.103)%4:0;
+  return paintDogActor('rain',x,y,1.01,[6*128,row*144,128,144,64,118]);
+ }
+ if(actor==='サイボーグ')return paintDogActor('cyborg',x,y,.42,[2*192,288,192,288,96,274]);
+ return false;
+}
+function rescueDogSprite(actor,x,y,h,d,t,step=0){
+ if(!dogSprite(actor,x,y,t))cutSprite(actor,x,y,h,d,t,step);
+}
+
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp01(v);return v*v*(3-2*v)};
 const mix=(a,b,v)=>a+(b-a)*v;
@@ -3153,17 +3201,17 @@ function paintRescueCut(now){
  if(c.kind==='dog'){
   const hit=.86,threat=1.65,intervene=2.12;
   const p=smooth((t-.3)/.55),hurt=smooth((t-hit)/.26);
-  let rx=143-12*hurt,ry=163+9*hurt,cy=267-52*p+34*smooth((t-1.35)/.45)-36*smooth((t-1.82)/.35)+28*smooth((t-intervene)/.3);
-  cutSprite('コロ',111,167,30,2,t);cutSprite('ロザ',rx,ry,100-22*hurt,2,t);
-  cutSprite('サイボーグ',cy,166,118,6,t);
+  let rx=143-12*hurt,ry=163+9*hurt,cy=280-63*p+37*smooth((t-1.35)/.45)-20*smooth((t-1.82)/.35)+58*smooth((t-intervene)/.3);
+  rescueDogSprite('コロ',96,167-3*hurt,30,2,t);rescueDogSprite('ロザ',rx,ry,100-22*hurt,2,t);
+  rescueDogSprite('サイボーグ',cy,166,118,6,t);
   // Punch reaches Roza, then the raised arm comes down for the second strike.
   if(t>.36&&t<1.1){const q=Math.sin(Math.PI*clamp01((t-.36)/.74));cutLine(cy-15,96,mix(cy-20,rx+12,q),mix(96,104,q),'#9ba9bf',12);}
   if(t>threat&&t<2.45){const q=smooth((t-threat)/.45);cutLine(cy-10,80,mix(cy-20,170,q),mix(45,99,q),'#b5bdcb',13);}
   if(t>=hit){cutSpark(rx+12,103,(t-hit)/.32);cutSound(c,t,'hit',hit,84,.19);}
   if(t>=1.65){
    const q=smooth((t-1.65)/.46);
-   cutSprite('メイジ',mix(20,178,q),166,110,2,t,Math.floor(t*10)%4);
-   cutSprite('レイン',mix(382,235,q),165,101,6,t);
+   rescueDogSprite('メイジ',mix(20,178,q),166,110,2,t,Math.floor(t*10)%4);
+   rescueDogSprite('レイン',mix(382,235,q),165,101,6,t);
   }
   if(t>=intervene){cutBarrier(193,110,55,(t-intervene));cutSpark(196,98,(t-intervene)/.55,'#b5edff');cutSound(c,t,'block',intervene,650,.28);}
   cutCaption(t<hit?'コロをかばうロザ':t<intervene?'被弾しても、コロを離さない。':'追撃寸前、メイジとレインが割って入る。');
@@ -3194,7 +3242,7 @@ function startRescueCut(kind,advance,replay){
  setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
 // Preload the existing field art without blocking game startup.
-function warmRescue(){for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
+function warmRescue(){for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
 
 // Title artwork uses the active saved scenario, not a fixed cast.
 function resolveTitleCast(chapters, progress, resolveCast) {

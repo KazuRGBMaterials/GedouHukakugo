@@ -9,7 +9,7 @@ window.addEventListener("error",e=>{if(e.target===window||(e.target?.tagName==="
 window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message||"初期化エラー"));
 </script><script>if(self===parent)location.replace(new URL('./autofit.html',location.href).href)</script>
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
-  <script src="./mob-art.js" data-optional="true"></script>
+  <script src="./mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
 <script src="../../v1.6.19/author-music.js?v=1" data-optional="true"></script>
 
@@ -1000,6 +1000,7 @@ document.addEventListener('dblclick',function(e){
       <div class="grid-layout">
         <div id="grid-viewport" class="grid-viewport" tabindex="0" aria-label="戦場。広い盤面は縦横にスクロールできます">
           <div id="grid-playfield" class="grid-playfield">
+            <span id="battle-art-loading" role="status" hidden>キャラクター画像を読み込み中…</span>
             <div id="grid-board" class="grid-board" aria-label="戦場 5列5行"></div>
             <div id="grid-units" class="grid-units" aria-hidden="true"></div>
           </div>
@@ -1547,7 +1548,7 @@ import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-
 import {referenceFor} from '../../v1.6.19/cutin-reference-art.js?v=original2';
 import {actionGraphics as legacyActionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
 import {namedBody,battlePartFrame} from '../../v1.6.41/battle-cast-parts.js?v=1';
-import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-active.js?v=1";
+import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-active.js?v=2";
 import {continuationLabel,victoryMood,victoryHeading} from "../../v1.6.47/battle-victory.js?v=1";
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
@@ -1766,8 +1767,10 @@ const actorVisual = (side, state) => {
   const span=who===parent.shakudo.event[0]?bossSpan:1;
   const named=visualSelect?.value==='legacy'?null:namedBody(who,0,span);
   // Authored identities take precedence over the old generic soldier/cyborg or reused M-AGE sheet.
+  const mob=window.GedouMobArt?.graphics(who,{reserve:visualSelect?.value!=="legacy"});
+  if(mob&&visualSelect?.value!=="legacy")return mob;
   if(named)return named;
-  const mob=window.GedouMobArt?.graphics(who);if(mob)return mob;
+  if(mob)return mob;
   // Free versus resolves each slot from its selected character, never the story/default dropdown.
   if(freeVersus&&!keepArt.has(who)){
     const a=state?.[side]?.actions?.find(a=>a.status==='pending'&&a.start<=state.tick+1&&a.impact>=state.tick+1);
@@ -2187,6 +2190,7 @@ function queue(id, destination) {
 }
 
 function launch() {
+  if(!onlineMode&&battle.phase==='planning'&&waitingForBattleArt())return;
   if(onlineMode){if(onlineHost)onlineAdapter?.start();return;}
   if (battle.phase !== "planning") return;
   clearInterval(planningTimer);
@@ -2748,7 +2752,17 @@ if(onlineMode){
  bridge.networkReady(port);
 }
 render();
-window.GedouMobArt?.whenReady(()=>render());
+window.GedouMobArt?.onLoad(()=>render()); 
+function waitingForBattleArt(){
+  return !!el('grid-units')?.querySelector('.grid-unit:not([hidden])[data-authored-pending],.grid-unit:not([hidden])[data-mob-pending]');
+}
+function syncBattleArtNotice(){
+  el('battle-art-loading').hidden=!waitingForBattleArt();
+  if(!onlineMode)el('start').disabled=battle.phase==='planning'&&waitingForBattleArt();
+}
+const battleArtObserver=new MutationObserver(syncBattleArtNotice);
+battleArtObserver.observe(el('grid-units'),{subtree:true,attributes:true,attributeFilter:['hidden','data-authored-pending','data-mob-pending']});
+syncBattleArtNotice();
 // Asset requests cannot delay initial battle-ready handshake.
 setTimeout(()=>{try{preloadCutinArt()}catch(e){console.warn('Cut-in preload',e)}},0);
 // First vertical slice: only the pursuit scene. A query switch preserves the old renderer.
@@ -5015,7 +5029,12 @@ function bindGridMotion(layer, {
       const side = sides[index];
       const cell = battle.grid[side];
       const mood=victoryMood(battle,side,PARTY_SIDES,FOE_SIDES,{competition:freeVersus});
-      const retainDowned=!!cell&&battle.phase==='finished'&&PARTY_SIDES.includes(side)&&!freeVersus&&['勝利','中枢停止'].includes(battle.outcome);
+      // Keep fallen allies visible at their normal size unless a living
+      // combatant actually occupies the square; do not obscure its controls.
+      const occupiedByLiving=!!cell&&sides.some(other=>other!==side&&battle[other]?.hp>0&&battle.grid[other]&&
+        cell.x<battle.grid[other].x+(battle.grid[other].span||1)&&cell.x+(cell.span||1)>battle.grid[other].x&&
+        cell.y<battle.grid[other].y+(battle.grid[other].span||1)&&cell.y+(cell.span||1)>battle.grid[other].y);
+      const retainDowned=!!cell&&PARTY_SIDES.includes(side)&&!freeVersus&&!occupiedByLiving;
       node.hidden = !cell || ((battle.ally || battle.enemy2) && battle[side].hp === 0 && !retainDowned);
       if (!cell) {
         if(steppedMotion)stopStepped(unit);
@@ -5044,6 +5063,7 @@ function bindGridMotion(layer, {
       node.dataset.projectParts=graphics?.projectParts?'true':'false';
       node.classList.toggle("grid-unit-hellor", isHellor);
       node.style.gridColumn=(cell.x+1)+' / span '+(cell.span||1);node.style.gridRow=(cell.y+1)+' / span '+(cell.span||1);node.dataset.span=String(cell.span||1);node.dataset.art=graphics?.projectParts||graphics?.hdMob||hasBattleArt(actorName(side))?'detail':'legacy';node.dataset.mobHd=graphics?.hdMob?'true':'false';
+      node.toggleAttribute('data-mob-pending',!!graphics?.hdMob&&!!window.GedouMobArt?.loading(node.dataset.actor));
       node.classList.toggle("grid-unit-down", battle[side].hp === 0);
       node.dataset.stance = next?.status === "pending" ? next.commandId : "";
       const namedActor=node.dataset.actor;
@@ -5071,7 +5091,7 @@ function bindGridMotion(layer, {
       const movementArt=!artAction||artAction==="move"||artAction==="climb"||artAction==="rush"||artAction==="dodge";
       const chargingFox=side==="enemy"&&nayutaLive(battle)&&nayutaCharging(battle,battle.tick)&&nayutaPattern(battle.tick)==="front";
       const artHeading=releasedFox&&battle.grid.nayutaBlastAim?battle.grid.nayutaBlastAim:chargingFox?battle.grid.nayutaAim:moved&&movementArt?travel:artAim;
-      if(mood)artAction=poseHeading?'victory':null;
+      if(mood&&!down)artAction=poseHeading?'victory':null;
       const authoredVisible=authoredDeck.update(node,{enabled:authoredOn,name:namedActor,heading:poseHeading||artHeading,action:artAction,
         event:artAction?String(battle.tick)+":"+artAction:null,reset,down,clearAction:!!mood&&!poseHeading,reduced:!!motionPreference?.matches});
       if ((reset || processed)&&!unit.motionActive) {
@@ -5773,7 +5793,14 @@ use("next/battle/entry.js");
 <link rel="stylesheet" href="../../v1.6.54/battle-fit.css?v=1">
 <link rel="stylesheet" href="../../v1.6.50/battle-giants.css?v=1">
 <link rel="stylesheet" href="../../v1.6.54/phone-fit.css?v=1">
-<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=7"><script type="module" src="../../v1.6.54/battle-fit.js?v=3"></script>
+<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=7"><script type="module" src="../../v1.6.54/battle-fit.js?v=4"></script>
 <link rel="stylesheet" href="../../v1.6.47/battle-sprite-deck.css?v=1">
+<style>
+#battle-art-loading{pointer-events:none;position:absolute;z-index:10;left:50%;top:40%;transform:translate(-50%,-50%);max-width:96%;padding:5px 9px;white-space:nowrap;border-radius:6px;font:bold 11px system-ui;background:#111c2eea;color:#f7eed2}
+#battle-main .grid-unit[data-mob-pending]>.grid-unit-sprite{visibility:hidden}
+#battle-main .grid-unit.grid-unit-down{pointer-events:none;opacity:.76}
+#battle-main .grid-unit.grid-unit-down[data-mob-hd="true"]>.grid-unit-sprite{transform:rotate(62deg)}
+#battle-main .grid-unit[data-authored-action="down"]>.authored-battle-sprite{rotate:60deg;opacity:.82}
+</style>
 </body>
 </html>

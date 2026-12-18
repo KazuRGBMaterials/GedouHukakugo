@@ -18,7 +18,10 @@
   promises.push(new Promise(resolve=>{img.onload=()=>{record.ready=img.naturalWidth===W*4&&img.naturalHeight===H*2;record.error=!record.ready;resolve(record.ready)};img.onerror=()=>{record.error=true;resolve(false)};img.src=src;}));
  }
  const imageFor=name=>images.get(kind(name));
- function graphics(name){const item=imageFor(name);return item?.ready?descriptor.get(kind(name)):null;}
+ function graphics(name,{reserve=false}={}){
+  const item=imageFor(name);return item&&(item.ready||reserve&&!item.error)?descriptor.get(kind(name)):null;
+ }
+ function loading(name){const it=imageFor(name);return !!it&&!it.ready&&!it.error;}
  function draw(name,facing,pose,x,y,w,h,ctx){
   const item=imageFor(name);if(!item?.ready)return false;
   const d=Math.max(0,typeof facing==='number'?facing%8:DIR.indexOf(facing));
@@ -30,5 +33,5 @@
   return {src:item.src,width:W*4,height:H*2,x:kindOf==='face'?54:0,y:0,w:kindOf==='face'?84:W,h:kindOf==='face'?84:H,transparent:true};
  }
  const ready=Promise.all(promises);
- root.GedouMobArt=Object.freeze({kind,graphics,draw,portrait,whenReady:fn=>{ready.then(fn).catch(()=>{});}});
+ root.GedouMobArt=Object.freeze({kind,graphics,loading,draw,portrait,onLoad:fn=>{for(const status of promises)status.then(fn).catch(()=>{});},whenReady:fn=>{ready.then(fn).catch(()=>{});}});
 })(window);
