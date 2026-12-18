@@ -234,3 +234,83 @@ body.battle-compact #battle-main #grid-playfield[data-expanded=true] #grid-board
  body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .compact-vitals-name {display:block;overflow:hidden;text-overflow:ellipsis;}
  body.battle-compact #battle-main:not(.battle-snug)>.grid-panel #grid-threat {max-height:14px;}
 }
+
+/* Board-first mobile layout: reserve tappable controls without sizing the board down
+   to the command cards, and keep all HP/belt rows in the existing one-screen layout. */
+@media (max-width:600px), (pointer:coarse), (orientation:landscape) and (max-height:530px) {
+ body.battle-compact #battle-main:not(.battle-snug) {
+  gap:3px;padding:3px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header {
+  min-height:34px;padding:0;gap:4px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header button {
+  min-height:33px;padding:3px 6px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls button {
+  min-height:37px;padding:3px 5px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands {
+  grid-auto-rows:minmax(34px,auto);gap:2px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands>button {
+  min-height:34px;padding:2px 3px;font-size:11px;line-height:1.13;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands>button small {
+  max-width:100%;font-size:8px;line-height:1.03;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.grid-panel {
+  padding:2px;gap:2px;
+ }
+ body.battle-compact #battle-main>.battle-compact-belt:not([hidden]) {
+  padding-block:1px;gap:0;line-height:1;
+ }
+ @media (orientation:portrait) {
+  body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .compact-vitals-team:has(>.compact-vitals-card:nth-child(3)) {
+   grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;
+  }
+ }
+ @media (orientation:landscape) and (min-width:560px) {
+  body.battle-compact #battle-main:not(.battle-snug) {
+   grid-template-columns:minmax(0,1.54fr) minmax(175px,1fr);
+  }
+  body.battle-compact #battle-main:not(.battle-snug)>.commands {
+   grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+ }
+ body.battle-compact #battle-main.battle-snug {
+  grid-template-columns:minmax(0,1.86fr) minmax(116px,1fr);
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands {
+  grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:3px;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands>button {
+  min-height:35px;padding:2px 4px;font-size:11px;
+ }
+}
+
+/* Keep the status, HP, belt and controls in one explicit sidebar column.
+   In the shortest view, fit three complete belt rows rather than clipping row 3. */
+body.battle-compact #battle-main .battle-snug-tray:not([hidden]){
+ grid-template-columns:minmax(0,1fr)
+}
+body.battle-compact #battle-main .battle-snug-tray>:is(.controls,.battle-status,.battle-compact-vitals,.battle-compact-belt){
+ grid-column:1
+}
+body.battle-compact #battle-main .battle-snug-tray>.battle-compact-belt:not([hidden]){
+ box-sizing:border-box;grid-template-rows:repeat(3,minmax(0,1fr));align-content:stretch;align-items:stretch;overflow:hidden;
+}
+body.battle-compact #battle-main .battle-snug-tray .compact-belt-row{
+ min-height:0;overflow:hidden;align-items:center
+}
+@media(max-height:147px){
+ body.battle-compact #battle-main .battle-snug-tray:not([hidden]){grid-template-rows:30px 9px minmax(0,1fr) 22px}
+ body.battle-compact #battle-main .battle-snug-tray .compact-belt-row,
+ body.battle-compact #battle-main .battle-snug-tray .compact-belt-beat{line-height:6px}
+}
+@media(max-width:359px) and (max-height:225px){
+ body.battle-compact #battle-main .battle-snug-tray .compact-vitals-card{line-height:1;font-size:8px;padding-block:0 1px}
+}
+
+/* A downed redraw keeps its authored body proportions. */
+#battle-main .grid-unit[data-authored-action="down"][data-authored-variant="deformed-active"] .authored-battle-sprite {rotate:60deg;opacity:.62;}

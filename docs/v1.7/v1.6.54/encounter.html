@@ -1547,7 +1547,7 @@ import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-
 import {referenceFor} from '../../v1.6.19/cutin-reference-art.js?v=original2';
 import {actionGraphics as legacyActionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
 import {namedBody,battlePartFrame} from '../../v1.6.41/battle-cast-parts.js?v=1';
-import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-wide.js?v=1";
+import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-active.js?v=1";
 import {continuationLabel,victoryMood,victoryHeading} from "../../v1.6.47/battle-victory.js?v=1";
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
@@ -2860,6 +2860,30 @@ function createGrid(players, enemies, columns = GRID_COLUMNS, rows = GRID_ROWS) 
   return grid;
 }
 
+// Resolve spawn overrides once, before the first action or threat forecast.
+function settleGridSpawns(battle) {
+ const {grid}=battle, reserved=[];
+ // Larger footprints are harder to place; reserve them first. For ties
+ // give map-defined player/enemy anchors priority over default side units.
+ const primary=id=>Number(id==="player"||id==="enemy");
+ const ids=gridSides(battle).sort((a,b)=>(grid[b].span||1)-(grid[a].span||1)||primary(b)-primary(a));
+ for(const id of ids){
+  const origin=grid[id], span=origin.span||1;
+  const free=cell=>footprint(cell).every(p=>inside(p,grid)&&(!grid.userMap||mapPassable(grid.userMap,p)))&&
+    reserved.every(other=>!overlap(cell,other));
+  if(free(origin)){reserved.push(origin);continue;}
+  let closest=null,best=Infinity;
+  for(let y=0;y<=grid.rows-span;y++)for(let x=0;x<=grid.columns-span;x++){
+   const d=Math.abs(x-origin.x)+Math.abs(y-origin.y);
+   const next={x,y,...(span>1?{span}:{})};
+   if(d<best&&free(next)){closest=next;best=d;}
+  }
+  if(!closest)return false;
+  grid[id]=closest;reserved.push(closest);
+ }
+ return true;
+}
+
 function targetFor(battle, side, requested, from = battle.grid[side]) {
   const available = opposingSides(battle, side);
   if (available.includes(requested)) return requested;
@@ -3010,7 +3034,7 @@ function enemyThreats(battle, perspective = "player") {
   });
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,createGrid,targetFor,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,mageRushOrigin,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,createGrid,settleGridSpawns,targetFor,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,mageRushOrigin,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -3054,7 +3078,7 @@ function bindBattleFullscreen(main, button) {
 };
 factories["battle/rules.js"]=function(exports,use){
 const { footprint,
-  MOVE, createGrid, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
+  MOVE, createGrid, settleGridSpawns, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
   canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
@@ -3097,7 +3121,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     const players = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.players) || 1)));
     const enemies = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.enemies) || 1)));
     battle.grid = createGrid(players, enemies, gridOptions.columns, gridOptions.rows);
-    if(encounterMap){battle.grid.userMap=encounterMap;battle.grid.elevation=encounterMap.tiles;battle.grid.player={...encounterMap.spawn.player};battle.grid.enemy={...encounterMap.spawn.dummy};if(practice)battle.enemy.hp=battle.enemy.maxHp=practice.dummyHP;}
+    if(encounterMap){battle.grid.userMap=encounterMap;battle.grid.elevation=encounterMap.tiles;battle.grid.player={...encounterMap.spawn.player};battle.grid.enemy={...encounterMap.spawn.dummy,...(battle.grid.enemy.span>1?{span:battle.grid.enemy.span}:{})};if(practice)battle.enemy.hp=battle.enemy.maxHp=practice.dummyHP;}
     if(gridOptions.versusMode){battle.grid.versusMode=gridOptions.versusMode;battle.grid.versusHumans=gridOptions.versusHumans||['player'];
       if(gridOptions.versusMode==='ffa'){const w=battle.grid.columns-1,h=battle.grid.rows-1;const spots=[[1,1],[w-1,h-1],[w-1,1],[1,h-1],[Math.floor(w/2),0],[Math.floor(w/2),h],[0,Math.floor(h/2)],[w,Math.floor(h/2)]];const ids=[...PARTY_SIDES.slice(0,players),...FOE_SIDES.slice(0,enemies)];ids.forEach((id,i)=>{battle.grid[id]={x:spots[i][0],y:spots[i][1]};});}
     }
@@ -3115,6 +3139,12 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     battle.grid.hellorMercy = { used:false, active:false, startedAt:-1, until:-1, actionId:null };
     for (const side of PARTY_SIDES.slice(1, players)) battle[side] = participant(100);
     for (const side of FOE_SIDES.slice(1, enemies)) battle[side] = participant(100);
+    if(!settleGridSpawns(battle)){
+      // A malformed or too small custom map cannot hold the roster.
+      // Keep the encounter playable on standard terrain rather than stacking units.
+      const metadata={...battle.grid};delete metadata.userMap;delete metadata.elevation;
+      battle.grid={...metadata,...createGrid(players,enemies,Math.max(9,battle.grid.columns),Math.max(7,battle.grid.rows))};
+    }
     battle.player.automatic = gridOptions.automatic?.player === true;
     for (const side of PARTY_SIDES.slice(1, players)) {
       battle[side].automatic = gridOptions.automatic?.[side] !== false;
@@ -5743,7 +5773,7 @@ use("next/battle/entry.js");
 <link rel="stylesheet" href="../../v1.6.54/battle-fit.css?v=1">
 <link rel="stylesheet" href="../../v1.6.50/battle-giants.css?v=1">
 <link rel="stylesheet" href="../../v1.6.54/phone-fit.css?v=1">
-<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=4"><script type="module" src="../../v1.6.54/battle-fit.js?v=3"></script>
+<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=6"><script type="module" src="../../v1.6.54/battle-fit.js?v=3"></script>
 <link rel="stylesheet" href="../../v1.6.47/battle-sprite-deck.css?v=1">
 </body>
 </html>
