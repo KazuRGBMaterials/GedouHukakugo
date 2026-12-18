@@ -3212,6 +3212,23 @@ function titleRainMasked(progress){return Boolean(progress?.lost?.includes('レ�
 let titleCharacters=[];
 // A finite beat tied to accepted dialogue navigation; no timer or input state.
 const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
+let rozaRetortSheet=null;
+function warmRozaRetort(){
+ if(!rozaRetortSheet){
+  rozaRetortSheet=new Image();rozaRetortSheet.decoding='async';
+  rozaRetortSheet.src=new URL('./story-assets/roza-retort.webp',location.href).href;
+ }
+}
+function paintRozaRetort(t,cx,base,bw,bh){
+ const im=rozaRetortSheet;
+ if(im?.naturalWidth!==640||im.naturalHeight!==184)return false;
+ const age=Math.max(0,t-puppetStart),i=puppetMotion.matches?1:age<40?0:age<165?1:age<265?2:3;
+ const k=Math.min(bw/160,bh/184),w=160*k,h=184*k;
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(im,160*i,0,160,184,cx-w/2,base-h,w,h);
+ return true;
+}
+
 let puppetStart=-Infinity;
 function puppetPose(t,n,names,c){
  if(t-puppetStart>250||mode!=='dialogue'||puppetMotion.matches||c===0||rescueCut||stage.querySelector('.scene:not([hidden])')||!names.includes(speaker)||line===gunDrawLine)return;
@@ -3254,7 +3271,8 @@ function cast(t){
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
   const special=n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
-  const animated=councilDrawn||special||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
+  const miniRetort=n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
+  const animated=councilDrawn||special||miniRetort||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
   if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
@@ -3374,7 +3392,7 @@ function show(){
  const kind=l[0],params=l.slice(1).split('｜')
  if(kind==='@'||kind==='!')return play(kind,params)
  clear('dialogue')
- const [a,b]=l.split('｜');speaker=a;line=b||'';puppetStart=performance.now();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
+ const [a,b]=l.split('｜');speaker=a;line=b||'';puppetStart=performance.now();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
  if(a==='暗転'||a==='時系列')art.className='dark';
  if(state.c===14&&l==='任務｜「生きて帰って来い」　──　任務完了。')note(440,.13);
  if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
