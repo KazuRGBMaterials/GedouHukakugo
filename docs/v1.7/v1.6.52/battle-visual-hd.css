@@ -1,0 +1,17 @@
+/* Paint and materials only. Board dimensions, tile handlers and overlays are unchanged. */
+#battle-main .grid-viewport{border:1px solid #aabc9d45;border-radius:9px;box-shadow:0 5px 24px #0008;}
+#battle-main .grid-board .grid-cell .grid-cell-coord{font-weight:750;color:#fff6e2;text-shadow:0 1px 2px #08090b,0 0 3px #08090b}
+#battle-main .grid-board .grid-cell .grid-cell-main{background:#10141acf;color:#fff5e5;border-radius:3px;box-shadow:0 1px 0 #ffffff30;padding-inline:.28em}
+#battle-main .grid-board .grid-cell:is(.grid-booked,.grid-landing-option,.grid-targetable):focus-visible{outline:2px solid #ffe9bb;outline-offset:-3px;z-index:2}
+#battle-main .fighter{box-shadow:inset 0 1px 0 #fff2,0 3px 10px #0004}
+body[data-finale-hd]{background:linear-gradient(#0e0b18e0,#190e19f4),#160f1a}
+body[data-finale-hd] #grid-viewport{background:#211621;border-color:#a3726c;box-shadow:0 0 0 3px #351e2b,0 14px 28px #07040bc9}
+body[data-finale-hd] #grid-board{background:linear-gradient(170deg,#1a122242,#150e1b7d),url("./finale-art/rift.webp") center 58%/cover no-repeat,#382732}
+body[data-finale-hd] #battle-main .grid-board .grid-cell{border-right-color:#f4d2a547;border-bottom-color:#f4d2a53d;background-color:#19132416}
+body[data-finale-hd] #battle-main .grid-board .grid-cell::before{opacity:0}
+body[data-finale-hd] #battle-main .grid-board .grid-cell.terrain-high{background-color:#c9996447;box-shadow:inset 0 2px #e0b47d70}
+body[data-finale-hd] #battle-main .grid-board .grid-cell.terrain-slope{background-image:repeating-linear-gradient(0deg,#be8d613b 0 7px,#271c2924 7px 14px)}
+body[data-finale-hd] #battle-main .grid-board .grid-cell.grid-danger{box-shadow:inset 0 0 0 2px #ff716cab}
+body[data-finale-hd] #battle-main .grid-board .grid-cell.v14-aim-range{box-shadow:inset 0 0 0 2px #ffd17b}
+body[data-finale-hd] #battle-main .grid-board .grid-cell.grid-landing-selected{box-shadow:inset 0 0 0 3px #ffdc81}
+body[data-finale-hd] #battle-main .grid-unit .grid-unit-sprite{filter:drop-shadow(0 2px 2px #07050a) drop-shadow(0 0 5px #e08c6478)}
