@@ -114,6 +114,7 @@ export function installCompactBattle(doc=document,win=window){
  }
  function show(button,quick){
   if(!on||sheet.open)return;
+  syncSnug();
   anchor=button;button.setAttribute('aria-expanded','true');
   if(typeof sheet.showModal==='function')sheet.showModal();else sheet.setAttribute('open','');
   if(quick){const panel=doc.getElementById('interrupt-panel');if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'});panel.querySelector('summary')?.focus({preventScroll:true});}}
@@ -142,14 +143,18 @@ export function installCompactBattle(doc=document,win=window){
  contents.append(controlsExtra);
  main.append(tray,commandSheet);controls.append(skillButton);
  let snug=false;
+ const snugViewport=win.matchMedia('(max-height:335px),(max-width:359px) and (max-height:425px)');
  function closeCommands(){if(commandSheet.open){if(commandSheet.close)commandSheet.close();else commandSheet.removeAttribute('open')};skillButton.setAttribute('aria-expanded','false')}
  cmdClose.onclick=closeCommands;commandSheet.addEventListener('close',()=>skillButton.setAttribute('aria-expanded','false'));
- skillButton.onclick=()=>{if(!snug||commandSheet.open)return;skillButton.setAttribute('aria-expanded','true');if(commandSheet.showModal)commandSheet.showModal();else commandSheet.setAttribute('open','');commandSheet.scrollTop=0;cmdClose.focus({preventScroll:true})};
+ skillButton.onclick=()=>{syncSnug(true);if(!snug||commandSheet.open)return;skillButton.setAttribute('aria-expanded','true');if(commandSheet.showModal)commandSheet.showModal();else commandSheet.setAttribute('open','');commandSheet.scrollTop=0;cmdClose.focus({preventScroll:true})};
  doc.addEventListener('gedou-command-reserved',()=>{if(commandSheet.open)win.queueMicrotask(closeCommands)});
  commandSheet.addEventListener('click',event=>{if(event.target!==commandSheet)return;const r=commandSheet.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeCommands()});
- function syncSnug(){
+ function syncSnug(fromTap=false){
   // Measure the battle iframe itself; the outer Safari chrome and safe areas can shrink it.
-  const next=on&&(win.innerHeight<=278||win.innerWidth<360&&win.innerHeight<=370);
+  // WebKit can defer an iframe window resize after its outer box has moved.
+  let w=win.innerWidth,h=win.innerHeight;
+  try{const r=win.frameElement?.getBoundingClientRect();if(r?.width&&r?.height){w=Math.min(w,r.width);h=Math.min(h,r.height);}}catch{}
+  const next=on&&(snugViewport.matches||h<=335||w<360&&h<=425||(fromTap&&!!skillButton.getClientRects().length));
   if(next===snug)return;
   snug=next;main.classList.toggle('battle-snug',snug);tray.hidden=!snug;controlsExtra.hidden=!snug;
   if(snug){for(const {el,parent,marker} of menuMoves){el.before(marker);parent.append(el)}}
@@ -183,7 +188,17 @@ export function installCompactBattle(doc=document,win=window){
   refresh();
  }
  mq.addEventListener?.('change',update);
+ snugViewport.addEventListener?.('change',()=>{syncSnug();refresh();});
  win.addEventListener('resize',refresh);
+ try{
+  const iframe=win.frameElement, outer=iframe?.ownerDocument.defaultView;
+  if(outer){
+   const observer=outer.ResizeObserver?new outer.ResizeObserver(refresh):null;
+   observer?.observe(iframe);outer.addEventListener('resize',refresh,{passive:true});
+   outer.visualViewport?.addEventListener('resize',refresh,{passive:true});
+   win.addEventListener('pagehide',()=>{observer?.disconnect();outer.removeEventListener('resize',refresh);outer.visualViewport?.removeEventListener('resize',refresh);},{once:true});
+  }
+ }catch{}
  if(win.ResizeObserver)new win.ResizeObserver(refresh).observe(board);
  if(win.MutationObserver){
   new win.MutationObserver(update).observe(doc.body,{attributes:true,attributeFilter:['class']});
