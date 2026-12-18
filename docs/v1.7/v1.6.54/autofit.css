@@ -314,3 +314,214 @@ body.battle-compact #battle-main .battle-snug-tray .compact-belt-row{
 
 /* A downed redraw keeps its authored body proportions. */
 #battle-main .grid-unit[data-authored-action="down"][data-authored-variant="deformed-active"] .authored-battle-sprite {rotate:60deg;opacity:.62;}
+
+/* Give the grid equal space on its two sides. Center inside its play area,
+   rather than pinning it to the top-left when the view is taller than the board. */
+body.battle-compact #battle-main #grid-viewport {
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;
+}
+body.battle-compact #battle-main #grid-playfield {justify-self:center;align-self:center}
+@media (max-width:600px), (pointer:coarse), (max-height:530px) {
+ body.battle-compact #battle-main:not(.battle-snug)>.commands {
+  grid-auto-rows:minmax(30px,auto);gap:2px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands>button {
+  min-height:30px;padding:1px 3px;line-height:1.1;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands>button small {
+  font-size:7.5px;line-height:1;margin:0;padding:0;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands>button {
+  min-height:32px;padding:2px 4px;
+ }
+}
+@media (orientation:landscape) and (min-width:560px) {
+ body.battle-compact #battle-main {
+  --board-side:clamp(112px,16vw,165px);
+  column-gap:4px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug) {
+  grid-template-columns:var(--board-side) minmax(0,1fr) var(--board-side);
+  grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"header header header" "status field control" "belt field command";
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header {min-width:0}
+ body.battle-compact #battle-main:not(.battle-snug)>.battle-status {align-self:start;min-width:0}
+ body.battle-compact #battle-main:not(.battle-snug)>.battle-compact-belt {align-self:start}
+ body.battle-compact #battle-main:not(.battle-snug)>.controls {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;min-width:0;align-self:start;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls #start {grid-column:1/-1}
+ body.battle-compact #battle-main:not(.battle-snug)>.controls button {
+  min-height:30px;padding:2px 3px;font-size:10px;white-space:normal;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands {
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(30px,auto);
+  gap:2px;min-width:0;align-content:start;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.commands>button {
+  min-height:30px;padding:1px 3px;font-size:10px;line-height:1.1;
+ }
+ body.battle-compact #battle-main>.battle-compact-belt .compact-belt-row {
+  grid-template-columns:21px minmax(0,1fr);
+ }
+ body.battle-compact #battle-main.battle-snug {
+  grid-template-columns:var(--board-side) minmax(0,1fr) var(--board-side);
+  grid-template-rows:28px 27px minmax(0,1fr) 24px;
+  grid-template-areas:"header header header" "status field control" "vitals field control" "belt field control";
+ }
+ body.battle-compact #battle-main.battle-snug>.battle-snug-tray:not([hidden]) {display:contents}
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-status {
+  grid-area:status;align-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-vitals {
+  grid-area:vitals;min-width:0;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt {
+  grid-area:belt;min-width:0;min-height:0;overflow:hidden;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls {
+  grid-area:control;display:flex;flex-direction:column;align-items:stretch;align-self:start;
+  min-width:0;height:auto;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls button {
+  flex:none;min-height:32px;height:auto;padding:3px 4px;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-team {
+  grid-template-columns:minmax(0,1fr);
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-card {
+  display:flex;flex-wrap:nowrap;gap:2px;padding:0 2px 1px;min-width:0;font-size:8px;line-height:1.06;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-name {
+  flex:1 1 0;min-width:0;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-hp {flex:none}
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-prefix {display:none}
+ /* While WebKit finishes moving its iframe, keep the compact Skills button
+    immediately below Start and the temporary secondary commands readable. */
+ @media (max-height:335px) {
+  body.battle-compact #battle-main:not(.battle-snug)>.controls .battle-skill-menu {
+   grid-column:1/-1;grid-row:2;min-height:31px;
+  }
+ }
+}
+@media (max-width:559px) {
+ body.battle-compact #battle-main.battle-snug {
+  grid-template-columns:minmax(0,.75fr) minmax(0,1fr);
+  grid-template-rows:28px 31px 22px minmax(0,1fr) 24px;
+  grid-template-areas:"header header" "status control" "vitals vitals" "field field" "belt belt";
+  gap:2px 4px;
+ }
+ body.battle-compact #battle-main.battle-snug>.battle-snug-tray:not([hidden]) {display:contents}
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-status {
+  grid-area:status;align-self:center;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-vitals {
+  grid-area:vitals;min-width:0;align-content:center;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt {grid-area:belt}
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls {
+  grid-area:control;display:flex;align-self:start;min-width:0;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-team {
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-card {
+  display:block;white-space:nowrap;min-width:0;padding:0 1px 1px;line-height:1.02;font-size:8px;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-name,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-hp {
+  display:block;overflow:hidden;text-overflow:ellipsis;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-prefix {display:none}
+ @media (max-height:200px) {
+  body.battle-compact #battle-main.battle-snug {
+   grid-template-rows:25px 29px 18px minmax(0,1fr) 21px;
+  }
+  body.battle-compact #battle-main.battle-snug>.page-header {height:25px}
+  body.battle-compact #battle-main.battle-snug>.page-header button {min-height:24px}
+  body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls {height:29px}
+  body.battle-compact #battle-main.battle-snug .battle-snug-tray .controls button {height:29px;min-height:29px}
+ }
+}
+/* An unusually short phone pane needs side rails even in a narrow view.
+   This keeps a playable board in the center rather than crushing it into one row. */
+@media (max-width:559px) and (max-height:200px) {
+ body.battle-compact #battle-main.battle-snug {
+  --board-side:clamp(68px,19vw,105px);
+  grid-template-columns:var(--board-side) minmax(0,1fr) var(--board-side);
+  grid-template-rows:25px 12px minmax(0,1fr) 22px;
+  grid-template-areas:"header header header" "status field control" "vitals field control" "belt field control";
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls {
+  display:flex;flex-direction:column;height:auto;align-self:start;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls button {
+  flex:none;min-height:29px;height:auto;padding:3px 2px;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-team {
+  grid-template-columns:minmax(0,1fr);gap:1px;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-vitals-card {
+  padding:0 1px;font-size:8px;line-height:1;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray .compact-belt-row {
+  grid-template-columns:15px minmax(0,1fr);
+ }
+}
+
+/* During an iPhone rotation WebKit may briefly keep the non-snug DOM. Use
+   the same two-row command footprint in that fallback, not three rows. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:335px) {
+ body.battle-compact #battle-main:not(.battle-snug) {
+  grid-template-rows:28px 60px minmax(0,1fr);
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header,
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header button {min-height:27px}
+ body.battle-compact #battle-main:not(.battle-snug)>.controls {
+  grid-template-rows:29px 29px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls button {
+  min-height:29px;height:29px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls #start {
+  grid-area:1/1/2/2;min-width:0;font-size:11px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls .battle-skill-menu {
+  grid-area:1/2/2/3;min-height:29px;min-width:0;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls #shift {grid-area:2/1/3/2}
+ body.battle-compact #battle-main:not(.battle-snug)>.controls #reset {grid-area:2/2/3/3}
+}
+@media (max-width:559px) and (max-height:200px) {
+ /* Same center rails before WebKit has delivered the iframe resize event. */
+ body.battle-compact #battle-main:not(.battle-snug) {
+  --board-side:clamp(68px,19vw,105px);
+  grid-template-columns:var(--board-side) minmax(0,1fr) var(--board-side);
+  grid-template-rows:25px 30px minmax(0,1fr) 22px;
+  grid-template-areas:"header header header" "status field control" ". field control" "belt field control";
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header,
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header button {min-height:24px}
+ body.battle-compact #battle-main:not(.battle-snug)>.controls {
+  flex-direction:column;align-self:start;gap:2px;min-width:0;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls button {
+  flex:none;min-height:29px;padding:2px;font-size:10px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls :is(#shift,#reset) {display:none!important}
+ body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .compact-vitals-team {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .compact-vitals-card {
+  display:block;padding:0 1px 1px;font-size:8px;line-height:1.02;overflow:hidden
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .compact-vitals-prefix {display:none}
+ body.battle-compact #battle-main:not(.battle-snug)>.battle-compact-belt:not([hidden]) {
+  min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));gap:0;padding-block:1px;overflow:hidden;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.battle-compact-belt .compact-belt-row {
+  line-height:6px;grid-template-columns:15px minmax(0,1fr);min-height:0;overflow:hidden;
+ }
+}
