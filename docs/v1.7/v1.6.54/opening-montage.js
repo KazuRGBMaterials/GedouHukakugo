@@ -17,7 +17,7 @@
  const assets=new Map();
  // Game-ready rendition of the author's older opening if one is provided.
  const score='b007-opening-arranged.m4a';
- let track=null,active=null,geoMask=null,warmIndex=0,warmPlan=stockPlan;
+ let track=null,active=null,warmIndex=0,warmPlan=stockPlan;
  const reduced=global.matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=n=>Math.max(0,Math.min(1,n));
  const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
@@ -28,7 +28,7 @@
  }
  function get(asset){
   if(!assets.has(asset)){
-   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':asset==='opening-assets/19.webp'?'?v=smallWorm1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
+   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:14|17a|18|geo-walk)\.webp$/.test(asset)?'?v=geoTrail1219':/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':asset==='opening-assets/19.webp'?'?v=smallWorm1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
   }
   return assets.get(asset);
  }
@@ -40,7 +40,7 @@
  function warm(all=false,plan=active?.plan??selectedPlan()){
   const next=all?7:2;
   prime(next,plan);
-  if(all)get('opening-assets/geo.webp');
+  if(all){get('opening-assets/geo-walk.webp');get('opening-assets/geo.webp');}
   if(score&&!track){
    track=new Audio(new URL('opening-assets/'+score+'?v=seam1219',base).href);
    track.preload='auto';track.loop=false;track.volume=.63;track.playsInline=true;
@@ -105,40 +105,51 @@
   cover.addColorStop(0,'transparent');cover.addColorStop(.54,'rgba(11,17,29,'+(.71*(1-q))+')');cover.addColorStop(1,'rgba(11,17,29,'+(.97*(1-q))+')');
   ctx.fillStyle=cover;ctx.fillRect(x-40,0,W-(x-40),H);
  }
- function paintGeo(ctx,p,ms,shot){
-  const img=get('opening-assets/geo.webp');
-  if(!img.complete||!img.naturalWidth)return;
-  const h=109,w=h*img.naturalWidth/img.naturalHeight,x=270-w/2,y=168-h;
-  let q=ease((p-.16)/.50);
-  if(reduced.matches)q=1;
-  if(q<=0)return;
-  if(!geoMask){geoMask=document.createElement('canvas');geoMask.width=180;geoMask.height=244;}
-  const g=geoMask.getContext('2d'),cw=geoMask.width,ch=geoMask.height;
-  g.clearRect(0,0,cw,ch);g.globalCompositeOperation='source-over';
-  g.drawImage(img,0,0,cw,ch);
-  g.globalCompositeOperation='source-atop';
-  g.fillStyle='#2587a3a8';g.fillRect(cw/2,0,cw/2,ch);
-  g.fillStyle='#cdfcff';g.textAlign='center';g.font='bold 11px monospace';
-  const frame=reduced.matches?0:Math.floor(ms/105);
-  for(let col=0;col<7;col++)for(let row=0;row<21;row++){
-   if((row*13+col*11+frame)%5===1)continue;
-   g.globalAlpha=.47+((row*31+col*17+frame)%31)/76;
-   g.fillText(((row*9+col*5+frame+(row^col)*3)&1)?'1':'0',cw/2+9+col*12,12+row*11);
+ // A fully formed figure crosses the hall. Digits linger in the positions he has passed.
+ function geoPosition(p){
+  const t=clamp((p-.045)/.885);
+  return {cx:370-143*t,foot:145+25*t,h:76+34*t};
+ }
+ function paintGeo(ctx,p,ms){
+  const still=reduced.matches,phase=still?.94:p,pos=geoPosition(phase);
+  ctx.save();
+  const start=.05, end=Math.min(phase,.93), n=Math.floor((end-start)/.027);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let k=Math.max(0,n-23);k<=n;k++){
+   const born=start+k*.027,age=phase-born;
+   const fresh=clamp(age/.018);
+   const fade=fresh*(still?.82:clamp(1-age/.68));
+   if(fade<=.02)continue;
+   const at=geoPosition(born);
+   for(let band=0;band<9;band++){
+    const seed=k*113+band*29;
+    const spread=((seed*73)%61)/60-.5;
+    const down=band>=6;
+    const x=at.cx+11+spread*(down?20:36)+age*(down?8:34);
+    const y=down?at.foot+1+(band-7)*2.3:at.foot-at.h*(.18+band*.087)-age*(13+band*1.7)+spread*13;
+    const size=down?3.7+at.h*.017:4.5+at.h*.023+band%2*.8;
+    ctx.font=(band%3===0?'bold ':'')+size.toFixed(1)+'px monospace';
+    ctx.fillStyle=band%3===0?'#baf8ff':band%2===0?'#62cddf':'#82edeb';
+    ctx.globalAlpha=fade*(down?.58:.56+(seed%5)*.08);
+    ctx.fillText(((k+band*3+(still?0:Math.floor(ms/510)))&1)?'1':'0',x,y);
+   }
   }
-  g.globalAlpha=1;g.globalCompositeOperation='source-over';
-  // From nothing: the scan front lifts from the feet while opacity rises.
-  ctx.save();ctx.beginPath();ctx.rect(x-1,y+h*(1-q),w+2,h*q+1);ctx.clip();
-  ctx.globalAlpha=Math.pow(q,.52);ctx.drawImage(img,x,y,w,h);ctx.restore();
-  ctx.save();ctx.beginPath();ctx.rect(x+w/2,y+h*(1-q),w/2+2,h*q+1);ctx.clip();
-  // Restore the background under this half so the binary half is visibly translucent.
-  ctx.globalAlpha=1;pano(ctx,shot,reduced.matches?.6:ease(p));
-  ctx.globalAlpha=.67*Math.pow(q,.45);ctx.drawImage(geoMask,x,y,w,h);
+  const sprite=get('opening-assets/geo-walk.webp'), baseGeo=get('opening-assets/geo.webp');
+  const step=still||p>=.935?2:Math.floor(ms/176)%4;
+  const bob=still||p>=.935?0:Math.cos(ms/176*Math.PI)*1.15;
+  const h=pos.h, y=pos.foot-h+bob;
+  // Grounding stays underneath the complete character; no dissolve or transparent half.
+  ctx.globalAlpha=.28;ctx.fillStyle='#080d18';ctx.beginPath();
+  ctx.ellipse(pos.cx+1,pos.foot+1,h*.20,h*.030,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+  if(sprite.complete&&sprite.naturalWidth){
+   const size=sprite.naturalWidth/4, w=h*size/sprite.naturalHeight;
+   ctx.drawImage(sprite,step*size,0,size,sprite.naturalHeight,pos.cx-w/2,y,w,h);
+  }else if(baseGeo.complete&&baseGeo.naturalWidth){
+   const w=h*baseGeo.naturalWidth/baseGeo.naturalHeight;
+   ctx.drawImage(baseGeo,pos.cx-w/2,y,w,h);
+  }
   ctx.restore();
-  if(q>.05&&q<.98&&!reduced.matches){
-   const y2=y+h*(1-q),light=ctx.createLinearGradient(x,y2,x+w,y2);
-   light.addColorStop(0,'transparent');light.addColorStop(.46,'#b4f3ffad');light.addColorStop(1,'transparent');
-   ctx.fillStyle=light;ctx.fillRect(x,y2-1,w,2);
-  }
  }
  document.addEventListener('visibilitychange',()=>{
   if(!active)return;
@@ -189,7 +200,7 @@
   const drew=pano(ctx,s,camera);
   if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
   if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
-  if(drew&&s.id==='08'&&s.asset==='opening-assets/08.webp')paintGeo(ctx,p,elapsed,s);
+  if(drew&&s.id==='08'&&s.asset==='opening-assets/08.webp')paintGeo(ctx,p,elapsed);
   if(!still){
    const fade=index===0?0:.64*(1-ease(p/.105));
    if(fade>.01){ctx.fillStyle='rgba(6,8,15,'+fade+')';ctx.fillRect(0,0,W,H);}
