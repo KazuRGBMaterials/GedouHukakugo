@@ -1,4 +1,4 @@
-/* Wordless opening. Twenty-four shots, using the game's 400 x 204 field frame. */
+/* Wordless opening. Twenty-six shots, using the game's 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
@@ -6,8 +6,8 @@
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
     ['06',4750],['07',4300],['08',7700],['09',3600],['protect',4150],['10',4550]],
-   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2550],['14',5800],['15',1950],
-    ['16',3200],['17a',3500],['17b',4900],['18',4700],['19',7750]]
+   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2200],['rita-secret',2400],['15',1200],['14',3600],['nameless-shadows',1400],
+    ['16',2700],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
  const stockPlan=movements.flatMap(movement=>{
@@ -28,7 +28,7 @@
  }
  function get(asset){
   if(!assets.has(asset)){
-   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:17a|19)\.webp$/.test(asset)?'?v=ririCare1219':/^opening-assets\/(?:03|04|05|06|07|08|09|protect|10|12|14)\.webp$/.test(asset)?'?v=ritaWayne1219':asset==='opening-assets/11.webp'?'?v=hellorCamo1219':/^opening-assets\/(?:19|geo-soft-walk)\.webp$/.test(asset)?'?v=quietApproach1219':/^opening-assets\/18\.webp$/.test(asset)?'?v=artifactLabel1219':/^opening-assets\/(?:14|17a|geo-walk)\.webp$/.test(asset)?'?v=geoTrail1219':/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
+   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:rita-secret|nameless-shadows|16)\.webp$/.test(asset)?'?v=ritaAttack1219':/^opening-assets\/(?:17a|19)\.webp$/.test(asset)?'?v=ririCare1219':/^opening-assets\/(?:03|04|05|06|07|08|09|protect|10|12|14)\.webp$/.test(asset)?'?v=ritaWayne1219':asset==='opening-assets/11.webp'?'?v=hellorCamo1219':/^opening-assets\/(?:19|geo-soft-walk)\.webp$/.test(asset)?'?v=quietApproach1219':/^opening-assets\/18\.webp$/.test(asset)?'?v=artifactLabel1219':/^opening-assets\/(?:14|17a|geo-walk)\.webp$/.test(asset)?'?v=geoTrail1219':/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
   }
   return assets.get(asset);
  }
@@ -90,7 +90,7 @@
   const key=shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
-  const wide=['08','crash','17a','19'].includes(key),w=Math.min(iw*(key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
+  const wide=['08','crash','17a','19'].includes(key),w=Math.min(iw*(key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
   ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),(ih-h)*.49,w,h,0,0,W,H);
   return true;
  }
