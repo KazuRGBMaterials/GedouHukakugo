@@ -13,14 +13,14 @@
  '06':'被検体のリタ', '07':'取り残されたリタ', '08':'ジオがリタに近づく', '09':'ジオとリタの暮らし',
  protect:'リタを守るジオ', 'protect-scar':'リタを守り、頬に傷を負うジオ', 'rita-geo-reading':'並んで読書するリタとジオ', 'jessica-ange-workbench':'ジオはジェシカを制作し、リタはアンジェを設計', '10':'レインの誕生', crash:'トラックの場面',
  '11':'アルゲノンとヘルオル', '12':'バラード一家が吏理を見つける', '12a':'レインが吏理に飲み物を渡す', '12b':'レインと吏理が外を歩く',
- '13':'シェルターへ迫る影', 'rita-secret':'レインとニナの写真を前に、転移先を選ぶリタ', 'rita-secret-nina':'ニナの写真に印を付けるリタ（旧構図）', 'rita-secret-nina-facing':'リタの側へ向けた写真', 'rita-eye':'リタの瞳に映るネームレス', 'ambush-charge':'レインに迫る車とネームレス', 'riri-intervenes':'吏理がレインの危機に気づく', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
+ '13':'シェルターへ迫る影', 'rita-secret':'レインとニナの写真を前に、転移先を選ぶリタ', 'rita-secret-nina':'ニナの写真に印を付けるリタ（旧構図）', 'rita-secret-nina-facing':'リタの側へ向けた写真（旧構図）', 'rita-secret-nina-quarterturn':'写真を約90度回して見るリタ', 'rita-eye-frontal':'ネームレスを正面から見据えるリタ', 'rita-eye':'リタの瞳に映るネームレス', 'ambush-charge':'レインに迫る車とネームレス', 'riri-intervenes':'吏理がレインの危機に気づく', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
  '17b':'那由多とアルゲノン', '18':'ワームの発見', '19':'レインとM-AGEの保存装置'
  };
  const stock=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>Object.freeze({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-facing':id==='rita-eye'?'rita-eye-close':id)+'.webp',ms:ms*scoreMs/weight,label:labels[id]}));
+   return movement.map(([id,ms])=>Object.freeze({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-quarterturn':id==='rita-eye'?'rita-eye-frontal':id)+'.webp',ms:ms*scoreMs/weight,label:labels[id]}));
  });
- const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp','opening-assets/rita-secret.webp','opening-assets/rita-secret-nina.webp','opening-assets/rita-eye.webp']);
+ const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp','opening-assets/rita-secret.webp','opening-assets/rita-secret-nina.webp','opening-assets/rita-eye.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/rita-eye-close.webp']);
  const pathRE=/^opening-assets\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\.webp$/;
  const idRE=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
  const keys=(x,allowed)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null)&&Object.keys(x).length===allowed.length&&allowed.every(k=>Object.prototype.hasOwnProperty.call(x,k));

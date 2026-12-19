@@ -12,10 +12,11 @@
  const scoreMs=52550;
  const stockPlan=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-facing':id==='rita-eye'?'rita-eye-close':id)+'.webp',ms:ms*scoreMs/weight}));
+   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-quarterturn':id==='rita-eye'?'rita-eye-frontal':id)+'.webp',ms:ms*scoreMs/weight}));
  });
  const assets=new Map();
  const eyePairs={
+  'opening-assets/rita-eye-frontal.webp':{alt:'opening-assets/rita-eye-frontal-swing.webp',mask:[.271,.527,.058,.083]},
   'opening-assets/rita-eye.webp':{alt:'opening-assets/rita-eye-swing.webp',mask:[.546,.347,.087,.119]},
   'opening-assets/rita-eye-close.webp':{alt:'opening-assets/rita-eye-close-swing.webp',mask:[0.584, 0.494, 0.064, 0.092]}
  };
@@ -162,7 +163,7 @@
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
   const pair=eyePairs[shot.asset];
-  const precision=!!pair||['opening-assets/rita-secret-nina.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/ambush-charge.webp','opening-assets/riri-intervenes.webp'].includes(shot.asset);
+  const precision=!!pair||['opening-assets/rita-secret-nina.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/rita-secret-nina-quarterturn.webp','opening-assets/ambush-charge.webp','opening-assets/riri-intervenes.webp'].includes(shot.asset);
   const w=Math.min(iw*(precision?.998:key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
   const sx=(iw-w)*(precision?.30+p*.40:p)*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),sy=(ih-h)*.49;
   ctx.imageSmoothingEnabled=true;ctx.drawImage(image,sx,sy,w,h,0,0,W,H);
