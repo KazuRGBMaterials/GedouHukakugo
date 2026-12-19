@@ -17,10 +17,12 @@
  const assets=new Map();
  const eyeBase='opening-assets/rita-eye.webp',eyeSwing='opening-assets/rita-eye-swing.webp';
  const fullButton=document.getElementById('opening-fullscreen'),frame=fullButton?.closest('main');
- let openingFull=false,ownNative=false,fullPending=false,fullEpoch=0;
+ let openingFull=false,controlsShown=false,ownNative=false,fullPending=false,fullEpoch=0;
+ if(frame)frame.tabIndex=-1;
  const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
  function renderFull(){
   frame?.classList.toggle('opening-full',openingFull);
+  frame?.classList.toggle('opening-controls-hidden',openingFull&&!controlsShown);
   if(fullButton){
    fullButton.setAttribute('aria-pressed',String(openingFull));
    fullButton.textContent=openingFull?'全画面を戻す':'⛶ 全画面';
@@ -28,7 +30,7 @@
   }
  }
  function closeFull(){
-  ++fullEpoch;openingFull=false;renderFull();
+  ++fullEpoch;openingFull=false;controlsShown=false;renderFull();
   if(ownNative&&nativeFull()===frame){
    const exit=document.exitFullscreen||document.webkitExitFullscreen;
    try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}
@@ -36,15 +38,31 @@
   ownNative=false;
  }
  function changedFull(){
-  if(ownNative&&nativeFull()!==frame){openingFull=false;ownNative=false;renderFull();}
+  if(ownNative&&nativeFull()!==frame){openingFull=false;controlsShown=false;ownNative=false;renderFull();}
  }
  for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,changedFull);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openingFull){e.preventDefault();closeFull();}});
+ function toggleControls(){
+  controlsShown=!controlsShown;renderFull();
+  if(!controlsShown&&document.activeElement?.closest?.('#opening-fullscreen,#ui'))frame?.focus({preventScroll:true});
+ }
+ frame?.addEventListener('click',e=>{
+  if(!active||!openingFull||e.defaultPrevented||e.target?.closest?.('button,a,input,select,textarea,[role="button"]'))return;
+  toggleControls();
+ });
+ document.addEventListener('keydown',e=>{
+  if(!active||!openingFull||e.repeat)return;
+  if(e.key==='Escape'){e.preventDefault();closeFull();return;}
+  if(e.key==='Tab'&&!controlsShown){controlsShown=true;renderFull();return;}
+  if((e.key===' '||e.key==='Enter')&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"]')){
+   e.preventDefault();toggleControls();
+  }
+ });
  fullButton?.addEventListener('click',async()=>{
   if(!active||!frame||fullPending)return;
   if(openingFull){closeFull();return;}
   const epoch=++fullEpoch;
-  openingFull=true;renderFull();
+  openingFull=true;controlsShown=false;renderFull();
+  frame.focus({preventScroll:true});
   const request=frame.requestFullscreen||frame.webkitRequestFullscreen;
   if(nativeFull()||!request||!(document.fullscreenEnabled??document.webkitFullscreenEnabled??true))return;
   fullPending=true;

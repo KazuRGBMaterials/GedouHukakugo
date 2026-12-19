@@ -32,3 +32,8 @@ body>main.opening-playing.opening-full>#ui{
 body>main.opening-playing.opening-full>#ui #nav button{
  min-height:44px;padding:4px 9px;margin:0;width:auto;background:#101521d9;color:#f7ead5;
 }
+
+body>main.opening-playing.opening-full.opening-controls-hidden>#opening-fullscreen,
+body>main.opening-playing.opening-full.opening-controls-hidden>#ui {
+ visibility:hidden;pointer-events:none;
+}
