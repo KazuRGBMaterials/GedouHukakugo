@@ -1,18 +1,18 @@
-/* Wordless opening. Twenty-six shots, using the game's 400 x 204 field frame. */
+/* Wordless opening. Twenty-eight shots, using the game's 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
  // The crash opens the second movement; the musical rise into 17b and closing beats do not shift.
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
-    ['06',4750],['07',4300],['08',7700],['09',3600],['protect',4150],['10',4550]],
+    ['06',4750],['07',4300],['08',7700],['09',2350],['protect',2500],['rita-geo-reading',2150],['jessica-ange-workbench',2750],['10',2550]],
    [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2200],['rita-secret',2400],['15',1200],['14',3600],['nameless-shadows',1400],
     ['16',2700],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
  const stockPlan=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+id+'.webp',ms:ms*scoreMs/weight}));
+   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id)+'.webp',ms:ms*scoreMs/weight}));
  });
  const assets=new Map();
  // Game-ready rendition of the author's older opening if one is provided.
@@ -90,7 +90,7 @@
   const key=shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
-  const wide=['08','crash','17a','19'].includes(key),w=Math.min(iw*(key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
+  const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp',w=Math.min(iw*(key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
   ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),(ih-h)*.49,w,h,0,0,W,H);
   return true;
  }
@@ -112,7 +112,7 @@
   const move=.65*t+.35*ease(t);
   // The frame shows Rita seated. Geo is a slightly taller adult when
   // their depth lines meet: keep his soles planted and scale both axes.
-  return {cx:365-105*move,foot:147+31*move,h:94+34*move};
+  return {cx:357-130*move,foot:146+32*move,h:100+48*move};
  }
  function paintGeo(ctx,p){
   const still=reduced.matches,phase=still?.94:p,pos=geoPosition(phase);
@@ -149,10 +149,10 @@
   ctx.ellipse(pos.cx+1,pos.foot+1,h*.20,h*.030,0,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
   if(sprite.complete&&sprite.naturalWidth){
-   const size=sprite.naturalWidth/4, w=h*size/sprite.naturalHeight;
+   const size=sprite.naturalWidth/4, w=h*size/sprite.naturalHeight*1.14;
    ctx.drawImage(sprite,step*size,0,size,sprite.naturalHeight,pos.cx-w/2,y,w,h);
   }else if(baseGeo.complete&&baseGeo.naturalWidth){
-   const w=h*baseGeo.naturalWidth/baseGeo.naturalHeight;
+   const w=h*baseGeo.naturalWidth/baseGeo.naturalHeight*1.14;
    ctx.drawImage(baseGeo,pos.cx-w/2,y,w,h);
   }
   ctx.restore();
@@ -208,7 +208,7 @@
   if(encounter){
    // Establish the hall first, then push in on both figures. The trail shares their camera.
    const close=still?1:ease((p-.28)/.59);
-   const scale=1+.41*close, focusX=W/2-22*close, focusY=H/2+12*close;
+   const scale=1+.27*close, focusX=W/2-30*close, focusY=H/2+2*close;
    ctx.save();
    ctx.translate(W/2-focusX*scale,H/2-focusY*scale);ctx.scale(scale,scale);
    drew=pano(ctx,s,camera);
