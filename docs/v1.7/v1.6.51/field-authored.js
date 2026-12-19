@@ -1,17 +1,18 @@
 // Render the battle sprite sheets in field world coordinates; collision is independent.
 import {spriteActor,spriteAction} from './battle-sprite-deck.js';
+import {fieldStature as expectedHeight} from '../v1.6.54/field-stature.js?v=1';
 
 // [median opaque standing pixels above the foot pivot, desired visible world pixels].
 // One scale per character across all 8 directions and motion frames; no stretching.
 const fieldStature=Object.freeze({
- 'ロザ':[102,47], 'レイン':[98,45], '那由多':[83,38],
+ 'メイジ':[105,49.5],  'ロザ':[102,47], 'レイン':[98,45], '那由多':[83,38],
  'タチバナ':[102,47], 'ジェシカ':[103,46], 'ネームレス':[102,47],
  'ナナシ':[102,47], 'CAGE':[94,48], '空絶のカクリ':[103,47],
  'アルゲノン':[103,47], 'ヘルオル':[105,49],
 });
 export function fieldFrameScale(name,boxHeight,frameScale=1){
  const spec=fieldStature[name];
- return (spec?boxHeight/45*spec[1]/spec[0]:boxHeight/116)*frameScale;
+ return (spec?boxHeight/45*expectedHeight(name,spec[1])/spec[0]:boxHeight/116)*frameScale;
 }
 const directions=new Set(['S','SE','E','NE','N','NW','W','SW']);
 export function fieldActorFrame(manifest,name,facing='S',moving=false,time=0){
@@ -31,7 +32,7 @@ export function fieldActorFrame(manifest,name,facing='S',moving=false,time=0){
  return {name:resolved.key,stand,active,rigged:!!clip,step:moving?Math.floor(t*12)%4:0};
 }
 export function createFieldAuthored(win=window,{stableHeight=false}={}){
- const url=new URL('./sprite-art/manifest.json',import.meta.url);
+ const url=new URL('../v1.6.52/sprite-art/manifest.json',import.meta.url);
  let manifest=null,load=null;
  const images=new Map(), silhouettes=new Map();
  let scan=null;
@@ -64,7 +65,7 @@ export function createFieldAuthored(win=window,{stableHeight=false}={}){
   const im=images.get(f.file);
   return im.complete&&im.naturalWidth>=f.x+f.w&&im.naturalHeight>=f.y+f.h?im:null;
  }
- function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false}={}){
+ function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false,feet=null}={}){
   if(!manifest){ensure();return false;}
   const moving=!seated&&(time!==null||pose!==0);
   const spec=fieldActorFrame(manifest,name,facing,moving,time??pose*.0833);
@@ -77,7 +78,7 @@ export function createFieldAuthored(win=window,{stableHeight=false}={}){
   // Standing and walking retain the same visible stature while each pose stays proportional.
   const scale=visible>=stature?.[0]*.67?raw*stature[0]/visible:raw;
   const sx=f.x,sy=f.y,fw=f.w,fh=f.h,px=f.pivotX,py=f.pivotY;
-  const mid=x+w/2,base=y+h*.95;
+  const mid=x+w/2,base=Number.isFinite(feet)?feet:y+h;
   // For directions without a full walk cycle, animate a two-phase step without mirroring.
   const beat=[0,1,0,-1][spec.step];
   ctx.save();ctx.imageSmoothingEnabled=false;

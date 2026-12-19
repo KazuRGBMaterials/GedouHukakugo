@@ -1,7 +1,8 @@
 import {WIDTH,HEIGHT,WALLS} from './versus-field.js?v=2';
-import {createFieldBattleBodies} from './field-battle-bodies.js?v=2';
-import {createRainFieldBody} from './rain-field-body.js?v=2';
-import {createFieldAuthored} from '../v1.6.51/field-authored.js?v=2';
+import {createFieldBattleBodies} from './field-battle-bodies.js?v=3';
+import {createRainFieldBody} from './rain-field-body.js?v=3';
+import {createFieldAuthored} from '../v1.6.51/field-authored.js?v=3';
+import {fieldStature} from './field-stature.js?v=1';
 const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true});
 export function makeFieldView(canvas,self,activeSide){
  const ctx=canvas.getContext('2d',{alpha:false});rain.ensure();authored.ensure();
@@ -39,15 +40,16 @@ export function makeFieldView(canvas,self,activeSide){
    ctx.restore();
    const w=32,h=45,left=x-w/2,top=y-h-jump;
    if(!(bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
-        rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
-        authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+        rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
+        authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         window.GedouMobArt?.draw(p.character=== 'テストダミー'?'監視兵':p.character,p.face,pose,left,top,w,h,ctx))){
     ctx.fillStyle=team;ctx.fillRect(x-8,y-30,16,20);ctx.fillRect(x-5,y-37,10,9);
    }
-   ctx.fillStyle='#081216';ctx.fillRect(x-24,y-61,48,5);
-   ctx.fillStyle=team;ctx.fillRect(x-23,y-60,46*p.hp/p.maxHp,3);
+   const labelY=y-jump-Math.max(61,fieldStature(p.character)+11);
+   ctx.fillStyle='#081216';ctx.fillRect(x-24,labelY,48,5);
+   ctx.fillStyle=team;ctx.fillRect(x-23,labelY+1,46*p.hp/p.maxHp,3);
    ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillStyle=own?'#ffe499':'#fff';
-   ctx.fillText(p.character+(row.uid?'':' CPU'),x,y-65);
+   ctx.fillText(p.character+(row.uid?'':' CPU'),x,labelY-4);
   }
   id=requestAnimationFrame(frame);
  }

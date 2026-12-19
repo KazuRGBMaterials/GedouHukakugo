@@ -1,3 +1,4 @@
+import {fieldStature} from './field-stature.js?v=1';
 // Field-only body adapter. Ordinary exploration uses neutral poses and real strides; combat art stays separate.
 const directions=['S','SE','E','NE','N','NW','W','SW'];
 const aliases=Object.freeze({'M-AGE':'メイジ','MAGE':'メイジ','社会的責任担当':'タチバナ','カクリ':'空絶のカクリ','ＣＡＧＥ':'CAGE'});
@@ -16,14 +17,14 @@ const walkingRows=[1,0,2,0];
 export function fieldBattleFrame(name,facing='S',pose=0,time=null){
  name=aliases[name]??name;
  if(!Object.hasOwn(art,name))return null;
- const [file,native,world,ready]=art[name];
+ const [file,native,backup,ready]=art[name];
  const col=Math.max(0,directions.indexOf(facing));
  const moving=pose!==0||Number.isFinite(time);
  const t=Number.isFinite(time)?Math.max(time,0):pose*.09;
  const phase=moving?Math.floor(t*12+.0001)%4:0;
  // Row 0 south is the old narrow silhouette; never swap it in when walking.
  const row=ready;
- return {canonical:name,file:'active-chibi-'+file+'.webp',natural:natural[name],col,row,stepRow:moving?walkingRows[Math.floor(t*10+.0001)%4]:0,phase,moving,native,world};
+ return {canonical:name,file:'active-chibi-'+file+'.webp',natural:natural[name],col,row,stepRow:moving?walkingRows[Math.floor(t*10+.0001)%4]:0,phase,moving,native,world:fieldStature(name,backup)};
 }
 export function createFieldBattleBodies(win=window){
  const images=new Map();
@@ -46,7 +47,7 @@ export function createFieldBattleBodies(win=window){
  function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false,feet=null,combat=false}={}){
   if(seated)return false;
   const f=fieldBattleFrame(name,facing,pose,time);if(!f)return false;
-  const action=imageFor(f.file),walk=combat?null:imageFor(f.natural),base=Number.isFinite(feet)?feet:y+h*.95;
+  const action=imageFor(f.file),walk=combat?null:imageFor(f.natural),base=Number.isFinite(feet)?feet:y+h;
   if(walk?.complete&&walk.naturalWidth===8*SIZE&&walk.naturalHeight===3*SIZE){
    const scale=h/45*f.world/105;
    ctx.save();
