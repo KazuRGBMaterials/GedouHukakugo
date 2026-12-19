@@ -1,11 +1,19 @@
-/* Wordless opening. Eight expandable shots, using the game's 400 x 204 field frame. */
+/* Wordless opening. Twenty shots, using the game's 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
- const plan=[
-   {id:'01',ms:4650},{id:'02',ms:4550},{id:'03',ms:4800},{id:'04',ms:4100},
-   {id:'05',ms:3850},{id:'06',ms:4850},{id:'07',ms:4350},{id:'08',ms:6700},
+ // The two movements each run across one complete play of the unchanged score.
+ const movements=[
+   [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
+    ['06',4750],['07',4300],['08',7700],['09',5800],['10',6500]],
+   [['11',5900],['12',5500],['13',4450],['14',7800],['15',2800],
+    ['16',4850],['17a',5900],['17b',4900],['18',4700],['19',7750]]
  ];
+ const scoreMs=52550;
+ const plan=movements.flatMap(movement=>{
+   const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
+   return movement.map(([id,ms])=>({id,ms:ms*scoreMs/weight}));
+ });
  const assets=new Map();
  // Game-ready rendition of the author's older opening if one is provided.
  const score='b007.m4a';
@@ -15,17 +23,21 @@
  const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
  function get(name){
   if(!assets.has(name)){
-   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp',base).href;assets.set(name,im);
+   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=op20',base).href;assets.set(name,im);
   }
   return assets.get(name);
  }
- function warm(all=false){
-  const next=all?plan.length:2;
+ function prime(next){
+  next=Math.min(plan.length,next);
   while(warmIndex<next)get(plan[warmIndex++].id);
+ }
+ function warm(all=false){
+  const next=all?7:2;
+  prime(next);
   if(all)get('geo');
   if(score&&!track){
    track=new Audio(new URL('opening-assets/'+score,base).href);
-   track.preload='auto';track.volume=.63;track.playsInline=true;
+   track.preload='auto';track.loop=true;track.volume=.63;track.playsInline=true;
   }
  }
  function sound(enabled){
@@ -48,8 +60,8 @@
   const image=get(key);
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
-  const w=Math.min(iw*.865,ih*W/H),h=w*H/W;
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p,(ih-h)*.49,w,h,0,0,W,H);
+  const wide=['08','17a','19'].includes(key),w=Math.min(iw*(key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:1),(ih-h)*.49,w,h,0,0,W,H);
   return true;
  }
  function placeArtifacts(ctx,p){
@@ -104,18 +116,17 @@
   if(document.hidden){if(active.hiddenAt===null)active.hiddenAt=now;}
   else if(active.hiddenAt!==null){active.at+=now-active.hiddenAt;active.hiddenAt=null;}
  });
- const defaultMs=plan.reduce((all,s)=>all+s.ms,0);
  function draw(ctx,now){
   if(!active)return false;
-  const total=score?52550:defaultMs;
-  const t=Math.max(0,(active.hiddenAt??now)-active.at)*defaultMs/total;
+  const t=Math.max(0,(active.hiddenAt??now)-active.at);
   let offset=0,index=plan.findIndex(s=>{if(t<offset+s.ms)return true;offset+=s.ms;return false;});
   if(index<0){finish();return true;}
+  prime(index+7);
   const s=plan[index],elapsed=t-offset,p=clamp(elapsed/s.ms),still=reduced.matches;
   ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
   const camera=still?.6:ease(p);
   const drew=pano(ctx,s.id,camera);
-  if(!drew&&index>0)pano(ctx,plan[index-1].id,1);
+  if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j].id,1))break;
   if(drew&&s.id==='02'&&!still)placeArtifacts(ctx,p);
   if(drew&&s.id==='08')paintGeo(ctx,p,elapsed);
   if(!still){
