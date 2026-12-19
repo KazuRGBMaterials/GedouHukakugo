@@ -11,7 +11,7 @@
 <label>接続方法<select id="mode"><option value="network" selected>ネットワーク対戦（基本）</option><option value="local">1台で対戦（操作切替）</option><option value="cpu">1台でCPU対戦</option></select></label>
 <section id="network-room"><label>プレイヤー名<input id="net-name" maxlength="16" value="プレイヤー" autocomplete="nickname"></label><label>招待コード<input id="net-code" maxlength="12" placeholder="12文字" autocapitalize="characters"></label><div class="netrow"><button id="net-create">ルーム作成</button><button id="net-join">参加</button><button id="net-leave" disabled>退出</button></div><p id="net-status" role="status">ルームを作成するか招待コードで参加してください。</p><div id="net-invite" hidden><label>招待URL<input id="net-url" readonly></label><button id="net-copy">招待URLをコピー／共有</button></div><p id="net-members"></p></section>
 <section id="net-config" hidden aria-label="通信対戦の設定">
- <p>全員が対戦形式・人数・CPU枠を変更できます。人のキャラとHPは自分で設定します。空いた枠はCPUです。</p>
+ <p>全員が対戦形式・人数・CPU枠を変更できます。人のキャラとHPは自分で設定します。空いた枠はCPUです。4対4とバトルロイヤルは最大8人。同じ部屋のロビーへ戻って再戦できます。</p>
  <div class="net-grid">
   <label>戦場<select id="net-stage"></select></label><label>対戦形式<select id="net-rule"></select></label>
   <label id="net-a-box">Aチーム人数<select id="net-a"></select></label><label id="net-b-box">Bチーム人数<select id="net-b"></select></label>
@@ -38,8 +38,8 @@
 </section>
 <script type="module">
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
-import {createVersusRoom} from "./versus-room.js?v=teamPause5";
-import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster} from "./versus-lobby.js?v=1";
+import {createVersusRoom} from "./versus-room.js?v=rematch6";
+import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster} from "./versus-lobby.js?v=2";
 import {ACTIONS,makeField,advanceField} from "./versus-field.js?v=2";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
 import {makeFieldControls} from "./versus-field-controls.js?v=2";
@@ -103,7 +103,8 @@ $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.
 const gateway=createFirebaseGateway(),protocol='gedou-versus-5';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
-let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lastPending=null;
+let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lastPending=null,cancelFrameWait=null;
+const matchKey=(round,kind)=>`${session?.code||''}/${round}/${kind}`;
 let fieldInputs={},fieldControl=null,outboundMove=null,outboundActions=[],fieldSending=false,previousFieldSide=null,fieldSuspended=false;
 function panel(open){$('team-panel').hidden=!open;$('team-setup').setAttribute('aria-expanded',String(open));if(!open)teamKey='';}
 function showTeamButton(visible){$('team-setup').hidden=!visible;$('team-setup').disabled=false;if(!visible)panel(false);}
@@ -158,7 +159,7 @@ function selectPacket(name,first,second,side){
  const i=posIndex[name];return envelope(i>=31?second:first,i%31,side);
 }
 function renderLobby(s){
- const people=orderedMembers(members,session.meta.owner),sides=layout(s);
+ const people=orderedMembers(members,session.meta.owner).slice(0,8),sides=layout(s);
  const key=JSON.stringify([s,people.map(id=>[id,members[id].label]),mayEdit()]);
  if(key===viewKey)return;viewKey=key;
  const choices=(vals)=>vals.map(v=>[v,v+'人']);
@@ -192,18 +193,19 @@ function updateNetworkUI(){
  for(const id of ['net-create','net-join'])$(id).disabled=active||connecting||!gateway.realtimeConfigured;
  $('net-leave').disabled=!active||connecting;$('net-invite').hidden=!active;
  $('net-name').disabled=active;$('net-code').disabled=active;
- const n=Object.keys(members).length,slots=latest?.settings?layout(latest.settings).slots.length:0;
- $('launch').textContent=net?'この設定で始める（ホスト）':'対戦開始';
+ const connected=Object.keys(members).length,n=Math.min(8,connected),slots=latest?.settings?layout(latest.settings).slots.length:0;
+ $('launch').textContent=net?(latest?.round?'同じ部屋で再戦する':'この設定で始める（ホスト）'):'対戦開始';
  $('launch').hidden=net&&!host;
  $('launch').disabled=net&&(!mayEdit()||!host||n<2||n>slots);
- $('net-members').textContent=active?'接続 '+n+'人'+(slots?' ／ 対戦 '+slots+'枠（CPU '+Math.max(0,slots-n)+'）':''):'';
+ $('net-members').textContent=active?'接続 '+n+'人'+(slots?' ／ 対戦 '+slots+'枠（CPU '+Math.max(0,slots-n)+'）':'')+(connected>8?' ／ 追加の参加者は観戦':''):'';
  if(active){
   const u=new URL(location.href);u.searchParams.set('room',session.code);$('net-url').value=u.href;$('net-code').value=session.code;
   if(latest?.settings)renderLobby(latest.settings);
  }
 }
 function closeFrame(){
- generation++;$('frame').src='about:blank';window.shakudo=null;netPort=null;loading=false;
+ generation++;cancelFrameWait?.();cancelFrameWait=null;viewKey='';netPort=null;loading=false;
+ $('frame').src='about:blank';window.shakudo=null;
  fieldView?.clear();fieldView=null;fieldControl?.clear();fieldControl=null;outboundMove=null;outboundActions=[];$('net-field').hidden=true;$('frame').hidden=false;
  previousFieldSide=null;showTeamButton(false);$('net-pause').hidden=true;$('play').hidden=true;$('setup').hidden=false;$('again').hidden=false;$('net-play-leave').hidden=true;$('back').textContent='キャラ選択';$('back').disabled=false;
 }
@@ -219,19 +221,25 @@ function lobbyBackUI(state){
  $('back').textContent='ロビーに戻る';
 }
 function mountNetwork(state,host){
+ cancelFrameWait?.();const token=matchKey(state.round,'grid');viewKey=token;
  const g=++generation,ids=Object.keys(state.roster),a=A.filter(id=>ids.includes(id)),b=B.filter(id=>ids.includes(id)),roster=Object.fromEntries(ids.map(id=>[id,state.roster[id].character]));
  const side=rosterSide(state,own()),humans=ids.filter(id=>state.roster[id].uid);
  netPort=null;$('net-field').hidden=true;$('frame').hidden=false;
  $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=true;$('again').hidden=true;showTeamButton(state.rule==='team');lobbyBackUI(state);$('status').textContent='通信戦闘を読み込み中…';
  return new Promise((resolve,reject)=>{
-  let ready=false;const timeout=setTimeout(()=>{if(!ready){ready=true;reject(Error('戦闘画面の読み込み時間超過'));}},20000);
-  const bridge={freeVersus:true,networkVersus:true,networkSide:side,networkHost:host,localVersus:false,versusMode:state.rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:side,
+  let ready=false;
+  const done=(error,port)=>{if(ready)return;ready=true;clearTimeout(timeout);if(cancelFrameWait===cancel)cancelFrameWait=null;
+   if(error)reject(error);else resolve(port);};
+  const cancel=()=>done(new DOMException('以前の戦闘の読み込みを中止','AbortError'));
+  const timeout=setTimeout(()=>done(Error('戦闘画面の読み込み時間超過')),20000);
+  cancelFrameWait=cancel;
+  const bridge={freeVersus:true,networkVersus:true,networkView:token,networkSide:side,networkHost:host,localVersus:false,versusMode:state.rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:side,
    hint(message){if(g!==generation)return;const result=latest?.battle&&resultText(latest);$('status').textContent=result||(latest?.hostAway?'ホストの画面が非表示':latest?.paused?'一時停止中':null)||((side?'操作：'+roster[side]:'観戦')+' ｜ '+message);},
-   networkReady(port){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);netPort=port;resolve(port);},
+   networkReady(port){if(g!==generation||ready)return;netPort=port;done(null,port);},
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
-   done(){},fail(message){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);reject(Error(message));}
+   done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='./encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=onlineLobby1219&t='+Date.now();
+  window.shakudo=bridge;$('frame').src='./encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=rematch1220&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 function cleanIntent(raw){
@@ -249,12 +257,13 @@ const engine={
  lobby:mode=>({schemaVersion:1,protocol,mode,phase:'lobby',revision:0,round:0,control:null,paused:false,hostAway:false,settings:settings(),roster:{},feedback:{},acks:{},battle:null,field:null}),
  async prepareBattle(state,rows,owner){
   if(state.phase!=='lobby'||Object.keys(rows).length<2)return false;
-  const rule=state.settings.rule,roster=buildRoster(state.settings,rows,owner);
+  const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,roster=buildRoster(state.settings,rows,owner);
   if(state.settings.stage==='field'){
    const field=makeField(roster,rule);
    Object.assign(state,{field,rule,roster,battle:null,control:null,paused:false,hostAway:false,phase:'running',round:state.round+1});fieldInputs={};state.revision++;return true;
   }
-  const port=await mountNetwork({...state,rule,roster},true);if(!room)throw Error('ルームから退出しました');
+  const port=await mountNetwork({...state,round:nextRound,rule,roster},true);
+  if(room!==ownerRoom||state.phase!=='lobby'||state.round!==nextRound-1)throw new DOMException('以前の戦闘の読み込みを中止','AbortError');
   const battle=port.initial();
   for(const [id,r] of Object.entries(roster))battle[id].hp=battle[id].maxHp=r.hp;
   Object.assign(state,{battle,rule,roster,field:null,control:null,paused:false,hostAway:false,phase:'planning',round:state.round+1});state.revision++;return true;
@@ -264,7 +273,7 @@ const engine={
   const input=cleanIntent(raw),seat=rosterSide(state,uid),side=activeSeat(state,uid);let accepted=false,message='';
   if(!input)return false;
   // Clear the current match without leaving the room or losing its settings.
-  if(input.kind==='shift'&&input.x===19&&(state.phase==='finished'||uid===session?.meta.owner&&!preparing&&state.phase!=='lobby')){
+  if(input.kind==='shift'&&input.x===19&&(input.y===0||input.y===state.round%31)&&(state.phase==='finished'||uid===session?.meta.owner&&!preparing&&state.phase!=='lobby')){
    Object.assign(state,{phase:'lobby',battle:null,field:null,control:null,paused:false,hostAway:false,processed:null,roster:{}});fieldInputs={};accepted=true;
   }else if(input.kind==='shift'&&input.x===16&&state.phase==='running'&&seat&&[0,1].includes(input.y)){
    const next=input.y===1;
@@ -280,10 +289,10 @@ const engine={
     message=input.x===18&&input.y===0?'CPUに切り替えました':'操作キャラを切り替えました';
    }else message='操作できるのは自分の枠か、担当者のいない味方枠です';
   }else if(isLobbyInput(input)&&state.phase==='lobby'&&!preparing){
-   const enough=Object.keys(rows).length;
+   const enough=Math.min(8,Object.keys(rows).length);
    const current=layout(state.settings).slots;
-   const humanSpan=orderedMembers(rows,session.meta.owner).length;
-   if(enough<=8&&(![28,29,30].includes(input.x)||current.indexOf(input.target)>=humanSpan))
+   const humanSpan=Math.min(8,orderedMembers(rows,session.meta.owner).length);
+   if(![28,29,30].includes(input.x)||current.indexOf(input.target)>=humanSpan)
     accepted=changeSetting(state.settings,input,uid,enough,characters);
    message=accepted?'設定を同期しました':'その設定では参加者全員が入れません。人数や対戦ルールを変更してください';
   }else if(state.field&&state.phase==='running'&&!state.paused&&!state.hostAway&&side&&state.field.p[side]?.hp){
@@ -302,6 +311,7 @@ const engine={
   }else if(side&&state.battle&&state.phase!=='finished'&&!isLobbyInput(input)&&!(input.kind==='shift'&&input.x===19)){
    accepted=!!netPort?.apply(state.battle,side,input);
   }
+  if(accepted&&input.kind==='shift'&&input.x===19)message='同じ部屋のロビーに戻りました';
   state.feedback[uid]=message||(accepted?'入力を受理しました':'今はその操作ができません');state.revision++;
   return accepted;
  },
@@ -334,6 +344,7 @@ engine.reconcileTeam=reconcileTeam;
 engine.clearFieldInput=()=>{fieldInputs={};};
 function fieldDisplay(state){
  if(!fieldView){
+  viewKey=matchKey(state.round,'field');
   $('frame').hidden=true;$('net-field').hidden=false;$('setup').hidden=true;$('play').hidden=false;$('swap').hidden=$('again').hidden=true;
   fieldView=makeFieldView($('duel-canvas'),own(),activeSeat);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
   fieldControl=makeFieldControls({root:$('net-field'),send:queueField,player:()=>latest?.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden?latest?.field?.p?.[activeSeat(latest,own())]:null});
@@ -358,7 +369,15 @@ function onSnapshot(state,info){
  latest=state;session=info;refreshPause(state);
  const ack=state.acks?.[own()];
  if(lastPending&&ack?.id===lastPending){lastPending=null;if(!ack.accepted)networkStatus(ack.message);}
- if(state.phase==='lobby'&&!preparing&&!$('play').hidden)closeFrame();
+ if(state.phase==='lobby'){
+  const returning=!preparing&&!$('play').hidden;
+  if(returning)closeFrame();
+  updateNetworkUI();
+  if(state.round&&returning)networkStatus('同じ部屋のロビーです。設定を変えて、ホストから再戦できます。');
+  return;
+ }
+ const key=matchKey(state.round,state.field?'field':'grid');
+ if(viewKey&&viewKey!==key)closeFrame();
  updateNetworkUI();
  if(state.field){fieldDisplay(state);return;}
  if(!state.battle)return;
@@ -366,7 +385,11 @@ function onSnapshot(state,info){
  $('team-setup').disabled=state.phase==='finished';drawTeam(teamRows(state,own()));
  if(netPort){gridDisplay(state);return;}
  if(!loading&&!preparing){
-  loading=true;mountNetwork(state,info.host).then(port=>{if(latest?.battle)gridDisplay(latest);}).catch(e=>{networkStatus(e.message);closeFrame();}).finally(()=>loading=false);
+  loading=true;
+  const ready=mountNetwork(state,info.host),g=generation;
+  ready.then(()=>{if(g===generation&&latest?.battle&&viewKey===key)gridDisplay(latest);}).catch(e=>{
+   if(g===generation&&e.name!=='AbortError'){closeFrame();networkStatus(e.message);}
+  }).finally(()=>{if(g===generation)loading=false;});
  }
 }
 async function connectNetwork(kind){
@@ -381,10 +404,11 @@ async function connectNetwork(kind){
 }
 async function prepareNetwork(){
  if(!session?.host||!mayEdit()||Object.keys(members).length<2)return;
+ const owner=room;
  preparing=true;updateNetworkUI();
- try{await room.prepare();if(latest?.battle&&netPort)gridDisplay(latest);}
- catch(e){closeFrame();networkStatus(e.message);}
- finally{preparing=false;updateNetworkUI();if(latest?.phase==='lobby'&&!$('play').hidden)closeFrame();}
+ try{await owner.prepare();if(room===owner&&latest?.battle&&netPort)gridDisplay(latest);}
+ catch(e){if(room===owner&&e.name!=='AbortError'){if(latest?.phase==='lobby')closeFrame();networkStatus(e.message);}}
+ finally{if(room===owner){preparing=false;updateNetworkUI();if(latest?.phase==='lobby'&&!$('play').hidden)closeFrame();}}
 }
 async function sendNetwork(intent){
  if(!room||!latest)return;
@@ -395,7 +419,7 @@ async function sendNetwork(intent){
  }catch(e){networkStatus(e.message);}
 }
 async function leaveNetwork(){
- const old=room;room=null;session=null;latest=null;members={};lastPending=null;viewKey='';closeFrame();
+ const old=room;room=null;session=null;latest=null;members={};lastPending=null;preparing=false;viewKey='';closeFrame();
  try{await old?.leave();}finally{const u=new URL(location.href);u.searchParams.delete('room');history.replaceState(null,'',u);updateNetworkUI();}
 }
 function queueField(intent,isAction){
@@ -421,7 +445,7 @@ async function drainField(){
  }catch(e){networkStatus(e.message);outboundMove=null;outboundActions=[];}
  finally{fieldSending=false;if((outboundMove||outboundActions.length)&&latest?.field&&latest.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden)void drainField();}
 }
-$('back').onclick=()=>{if(!room){closeFrame();return;}void sendNetwork(envelope(19,0));};
+$('back').onclick=()=>{if(!room){closeFrame();return;}void sendNetwork(envelope(19,(latest?.round||0)%31));};
 $('net-play-leave').onclick=leaveNetwork;
 $('net-create').onclick=()=>connectNetwork('create');$('net-join').onclick=()=>connectNetwork('join');$('net-leave').onclick=leaveNetwork;
 $('net-copy').onclick=async()=>{const r=await shareInvite($('net-url').value);if(r==='copied')networkStatus('招待URLをコピーしました');else if(r==='manual'){$('net-url').focus();$('net-url').select();}};

@@ -174,7 +174,11 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   const s=active;if(!s?.state)throw Error("未接続");
   const input=cleanIntent(raw);if(!input)throw Error("不正な入力");
   if(s.host){
-   const accepted=applyIntent(s.state,uid,input,s.members);await publish(s,true);return {accepted,local:true};
+   const accepted=applyIntent(s.state,uid,input,s.members);
+   // Analog input only updates the host's input buffer. The simulated frame
+   // carries those results, so a pile of movement writes cannot delay rematch.
+   if(!(accepted&&s.state.field&&['landing','reserve'].includes(input.kind)))await publish(s,true);
+   return {accepted,local:true};
   }
   const node=api.push(ref(s.code,"inputs/"+uid));
   try{await stage("ゲスト操作送信（beltRooms/inputs）",()=>api.set(node,{...input,at:api.serverTimestamp()}));}
@@ -190,9 +194,18 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
  }
  async function prepare(options){
   const s=active;if(!s?.host)throw Error("ホストのみ実行できます");
-  const members=await stage("参加者一覧の確認",()=>api.get(ref(s.code,"members")));
-  s.members=members.val()||{};
-  if(await prepareBattle(s.state,s.members,uid,options))await publish(s,true);
+  if(s.preparing||s.state.phase!=='lobby')throw Error('ロビーに戻ってから開始してください');
+  // The room already subscribes to current membership; don't block a rematch
+  // on an extra read that can hang when the browser has just resumed.
+  if(Object.keys(s.members).length<2)throw Error('2人以上が接続すると開始できます');
+  s.preparing=true;
+  try{
+   if(!await prepareBattle(s.state,s.members,uid,options))throw Error('対戦を開始できませんでした。ロビーで設定を確認してください');
+   if(active!==s)throw new DOMException('ルームを退出しました','AbortError');
+   // A write is queued for the live connection. UI transitions immediately
+   // through onState, even when the previous write has not been acknowledged.
+   void publish(s);
+  }finally{s.preparing=false;}
  }
  async function start(){
   const s=active;if(!s?.host)throw Error("ホストのみ実行できます");

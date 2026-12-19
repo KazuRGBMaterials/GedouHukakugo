@@ -1757,6 +1757,7 @@ const labels = { climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強�
 const colorNames = { yellow: "黄", blue: "青", red: "赤" };
 const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
 const bridge=parent.shakudo;
+if(bridge?.networkView&&new URL(location.href).searchParams.get("networkView")!==bridge.networkView)return;
 const [boss,enemyHP,lineup,total,special]=bridge.event;
 const finalDuel=isFinalDuel(bridge);
 const team=lineup.split(',');

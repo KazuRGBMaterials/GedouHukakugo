@@ -49,7 +49,7 @@ export function changeSetting(s,input,uid,rosterSize,names){
  Object.assign(s,next);return true;
 }
 export function buildRoster(s,rows,owner){
- const users=orderedMembers(rows,owner);
+ const users=orderedMembers(rows,owner).slice(0,8);
  const {a,b,slots}=layout(s);
  if(!users.length||slots.length<users.length)throw Error('参加者全員が入れる人数にしてください');
  const mapped={};
