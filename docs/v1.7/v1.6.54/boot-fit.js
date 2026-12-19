@@ -681,8 +681,18 @@ function expressionForDialogue(name,line){
  if(/ごめん|すま[なん]|さよなら|悲し|寂し|もう会え|失っ/.test(s))return 'sad';
  return 'neutral';
 }
+// Face-only variants, so the miniature/sprite and battle designs never change.
+const storyFace=(name,size)=>({src:new URL('./story-assets/'+name+'.webp?v=awakeFaces1219',location.href).href,width:size,height:size,x:0,y:0,w:size,h:size});
 function artworkFor(name,expression='neutral',kind='face',context=null){
- if(identityFor(name)==='レイン'&&expression==='surprise'&&kind==='face'&&context?.chapter===1)return party(760,49,74);
+ const who=identityFor(name);
+ if(kind==='face'){
+  if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
+  if(who==='レイン'){
+   if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
+   if(context?.rainCool)return storyFace('rain-cool-face',352);
+   if(expression==='surprise'&&context?.chapter===1)return party(760,49,74);
+  }
+ }
  const n=identityFor(name),hd=window.GedouMobArt?.portrait(n,kind);if(hd)return hd;const s=main[n]||npc.get(n);if(!s)return null;
  return kind==='bust'?(s.expressions[expression]||s.bust):(s.expressions[expression]||s.face);
 }
@@ -3003,7 +3013,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=1631mob&t='+t+draft}return './encounter-fit.html?grid=1&rev=1631mob&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return './field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=awakeControls1219&t='+t+draft}return './encounter-fit.html?grid=1&rev=1631mob&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',location.href).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3083,6 +3093,14 @@ function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
 }
 // STABLE_DIALOGUE_ART: do not tear down decoded portraits or repeat an identical picture.
 const portraitRenders=new WeakMap();
+// Use the in-story beat, not an absolute row number, so inserted dialogue does not shift the change.
+const rainCoolBeat=data[1].events.findIndex(e=>e.includes('先ほどまでの温かさが消えていった'));
+function faceTimeline(ch,i,text){
+ const origin=data[ch]?.origin?.[i];
+ const cut=rainCoolBeat>=0?rainCoolBeat:data[1].events.findIndex((_,j)=>data[1].origin[j]===8);
+ return {chapter:ch,rainCool:ch>=2||(ch===1&&cut>=0&&i>=cut),
+  rainPrank:ch===8&&(origin===29||(/ひゃあ/.test(text)&&/いつからそこに/.test(text)))};
+}
 let illustrationGeneration=0,lastDialogueChapter=null;
 function faceOf(who){
  const box=$('speaker-picture');
@@ -3091,7 +3109,7 @@ function faceOf(who){
  if(!who||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
- const identity=identityFor(who),expression=expressionForScene(identity,line),spec=(state.c===0?window.GedouCouncilArt?.portrait(who):null)??gameDirector.dialogue.character(identity,expression,'face',{chapter:state.c});
+ const identity=identityFor(who),expression=expressionForScene(identity,line),spec=(state.c===0?window.GedouCouncilArt?.portrait(who):null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const key=JSON.stringify([who,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
