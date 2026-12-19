@@ -110,7 +110,9 @@
   const t=clamp((p-.10)/.77);
   // Short approach with a gentle start and a settled final hold.
   const move=.65*t+.35*ease(t);
-  return {cx:365-105*move,foot:143+22*move,h:77+25*move};
+  // The frame shows Rita seated. Geo is a slightly taller adult when
+  // their depth lines meet: keep his soles planted and scale both axes.
+  return {cx:365-105*move,foot:147+31*move,h:94+34*move};
  }
  function paintGeo(ctx,p){
   const still=reduced.matches,phase=still?.94:p,pos=geoPosition(phase);

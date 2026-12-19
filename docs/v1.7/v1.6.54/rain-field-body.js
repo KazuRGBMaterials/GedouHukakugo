@@ -19,7 +19,9 @@ export function createRainFieldBody(win=window){
   if(name!=='レイン'||seated)return false;
   const im=ensure();
   if(!im.complete||im.naturalWidth!==8*CW||im.naturalHeight!==5*CH)return false;
-  const {sx,sy}=rainFieldFrame(facing,time,pose),scale=h/STAND_HEIGHT;
+  // Match the field Mage's 49.5px visible height at the default 45px avatar box.
+  // Only the paint scale changes; preserve the established ground pivot.
+  const {sx,sy}=rainFieldFrame(facing,time,pose),scale=h*(49.5/45)/STAND_HEIGHT;
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.drawImage(im,sx,sy,CW,CH,Math.round(x+w/2-FOOT_X*scale),Math.round(y+h*.95-FOOT_Y*scale),Math.round(CW*scale),Math.round(CH*scale));
   ctx.restore();
