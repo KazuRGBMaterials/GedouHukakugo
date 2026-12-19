@@ -201,10 +201,20 @@
   const s=plan[index],elapsed=t-offset,p=clamp(elapsed/s.ms),still=reduced.matches;
   ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
   const camera=still?.6:ease(p);
-  const drew=pano(ctx,s,camera);
+  const encounter=s.id==='08'&&s.asset==='opening-assets/08.webp';
+  let drew;
+  if(encounter){
+   // Establish the hall first, then push in on both figures. The trail shares their camera.
+   const close=still?1:ease((p-.28)/.59);
+   const scale=1+.41*close, focusX=W/2-22*close, focusY=H/2+12*close;
+   ctx.save();
+   ctx.translate(W/2-focusX*scale,H/2-focusY*scale);ctx.scale(scale,scale);
+   drew=pano(ctx,s,camera);
+   if(drew)paintGeo(ctx,p);
+   ctx.restore();
+  }else drew=pano(ctx,s,camera);
   if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
   if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
-  if(drew&&s.id==='08'&&s.asset==='opening-assets/08.webp')paintGeo(ctx,p);
   if(!still){
    const fade=index===0?0:.64*(1-ease(p/.105));
    if(fade>.01){ctx.fillStyle='rgba(6,8,15,'+fade+')';ctx.fillRect(0,0,W,H);}
