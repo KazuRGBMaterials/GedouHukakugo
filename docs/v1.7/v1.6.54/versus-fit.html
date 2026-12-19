@@ -103,7 +103,7 @@ $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.
 const gateway=createFirebaseGateway(),protocol='gedou-versus-5';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
-let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lastPending=null,cancelFrameWait=null;
+let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lobbyRenderKey='',lastPending=null,cancelFrameWait=null;
 const matchKey=(round,kind)=>`${session?.code||''}/${round}/${kind}`;
 let fieldInputs={},fieldControl=null,outboundMove=null,outboundActions=[],fieldSending=false,previousFieldSide=null,fieldSuspended=false;
 function panel(open){$('team-panel').hidden=!open;$('team-setup').setAttribute('aria-expanded',String(open));if(!open)teamKey='';}
@@ -161,7 +161,8 @@ function selectPacket(name,first,second,side){
 function renderLobby(s){
  const people=orderedMembers(members,session.meta.owner).slice(0,8),sides=layout(s);
  const key=JSON.stringify([s,people.map(id=>[id,members[id].label]),mayEdit()]);
- if(key===viewKey)return;viewKey=key;
+ // Settings updates must not invalidate the mounted battle iframe's round key.
+ if(key===lobbyRenderKey)return;lobbyRenderKey=key;
  const choices=(vals)=>vals.map(v=>[v,v+'人']);
  const {a,b,slots}=sides;
  setNetSelect($('net-rule'),[['duel','1対1'],['team','チーム戦'],['ffa','バトルロイヤル']],s.rule,v=>sendNetwork(envelope(20,rules.indexOf(v))));
@@ -419,7 +420,7 @@ async function sendNetwork(intent){
  }catch(e){networkStatus(e.message);}
 }
 async function leaveNetwork(){
- const old=room;room=null;session=null;latest=null;members={};lastPending=null;preparing=false;viewKey='';closeFrame();
+ const old=room;room=null;session=null;latest=null;members={};lastPending=null;preparing=false;viewKey='';lobbyRenderKey='';closeFrame();
  try{await old?.leave();}finally{const u=new URL(location.href);u.searchParams.delete('room');history.replaceState(null,'',u);updateNetworkUI();}
 }
 function queueField(intent,isAction){
