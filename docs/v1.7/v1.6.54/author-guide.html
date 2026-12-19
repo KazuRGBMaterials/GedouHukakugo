@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外道不覚悟 制作エディター取扱ガイド</title><style>
+:root{color-scheme:light;--ink:#182a32;--muted:#4a6367;--rule:#b7cbc8;--mint:#e9f4f0;--gold:#9b5529}
+*{box-sizing:border-box}body{background:#f4f7f6;color:var(--ink);font:16px/1.65 "Noto Sans CJK JP",system-ui,sans-serif;margin:0}main{width:min(810px,100%);margin:auto;padding:20px 22px 38px}article{background:#fff;margin:0 0 20px;padding:clamp(15px,4vw,34px);border:1px solid var(--rule);border-radius:10px}h1,h2,h3{line-height:1.34;margin:.2em 0 .48em;letter-spacing:.02em}h1{font-size:clamp(28px,6vw,42px)}h2{font-size:24px}h3{font-size:17px}p,ul,ol{margin:.35em 0 .8em}p,li{overflow-wrap:anywhere}ul,ol{padding-left:1.45em}li{margin:.25em 0}a{color:#005d60;text-underline-offset:.16em}code{overflow-wrap:anywhere;background:#eef3f2;padding:.03em .18em;border-radius:4px;font:0.92em ui-monospace,monospace}.eyebrow{color:var(--gold);font:700 13px system-ui,sans-serif;letter-spacing:.17em;margin:3px 0 8px}.note,.steps{background:var(--mint);border-left:4px solid #358477;padding:9px 13px;margin:13px 0}.steps strong{color:#275c56}.cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{border:1px solid var(--rule);padding:8px 12px;border-radius:6px}.card p{margin:.2em 0 .4em}.muted{font-size:.9em;color:var(--muted)}.warn{background:#fff5e8;border-left:4px solid #bc784a;padding:8px 13px}.stamp{border-top:1px solid var(--rule);padding-top:8px;margin-top:15px;color:var(--muted);font-size:.85em}details{margin:.55em 0}summary{color:#005d60;cursor:pointer}@media (max-width:560px){main{padding:12px}.cards{grid-template-columns:1fr}.card{padding:9px}}
+@page{size:A4;margin:14mm 15mm}
+@media print{body{background:#fff;font-size:10.8pt;line-height:1.53}main{width:auto;padding:0;margin:0}article{border:0;padding:0;margin:0;break-after:page}article:last-child{break-after:auto}h1{font-size:28pt}h2{font-size:20pt}h3{font-size:12.4pt}.cards{gap:6px}.card{break-inside:avoid}.note,.steps,.warn{print-color-adjust:exact;-webkit-print-color-adjust:exact}p,ul,ol{margin:.28em 0 .65em}.stamp{margin-top:10px}}
+</style></head><body><main>
+<article>
+<p class="eyebrow">外道不覚悟 ・ 灼道　／　01</p>
+<h1>制作エディター<br>使い方マニュアル</h1>
+<p>いま遊べる本編を土台に、台詞やマップ、戦闘バランス、オープニングを編集するためのガイドです。ブラウザ版はChatGPTもログインも不要です。</p>
+<p><strong><a href="https://kazurgbmaterials.github.io/GedouHukakugo/v1.7/v1.6.54/author.html">制作エディターを開く</a></strong>　・　ゲームでは「その他・開発ツール → 制作メニュー」</p>
+<h2>まず一か所だけ直して試す</h2>
+<ol>
+<li>Safari・Chrome・Edgeで制作メニューを開き、初回は<strong>「本編データを読み込む」</strong>。すでに作業中なら押さずに続けます。再読込はシナリオ欄の下書きを置き換えるためです。</li>
+<li><strong>「シナリオと演出」</strong>を開き、章と行を選びます。「イベント原文」の台詞部分を1文だけ直し、<strong>「行を確定」→「制作プロジェクトに保存」</strong>。</li>
+<li><strong>「この行から試遊」</strong>で、変更が実際の会話画面に出るか確かめます。制作メニューの<strong>「編集版を試遊」</strong>なら章を選んで通して確認できます。</li>
+<li>よければ制作メニューの<strong>「プロジェクトを書き出す」</strong>で、4種類の編集内容を <code>project-live.json</code> に保存します。</li>
+</ol>
+<div class="steps"><strong>迷ったら：</strong> 「制作プロジェクトに保存」でこのブラウザに残す →「試遊」で確認 →「プロジェクトを書き出す」で持ち運び用のファイルを残す。</div>
+<h2>用途別に選ぶ入口</h2>
+<div class="cards">
+<div class="card"><h3>シナリオと演出</h3><p>台詞、選択肢、間、一枚絵、BGM、戦闘イベント。全15章。</p></div>
+<div class="card"><h3>本編フィールド</h3><p>既存22マップの壁・通行、開始地点、目的地の位置。</p></div>
+<div class="card"><h3>本編の戦闘バランス</h3><p>章の戦闘に出る味方の最大HPと、4種類の攻撃の基礎威力。</p></div>
+<div class="card"><h3>オープニング</h3><p>24カットの表示時間・順番・使用画像の差し替え。</p></div>
+</div>
+<p class="stamp">対象：本編 v1.6.54 の制作エディター　／　2026年12月19日版</p>
+</article>
+<article>
+<p class="eyebrow">用途と操作　／　02</p>
+<h2>各エディターの使い方</h2>
+<h3>01　シナリオ・演出・戦闘イベント</h3>
+<ul><li>「章」を選び、「イベント検索」か行一覧から対象を開きます。会話は <code>話者｜台詞</code> の形式。台詞だけ変えるなら、左の話者と全角の <code>｜</code> は残します。</li>
+<li>「演出」の表示前後の間、表情、一枚絵、BGMなどを設定し、「行を確定」→「制作プロジェクトに保存」。画像・曲は画面の候補から選べます。</li>
+<li>戦闘行では敵名・HP・味方・敵数などを設定し、「戦闘設定を原文に反映」。場面を追加したり並べ替えたりした後は、その前後も試遊して順番を確かめます。</li></ul>
+<h3>02　本編フィールド</h3>
+<ul><li>マップを選び、「壁」「通れるように」「開始地点」「目的地を移動」のいずれかを選んで地図のマスをタップ。既存の目的地の番号・順番はそのままです。</li>
+<li>「編集案を保存」→「本編フィールドで試す」。開始地点から全部の目的地へ行けるか、壁で出口を塞いでいないか確認します。「戦闘練習・マス目の制作」は本編とは別です。</li>
+<li>第11章の専用滑走路のように、実行時に専用演出が地形を上書きする場面は、画面で許可された項目だけを変更できます。</li></ul>
+<h3>03　本編の戦闘バランス</h3>
+<ul><li>キャラクターを選び、最大HPや、通常攻撃・強打・赤技・空中攻撃のうち変えたい値だけ入力。「制作データに保存」→「下書きで戦闘を試す」。未指定なら既存値を使います。</li>
+<li>ここでの変更は章の戦闘の味方用です。対戦、戦闘練習、フィールド由来の近接戦、新しい技やAIのルールは対象外です。敵のHP・数はシナリオ編集の戦闘行で変更します。</li></ul>
+<h3>04　オープニング</h3>
+<ul><li>一覧でカットを選び、表示時間、画像、順番を調整。「↑ 上へ」「↓ 下へ」「＋追加」で構成を変え、「制作プロジェクトに保存」→「保存して試写」。</li>
+<li>新しい絵はゲーム本体の <code>opening-assets/</code> にWebPを置き、画面から相対パスを指定します。JSONは画像本体を含みません。曲より映像を長くした場合、曲は繰り返さず、残りは無音で進みます。</li></ul>
+<p class="stamp">シナリオ・フィールド・戦闘・オープニングの個別画面で保存すると、制作メニューの同じプロジェクトにまとまります。</p>
+</article>
+<article>
+<p class="eyebrow">保存と注意事項　／　03</p>
+<h2>下書きと本編を混同しない</h2>
+<div class="cards">
+<div class="card"><h3>制作プロジェクトに保存</h3><p>このブラウザに下書きを保存。別の端末・ブラウザとは自動同期しません。</p></div>
+<div class="card"><h3>編集版を試遊</h3><p>下書きを実際のゲーム画面で試すだけ。本編の進行セーブは上書きしません。</p></div>
+<div class="card"><h3>プロジェクトを書き出す</h3><p><code>project-live.json</code> をダウンロード。別端末で「プロジェクトを読み込む」と復元できます。</p></div>
+<div class="card"><h3>ゲームフォルダに直接保存</h3><p>対応するPC版Chrome・Edgeのみ。指定したローカルのゲームに反映。SafariはJSON書き出しを使います。</p></div>
+</div>
+<h3>ローカル本編に反映するとき</h3>
+<ol><li>旧 <code>project-live.json</code> のコピーを取り、編集版を試遊してから書き出します。</li><li>ゲームの <code>docs/v1.7/v1.6.54/</code>（<code>autofit.html</code> と同じ場所）に同名で置くか、「ゲームフォルダに直接保存」でそのフォルダを選びます。</li><li>本編を再読み込み。戻すときは控えておいた旧ファイルを戻します。公開リポジトリを自分で更新しない限り、他の人のゲームには反映されません。</li></ol>
+<h3>Windowsでネットなしでも使う</h3>
+<p>Windows制作キットを展開して <code>Start-AuthorLab.cmd</code> を起動。本体を持っていなければ、初回だけネット接続で取得します。本体を用意した後は、起動用の黒い画面を開いたままブラウザで制作・試遊できます。オンライン対戦は対象外です。<code>Open-Project-Folder.cmd</code> で反映先を開けます。</p>
+<div class="warn"><strong>保存の注意：</strong> プライベートブラウズやサイトデータ消去で下書きが消えることがあります。大きく変える前と後に、日付入りでJSONを別保存してください。編集プロジェクトはプレイヤーの進行セーブとは別物です。追加画像もJSONとは別にバックアップしてください。</div>
+<p class="muted"><strong>変更が見えないとき：</strong> 「行を確定」だけで閉じていないか、各画面で制作データへ保存したか、「編集版を試遊」を開いているかの順に確認します。</p>
+<p class="stamp"><a href="https://kazurgbmaterials.github.io/GedouHukakugo/v1.7/v1.6.54/author.html">制作エディターへ戻る</a></p>
+</article>
+</main></body></html>
