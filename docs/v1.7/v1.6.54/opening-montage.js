@@ -1,19 +1,18 @@
-/* Wordless opening. Thirty-one shots, using the game's 400 x 204 field frame. */
+/* Wordless opening: common composer/runtime plan with a 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
- // The crash opens the second movement; the musical rise into 17b and closing beats do not shift.
- const movements=[
-   [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
-    ['06',4750],['07',4300],['08',7700],['09',2350],['protect',2500],['rita-geo-reading',2150],['jessica-ange-workbench',2750],['10',2550]],
-   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',1350],['rita-secret',2250],['15',680],['rita-eye',1650],['14',2200],['nameless-shadows',750],
-    ['ambush-charge',1450],['riri-intervenes',1480],['16',1690],['17a',3500],['17b',4900],['18',4700],['19',7750]]
+ const catalog=global.GedouAuthorOpening;
+ // Generated from the same stock plan; retain playback if the editor catalog does not load.
+ const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03",5150],["04","04",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading",2150],["jessica-ange-workbench","jessica-ange-workbench",2750],["10","10",2550],["crash","crash",3082.551641],["11","11",2775.549329],["12","12",2647.631699],["12a","12a",2673.215225],["12b","12b",2673.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1828.958868],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["16","16",1568.006903],["17a","17a",2494.130544],["17b","17b",3210.469271],["18","18-field-survey",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
+ const scoreMs=catalog?.scoreMs??105100;
+ const umiMain='opening-assets/umi-news.webp';
+ const umiFrames=[
+  [2.73,'opening-assets/umi-fist-open.webp'],
+  [3.50,'opening-assets/umi-fist-curl.webp'],
+  [3.63,'opening-assets/umi-fist-fold.webp'],
+  [3.80,'opening-assets/umi-fist-closed.webp']
  ];
- const scoreMs=52550;
- const stockPlan=movements.flatMap(movement=>{
-   const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-quarterturn':id==='rita-eye'?'rita-eye-frontal':id)+'.webp',ms:ms*scoreMs/weight}));
- });
  const assets=new Map();
  const eyePairs={
   'opening-assets/rita-eye-frontal.webp':{alt:'opening-assets/rita-eye-frontal-swing.webp',mask:[.271,.527,.058,.083]},
@@ -106,6 +105,7 @@
   while(warmIndex<next){
    const art=plan[warmIndex++].asset;get(art);
    if(eyePairs[art])get(eyePairs[art].alt);
+   if(art===umiMain)for(const [,asset] of umiFrames)get(asset);
   }
  }
  function warm(all=false,plan=active?.plan??selectedPlan()){
@@ -123,7 +123,7 @@
   if(!active||active.at===null||!enabled||document.hidden){track.pause();return;}
   if(track.paused&&!track.ended){
    const at=Math.max(0,((active.hiddenAt??performance.now())-active.at)/1000);
-   if(at>=scoreMs*movements.length/1000)return;
+   if(at>=scoreMs/1000)return;
    if(Math.abs(track.currentTime-at)>.35){
     try{track.currentTime=at;}catch{}
    }
@@ -156,10 +156,29 @@
  function finish(){
   const done=active?.onEnd;stop();done?.();
  }
+ function contain(ctx,image){
+  if(!image.complete||!image.naturalWidth)return false;
+  const f=Math.min(W/image.naturalWidth,H/image.naturalHeight);
+  const w=image.naturalWidth*f,h=image.naturalHeight*f;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(image,(W-w)/2,(H-h)/2,w,h);
+  return true;
+ }
+ function umi(ctx,phase,still){
+  const time=phase*5.6;
+  // Keyframes are extracted from the approved 5.6-second cut. No video autoplay is required on iPhone.
+  let ix=-1;
+  for(const [i,[start]] of umiFrames.entries())if(time>=start)ix=i;
+  if(still&&ix>=0)ix=umiFrames.length-1;
+  const choices=ix<0?[umiMain]:[...umiFrames.slice(0,ix+1).map(k=>k[1]).reverse(),umiMain];
+  ctx.canvas.dataset.openingBeat=ix<0?'news':['fist-open','fist-curl','fist-fold','fist-closed'][ix];
+  return choices.some(asset=>contain(ctx,get(asset)));
+ }
  function pano(ctx,shot,p,iris=0){
   const image=get(shot.asset);
   const key=shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
+  if(['opening-assets/calamity-council.webp','opening-assets/18-field-survey.webp',umiMain].includes(shot.asset))return contain(ctx,image);
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
   const pair=eyePairs[shot.asset];
@@ -292,7 +311,9 @@
   const camera=still?.6:ease(p);
   const encounter=s.id==='08'&&s.asset==='opening-assets/08.webp';
   let drew;
-  if(encounter){
+  if(s.asset!==umiMain)delete ctx.canvas.dataset.openingBeat;
+  if(s.asset===umiMain){drew=umi(ctx,p,still);}
+  else if(encounter){
    // Establish the hall first, then push in on both figures. The trail shares their camera.
    const close=still?1:ease((p-.28)/.59);
    const scale=1+.27*close, focusX=W/2-30*close, focusY=H/2+2*close;
