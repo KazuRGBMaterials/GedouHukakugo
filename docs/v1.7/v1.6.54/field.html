@@ -319,11 +319,11 @@ import { FieldDialogue, exampleFieldObjects, fieldObjectDetails, withFieldObject
 import { FieldCombat,HIT_SOUND } from "./next/runtime/field-combat.js?v=12";
 import { FieldEnemies,drawFieldEnemies,enemySnapshot,enemyMirror,initialEnemySnapshot } from "./v1.6.40/field-pursuers.js?v=1";
 import { bindGameTaps, isGameTouchControl } from "./assets/game-taps.js?v=1";
-import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE } from "./next/runtime/field-visual.js?v=13";
+import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE, FIELD_MAGE_ART_SCALE } from "./next/runtime/field-visual.js?v=14";
 import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=17';
 import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1';
-import {createFieldAuthored} from './v1.6.51/field-authored.js?v=1';
+import {createFieldAuthored} from './v1.6.51/field-authored.js?v=2';
 import {fieldParty} from './v1.6.52/field-party.js?v=1';
 import {ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding} from './v1.6.53/roza-field-dive.js?v=1';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from './v1.6.52/mage-field-fan.js?v=1';
@@ -332,7 +332,7 @@ import {createNayutaFieldFox} from './v1.6.53/nayuta-field-fox.js?v=1';
 import {createLayeredCanvas} from './shared/modkit/layered-canvas.js?v=2';
 import {campaignMap,drawCampaignGround} from './v1.6.9/field-maps.js?v=1';
 import {createProximityTracker,fieldBattleMap} from './v1.6.31/field-engagement.js';
-import {createFieldBattlePort} from './v1.6.31/field-battle-port.js';
+import {createFieldBattlePort} from './v1.6.54/field-battle-port.js?v=2';
 import {loadFieldTextures,paintFieldHD} from './v1.6.31/field-hd.js';
 import {fieldArtScale,paintCinematicField} from './v1.6.39/field-cinematic.js?v=1';
 window.GedouFieldEngagement={createProximityTracker,fieldBattleMap,createFieldBattlePort};
@@ -478,15 +478,15 @@ window.shakudoDialogueArtwork=(who,line)=>{const ch=window.parent.shakudo?.c,nam
  const file=ch===1&&name==='メイジ'?'mage-awake-face':ch>=1&&name==='レイン'?'rain-cool-face':'';
  const spec=file?{src:new URL('./story-assets/'+file+'.webp?v=awakeFaces1219',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:window.GedouMobArt?.portrait(who)||artworkFor(who,expressionForDialogue(who,line),'face');if(!spec)return null;const img=makeFaceImage(spec,who);return {src:spec.src,style:img.style.cssText+'max-height:none;object-fit:fill;',transparent:!!spec.transparent};};
 window.addEventListener('error',e=>parent.shakudo?.fail?.(e.message||'フィールド初期化エラー'));
-const oldPort=createFieldVisualPort();let heroName=parent.shakudo?.event?.[1]||'メイジ';
-const fieldAuthored=createFieldAuthored(window);fieldAuthored.ensure();
+const oldPort=createFieldVisualPort({mageArtScale:FIELD_MAGE_ART_SCALE});let heroName=parent.shakudo?.event?.[1]||'メイジ';
+const fieldAuthored=createFieldAuthored(window,{stableHeight:true});fieldAuthored.ensure();
 // Chapter 14 only: damaged MAGE, no changes to the normal five-layer sprite.
 const woundedMage=heroName==='メイジ'&&parent.shakudo?.c===14&&['帰還・荒野','赤銅色の地平線'].includes(parent.shakudo?.event?.[0]);
 const woundCanvas=document.createElement('canvas');woundCanvas.width=woundCanvas.height=96;
 const woundCtx=woundCanvas.getContext('2d');
 function drawWoundedMage(ctx,player,options={}){
  const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100));
- const w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
+ const w=Math.round(FIELD_AVATAR_SIZE.width*factor*FIELD_MAGE_ART_SCALE),h=Math.round(FIELD_AVATAR_SIZE.height*factor*FIELD_MAGE_ART_SCALE);
  const t=Number.isFinite(player.woundGait)?player.woundGait:0;
  const phase=t*Math.PI*2*.85, moving=player.moving&&!options.airborne;
  const c=woundCtx; c.clearRect(0,0,96,96);

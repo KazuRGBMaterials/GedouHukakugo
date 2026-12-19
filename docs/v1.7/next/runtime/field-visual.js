@@ -11,10 +11,15 @@ import { createLayeredCanvas } from "../../shared/modkit/layered-canvas.js?v=2";
 // Visual-only change. World coordinates, collision body and skill hitboxes
 // keep their existing dimensions. Bottom edge stays anchored at player.y+23.
 export const FIELD_AVATAR_SIZE=Object.freeze({width:32,height:45,baselineOffset:23});
+const MAGE_FIELD_VISUAL_HEIGHT = 49.5;
+// Layered source is 56 pixels high with 53 opaque body pixels in every facing.
+export const FIELD_MAGE_ART_SCALE = MAGE_FIELD_VISUAL_HEIGHT/(FIELD_AVATAR_SIZE.height*53/56);
+
 
 export function createFieldVisualPort({
   content = nextContent,
   canvasLayers = createLayeredCanvas(),
+  mageArtScale = 1,
   visualMode = () => document.getElementById("next-visual-mode")?.value || "layered",
   avatarScale = () => Number(globalThis.document?.getElementById("next-avatar-scale")?.value||100)/100
 } = {}) {
@@ -56,7 +61,7 @@ export function createFieldVisualPort({
     if(!isLayered())return false;
     const graphics=fieldGraphics();
     if(graphics?.mode!=="layered")return false;
-    const factor=Math.min(1.5,Math.max(0.7,Number(avatarScale())||1));
+    const factor=Math.min(1.5,Math.max(0.7,Number(avatarScale())||1))*mageArtScale;
     const {baselineOffset}=FIELD_AVATAR_SIZE;
     const w=Math.round(FIELD_AVATAR_SIZE.width*factor);
     const h=Math.round(FIELD_AVATAR_SIZE.height*factor);
@@ -85,7 +90,7 @@ export function createFieldVisualPort({
   function drawDowned(ctx,player){
     if(!isLayered())return false;
     const graphics=fieldGraphics();if(graphics?.mode!=='layered')return false;
-    const factor=Math.min(1.5,Math.max(.7,Number(avatarScale())||1)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
+    const factor=Math.min(1.5,Math.max(.7,Number(avatarScale())||1))*mageArtScale,w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
     ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);
     try{return canvasLayers.draw(ctx,graphics,'S',-w/2,-h/2,w,h);}finally{ctx.restore();}
   }

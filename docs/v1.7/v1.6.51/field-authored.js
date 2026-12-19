@@ -30,10 +30,31 @@ export function fieldActorFrame(manifest,name,facing='S',moving=false,time=0){
  }
  return {name:resolved.key,stand,active,rigged:!!clip,step:moving?Math.floor(t*12)%4:0};
 }
-export function createFieldAuthored(win=window){
+export function createFieldAuthored(win=window,{stableHeight=false}={}){
  const url=new URL('./sprite-art/manifest.json',import.meta.url);
  let manifest=null,load=null;
- const images=new Map();
+ const images=new Map(), silhouettes=new Map();
+ let scan=null;
+ function opaqueHeight(im,f){
+  const key=f.file+'|'+f.x+'|'+f.y+'|'+f.w+'|'+f.h;
+  if(silhouettes.has(key))return silhouettes.get(key);
+  let found=0;
+  try{
+   scan??=win.document?.createElement('canvas');
+   if(!scan)return 0;
+   if(scan.width!==f.w)scan.width=f.w;
+   if(scan.height!==f.h)scan.height=f.h;
+   const ctx=scan.getContext('2d',{willReadFrequently:true});
+   ctx.clearRect(0,0,f.w,f.h);
+   ctx.drawImage(im,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+   const bytes=ctx.getImageData(0,0,f.w,f.h).data;
+   top:for(let y=0;y<f.pivotY;y++){
+    for(let x=0;x<f.w;x++){if(bytes[(y*f.w+x)*4+3]>127){found=f.pivotY-y;break top;}}
+   }
+  }catch{}
+  silhouettes.set(key,found);
+  return found;
+ }
  function ensure(){
   return load??=(win.fetch(url,{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(m=>{if(m?.schemaVersion===1)manifest=m;}).catch(()=>{}));
  }
@@ -51,7 +72,10 @@ export function createFieldAuthored(win=window){
   const standby=sheet(spec.stand);if(!standby)return false;
   let f=spec.active,im=f===spec.stand?standby:sheet(f);
   if(!im){f=spec.stand;im=standby;}
-  const scale=fieldFrameScale(spec.name,h,Number.isFinite(f.scale)?f.scale:1);
+  const raw=fieldFrameScale(spec.name,h,Number.isFinite(f.scale)?f.scale:1);
+  const stature=fieldStature[spec.name], visible=stableHeight&&!seated&&stature?opaqueHeight(im,f):0;
+  // Standing and walking retain the same visible stature while each pose stays proportional.
+  const scale=visible>=stature?.[0]*.67?raw*stature[0]/visible:raw;
   const sx=f.x,sy=f.y,fw=f.w,fh=f.h,px=f.pivotX,py=f.pivotY;
   const mid=x+w/2,base=y+h*.95;
   // For directions without a full walk cycle, animate a two-phase step without mirroring.

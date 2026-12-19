@@ -1,12 +1,14 @@
 import {clearFanDistance} from '../v1.6.52/mage-field-fan.js?v=1';
 const directions=['E','SE','S','SW','W','NW','N','NE'];
 const punch=[
- {row:1,frames:[0,1,2],times:[45,78,57],hit:75,reach:46,power:8.7},
- {row:1,frames:[1,2,3],times:[48,74,65],hit:76,reach:49,power:9.5},
- {row:1,frames:[2,3,4,5],times:[48,64,58,65],hit:84,reach:53,power:12.2}
+ {row:1,frames:[0,1,2],times:[45,78,57],hit:75,reach:51,power:8.7},
+ {row:1,frames:[1,2,3],times:[48,74,65],hit:76,reach:54,power:9.5},
+ {row:1,frames:[2,3,4,5],times:[48,64,58,65],hit:84,reach:58,power:12.2}
 ];
-const low={row:0,frames:[1,2,3,4,5],times:[52,59,71,58,70],hit:130,reach:65,power:12.2};
-const air={row:0,frames:[1,3,4,5],times:[42,72,55,61],hit:76,reach:57,power:14};
+const low={row:0,frames:[1,2,3,4,5],times:[52,59,71,58,70],hit:130,reach:72,power:12.2};
+const air={row:0,frames:[1,3,4,5],times:[42,72,55,61],hit:76,reach:63,power:14};
+// Opaque body height from the actual atlas, measured above the common y=118 foot pivot.
+const artHeight=[[105,90,102,101,103,104],[105,98,101,104,102,103]];
 export function createMageFieldUnarmed({world,targets,allocSeq,onHit,win=window}){
  let cast=null,atlas=null,queued=0,chain=0,chainWindow=0,issued=0,hits=0,last=null;
  function warm(){
@@ -69,7 +71,7 @@ export function createMageFieldUnarmed({world,targets,allocSeq,onHit,win=window}
   const a=cast;if(!a||!atlas?.complete||atlas.naturalWidth!==768||atlas.naturalHeight!==864)return false;
   let i=0,t=a.age;
   while(i<a.move.times.length-1&&t>=a.move.times[i])t-=a.move.times[i++];
-  const scale=height/95;
+  const scale=(height/45)*49.5/artHeight[a.move.row][a.move.frames[i]];
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(p.x,p.y+footOffset);
   ctx.drawImage(atlas,a.move.frames[i]*128,(a.move.row+(a.west?0:2))*144,128,144,Math.round(-64*scale),Math.round(-118*scale),Math.round(128*scale),Math.round(144*scale));ctx.restore();
   return true;

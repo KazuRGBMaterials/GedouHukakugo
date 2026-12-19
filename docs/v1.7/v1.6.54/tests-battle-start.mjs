@@ -6,7 +6,7 @@ import {isHigh} from './elevation.js';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const source=read('./src/legacy/inline/encounter-4.ts');
 const html=read('./encounter.html');
-const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+const script=html.match(/<script data-battle-entry>([\s\S]*?)<\/script>/)[1];
 // Exercise the actual runtime's lexical import and rendering loop, not an independently rewritten version.
 for(const code of [source,script]){
  const declaration=code.match(/const \{ MOVE, cellName, gridSides, targetFor, teamOf, PARTY_SIDES, FOE_SIDES, normalizeGridSize[^\n]*\}=use\("battle\/grid-rules\.js"\);/)[0];

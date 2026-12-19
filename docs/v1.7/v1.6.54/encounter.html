@@ -1530,30 +1530,30 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:reduce){#battle-main .grid-unit::before{transition:none}}
 </style>
 <link rel="stylesheet" href="../../v1.6.38/battle-visual-hd.css?v=1">
-<script type="module">
-import {isFinalClash,hearingStage,memories,makeMonitor,installFinaleStyle,preloadFinaleArt} from '../../v1.6.38/finale.js';
-import {createBattleAudio as createFinaleAudio} from '../../v1.6.38/finale-audio.js';
-import {INTERRUPTS,INTERRUPT_COOLDOWN,interruptCost,canPayInterrupt,insertInterrupt} from '../../v1.6.31/interrupt-rules.js';
-import {installTerrainArt} from '../../v1.6.31/terrain-art.js';
-import {MAX_STAMINA,staminaRate,staminaSource,scheduledStaminaRecovery,staminaRecoveryAmounts,applyStaminaRecovery} from '../../v1.6.31/stamina-rules.js';
-import {allowsCharacterCommand,isMagnetic,rejectUnauthorizedAction} from '../../v1.6.25/command-access.js';
-import {hasAssignedCutins,cutinPlan,preloadCutins,loadCutinAsset} from '../../v1.6.25/battle-cutins.js';
-import {defaultElevation,heightTile,isHigh,canWalkHeight,canClimbHeight} from '../../v1.6.25/elevation.js';
-import {mapPassable,terrainAtMap} from '../../v1.6.25/content-core.js';
-import {chooseDummy,dummyHP,dummyGraphics} from '../../v1.6.25/practice-rules.js';
-import {createBattleAudio as sharedBattleAudio} from '../../v1.6.25/battle-audio.js';
-import {battleGraphics as castGraphics} from '../../v1.4/scene-art.js?v=1';
-import {battleArt,hasBattleArt,footprintFor} from '../../v1.6.19/battle-art.js?v=1';
-import {battleGraphics as childCastGraphics,standingUrl} from '../../v1.5/scene-art.js?v=2';
-import {referenceFor} from '../../v1.6.19/cutin-reference-art.js?v=original2';
-import {actionGraphics as legacyActionGraphics,motionFrames,supportsMotion} from '../../v1.5/battle-motion-art.js?v=2';
-import {namedBody,battlePartFrame} from '../../v1.6.41/battle-cast-parts.js?v=1';
-import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-active.js?v=2";
-import {continuationLabel,victoryMood,victoryHeading} from "../../v1.6.47/battle-victory.js?v=1";
-import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
+<script data-battle-entry>
+(function(){
+ function loadDependencies(attempt){
+  return new Promise((resolve,reject)=>{
+   if(window.GedouBattleDeps){resolve(window.GedouBattleDeps);return;}
+   const js=document.createElement('script');
+   const clean=()=>{clearTimeout(limit);js.onload=null;js.onerror=null;js.remove();};
+   const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
+   const limit=setTimeout(fail,5100);
+   js.dataset.optional='true';
+   const url=new URL('./battle-deps.js?v=1',location.href);
+   if(attempt)url.searchParams.set('retry',String(Date.now()));
+   js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
+   js.onerror=fail;js.src=url.href;document.head.append(js);
+  });
+ }
+ async function startBattle(){
+  const dependencies=await loadDependencies(0).catch(()=>loadDependencies(1));
+  const {isFinalClash,hearingStage,memories,makeMonitor,installFinaleStyle,preloadFinaleArt,createFinaleAudio,INTERRUPTS,INTERRUPT_COOLDOWN,interruptCost,canPayInterrupt,insertInterrupt,installTerrainArt,MAX_STAMINA,staminaRate,staminaSource,scheduledStaminaRecovery,staminaRecoveryAmounts,applyStaminaRecovery,allowsCharacterCommand,isMagnetic,rejectUnauthorizedAction,hasAssignedCutins,cutinPlan,preloadCutins,loadCutinAsset,defaultElevation,heightTile,isHigh,canWalkHeight,canClimbHeight,mapPassable,terrainAtMap,chooseDummy,dummyHP,dummyGraphics,sharedBattleAudio,castGraphics,battleArt,hasBattleArt,footprintFor,childCastGraphics,standingUrl,referenceFor,legacyActionGraphics,motionFrames,supportsMotion,namedBody,battlePartFrame,createBattleSpriteDeck,continuationLabel,victoryMood,victoryHeading,chooseNayutaAction,installBossMusic,baseCharacterCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier,installCompactBattle}=dependencies;
+  if(self===parent||!parent.shakudo)return;
+
 const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
-import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
-import {characterCommand as baseCharacterCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
+
+
 (function(){
 "use strict";
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
@@ -1712,7 +1712,7 @@ const {
 }=use("battle/rules.js");
 const { createBattleAudio }=use("battle/audio.js");
 const { victoryFanfare,createVictoryGate }=use("next/battle/victory-fanfare.js");
-const { MOVE, cellName, gridSides, targetFor, teamOf, PARTY_SIDES, FOE_SIDES, normalizeGridSize, plannedPosition }=use("battle/grid-rules.js");
+const { MOVE, cellName, gridSides, targetFor, teamOf, PARTY_SIDES, FOE_SIDES, normalizeGridSize, plannedPosition, settleGridSpawnsOrFallback }=use("battle/grid-rules.js");
 const {FOE_SIDES:uiFoes}=use("battle/grid-rules.js");
 
 const { bindBattleFullscreen }=use("battle/fullscreen.js");
@@ -2085,6 +2085,7 @@ function newBattle() {
     state.enemy6=structuredClone(state.enemy);
     state.grid.enemy5={x:2,y:1};state.grid.enemy6={x:2,y:3};
     state.grid.manualEnemySides=[];
+    settleGridSpawnsOrFallback(state);
   }
   for(const id of gridSides(state)){
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
@@ -2855,7 +2856,7 @@ function createGrid(players, enemies, columns = GRID_COLUMNS, rows = GRID_ROWS) 
   const width = normalizeGridSize(columns);
   const height = normalizeGridSize(rows);
   const grid = { columns: width, rows: height, notice: "", roundHits: [] };
-  if (width === GRID_COLUMNS && height === GRID_ROWS && players <= 2 && enemies <= 2) {
+  if (bossSpan===1 && width === GRID_COLUMNS && height === GRID_ROWS && players <= 2 && enemies <= 2) {
     // Preserve VER2's original 5x5 deployment exactly.
     grid.player = { x: 1, y: 2 };
     grid.enemy = { x: 2, y: 2 };
@@ -2898,6 +2899,18 @@ function settleGridSpawns(battle) {
  return true;
 }
 
+function settleGridSpawnsOrFallback(battle) {
+  if(settleGridSpawns(battle))return;
+  // Empty fallback map: disjoint 3x3 slots for the maximum ten actors.
+  const {grid}=battle;
+  delete grid.userMap;delete grid.elevation;
+  grid.columns=Math.max(12,grid.columns);grid.rows=Math.max(9,grid.rows);
+  gridSides(battle).forEach((id,i)=>{
+    const {span=1}=grid[id];
+    grid[id]={x:(i%4)*3,y:Math.floor(i/4)*3,...(span>1?{span}:{})};
+  });
+}
+
 function targetFor(battle, side, requested, from = battle.grid[side]) {
   const available = opposingSides(battle, side);
   if (available.includes(requested)) return requested;
@@ -2906,7 +2919,12 @@ function targetFor(battle, side, requested, from = battle.grid[side]) {
 }
 
 function clearCell(battle, side, to) {
-  const dst={...to,span:battle.grid[side]?.span||1};return footprint(dst).every(p=>inside(p,battle.grid)&&(!battle.grid.userMap||mapPassable(battle.grid.userMap,p)))&&!gridSides(battle).some(id=>id!==side&&battle[id].hp>0&&overlap(battle.grid[id],dst));
+  if(!to||!battle.grid[side])return false;
+  const {grid}=battle;
+  const dst={...to,span:grid[side].span||1};
+  // Fallen actors still occupy their cells, including the whole giant footprint.
+  return footprint(dst).every(p=>inside(p,grid)&&(!grid.userMap||mapPassable(grid.userMap,p))) &&
+    !gridSides(battle).some(id=>id!==side&&overlap(grid[id],dst));
 }
 
 function canStep(battle, side, from, to) {
@@ -3020,11 +3038,15 @@ function resolveMovement(battle, actions, landings, report) {
   for (const id of gridSides(battle)) {
     const action = actions[id];
     if (!battle[id].hp || action?.impact !== tick) continue;
-    if (landings.has(id)) desired.set(id, landings.get(id));
+    if (landings.has(id)&&action.status!=="stopped") {
+      const cell=landings.get(id);
+      if(clearCell(battle,id,cell))desired.set(id,cell);
+      else report(`${cellName(cell)}へ着地できなかった。`);
+    }
     if (!["move","climb"].includes(action.commandId)||action.status==="stopped") continue;
     const to = action.destination;
     if ((action.commandId==="climb"?canClimb:canStep)(battle, id, grid[id], to)) desired.set(id, to);
-    else report(`${cellName(to)}へ移動できなかった。`);
+    else if(to)report(`${cellName(to)}へ移動できなかった。`);
   }
 
   const moves=[...desired].map(([id,p])=>[id,{...p,span:grid[id].span||1}]);const conflict=new Set();for(let i=0;i<moves.length;i++)for(let j=i+1;j<moves.length;j++)if(overlap(moves[i][1],moves[j][1])){conflict.add(moves[i][0]);conflict.add(moves[j][0]);}
@@ -3048,7 +3070,7 @@ function enemyThreats(battle, perspective = "player") {
   });
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,createGrid,settleGridSpawns,targetFor,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,mageRushOrigin,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,mageRushOrigin,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -3092,8 +3114,8 @@ function bindBattleFullscreen(main, button) {
 };
 factories["battle/rules.js"]=function(exports,use){
 const { footprint,
-  MOVE, createGrid, settleGridSpawns, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
-  canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance
+  MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
+  clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
 const { chooseHellorAction }=use("battle/hellor-ai.js");
@@ -3153,12 +3175,12 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     battle.grid.hellorMercy = { used:false, active:false, startedAt:-1, until:-1, actionId:null };
     for (const side of PARTY_SIDES.slice(1, players)) battle[side] = participant(100);
     for (const side of FOE_SIDES.slice(1, enemies)) battle[side] = participant(100);
-    if(!settleGridSpawns(battle)){
-      // A malformed or too small custom map cannot hold the roster.
-      // Keep the encounter playable on standard terrain rather than stacking units.
-      const metadata={...battle.grid};delete metadata.userMap;delete metadata.elevation;
-      battle.grid={...metadata,...createGrid(players,enemies,Math.max(9,battle.grid.columns),Math.max(7,battle.grid.rows))};
+    for(const id of gridSides(battle)){
+      const name=actorName(id)?.normalize("NFKC");
+      const span=name==="CAGE"?2:name==="巨大魔法機械"?3:id==="enemy"&&bossSpan>1?bossSpan:battle.grid[id].span||1;
+      if(span>1)battle.grid[id]={...battle.grid[id],span};
     }
+    settleGridSpawnsOrFallback(battle);
     battle.player.automatic = gridOptions.automatic?.player === true;
     for (const side of PARTY_SIDES.slice(1, players)) {
       battle[side].automatic = gridOptions.automatic?.[side] !== false;
@@ -3806,8 +3828,8 @@ function advanceGrid(battle, tick) {
     if(core){
       const grid=battle.grid,from=grid[core.from],pos=grid.enemy;
       const to={x:pos.x+Math.sign(pos.x-from.x),y:pos.y+Math.sign(pos.y-from.y)};
-      const free=to.x>=0&&to.y>=0&&to.x<grid.columns&&to.y<grid.rows&&!sides.some(id=>id!=='enemy'&&battle[id].hp>0&&grid[id].x===to.x&&grid[id].y===to.y);
-      if(free)grid.enemy=to;
+      const free=clearCell(battle,'enemy',to);
+      if(free)grid.enemy={...pos,...to};
       const pending=actions.enemy;
       if(pending?.status==='pending'){pending.status='stopped';landings.delete('enemy');}
       // The shot interrupts a simultaneous enemy impact as well.
@@ -5031,11 +5053,7 @@ function bindGridMotion(layer, {
       const mood=victoryMood(battle,side,PARTY_SIDES,FOE_SIDES,{competition:freeVersus});
       // Keep fallen allies visible at their normal size unless a living
       // combatant actually occupies the square; do not obscure its controls.
-      const occupiedByLiving=!!cell&&sides.some(other=>other!==side&&battle[other]?.hp>0&&battle.grid[other]&&
-        cell.x<battle.grid[other].x+(battle.grid[other].span||1)&&cell.x+(cell.span||1)>battle.grid[other].x&&
-        cell.y<battle.grid[other].y+(battle.grid[other].span||1)&&cell.y+(cell.span||1)>battle.grid[other].y);
-      const retainDowned=!!cell&&PARTY_SIDES.includes(side)&&!freeVersus&&!occupiedByLiving;
-      node.hidden = !cell || ((battle.ally || battle.enemy2) && battle[side].hp === 0 && !retainDowned);
+      node.hidden = !cell;
       if (!cell) {
         if(steppedMotion)stopStepped(unit);
         authoredDeck.update(node,{enabled:false});
@@ -5788,12 +5806,20 @@ class FieldDialogue {
 ;Object.assign(exports,{FIELD_OBJECT_LABELS,FIELD_OBJECT_NAME_MAX,FIELD_OBJECT_DIALOGUE_MAX,FIELD_PORTRAIT_MAX_LENGTH,showFieldPortrait,fieldObjectDetails,exampleFieldObjects,drawFieldObject,withFieldObjects,FieldDialogue});
 };
 use("next/battle/entry.js");
-})();</script>
+})();
+  // The controller and its planning UI are both present before fitting the screen.
+  try{installCompactBattle();}catch(e){console.warn('Optional compact battle layout',e);}
+ }
+ const start=()=>startBattle().catch(e=>startupFailure(e?.message||'戦闘の初期化に失敗しました'));
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+ else start();
+})();
+</script>
 
 <link rel="stylesheet" href="../../v1.6.54/battle-fit.css?v=1">
 <link rel="stylesheet" href="../../v1.6.50/battle-giants.css?v=1">
 <link rel="stylesheet" href="../../v1.6.54/phone-fit.css?v=1">
-<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=7"><script type="module" src="../../v1.6.54/battle-fit.js?v=4"></script>
+<link rel="stylesheet" href="../../v1.6.54/autofit.css?v=7">
 <link rel="stylesheet" href="../../v1.6.47/battle-sprite-deck.css?v=1">
 <style>
 #battle-art-loading{pointer-events:none;position:absolute;z-index:10;left:50%;top:40%;transform:translate(-50%,-50%);max-width:96%;padding:5px 9px;white-space:nowrap;border-radius:6px;font:bold 11px system-ui;background:#111c2eea;color:#f7eed2}
@@ -5802,5 +5828,6 @@ use("next/battle/entry.js");
 #battle-main .grid-unit.grid-unit-down[data-mob-hd="true"]>.grid-unit-sprite{transform:rotate(62deg)}
 #battle-main .grid-unit[data-authored-action="down"]>.authored-battle-sprite{rotate:60deg;opacity:.82}
 </style>
+<link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=1">
 </body>
 </html>

@@ -18,7 +18,7 @@ assert.equal(scheduledStaminaRecovery(plan,7,8),0);
 // Both entry variants: evaluate the actual reservation, HUD prediction, and finish logic.
 const source=fs.readFileSync(new URL('./src/legacy/inline/encounter-4.ts',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('./encounter.html',import.meta.url),'utf8');
-const runtime=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+const runtime=html.match(/<script data-battle-entry>([\s\S]*?)<\/script>/)[1];
 for(const code of [source,runtime]){
  const read=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
  const chunks=read('const COMMANDS = Object.freeze(', '// Share actual command data')+

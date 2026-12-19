@@ -1,0 +1,55 @@
+/* Full visible landscape pane only for the silent opening, not dialogue or battle. */
+@media (orientation:landscape) and (max-height:600px) {
+ html:has(>body>main.opening-playing),body:has(>main.opening-playing) {
+  overflow:hidden;overscroll-behavior:none;
+ }
+ body>main.opening-playing {
+  --op-gutter:4px;
+  position:fixed;left:var(--fit-left,0px);top:var(--fit-top,0px);margin:0;
+  width:var(--fit-width,100%);height:var(--fit-visible-height,100vh);
+  max-width:none;max-height:none;overflow:hidden;background:#080b13;
+  padding:max(var(--op-gutter),env(safe-area-inset-top))
+    max(var(--op-gutter),env(safe-area-inset-right))
+    max(var(--op-gutter),env(safe-area-inset-bottom))
+    max(var(--op-gutter),env(safe-area-inset-left));
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"art art" "header ui";gap:var(--op-gutter);
+ }
+ @supports (height:100dvh) {
+  body>main.opening-playing {height:var(--fit-visible-height,100dvh)}
+ }
+ body>main.opening-playing>header {
+  grid-area:header;min-width:0;margin:0;
+ }
+ body>main.opening-playing>header>:is(b,small) {display:none}
+ body>main.opening-playing>header>div {
+  display:flex;min-width:0;gap:4px;align-items:stretch;
+ }
+ body>main.opening-playing>header button,
+ body>main.opening-playing #nav button {
+  min-height:44px;margin:0;padding:3px 7px;line-height:1.16;
+ }
+ body>main.opening-playing>#art {
+  grid-area:art;position:relative;inset:auto;width:100%;height:100%;min-height:0;
+  max-height:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;
+  background:#080b13;
+ }
+ body>main.opening-playing>#art canvas {
+  display:block;width:100%;height:100%;max-height:none;object-fit:contain;
+ }
+ body>main.opening-playing>#art:after {display:none}
+ body>main.opening-playing>#ui {grid-area:ui;align-self:end;min-width:0;min-height:0}
+ body>main.opening-playing #nav {margin:0;padding:0;position:static}
+ body>main.opening-playing>footer {display:none}
+}
+/* Very wide phones can put controls beside the canvas, retaining all available height. */
+@media (orientation:landscape) and (max-height:600px) and (min-aspect-ratio:12/5) and (min-width:635px) {
+ body>main.opening-playing {
+  grid-template-columns:minmax(0,1fr) minmax(90px,112px);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"art header" "art ui";
+ }
+ body>main.opening-playing>header>div {width:100%;flex-direction:column}
+ body>main.opening-playing #nav button {width:100%;white-space:normal}
+}

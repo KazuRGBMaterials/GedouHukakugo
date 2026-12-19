@@ -28,7 +28,7 @@ export function createFieldBattlePort({doc= document,win=window,onFinish=()=>{},
    active={payload,overlay,bridge,timeout:setTimeout(()=>close(null,'error'),20000)};
    button.onclick=()=>close(bridge.fieldResult,bridge.fieldResult?.phase==='finished'?'finished':'retreat');
    win.shakudo=bridge;
-   frame.src=new URL('./encounter.html?grid=1&motion4=1&rozaFast=1&rev=1631mob',win.location.href).href;
+   frame.src=new URL('./encounter.html?grid=1&motion4=1&rozaFast=1&rev=battleRestore1219',win.location.href).href;
    frame.addEventListener('error',()=>close(null,'error'),{once:true});doc.body.append(overlay);frame.addEventListener('load',()=>frame.focus(),{once:true});
    return true;
   }

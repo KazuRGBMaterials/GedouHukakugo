@@ -71,18 +71,39 @@ const authoredNames=new Set(['メイジ','ロザ','レイン','那由多','タ�
 const hasAuthoredStand=name=>typeof name==='string'&&authoredNames.has(name.normalize('NFKC'));
 const usableFrame=f=>f&&typeof f.file==='string'&&/^[a-zA-Z0-9_.-]+\.webp$/.test(f.file)
  &&Number.isInteger(f.x)&&Number.isInteger(f.y)&&Number.isInteger(f.w)&&Number.isInteger(f.h)&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.w<=320&&f.h<=320;
-function paint(ctx,img,f){
+const frontBodyHeights=Object.freeze({"メイジ":104,"レイン":103,"ロザ":104,"タチバナ":104,"ジェシカ":104,"CAGE":103,"空絶のカクリ":105});
+function bodyHeight(measure,img,f,cache){
+ const key=[f.file,f.x,f.y,f.w,f.h,f.pivotY].join(':');
+ if(cache.has(key))return cache.get(key);
+ let height=0;
+ try{
+  if(measure){
+   measure.clearRect(0,0,f.w,f.h);measure.drawImage(img,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+   const data=measure.getImageData(0,0,f.w,f.h).data,pivot=bound(f.pivotY,0,f.h,f.h);
+   for(let y=0;y<pivot&&!height;y++){
+    let pixels=0;
+    for(let x=0;x<f.w;x++)if(data[(y*f.w+x)*4+3]>90&&++pixels>=4){height=pivot-y;break;}
+   }
+  }
+ }catch{}
+ cache.set(key,height);
+ return height;
+}
+function paint(ctx,img,f,fit=1){
  if(!usableFrame(f)||f.x+f.w>img.naturalWidth||f.y+f.h>img.naturalHeight)return false;
- const scale=.99*bound(f.scale,.95,1.08,1); // stand-only correction keeps the foot pivot fixed
+ const scale=.99*fit;
  const x=PX-bound(f.pivotX,0,f.w,Math.floor(f.w/2))*scale,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
  if(x<-30||y<-30||x+f.w*scale>C+30||y+f.h*scale>C+30)return false;
  ctx.clearRect(0,0,C,C);ctx.imageSmoothingEnabled=false;
- ctx.drawImage(img,f.x,f.y,f.w,f.h,Math.round(x),Math.round(y),Math.round(f.w*scale),Math.round(f.h*scale));
+ ctx.drawImage(img,f.x,f.y,f.w,f.h,x,y,f.w*scale,f.h*scale);
  return true;
 }
 /** @param {Document} doc @param {Window} win */
 export function createBattleSpriteDeck(doc=document,win=window){
- const planes=new WeakMap(),waiting=new Set(), images=new Map();
+ const planes=new WeakMap(),waiting=new Set(), images=new Map(),bodyHeights=new Map();
+ // One reusable measurement canvas. Only sample each atlas cell on its first use.
+ let measure=null;
+ try{const frame=doc.createElement('canvas');frame.width=320;frame.height=320;measure=frame.getContext('2d',{willReadFrequently:true});}catch{}
  let manifest=standManifest,loading=null,manifestFinished=false;
  const warmed=new Set();
  const ensureManifest=()=>{
@@ -148,7 +169,22 @@ export function createBattleSpriteDeck(doc=document,win=window){
  }
  function visible(state,hit,view,logical,readyImg,frameIndex=0){
   const key=[hit.file,hit.x,hit.y,view,logical].join(':');
-  if(state.painted!==key){if(!paint(state.ctx,readyImg,hit))return false;state.painted=key;}
+  const actor=state.character;
+  let target=frontBodyHeights[actor?.key];
+  if(!target){
+   const canonical=actor?.actor.facing?.S;
+   const canonicalImage=usableFrame(canonical)&&imageFor(canonical.file,state);
+   if(canonicalImage)target=bodyHeight(measure,canonicalImage,canonical,bodyHeights);
+  }
+  const actual=usableFrame(hit)&&bodyHeight(measure,readyImg,hit,bodyHeights);
+  // Set size from the canonical body, not the source tile's dimensions. Allow only
+  // a small safe adjustment; bigger action graphics keep a bounded canvas crop.
+  const fit=target&&actual>=35?bound(target/actual,.88,1.2,1):bound(hit.scale,.95,1.08,1);
+    const paintedKey=key+":"+fit;
+  if(state.painted!==paintedKey){
+   if(!paint(state.ctx,readyImg,hit,fit)&&!paint(state.ctx,readyImg,hit,1))return false;
+   state.painted=paintedKey;
+  }
   clearPending(state);state.canvas.hidden=false;state.node.dataset.authored='true';state.node.dataset.authoredDir=view;
   state.node.dataset.authoredAction=logical;state.node.dataset.authoredVariant=isFront(hit)?'new-portrait':activeID(hit)?'deformed-active':'directional';state.node.dataset.authoredFrame=String(frameIndex);state.active=true;return true;
  }
@@ -180,10 +216,11 @@ export function createBattleSpriteDeck(doc=document,win=window){
   if(!manifestFinished){waiting.add(state);ensureManifest();}
   const resolved=spriteActor(manifest,r.name);
   if(!resolved){inactive(state);return false;}
+  state.character=resolved;
   const {actor}=resolved, stand=actor.facing?.[state.dir], front=frontFrames[resolved.key];
   if(!usableFrame(stand)){inactive(state);return false;}
-  if(state.scale!==actor.displayScale){
-   state.scale=actor.displayScale;
+  if(state.scaleActor!==resolved.key){
+   state.scaleActor=resolved.key;
    state.canvas.style?.setProperty("--authored-actor-scale",String(bound(actor.displayScale,.8,1.8,1)));
   }
   if(r.clearAction){state.eventKey=null;state.clip=null;}
