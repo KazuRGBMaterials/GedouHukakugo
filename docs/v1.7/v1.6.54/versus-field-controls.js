@@ -1,0 +1,75 @@
+import {JoystickInput,KeyboardInput,ActionState,ActionButtons} from './versus-field-input.js?v=1';
+import {ACTIONS,FACES,facing} from './versus-field.js?v=2';
+export function makeFieldControls({root,send,player}){
+ const id=x=>root.querySelector('#'+x);
+ const state=new ActionState(),joy=new JoystickInput(id('joystick'),id('joystick-knob'),on=>state.setDashSource('touch',on)),keys=new KeyboardInput(window,on=>state.setDashSource('keys',on));
+ const originalJump=state.jump.bind(state),p={facing:'S',x:0,y:0};
+ let localAirUntil=0,active=true,lastMove='',sentAt=0,prev=performance.now(),roundName='';
+ const direction=()=>{const a=joy.direction();if(Math.hypot(a.x,a.y)>.01)return a;const k=keys.direction();return skills.fireCharge?.elapsed>=.20?{x:k.x,y:0}:k;};
+ const avatar=()=>{const row=player(),d=direction();p.facing=Math.hypot(d.x,d.y)>.025?facing(d.x,d.y):row?.face||'S';p.x=row?.x||0;p.y=row?.y||0;return p;};
+ const chosen=()=>player()?.character;
+ const enabled=()=>active&&!!player()?.hp;
+ const airborne=()=>localAirUntil>performance.now()||!!player()?.air;
+ const enqueue=(kind,face=avatar().facing)=>{
+  if(!enabled())return false;
+  const dir=FACES.indexOf(face),action=ACTIONS.indexOf(kind);
+  if(dir<0||action<0)return false;
+  send({kind:'reserve',command:'quick',x:action,y:dir,target:''},true);
+  return true;
+ };
+ state.jump=()=>{if(!enabled()||actions.menuOpen||airborne()||!originalJump())return false;
+  localAirUntil=performance.now()+550;return enqueue('jump');};
+ const degrees=angle=>FACES[(Math.round(angle/(Math.PI/4))+8)%8];
+ const makeCharge=player=>({facing:player.facing,angle:FACES.indexOf(player.facing)*Math.PI/4,start:performance.now(),get elapsed(){return (performance.now()-this.start)/1000;}});
+ const skills={
+  fireCharge:null,laserCharge:null,laserChargeMinSeconds:1.5,
+  beginFireCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
+  adjustFireAim(delta){const q=this.fireCharge;if(q){q.angle+=delta;q.facing=degrees(q.angle);}},
+  releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;return q&&enqueue(chosen()==='メイジ'?'fan':'fire',q.facing);},
+  cancelFireCharge(){this.fireCharge=null;},
+  beginLaserCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
+  cancelLaserCharge(){this.laserCharge=null;},
+  get aerialSlash(){return chosen()==='ロザ'?{roza:true}:null;},
+  cast(index,player){const kind=index===1?(chosen()==='ロザ'&&airborne()?'dive':'slash'):index===2?'beam':'rush';
+    return (kind!=='dive'||airborne())&&enqueue(kind,player.facing);}
+ };
+ let lastAim=0,lastFoxDir=-1;
+ const api={
+  __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
+  __gedouMageFanName:()=>chosen()==='メイジ'?'灼紅砲':null,
+  __gedouRozaAirName:()=>chosen()==='ロザ'?'落月斬':null,
+  __gedouRainShotActive:()=>chosen()==='レイン',
+  __gedouRainFieldShot:()=>enqueue('shot'),
+  __gedouMageMelee:{active:()=>chosen()==='メイジ',inAir:airborne,busy:()=>false,
+   use(kind,_,face){return enqueue(({punch:'punch',low:'low',air:'kick'})[kind],face)?({punch:'パンチ',low:'下段蹴り',air:'飛び蹴り'})[kind]:false;}},
+  __gedouNayutaFoxInput:{active:()=>chosen()==='那由多',cast(kind){if(!enqueue(kind))return null;lastFoxDir=-1;lastAim=0;return kind;},aim(kind,dx,dy){
+   if(kind!=='fox'||Math.hypot(dx,dy)<14)return;
+   const face=facing(dx,dy),d=FACES.indexOf(face);
+   if(d!==lastFoxDir&&performance.now()-lastAim>90){lastFoxDir=d;lastAim=performance.now();enqueue('steer',face);}
+  },release(){}}
+ };
+ const win=new Proxy(window,{get(target,key){if(key in api)return api[key];const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;}});
+ const ui={hud:id('field-skill-hud'),menu:id('field-menu'),menuClose:id('field-menu-close'),toast:id('field-toast')};
+ const actions=new ActionButtons(state,document,win,ui,skills,avatar,()=>true);
+ // A confirms the arena's menu; there are no story interactions here.
+ actions.confirm=()=>{if(actions.menuOpen)actions.toggleMenu(false);};
+ const blur=()=>{if(joy.activePointer!=null)joy.onEnd({pointerId:joy.activePointer,type:'pointercancel'});};
+ window.addEventListener('blur',blur);
+ let frame=0;
+ function update(ts){
+  if(!active)return;
+  state.tick((ts-prev)/1000);prev=ts;
+  const d=enabled()&&!actions.menuOpen?direction():{x:0,y:0};
+  const x=15+Math.round(d.x*15),y=15+Math.round(d.y*15),dash=state.isDashing()&&(x!==15||y!==15);
+  const mark=x+','+y+','+dash;
+  if(enabled()&&((mark!==lastMove&&ts-sentAt>=55)||((x!==15||y!==15)&&ts-sentAt>=150))){
+   lastMove=mark;sentAt=ts;send({kind:'landing',command:'',x,y,target:dash?'player':''},false);
+  }
+  frame=requestAnimationFrame(update);
+ }
+ frame=requestAnimationFrame(update);
+ return {sync(){const name=chosen();if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}},
+  clear(){active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
+   window.removeEventListener('blur',blur);ui.menu.hidden=true;}
+ };
+}

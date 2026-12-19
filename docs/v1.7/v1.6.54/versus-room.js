@@ -105,9 +105,15 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     s.timer=setTimeout(clock,delay);
    };
    s.timer=setTimeout(clock,1600);
+   let fieldDirty=false,fieldPublishing=false;
    s.fieldTimer=setInterval(()=>{
-    if(active===s&&s.members[uid]&&engine.tickField?.(s.state,s.members))publish(s);
-   },210);
+    if(active!==s||!s.members[uid])return;
+    if(!s.state.field){fieldDirty=false;return;}
+    if(engine.tickField?.(s.state,s.members))fieldDirty=true;
+    if(!fieldDirty||fieldPublishing)return;
+    fieldDirty=false;fieldPublishing=true;
+    void publish(s).finally(()=>{fieldPublishing=false;});
+   },100);
   }else{
    s.unsubs.push(api.onValue(ref(code,"state"),snap=>{
     if(active!==s)return;
