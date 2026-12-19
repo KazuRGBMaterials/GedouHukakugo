@@ -2925,14 +2925,17 @@ const audioPreference='gedo-field-sound-enabled-v1';
 function readAudioPreference(){try{return localStorage.getItem(audioPreference)!=='off'}catch{return true}}
 let ac,audible=readAudioPreference(),mode='',pos=61,dest=61,travel=null,night=false
 const storyMusic=window.GedouStoryMusic?.createStoryMusic();
+const silentOpening=window.GedouOpeningMontage;
 function syncStoryAudio(){
  audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
  {const selection=selectedMusic();gameDirector.music.select(selection,audible);}
+ if(mode==='opening-montage')silentOpening?.sound(audible);
 }
 function unlockStoryAudio(){
  if(!audible)return;
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state==='suspended')ac.resume().catch(()=>{});}}catch{}
- storyMusic?.retry(true);
+ if(mode==='opening-montage')silentOpening?.sound(true);
+ else storyMusic?.retry(true);
 }
 
 function note(f,d=.14,time=0){
@@ -2952,12 +2955,12 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(audible){unlockStoryAudio();note(440);}};
+$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage')silentOpening?.sound(audible);else if(audible){unlockStoryAudio();note(440);}};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)gameDirector.music.pause();else syncStoryAudio();});
-window.addEventListener('pagehide',()=>gameDirector.music.pause());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gameDirector.music.pause();silentOpening?.sound(false);}else syncStoryAudio();});
+window.addEventListener('pagehide',()=>{gameDirector.music.pause();silentOpening?.sound(false);});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
@@ -2977,14 +2980,14 @@ function cinematicSky(dark){
  const vignette=c.createRadialGradient(210,85,50,200,102,224);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#040718b0');c.fillStyle=vignette;c.fillRect(0,0,400,204);
  hdSkies.set(dark,a);return a;
 }
-function draw(t){requestAnimationFrame(draw);if(art.hidden)return;ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(!paintRescueCut(t))cast(t);}
+function draw(t){requestAnimationFrame(draw);if(art.hidden)return;ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(!paintRescueCut(t))cast(t);}
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54';
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){const d=resolvedMedia('bgm'), chapter=state?.c??0;
+function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
  return {cue:d.bgm==='mute'?null:defaultCue?window.GedouStoryMusic.cueFor(mode,chapter,state?.i??0):d.bgm,volume:d.volume/100};}
@@ -3137,6 +3140,8 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;}
+ document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
  $('travel-field').textContent='再訪';
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
@@ -3436,6 +3441,7 @@ function pick(c){
  preview=true;clear('pick');art.hidden=true
  panel('<label>'+num(c.id)+'　'+c.english+'</label><h2>'+c.title+'</h2><div class="row" id="from"></div><p class="muted">途中から試す場合は下の場面を選択してください。本編のセーブは変わりません。</p><div id="scenes" class="shelf"></div>')
  $('from').append(btn('章の冒頭から',()=>begin(c.id,true),true))
+ if(c.id===0&&silentOpening)$('from').append(btn('オープニングを見る',()=>{silentOpening.warm(true);begin(0,true,c.events.length-1);startWordlessOpening();}));
  c.events.forEach((l,i)=>{
  const image=scenes[c.id+'.'+i],previous=scenes[c.id+'.'+(i-1)];
  const kind={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]];
@@ -3470,7 +3476,20 @@ function begin(c,test,i=0){
  if(c===14)state.lost=['レイン']
  show()
 }
-function forward(){state.i++;state.point=0;show()}
+function startWordlessOpening(){
+ if(!silentOpening||mode==='opening-montage')return;
+ clear('opening-montage');
+ panel('<div class="row" id="nav"></div>');
+ $('nav').append(btn('オープニングをスキップ',()=>silentOpening.finish()));
+ // No dialogue or narration during the montage, and no intermediate save index.
+ silentOpening.play(()=>{
+  state.c=1;state.i=0;state.point=0;show();
+ },audible);
+}
+function forward(){
+ if(state.c===0&&state.i===data[0].events.length-1&&silentOpening&&!draftMode){startWordlessOpening();return;}
+ state.i++;state.point=0;show()
+}
 function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
 function applyDirection(l,say,name,nav){
  const d=currentDirection();if('@!?+%'.includes(l[0]))return;
@@ -3491,6 +3510,7 @@ function applyDirection(l,say,name,nav){
 }
 function show(){
  const c=data[state.c],l=c.events[state.i]
+ if(state.c===0&&state.i>=6)silentOpening?.warm(true);
  save()
  if(!l){
  clear('end');cover.innerHTML='<strong>CHAPTER '+num(c.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+c.title+'</h1><span>'+c.english+'</span>'
@@ -3550,7 +3570,7 @@ function show(){
  }
  }else{
  if(state.i>0&&!('@!?+%'.includes(c.events[state.i-1][0])))nav.append(btn('前の台詞',()=>{state.i--;show()}))
- const next=c.events[state.i+1]?.[0];const advance=btn(next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
+ const next=c.events[state.i+1]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening&&!draftMode;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
  if(shelterOpening&&!puppetMotion.matches){
   advance.disabled=true;
   const finish=(skip=false)=>{
@@ -3629,10 +3649,11 @@ document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='d
  if(['Enter','Space','KeyX'].includes(e.code)&&!$('nav')?.inert&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 const draftParams=new URLSearchParams(location.search);
 const dc=Number(draftParams.get('c')),di=Number(draftParams.get('i'));
-if(draftMode&&draftParams.has('c')&&draftParams.has('i')&&Number.isInteger(dc)&&Number.isInteger(di)&&data[dc]&&di>=0&&di<data[dc].events.length)begin(dc,true,di);else title();
+if(!draftMode&&draftParams.get('opening')==='1'&&silentOpening)begin(0,true,data[0].events.length-1);
+else if(draftMode&&draftParams.has('c')&&draftParams.has('i')&&Number.isInteger(dc)&&Number.isInteger(di)&&data[dc]&&di>=0&&di<data[dc].events.length)begin(dc,true,di);else title();
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
 function warmOptional(){try{warmArtwork(artworkNames);warmEventSprites();warmDrawGun();}catch(e){console.warn('Optional art load',e)}}
-setTimeout(warmOptional,0);setTimeout(warmRescue,0);
+setTimeout(warmOptional,0);setTimeout(warmRescue,0);if(state?.c===0||!state)setTimeout(()=>silentOpening?.warm(),150);
 const motion=document.createElement('script');motion.src='../v1.6.2/motion-assets.js?v=162boot1';motion.async=true;motion.onload=warmOptional;motion.onerror=()=>console.warn('Motion asset unavailable; static art retained');document.head.appendChild(motion);
 
 }catch(e){window.__gedouBootFail?.(e);console.error(e);}})();
