@@ -1,5 +1,5 @@
 /* Playback-only fit mode. A native Fullscreen request is optional on iOS. */
-body>main>#opening-fullscreen{display:none}
+body>main #opening-fullscreen{display:none}
 body>main.opening-playing>#opening-fullscreen{
  display:block;position:fixed;z-index:22;
  top:calc(var(--fit-top,0px) + max(7px,env(safe-area-inset-top)));
@@ -36,4 +36,18 @@ body>main.opening-playing.opening-full>#ui #nav button{
 body>main.opening-playing.opening-full.opening-controls-hidden>#opening-fullscreen,
 body>main.opening-playing.opening-full.opening-controls-hidden>#ui {
  visibility:hidden;pointer-events:none;
+}
+
+/* The dedicated opening control takes a normal place in the button row. */
+body>main.opening-playing:not(.opening-full)>header button[data-full-fit]{display:none!important}
+body>main.opening-playing:not(.opening-full)>header>div{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;min-width:0;
+}
+body>main.opening-playing:not(.opening-full)>header #opening-fullscreen{
+ display:inline-flex;align-items:center;justify-content:center;position:static;
+ min-width:0;min-height:38px;margin:0;padding:4px 8px;white-space:nowrap;
+}
+@media (max-width:365px){
+ body>main.opening-playing:not(.opening-full)>header{flex-wrap:wrap;row-gap:4px;height:auto;min-height:0}
+ body>main.opening-playing:not(.opening-full)>header>div{flex:1 1 100%}
 }

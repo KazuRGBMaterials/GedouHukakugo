@@ -12,11 +12,15 @@
  const scoreMs=52550;
  const stockPlan=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina':id)+'.webp',ms:ms*scoreMs/weight}));
+   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-facing':id==='rita-eye'?'rita-eye-close':id)+'.webp',ms:ms*scoreMs/weight}));
  });
  const assets=new Map();
- const eyeBase='opening-assets/rita-eye.webp',eyeSwing='opening-assets/rita-eye-swing.webp';
+ const eyePairs={
+  'opening-assets/rita-eye.webp':{alt:'opening-assets/rita-eye-swing.webp',mask:[.546,.347,.087,.119]},
+  'opening-assets/rita-eye-close.webp':{alt:'opening-assets/rita-eye-close-swing.webp',mask:[0.584, 0.494, 0.064, 0.092]}
+ };
  const fullButton=document.getElementById('opening-fullscreen'),frame=fullButton?.closest('main');
+ const openingHeaderActions=frame?.querySelector('header > div');
  let openingFull=false,controlsShown=false,ownNative=false,fullPending=false,fullEpoch=0;
  if(frame)frame.tabIndex=-1;
  const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -24,6 +28,11 @@
   frame?.classList.toggle('opening-full',openingFull);
   frame?.classList.toggle('opening-controls-hidden',openingFull&&!controlsShown);
   if(fullButton){
+   const destination=openingFull?frame:openingHeaderActions;
+   if(destination&&fullButton.parentElement!==destination){
+    const following=openingFull?frame.querySelector('#ui'):openingHeaderActions.querySelector('#home');
+    destination.insertBefore(fullButton,following);
+   }
    fullButton.setAttribute('aria-pressed',String(openingFull));
    fullButton.textContent=openingFull?'全画面を戻す':'⛶ 全画面';
    fullButton.setAttribute('aria-label',openingFull?'全画面を戻す':'オープニングを全画面表示');
@@ -95,7 +104,7 @@
   next=Math.min(plan.length,next);
   while(warmIndex<next){
    const art=plan[warmIndex++].asset;get(art);
-   if(art===eyeBase)get(eyeSwing);
+   if(eyePairs[art])get(eyePairs[art].alt);
   }
  }
  function warm(all=false,plan=active?.plan??selectedPlan()){
@@ -152,16 +161,18 @@
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
-  const precision=shot.asset==='opening-assets/rita-secret-nina.webp'||[eyeBase,'opening-assets/ambush-charge.webp','opening-assets/riri-intervenes.webp'].includes(shot.asset);
+  const pair=eyePairs[shot.asset];
+  const precision=!!pair||['opening-assets/rita-secret-nina.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/ambush-charge.webp','opening-assets/riri-intervenes.webp'].includes(shot.asset);
   const w=Math.min(iw*(precision?.998:key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
   const sx=(iw-w)*(precision?.30+p*.40:p)*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),sy=(ih-h)*.49;
   ctx.imageSmoothingEnabled=true;ctx.drawImage(image,sx,sy,w,h,0,0,W,H);
-  if(shot.asset===eyeBase&&iris>0){
-   const alt=get(eyeSwing);
+  if(pair&&iris>0){
+   const alt=get(pair.alt);
    if(alt.complete&&alt.naturalWidth>0){
     ctx.save();
     // Only the reflection changes. Rita's expression, eyelid and lens stay still.
-    ctx.beginPath();ctx.ellipse((iw*.546-sx)*W/w,(ih*.347-sy)*H/h,iw*.087*W/w,ih*.119*H/h,0,0,Math.PI*2);ctx.clip();
+    const [mx,my,rx,ry]=pair.mask;
+    ctx.beginPath();ctx.ellipse((iw*mx-sx)*W/w,(ih*my-sy)*H/h,iw*rx*W/w,ih*ry*H/h,0,0,Math.PI*2);ctx.clip();
     ctx.globalAlpha=iris;
     ctx.drawImage(alt,sx*alt.naturalWidth/iw,sy*alt.naturalHeight/ih,w*alt.naturalWidth/iw,h*alt.naturalHeight/ih,0,0,W,H);
     ctx.restore();
@@ -289,7 +300,7 @@
    drew=pano(ctx,s,camera);
    if(drew)paintGeo(ctx,p);
    ctx.restore();
-  }else drew=pano(ctx,s,camera,!still&&s.asset===eyeBase?ease((p-.44)/.18):0);
+  }else drew=pano(ctx,s,camera,!still&&eyePairs[s.asset]?ease((p-.44)/.18):0);
   if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
   if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
   if(!still){
