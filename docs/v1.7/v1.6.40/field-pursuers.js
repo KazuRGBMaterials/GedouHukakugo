@@ -1,6 +1,6 @@
 /** Local FIELD enemies. No DOM, database, or renderer dependencies in the AI. */
 import {FieldCombat,attackPacket,stepEnemyFire} from "../next/runtime/field-combat.js?v=12";
-import {nextWaypoint,patrolPoint} from "./pursuit-routes.js";
+import {canStand,clearRoute,nextWaypoint,patrolPoint,pursuitRadius} from "./pursuit-routes.js?v=2";
 export const LASER_CHARGE_SECONDS=1.5;
 export const ENEMY_SPAWNS=Object.freeze([
  {id:"slash1",type:"slash",label:"近接型",x:1220,y:140,hp:55,halfSize:15,speed:165},
@@ -10,21 +10,17 @@ export const ENEMY_SPAWNS=Object.freeze([
  {id:"hellor",type:"boss",label:"ヘルオル",x:1400,y:830,hp:400,halfSize:42,speed:205}
 ].map(Object.freeze));
 const facing=(dx,dy)=>["E","SE","S","SW","W","NW","N","NE"][(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
-const safe=(x,y,r,w)=>x-r>=0&&y-r>=0&&x+r<=w.width&&y+r<=w.height&&!(w.obstacles||[]).some(o=>x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h);
-function lineClear(a,b,w,r=5){
- const dx=b.x-a.x,dy=b.y-a.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8));
- for(let i=0;i<=n;i++)if(!safe(a.x+dx*i/n,a.y+dy*i/n,r,w))return false;
- return true;
-}
-function move(e,dx,dy,speed,dt,w){
- const len=Math.hypot(dx,dy);if(len<.01)return false;
- const d=speed*dt,n=Math.max(1,Math.ceil(d/4)),sx=dx/len*d/n,sy=dy/len*d/n;
- const x=e.x,y=e.y;
- for(let i=0;i<n;i++){
-  if(safe(e.x+sx,e.y,e.halfSize,w))e.x+=sx;
-  if(safe(e.x,e.y+sy,e.halfSize,w))e.y+=sy;
+function move(e,dx,dy,speed,dt,w,stopAtTarget=false){
+ const len=Math.hypot(dx,dy);if(len<.001)return false;
+ const r=pursuitRadius(e),travel=speed*dt,d=stopAtTarget?Math.min(travel,len):travel;
+ const n=Math.max(1,Math.ceil(d/4)),sx=dx/len*d/n,sy=dy/len*d/n;
+ const x=e.x,y=e.y,tx=e.x+(d===len?dx:dx/len*d),ty=e.y+(d===len?dy:dy/len*d);
+ if(clearRoute(x,y,tx,ty,r,w)){e.x=tx;e.y=ty;}
+ else for(let i=0;i<n;i++){
+  if(clearRoute(e.x,e.y,e.x+sx,e.y,r,w))e.x+=sx;
+  if(clearRoute(e.x,e.y,e.x,e.y+sy,r,w))e.y+=sy;
  }
- e.moving=Math.hypot(e.x-x,e.y-y)>.01;if(e.role&&e.moving)e.facing=facing(e.x-x,e.y-y);return e.moving;
+ e.moving=Math.hypot(e.x-x,e.y-y)>.001;if(e.role&&e.moving)e.facing=facing(e.x-x,e.y-y);return e.moving;
 }
 export class FieldEnemies{
  constructor({sendAttack=()=>{},onDefeat=()=>{},onHit=()=>{},spawns=ENEMY_SPAWNS}={}){
@@ -91,13 +87,13 @@ export class FieldEnemies{
    const player=alive.reduce((best,p)=>!best||Math.hypot(p.x-e.x,p.y-e.y)<Math.hypot(best.x-e.x,best.y-e.y)?p:best,null);
    if(!player){e.windup=null;e.dash=null;continue;}
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy),boss=e.type==="boss";
-   const aggro=boss?520:e.role?300:340,leash=boss?530:e.role?510:420;
+   const aggro=boss?520:e.role?300:340;
    if(e.relentless||d<aggro)e.aggro=true;
-   if(!e.relentless&&(Math.hypot(e.x-e.homeX,e.y-e.homeY)>leash||d>aggro+220)){e.aggro=false;e.windup=null;e.dash=null;}
+   // Once alerted, pursue across the connected walkable field, not a radius from spawn.
    if(!e.aggro&&e.role){
     if(!e.patrol||Math.hypot(e.x-e.patrol.x,e.y-e.patrol.y)<9){e.patrolIndex=(e.patrolIndex||0)+1;e.patrol=patrolPoint(e,world);}
     const wp=nextWaypoint(e,e.patrol,world,dt);
-    if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed*.53,dt,world);
+    if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed*.53,dt,world,true);
     continue;
    }
    if(!e.aggro){
@@ -116,7 +112,7 @@ export class FieldEnemies{
    }
    if(e.pose?.index===2)continue;
    e.facing=facing(dx,dy);
-   const clear=lineClear(e,player,world),near=e.halfSize+52;
+   const clear=clearRoute(e.x,e.y,player.x,player.y,5,world),near=e.halfSize+52;
    if(e.cooldown<=0&&clear){
     if(e.role==="heavy"&&d>near&&d<=158){this.plan(e,3,player);continue;}
     if(e.type==="slash"&&d<=near){this.plan(e,1,player);continue;}
@@ -131,15 +127,8 @@ export class FieldEnemies{
    const desired=e.type==="fire"?245:e.role==="heavy"?132:near*.8;
    if(e.type==="fire"&&d<130&&clear){move(e,-dx,-dy,e.speed,dt,world);continue;}
    if(d>desired||!clear){
-    if(e.role){
-     const wp=nextWaypoint(e,player,world,dt);
-     if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed,dt,world);
-     continue;
-    }
-    if(!move(e,dx,dy,e.speed,dt,world)){
-     const side=e.id.endsWith("2")?-1:1;
-     if(!move(e,-dy*side,dx*side,e.speed,dt,world))move(e,dy*side,-dx*side,e.speed,dt,world);
-    }
+    const wp=nextWaypoint(e,player,world,dt);
+    if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed,dt,world,true);
    }
   }
   this.enemies=this.enemies.filter(e=>e.hp>0);
