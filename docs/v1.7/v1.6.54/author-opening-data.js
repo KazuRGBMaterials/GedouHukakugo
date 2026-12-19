@@ -4,8 +4,8 @@
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
     ['06',4750],['07',4300],['08',7700],['09',2350],['protect',2500],['rita-geo-reading',2150],['jessica-ange-workbench',2750],['10',2550]],
-   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2200],['rita-secret',2400],['15',1200],['14',3600],['nameless-shadows',1400],
-    ['16',2700],['17a',3500],['17b',4900],['18',4700],['19',7750]]
+   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',1350],['rita-secret',2250],['15',680],['rita-eye',1650],['14',2200],['nameless-shadows',750],
+    ['ambush-charge',1450],['riri-intervenes',1480],['16',1690],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
  const labels={
@@ -13,14 +13,14 @@
  '06':'被検体のリタ', '07':'取り残されたリタ', '08':'ジオがリタに近づく', '09':'ジオとリタの暮らし',
  protect:'リタを守るジオ', 'protect-scar':'リタを守り、頬に傷を負うジオ', 'rita-geo-reading':'並んで読書するリタとジオ', 'jessica-ange-workbench':'ジオはジェシカを制作し、リタはアンジェを設計', '10':'レインの誕生', crash:'トラックの場面',
  '11':'アルゲノンとヘルオル', '12':'バラード一家が吏理を見つける', '12a':'レインが吏理に飲み物を渡す', '12b':'レインと吏理が外を歩く',
- '13':'シェルターへ迫る影', 'rita-secret':'ひとりで思案するリタ', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
+ '13':'シェルターへ迫る影', 'rita-secret':'レインとニナの写真を前に、転移先を選ぶリタ', 'rita-secret-nina':'ニナの写真に印を付けるリタ', 'rita-eye':'リタの瞳に映るネームレス', 'ambush-charge':'レインに迫る車とネームレス', 'riri-intervenes':'吏理がレインの危機に気づく', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
  '17b':'那由多とアルゲノン', '18':'ワームの発見', '19':'レインとM-AGEの保存装置'
  };
  const stock=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>Object.freeze({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id)+'.webp',ms:ms*scoreMs/weight,label:labels[id]}));
+   return movement.map(([id,ms])=>Object.freeze({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina':id)+'.webp',ms:ms*scoreMs/weight,label:labels[id]}));
  });
- const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp']);
+ const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp','opening-assets/rita-secret.webp']);
  const pathRE=/^opening-assets\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\.webp$/;
  const idRE=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
  const keys=(x,allowed)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null)&&Object.keys(x).length===allowed.length&&allowed.every(k=>Object.prototype.hasOwnProperty.call(x,k));

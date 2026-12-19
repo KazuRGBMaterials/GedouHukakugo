@@ -1,4 +1,4 @@
-/* Wordless opening. Twenty-eight shots, using the game's 400 x 204 field frame. */
+/* Wordless opening. Thirty-one shots, using the game's 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
@@ -6,15 +6,55 @@
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
     ['06',4750],['07',4300],['08',7700],['09',2350],['protect',2500],['rita-geo-reading',2150],['jessica-ange-workbench',2750],['10',2550]],
-   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2200],['rita-secret',2400],['15',1200],['14',3600],['nameless-shadows',1400],
-    ['16',2700],['17a',3500],['17b',4900],['18',4700],['19',7750]]
+   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',1350],['rita-secret',2250],['15',680],['rita-eye',1650],['14',2200],['nameless-shadows',750],
+    ['ambush-charge',1450],['riri-intervenes',1480],['16',1690],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
  const stockPlan=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id)+'.webp',ms:ms*scoreMs/weight}));
+   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+(id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina':id)+'.webp',ms:ms*scoreMs/weight}));
  });
  const assets=new Map();
+ const eyeBase='opening-assets/rita-eye.webp',eyeSwing='opening-assets/rita-eye-swing.webp';
+ const fullButton=document.getElementById('opening-fullscreen'),frame=fullButton?.closest('main');
+ let openingFull=false,ownNative=false,fullPending=false,fullEpoch=0;
+ const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ function renderFull(){
+  frame?.classList.toggle('opening-full',openingFull);
+  if(fullButton){
+   fullButton.setAttribute('aria-pressed',String(openingFull));
+   fullButton.textContent=openingFull?'全画面を戻す':'⛶ 全画面';
+   fullButton.setAttribute('aria-label',openingFull?'全画面を戻す':'オープニングを全画面表示');
+  }
+ }
+ function closeFull(){
+  ++fullEpoch;openingFull=false;renderFull();
+  if(ownNative&&nativeFull()===frame){
+   const exit=document.exitFullscreen||document.webkitExitFullscreen;
+   try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}
+  }
+  ownNative=false;
+ }
+ function changedFull(){
+  if(ownNative&&nativeFull()!==frame){openingFull=false;ownNative=false;renderFull();}
+ }
+ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,changedFull);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openingFull){e.preventDefault();closeFull();}});
+ fullButton?.addEventListener('click',async()=>{
+  if(!active||!frame||fullPending)return;
+  if(openingFull){closeFull();return;}
+  const epoch=++fullEpoch;
+  openingFull=true;renderFull();
+  const request=frame.requestFullscreen||frame.webkitRequestFullscreen;
+  if(nativeFull()||!request||!(document.fullscreenEnabled??document.webkitFullscreenEnabled??true))return;
+  fullPending=true;
+  try{
+   const result=request.call(frame);
+   if(result?.then)await result;else await new Promise(resolve=>setTimeout(resolve,150));
+   ownNative=nativeFull()===frame;
+   if(epoch!==fullEpoch||!active)closeFull();
+  }catch{}finally{fullPending=false;}
+ });
  // Game-ready rendition of the author's older opening if one is provided.
  const score='b007-opening-arranged.m4a';
  let track=null,active=null,warmIndex=0,warmPlan=stockPlan;
@@ -35,7 +75,10 @@
  function prime(next,plan){
   if(warmPlan!==plan){warmPlan=plan;warmIndex=0;}
   next=Math.min(plan.length,next);
-  while(warmIndex<next)get(plan[warmIndex++].asset);
+  while(warmIndex<next){
+   const art=plan[warmIndex++].asset;get(art);
+   if(art===eyeBase)get(eyeSwing);
+  }
  }
  function warm(all=false,plan=active?.plan??selectedPlan()){
   const next=all?7:2;
@@ -60,7 +103,7 @@
   }
  }
  function stop(){
-  active=null;if(track){track.pause();try{track.currentTime=0;}catch{}}
+  active=null;closeFull();if(track){track.pause();try{track.currentTime=0;}catch{}}
  }
  function arm(enabled){
   warm(true);
@@ -85,13 +128,27 @@
  function finish(){
   const done=active?.onEnd;stop();done?.();
  }
- function pano(ctx,shot,p){
+ function pano(ctx,shot,p,iris=0){
   const image=get(shot.asset);
   const key=shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
-  const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp',w=Math.min(iw*(key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),(ih-h)*.49,w,h,0,0,W,H);
+  const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
+  const precision=shot.asset==='opening-assets/rita-secret-nina.webp'||[eyeBase,'opening-assets/ambush-charge.webp','opening-assets/riri-intervenes.webp'].includes(shot.asset);
+  const w=Math.min(iw*(precision?.998:key==='16'?.97:key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
+  const sx=(iw-w)*(precision?.30+p*.40:p)*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),sy=(ih-h)*.49;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,sx,sy,w,h,0,0,W,H);
+  if(shot.asset===eyeBase&&iris>0){
+   const alt=get(eyeSwing);
+   if(alt.complete&&alt.naturalWidth>0){
+    ctx.save();
+    // Only the reflection changes. Rita's expression, eyelid and lens stay still.
+    ctx.beginPath();ctx.ellipse((iw*.546-sx)*W/w,(ih*.347-sy)*H/h,iw*.087*W/w,ih*.119*H/h,0,0,Math.PI*2);ctx.clip();
+    ctx.globalAlpha=iris;
+    ctx.drawImage(alt,sx*alt.naturalWidth/iw,sy*alt.naturalHeight/ih,w*alt.naturalWidth/iw,h*alt.naturalHeight/ih,0,0,W,H);
+    ctx.restore();
+   }
+  }
   return true;
  }
  function placeArtifacts(ctx,p){
@@ -214,7 +271,7 @@
    drew=pano(ctx,s,camera);
    if(drew)paintGeo(ctx,p);
    ctx.restore();
-  }else drew=pano(ctx,s,camera);
+  }else drew=pano(ctx,s,camera,!still&&s.asset===eyeBase?ease((p-.44)/.18):0);
   if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
   if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
   if(!still){
