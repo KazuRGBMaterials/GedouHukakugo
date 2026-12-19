@@ -2372,7 +2372,21 @@ function presentBattleTick(processed,done){
  show().catch(fail);
 }
 
+const comboToast=document.createElement('div');
+comboToast.id='team-combo-toast';comboToast.hidden=true;
+comboToast.setAttribute('role','status');
+comboToast.style.cssText='position:fixed;top:max(14px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;pointer-events:none;box-sizing:border-box;width:max-content;max-width:88%;text-align:center;padding:5px 13px;border:1px solid #ffd681;border-radius:9px;color:#fff5ca;background:#201524f0;box-shadow:0 2px 12px #160c1e;font:700 clamp(12px,3vw,16px) system-ui;overflow-wrap:anywhere';
+document.body.append(comboToast);
+let comboToastTimer;
 function emitBattleEffects(){
+ const combos=battle.grid?.teamCombos?.filter(c=>c.tick===battle.tick)??[];
+ if(combos.length){
+  clearTimeout(comboToastTimer);
+  const names=[...new Set(combos.flatMap(c=>c.from))].map(id=>fighterName(battle,id)).join(' × ');
+  comboToast.textContent=`連携技！ ${names}${combos.length>1?`（${combos.length}体）`:''}`;
+  comboToast.hidden=false;
+  comboToastTimer=setTimeout(()=>{comboToast.hidden=true;},950);
+ }
  const hits=(battle.grid?.roundHits||[]).filter(h=>h.tick===battle.tick).map(h=>({from:h.from,to:h.to,damage:h.damage,evading:h.evading,color:h.attack?.color,actor:actorName(h.from)}));
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
@@ -3765,6 +3779,30 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   return { stopped, wins };
 }
 
+// Only final, positive hits in this exact impact slot count. Group by the
+// actual recipient (after cover and clash), not the originally selected cell.
+function collectTeamCombos(battle, hits, tick, fallenAtStart) {
+  const groups=new Map(), combos=[];
+  if(battle.grid.versusMode==='ffa')return combos;
+  for(const hit of hits){
+    const team=teamOf(hit.from);
+    if(hit.tick!==tick||hit.damage<=0||hit.evading||fallenAtStart.has(hit.to)
+      ||team===teamOf(hit.to)||(!battle.grid.versusMode&&team!=='player'))continue;
+    const group=groups.get(hit.to)??new Map();
+    if(!group.has(hit.from))group.set(hit.from,hit);
+    groups.set(hit.to,group);
+  }
+  for(const [to,group] of groups){
+    if(group.size<2)continue;
+    const confirmed=[...group.values()];
+    const bonus=Math.max(1,Math.floor(confirmed.reduce((sum,hit)=>sum+hit.damage,0)/5));
+    const last=confirmed[confirmed.length-1];
+    last.comboBonus=bonus;
+    last.damage+=bonus;
+    combos.push({tick,to,from:[...group.keys()],bonus});
+  }
+  return combos;
+}
 function advanceGrid(battle, tick) {
   battle.grid.moveFailures={};
   const sides = gridSides(battle).filter(side => battle[side].hp > 0);
@@ -3904,6 +3942,8 @@ function advanceGrid(battle, tick) {
       }else reportGrid(battle,'レインのコアショット！　那由多が'+(free?'ノックバック':'よろめいた')+'。');
     }
   }
+  // Boss-specific automatic hazards are not participants in a combo.
+  battle.grid.teamCombos=collectTeamCombos(battle,hits,tick,fallenAtStart);
   const blastForecast=nayutaForecast(battle,tick);
   if(nayutaLive(battle)&&blastForecast?.impact===tick){
     // A separate boss hazard, no changes to ordinary attack range or global command data.
@@ -3940,10 +3980,10 @@ function advanceGrid(battle, tick) {
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
     if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage > largest.damage ? hit : largest);
-    for (const { damage, evading } of incoming) {
+    for (const { damage, evading, comboBonus } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}`);
+        event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
         if (["jump","climb"].includes(action?.commandId) && action.status === "pending") {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}のジャンプが中断された。`);
@@ -3953,6 +3993,9 @@ function advanceGrid(battle, tick) {
     finishAction(actor, action, tick);
     if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0)battle.grid.mageCutins.push({side,tick,id:'jump'});
   }
+
+  for(const combo of battle.grid.teamCombos)
+    event(battle,`連携技！ ${combo.from.map(id=>fighterName(battle,id)).join(" × ")} → ${fighterName(battle,combo.to)}（+${combo.bonus}）`);
 
   if(practice&&practice.unlimited&&battle.enemy.hp<=0){battle.enemy.hp=dummyHP(battle.enemy.hp,battle.enemy.maxHp,true);event(battle,'練習ダミーのHPが全回復。');}
   const ending=battle.grid.versusMode==='ffa'?sides.filter(id=>battle[id].hp>0).length<=1:!sides.some(id=>teamOf(id)==='player'&&battle[id].hp>0)||!sides.some(id=>teamOf(id)==='enemy'&&battle[id].hp>0);
