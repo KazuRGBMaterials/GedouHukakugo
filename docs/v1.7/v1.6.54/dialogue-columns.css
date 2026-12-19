@@ -1,0 +1,46 @@
+/* Reserve the portrait lane even when no portrait is present or decoded. */
+#line {
+ --face-lane: clamp(78px,23vw,138px);
+ display: grid;
+ grid-template-columns: min(var(--face-lane),36%) minmax(0,1fr);
+ grid-template-rows: max-content minmax(min-content,1fr);
+ column-gap: clamp(8px,2.5vw,15px);
+ align-items: start;
+ scrollbar-gutter: stable;
+}
+#line > #speaker-picture {
+ grid-column: 1;
+ grid-row: 1 / 3;
+ float: none;
+ width: 100%;
+ margin: 4px 0 7px;
+}
+#line > #name, #line > #say {
+ grid-column: 2;
+ min-width: 0;
+ overflow-wrap: anywhere;
+}
+#line > #name { grid-row: 1; }
+#line > #say { grid-row: 2; }
+@media(max-height:540px) and (orientation:landscape) {
+ #line { --face-lane: clamp(68px,15vw,112px); }
+}
+@supports not (scrollbar-gutter: stable) {
+ body>main:has(#line) section>#line { overflow-y: scroll; }
+}
+/* The same fixed lanes in the short conversations over the field. */
+#field-dialogue .dialogue-body {
+ display: grid;
+ grid-template-columns: min(clamp(62px,18vw,105px),36%) minmax(0,1fr);
+ align-items: start;
+}
+#field-dialogue .field-portrait {
+ grid-column: 1;
+ grid-row: 1;
+ width: 100% !important;
+}
+#field-dialogue .dialogue-copy { grid-column: 2; grid-row: 1; }
+#field-dialogue p { scrollbar-gutter: stable; }
+@supports not (scrollbar-gutter: stable) {
+ #field-dialogue p { overflow-y: scroll; }
+}
