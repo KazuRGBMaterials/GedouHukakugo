@@ -8,6 +8,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#101a20" />
   <script src="./mob-art.js"></script>
+  <script src="./author-field-data.js?v=1"></script>
+  <script src="./author-project.js?v=1"></script>
   <base href="../" />
   <title>外道不覚悟 | 灼道 FIELD 1.4</title>
   <style>:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101a20;color:#e7e6d7;font-synthesis:none;-webkit-text-size-adjust:100%}
@@ -418,8 +420,24 @@ window.createRunwayFx=function(sound){
 let activeMeiChase=null;
 const createMeiChase=(target,world)=>(activeMeiChase=makeMeiChase(target,world));
 window.shakudoFieldMusic={scoreFor:name=>scoreFor(name)||(parent.shakudo?.userMap?scoreFor(scoreNames[0]):null),scoreURL,fallbackStep};
+let editedCampaignFields={};
+if(!parent.shakudo?.userMap&&window.GedouAuthorProject){
+ try{
+  const proj=await window.GedouAuthorProject.readRuntime();
+  editedCampaignFields=window.GedouAuthorFields.validate(proj?.fields??{});
+ }catch(e){console.warn('Field author overrides ignored',e)}
+}
 window.shakudoMap=(name,goals)=>{
- const scene=parent.shakudo?.userMap?makeFieldScene(parent.shakudo.userMap):campaignMap(name,goals);
+ let scene=parent.shakudo?.userMap?makeFieldScene(parent.shakudo.userMap):campaignMap(name,goals);
+ let applied=false;
+ if(!parent.shakudo?.userMap&&Object.hasOwn(editedCampaignFields,name)){
+  try{scene=window.GedouAuthorFields.apply(scene,editedCampaignFields[name]);applied=true;}
+  catch(e){
+   console.warn('Invalid override for '+name,e);
+   parent.shakudo?.authorWarning?.(e.message);
+  }
+ }
+ document.documentElement.dataset.authorMap=applied?'edited':'original';
  if(!parent.shakudo?.userMap&&name==='ラボ・歩行試験'){
   const pod=scene.objects.find(o=>o.type==='pod');if(pod)pod.type='bed';
   const target=scene.targets.find(t=>t.type==='pod');if(target)target.type='bed';

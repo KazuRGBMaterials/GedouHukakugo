@@ -10,31 +10,37 @@
     ['16',3200],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
- const plan=movements.flatMap(movement=>{
+ const stockPlan=movements.flatMap(movement=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
-   return movement.map(([id,ms])=>({id,ms:ms*scoreMs/weight}));
+   return movement.map(([id,ms])=>({id,asset:'opening-assets/'+id+'.webp',ms:ms*scoreMs/weight}));
  });
  const assets=new Map();
  // Game-ready rendition of the author's older opening if one is provided.
  const score='b007-opening-arranged.m4a';
- let track=null,active=null,geoMask=null,warmIndex=0;
+ let track=null,active=null,geoMask=null,warmIndex=0,warmPlan=stockPlan;
  const reduced=global.matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=n=>Math.max(0,Math.min(1,n));
  const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
- function get(name){
-  if(!assets.has(name)){
-   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=opcrash',base).href;assets.set(name,im);
+ function selectedPlan(){
+  const value=global.__GEDOU_AUTHOR_ACTIVE?.opening;
+  if(value===undefined||value===null)return stockPlan;
+  try{return global.GedouAuthorOpening?.validate(value)?.shots??stockPlan;}catch{return stockPlan;}
+ }
+ function get(asset){
+  if(!assets.has(asset)){
+   const im=new Image();im.decoding='async';im.src=new URL(asset+'?v=opcrash',base).href;assets.set(asset,im);
   }
-  return assets.get(name);
+  return assets.get(asset);
  }
- function prime(next){
+ function prime(next,plan){
+  if(warmPlan!==plan){warmPlan=plan;warmIndex=0;}
   next=Math.min(plan.length,next);
-  while(warmIndex<next)get(plan[warmIndex++].id);
+  while(warmIndex<next)get(plan[warmIndex++].asset);
  }
- function warm(all=false){
+ function warm(all=false,plan=active?.plan??selectedPlan()){
   const next=all?7:2;
-  prime(next);
-  if(all)get('geo');
+  prime(next,plan);
+  if(all)get('opening-assets/geo.webp');
   if(score&&!track){
    track=new Audio(new URL('opening-assets/'+score,base).href);
    track.preload='auto';track.loop=false;track.volume=.63;track.playsInline=true;
@@ -56,17 +62,11 @@
  function stop(){
   active=null;if(track){track.pause();try{track.currentTime=0;}catch{}}
  }
- function arm(enabled){
-  warm(true);
-  if(track&&enabled&&!active&&!document.hidden){
-   try{track.play().catch(()=>{});track.pause();}catch{}
-  }
- }
  function play(onEnd,enabled){
-  stop();warm(true);
-  const now=performance.now(), img=get(plan[0].id);
+  stop();const plan=selectedPlan();warm(true,plan);
+  const now=performance.now(), img=get(plan[0].asset);
   const run=active={at:null,onEnd,shot:-1,hiddenAt:document.hidden?now:null,
-    gateAt:now,shownAt:null,decoded:false,failed:false,audible:!!enabled};
+    gateAt:now,shownAt:null,decoded:false,failed:false,audible:!!enabled,plan};
   // Claim the user's media gesture without allowing playback during the first-image gate.
   if(track&&enabled&&!document.hidden){
    try{track.play().catch(()=>{});track.pause();}catch{}
@@ -79,8 +79,9 @@
  function finish(){
   const done=active?.onEnd;stop();done?.();
  }
- function pano(ctx,key,p){
-  const image=get(key);
+ function pano(ctx,shot,p){
+  const image=get(shot.asset);
+  const key=shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19'].includes(key),w=Math.min(iw*(key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
@@ -98,8 +99,8 @@
   cover.addColorStop(0,'transparent');cover.addColorStop(.54,'rgba(11,17,29,'+(.71*(1-q))+')');cover.addColorStop(1,'rgba(11,17,29,'+(.97*(1-q))+')');
   ctx.fillStyle=cover;ctx.fillRect(x-40,0,W-(x-40),H);
  }
- function paintGeo(ctx,p,ms){
-  const img=get('geo');
+ function paintGeo(ctx,p,ms,shot){
+  const img=get('opening-assets/geo.webp');
   if(!img.complete||!img.naturalWidth)return;
   const h=109,w=h*img.naturalWidth/img.naturalHeight,x=270-w/2,y=168-h;
   let q=ease((p-.16)/.50);
@@ -124,7 +125,7 @@
   ctx.globalAlpha=Math.pow(q,.52);ctx.drawImage(img,x,y,w,h);ctx.restore();
   ctx.save();ctx.beginPath();ctx.rect(x+w/2,y+h*(1-q),w/2+2,h*q+1);ctx.clip();
   // Restore the background under this half so the binary half is visibly translucent.
-  ctx.globalAlpha=1;pano(ctx,'08',reduced.matches?.6:ease(p));
+  ctx.globalAlpha=1;pano(ctx,shot,reduced.matches?.6:ease(p));
   ctx.globalAlpha=.67*Math.pow(q,.45);ctx.drawImage(geoMask,x,y,w,h);
   ctx.restore();
   if(q>.05&&q<.98&&!reduced.matches){
@@ -148,20 +149,23 @@
  });
  function draw(ctx,now){
   if(!active)return false;
+  const plan=active.plan;
   if(active.at===null){
-   const first=get(plan[0].id), ready=active.decoded&&first.complete&&first.naturalWidth>0;
+   const first=get(plan[0].asset), ready=active.decoded&&first.complete&&first.naturalWidth>0;
    ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
    if(!ready){
-    const slow=active.failed||(active.hiddenAt??now)-active.gateAt>9000;
-    ctx.canvas.dataset.openingStatus=slow?'waiting-slow':'loading';
+    const slow=(active.hiddenAt??now)-active.gateAt>9000;
+    ctx.canvas.dataset.openingStatus=active.failed?'error':slow?'waiting-slow':'loading';
     ctx.fillStyle='#ecdfcb';ctx.font='12px system-ui, sans-serif';ctx.textAlign='center';
-    ctx.fillText(active.failed?'最初の画像を読み込めません。再読み込みかスキップを選んでください。':
+    ctx.fillText(active.failed?'最初の画像を読み込めませんでした。':
       slow?'画像の読み込みに時間がかかっています…':'最初の画像を読み込み中…',W/2,H/2);
+    if(active.failed||slow)ctx.fillText('再読み込み、または下のスキップをお試しください。',W/2,H/2+19);
     ctx.restore();return true;
    }
    const paint=active.hiddenAt??now;
    if(active.shownAt===null)active.shownAt=paint;
-   pano(ctx,plan[0].id,reduced.matches?.6:0);
+   pano(ctx,plan[0],reduced.matches?.6:0);
+   ctx.canvas.dataset.openingShot=plan[0].id;
    ctx.canvas.dataset.openingStatus='ready';
    if(!document.hidden&&paint-active.shownAt>=220){
     active.at=now;sound(active.audible);
@@ -172,14 +176,14 @@
   const t=Math.max(0,(active.hiddenAt??now)-active.at);
   let offset=0,index=plan.findIndex(s=>{if(t<offset+s.ms)return true;offset+=s.ms;return false;});
   if(index<0){finish();return true;}
-  prime(index+7);
+  prime(index+7,plan);
   const s=plan[index],elapsed=t-offset,p=clamp(elapsed/s.ms),still=reduced.matches;
   ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
   const camera=still?.6:ease(p);
-  const drew=pano(ctx,s.id,camera);
-  if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j].id,1))break;
-  if(drew&&s.id==='02'&&!still)placeArtifacts(ctx,p);
-  if(drew&&s.id==='08')paintGeo(ctx,p,elapsed);
+  const drew=pano(ctx,s,camera);
+  if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
+  if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
+  if(drew&&s.id==='08'&&s.asset==='opening-assets/08.webp')paintGeo(ctx,p,elapsed,s);
   if(!still){
    const fade=index===0?0:.64*(1-ease(p/.105));
    if(fade>.01){ctx.fillStyle='rgba(6,8,15,'+fade+')';ctx.fillRect(0,0,W,H);}
@@ -188,5 +192,5 @@
   if(index!==active.shot){active.shot=index;ctx.canvas.dataset.openingShot=s.id;}
   return true;
  }
- global.GedouOpeningMontage=Object.freeze({warm,arm,play,stop,finish,draw,sound});
+ global.GedouOpeningMontage=Object.freeze({warm,play,stop,finish,draw,sound});
 })(window,document.currentScript.src);

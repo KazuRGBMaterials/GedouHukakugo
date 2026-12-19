@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>灼道 オープニング編集</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101722;color:#f4e7d2;font:15px/1.55 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:15px}h1{font-size:24px;margin:0 0 4px;color:#ffd29a}h2{font-size:17px;margin:5px 0 12px}p{margin:5px 0 12px;color:#becbdb}a{color:#ffd29a}button,input,select{font:inherit;border:1px solid #56647a;background:#202c3a;color:inherit;border-radius:6px;padding:9px;min-height:44px}button{cursor:pointer;touch-action:manipulation}button:disabled{cursor:auto;opacity:.5}button.primary{background:#f1c28e;color:#21160d;font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #efba83;outline-offset:2px}.panel{background:#171f2b;border:1px solid #354455;border-radius:9px;padding:12px;min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.split{display:grid;grid-template-columns:minmax(230px,1fr) minmax(280px,1.55fr);gap:12px}.rows{display:grid;gap:6px;overflow:auto;max-height:68vh;align-content:start}.rows button{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}.rows button[aria-current=true]{background:#3a2c29;border-color:#e4b184}.rows button small{white-space:nowrap;color:#cdd6e1}label{display:block;margin-top:10px}select,input{max-width:100%}input[type=text]{width:100%}.preview{background:#080d17;border:1px solid #53647b;border-radius:7px;aspect-ratio:400/204;width:100%;overflow:hidden;display:grid;place-items:center}.preview img{object-fit:cover;width:100%;height:100%;min-height:0}.preview img[hidden]{display:none}.drop{border:1px dashed #74869e;border-radius:6px;padding:9px;margin-top:10px;color:#c3cfdd}.drop.over{background:#263849}.notice{color:#fed797}.notice.error{color:#ffaca1}details{margin-top:14px;color:#c5cfdd}code{color:#f4d6b1;overflow-wrap:anywhere}[hidden]{display:none}
+@media(max-width:680px){.split{grid-template-columns:1fr}.rows{max-height:26vh}main{padding:10px}}
+</style></head><body><main>
+<nav><a href="author.html">制作室へ戻る</a>　<a href="editor.html">シナリオ編集</a></nav>
+<h1>オープニング編集</h1><p>カット順、表示時間、画像を調整できます。公開中の版は変わりません。</p>
+<noscript><p>この編集画面には JavaScript が必要です。</p></noscript>
+<p id="status" class="notice" role="status" aria-live="polite">制作プロジェクトを読み込んでいます。</p>
+<div id="view" hidden>
+<section class="panel"><div id="summary"></div><div class="actions">
+<button id="save" type="button" class="primary">制作プロジェクトに保存</button>
+<button id="test" type="button">保存して試写</button>
+<button id="restore" type="button">本編のオープニングに戻す</button>
+</div></section>
+<div class="split">
+<section class="panel"><h2>カット順</h2><div class="actions">
+<button id="up" type="button">↑ 上へ</button><button id="down" type="button">↓ 下へ</button>
+<button id="add" type="button">＋追加</button><button id="remove" type="button">削除</button></div>
+<div id="rows" class="rows"></div></section>
+<section class="panel">
+<h2 id="current">選択中のカット</h2>
+<div class="preview"><img id="image" alt="選択中のカット" hidden><small id="image-placeholder">画像を確認しています。</small></div>
+<label for="timing">表示時間（秒）</label><input id="timing" type="number" min=".250" max="30" step=".001" inputmode="decimal">
+<label for="asset">入れ替える画像（本編素材）</label><select id="asset"></select>
+<div id="custom-row" hidden><label for="path">画像の相対パス</label><input id="path" type="text" maxlength="86" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="opening-assets/my-cut.webp">
+<div id="drop" class="drop">準備した WebP をここにドロップすると、ファイル名を入力できます。アップロードはしません。</div></div>
+<details><summary>画像を追加するとき・音楽について</summary>
+<p>新しい絵は WebP にして、ゲームの <code>opening-assets/</code> フォルダーに置いてから指定します。ファイル名は半角の英数字、ハイフン、アンダースコアのみ。オンラインの編集画面からファイルは追加できません。画像が見つからない場合、配置を確認してください。</p>
+<p>音楽は本編と同じ105.1秒の自作曲です。編集で本編より早く終わると音楽も止まり、長くすると曲が終わったあとは無音になります。曲の速度や長さは変えません。</p>
+</details></section></div></div></main>
+<script defer src="./author-opening-data.js?v=1"></script><script defer src="./author-project.js?v=1"></script><script defer src="./author-opening.js?v=1"></script></body></html>

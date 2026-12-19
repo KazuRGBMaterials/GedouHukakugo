@@ -1530,6 +1530,8 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:reduce){#battle-main .grid-unit::before{transition:none}}
 </style>
 <link rel="stylesheet" href="../../v1.6.38/battle-visual-hd.css?v=1">
+<script src="../../v1.6.54/author-battle-data.js?v=1" data-optional="true"></script>
+<script src="../../v1.6.54/author-project.js?v=1" data-optional="true"></script>
 <script type="module">
 import {isFinalClash,hearingStage,memories,makeMonitor,installFinaleStyle,preloadFinaleArt} from '../../v1.6.38/finale.js';
 import {createBattleAudio as createFinaleAudio} from '../../v1.6.38/finale-audio.js';
@@ -1551,7 +1553,17 @@ import {namedBody,battlePartFrame} from '../../v1.6.41/battle-cast-parts.js?v=1'
 import {createBattleSpriteDeck} from "../../v1.6.54/battle-sprite-deck-active.js?v=2";
 import {continuationLabel,victoryMood,victoryHeading} from "../../v1.6.47/battle-victory.js?v=1";
 import {chooseNayutaAction} from '../../v1.5/nayuta-ai.js?v=1';
-const steppedMotion=new URLSearchParams(location.search).get('motion4')==='1';
+const launchParams=new URLSearchParams(location.search);
+const steppedMotion=launchParams.get('motion4')==='1';
+let authorCharacters=null;
+const authorPartySides=new Set(["player","ally","ally2","ally3"]);
+const authorBridge=parent.shakudo;
+if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!authorBridge.practice&&!authorBridge.fieldEncounter&&!authorBridge.revisit){
+ try{
+  const project=await window.GedouAuthorProject?.readRuntime({draft:launchParams.get('draft')==='1'});
+  if(project?.battle)authorCharacters=window.GedouAuthorBattle.validate(project.battle).characters;
+ }catch{/* A failed or absent author project must never stop the default battle. */}
+}
 import {installBossMusic} from '../../v1.4/battle-music.js?v=1';
 import {characterCommand as baseCharacterCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier} from '../../v1.4/character-combat.js?v=1';
 (function(){
@@ -1583,7 +1595,11 @@ function originalCharacterCommand(name,id,base){
  }
  return name==='レイン'&&id==='analyzer'?{...command,tc:10,impact:10}:command;
 }
-function characterCommand(name,id,base){const d=originalCharacterCommand(name,id,base),custom=practice?.character;return custom&&name===custom.base&&custom.damage?.[id]!==undefined?{...d,damage:custom.damage[id]}:d;}
+function characterCommand(name,id,base,side){
+ const d=originalCharacterCommand(name,id,base),custom=practice?.character;
+ const damage=custom&&name===custom.base?custom.damage?.[id]:authorCharacters&&authorPartySides.has(side)?authorCharacters[name]?.damage?.[id]:undefined;
+ return damage===undefined?d:{...d,damage};
+}
 const moveNames={
  メイジ:{fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
@@ -2089,7 +2105,8 @@ function newBattle() {
   for(const id of gridSides(state)){
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
-    state[id].hp=state[id].maxHp=practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:hp;
+    const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
+    state[id].hp=state[id].maxHp=practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
   return state;
@@ -2621,7 +2638,7 @@ function render(processed) {
     const allowed=allowsCommand(actorName(controlled),id);
     button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));
     if(!allowed)continue;
-    const c=characterCommand(actorName(controlled),id,COMMANDS[id]);
+    const c=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
     const title=skill(controlled,id,c.name);
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
@@ -3206,7 +3223,7 @@ function canReserve(battle, side, commandId, destination) {
   } else if (!Object.hasOwn(COMMANDS, commandId) || !allowsCommand(actorName(side),commandId)) {
     return false;
   }
-  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId]);
+  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
   const previous = lastAction(actor);
   const start = Math.max(battle.tick + 1, (previous?.end ?? battle.tick) + 1);
   if (actor.stamina < command.sc) {
@@ -3221,7 +3238,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
   if (!canReserve(battle, side, commandId, destination)) return false;
   if(commandId==='magnet'&&targetSide&&!markedTargets(battle,side).includes(targetSide))return false;
   const actor = battle[side];
-  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId]);
+  const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
   const previous = lastAction(actor);
   const start = Math.max(battle.tick + 1, (previous?.end ?? battle.tick) + 1);
   const immediateCost = Math.min(actor.stamina, command.sc);
@@ -3335,7 +3352,7 @@ function interruptThreats(battle,side,tick,windup=false){
  });
 }
 function interruptAttackSpec(side,kind){
- const raw=characterCommand(actorName(side),"quick",COMMANDS.quick);
+ const raw=characterCommand(actorName(side),"quick",COMMANDS.quick,side);
  const modifier=kind==="disrupt"?.6:actorName(side)==="那由多"?1.25:.8;
  // Use character's actual basic attack range and color; reaction attacks never become special skills.
  return {...raw,tc:1,impact:1,sc:interruptCost(kind,actorName(side)),damage:Math.max(1,Math.round(raw.damage*modifier)),name:INTERRUPTS[kind].label};
@@ -3568,7 +3585,7 @@ function planGridActor(battle, side) {
   // Same flame-first personality for the boss and for an automatically controlled ally.
   // Manual party input never passes through this AI planner.
   if(actorName(side)==='那由多'){
-   const fire=characterCommand('那由多','fire',COMMANDS.fire);
+   const fire=characterCommand('那由多','fire',COMMANDS.fire,side);
    const choice=chooseNayutaAction({from:grid[side],
     opponents:opposingSides(battle,side).map(id=>({id,at:grid[id]})),
     occupied:gridSides(battle).filter(id=>id!==side&&battle[id].hp>0).map(id=>grid[id]),

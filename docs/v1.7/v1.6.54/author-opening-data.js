@@ -1,0 +1,53 @@
+/* Stock opening sheet and the strict, inert opening project schema. */
+(function(global){
+ 'use strict';
+ const movements=[
+   [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
+    ['06',4750],['07',4300],['08',7700],['09',3600],['protect',4150],['10',4550]],
+   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2550],['14',5800],['15',1950],
+    ['16',3200],['17a',3500],['17b',4900],['18',4700],['19',7750]]
+ ];
+ const scoreMs=52550;
+ const labels={
+ '01':'研究所の警告', '02':'始祖とワーム', '03':'学生時代：リタの説明', '04':'ボクシング', '05':'リタを狙うネームレス',
+ '06':'被検体のリタ', '07':'取り残されたリタ', '08':'ジオが生成される', '09':'ジオとリタの暮らし',
+ protect:'リタを守るジオ', '10':'レインの誕生', crash:'トラックの場面',
+ '11':'アルゲノンとヘルオル', '12':'バラード一家が吏理を見つける', '12a':'レインが吏理に飲み物を渡す', '12b':'レインと吏理が外を歩く',
+ '13':'シェルターへ迫る影', '14':'リタの葬儀', '15':'ネームレスの顔', '16':'負傷したレインと吏理', '17a':'吏理のコールドスリープ',
+ '17b':'那由多とアルゲノン', '18':'ワームの発見', '19':'レインとM-AGEの保存装置'
+ };
+ const stock=movements.flatMap(movement=>{
+   const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
+   return movement.map(([id,ms])=>Object.freeze({id,asset:'opening-assets/'+id+'.webp',ms:ms*scoreMs/weight,label:labels[id]}));
+ });
+ const assetSet=Object.freeze(stock.map(s=>s.asset));
+ const pathRE=/^opening-assets\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\.webp$/;
+ const idRE=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
+ const keys=(x,allowed)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null)&&Object.keys(x).length===allowed.length&&allowed.every(k=>Object.prototype.hasOwnProperty.call(x,k));
+ function validate(x){
+   if(x===null)return null;
+   if(!keys(x,['shots'])||!Array.isArray(x.shots)||x.shots.length<1||x.shots.length>80)throw Error('カットは1〜80枚にしてください。');
+   const seen=new Set(); let sum=0;
+   const shots=[];
+   // for…of also rejects sparse arrays because an empty slot yields undefined.
+   for(const s of x.shots){
+     const n=shots.length+1;
+     if(!keys(s,['id','asset','ms'])||typeof s.id!=='string'||!idRE.test(s.id)||seen.has(s.id))throw Error(n+'枚目の識別子が不正、または重複しています。');
+     if(typeof s.asset!=='string'||!pathRE.test(s.asset))throw Error(n+'枚目：opening-assets/ 以下の直接の .webp を指定してください。');
+     if(!Number.isSafeInteger(s.ms)||s.ms<250||s.ms>30000)throw Error(n+'枚目の表示時間は0.250〜30.000秒です。');
+     seen.add(s.id); sum+=s.ms; shots.push({id:s.id,asset:s.asset,ms:s.ms});
+   }
+   if(sum>300000)throw Error('オープニング全体は300秒以内にしてください。');
+   return {shots};
+ }
+ function defaults(){
+   let total=0,rounded=0;
+   return {shots:stock.map(({id,asset,ms})=>{
+     total+=ms;
+     const next=Math.round(total),duration=next-rounded;
+     rounded=next;
+     return {id,asset,ms:duration};
+   })};
+ }
+ global.GedouAuthorOpening=Object.freeze({validate,defaults,labels:Object.freeze(labels),assetSet,assetPathIsValid:s=>typeof s==='string'&&pathRE.test(s),scoreMs:scoreMs*movements.length});
+})(typeof window==='undefined'?globalThis:window);

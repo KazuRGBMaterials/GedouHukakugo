@@ -1,0 +1,12 @@
+{
+  "schema": "gedou.author-project",
+  "version": 1,
+  "base": "v1.6.54",
+  "enabled": false,
+  "id": "",
+  "name": "外道不覚悟・本編（編集差分なし）",
+  "scenario": null,
+  "opening": null,
+  "fields": {},
+  "battle": {"version":1,"characters":{}}
+}
