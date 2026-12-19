@@ -41,8 +41,9 @@
   }
  }
  function sound(enabled){
+  if(active)active.audible=!!enabled;
   if(!track)return;
-  if(!active||!enabled||document.hidden){track.pause();return;}
+  if(!active||active.at===null||!enabled||document.hidden){track.pause();return;}
   if(track.paused&&!track.ended){
    const at=Math.max(0,((active.hiddenAt??performance.now())-active.at)/1000);
    if(at>=scoreMs*movements.length/1000)return;
@@ -55,9 +56,24 @@
  function stop(){
   active=null;if(track){track.pause();try{track.currentTime=0;}catch{}}
  }
+ function arm(enabled){
+  warm(true);
+  if(track&&enabled&&!active&&!document.hidden){
+   try{track.play().catch(()=>{});track.pause();}catch{}
+  }
+ }
  function play(onEnd,enabled){
   stop();warm(true);
-  active={at:performance.now(),onEnd,shot:-1,hiddenAt:null};
+  const now=performance.now(), img=get(plan[0].id);
+  const run=active={at:null,onEnd,shot:-1,hiddenAt:document.hidden?now:null,
+    gateAt:now,shownAt:null,decoded:false,failed:false,audible:!!enabled};
+  // Claim the user's media gesture without allowing playback during the first-image gate.
+  if(track&&enabled&&!document.hidden){
+   try{track.play().catch(()=>{});track.pause();}catch{}
+  }
+  if(typeof img.decode==='function'){
+   img.decode().then(()=>{run.decoded=true;},()=>{run.decoded=!!img.naturalWidth;run.failed=!img.naturalWidth;});
+  }else run.decoded=true;
   sound(enabled);
  }
  function finish(){
@@ -121,10 +137,38 @@
   if(!active)return;
   const now=performance.now();
   if(document.hidden){if(active.hiddenAt===null)active.hiddenAt=now;}
-  else if(active.hiddenAt!==null){active.at+=now-active.hiddenAt;active.hiddenAt=null;}
+  else if(active.hiddenAt!==null){
+   const hiddenMs=now-active.hiddenAt;
+   if(active.at===null){
+    active.gateAt+=hiddenMs;
+    if(active.shownAt!==null)active.shownAt+=hiddenMs;
+   }else active.at+=hiddenMs;
+   active.hiddenAt=null;
+  }
  });
  function draw(ctx,now){
   if(!active)return false;
+  if(active.at===null){
+   const first=get(plan[0].id), ready=active.decoded&&first.complete&&first.naturalWidth>0;
+   ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
+   if(!ready){
+    const slow=active.failed||(active.hiddenAt??now)-active.gateAt>9000;
+    ctx.canvas.dataset.openingStatus=slow?'waiting-slow':'loading';
+    ctx.fillStyle='#ecdfcb';ctx.font='12px system-ui, sans-serif';ctx.textAlign='center';
+    ctx.fillText(active.failed?'最初の画像を読み込めません。再読み込みかスキップを選んでください。':
+      slow?'画像の読み込みに時間がかかっています…':'最初の画像を読み込み中…',W/2,H/2);
+    ctx.restore();return true;
+   }
+   const paint=active.hiddenAt??now;
+   if(active.shownAt===null)active.shownAt=paint;
+   pano(ctx,plan[0].id,reduced.matches?.6:0);
+   ctx.canvas.dataset.openingStatus='ready';
+   if(!document.hidden&&paint-active.shownAt>=220){
+    active.at=now;sound(active.audible);
+   }
+   ctx.restore();return true;
+  }
+  ctx.canvas.dataset.openingStatus='playing';
   const t=Math.max(0,(active.hiddenAt??now)-active.at);
   let offset=0,index=plan.findIndex(s=>{if(t<offset+s.ms)return true;offset+=s.ms;return false;});
   if(index<0){finish();return true;}
@@ -137,12 +181,12 @@
   if(drew&&s.id==='02'&&!still)placeArtifacts(ctx,p);
   if(drew&&s.id==='08')paintGeo(ctx,p,elapsed);
   if(!still){
-   const fade=index===0?1-ease(p/.16):.64*(1-ease(p/.105));
+   const fade=index===0?0:.64*(1-ease(p/.105));
    if(fade>.01){ctx.fillStyle='rgba(6,8,15,'+fade+')';ctx.fillRect(0,0,W,H);}
   }
   ctx.restore();
   if(index!==active.shot){active.shot=index;ctx.canvas.dataset.openingShot=s.id;}
   return true;
  }
- global.GedouOpeningMontage=Object.freeze({warm,play,stop,finish,draw,sound});
+ global.GedouOpeningMontage=Object.freeze({warm,arm,play,stop,finish,draw,sound});
 })(window,document.currentScript.src);

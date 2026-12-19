@@ -3140,7 +3140,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
- if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;}
+ if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;delete ctx.canvas.dataset.openingStatus;}
  document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
  $('travel-field').textContent='再訪';
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
@@ -3476,8 +3476,20 @@ function begin(c,test,i=0){
  if(c===14)state.lost=['レイン']
  show()
 }
+let councilOpeningTimer=0, councilOpeningArmed=false;
+function cueCouncilOpening(){
+ clearTimeout(councilOpeningTimer);
+ const slot=state.slot;
+ const beginOpening=()=>{
+  if(mode!=='dialogue'||state?.c!==0||state?.slot!==slot||state?.i!==data[0].events.length-1)return;
+  if(document.hidden){councilOpeningTimer=setTimeout(beginOpening,400);return;}
+  startWordlessOpening();
+ };
+ councilOpeningTimer=setTimeout(beginOpening,1400);
+}
 function startWordlessOpening(){
  if(!silentOpening||mode==='opening-montage')return;
+ clearTimeout(councilOpeningTimer);councilOpeningArmed=false;
  clear('opening-montage');
  panel('<div class="row" id="nav"></div>');
  $('nav').append(btn('オープニングをスキップ',()=>silentOpening.finish()));
@@ -3488,6 +3500,9 @@ function startWordlessOpening(){
 }
 function forward(){
  if(state.c===0&&state.i===data[0].events.length-1&&silentOpening&&!draftMode){startWordlessOpening();return;}
+ if(state.c===0&&state.i===data[0].events.length-2&&silentOpening&&!draftMode&&!preview){
+  councilOpeningArmed=true;silentOpening.arm?.(audible);
+ }
  state.i++;state.point=0;show()
 }
 function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
@@ -3510,6 +3525,10 @@ function applyDirection(l,say,name,nav){
 }
 function show(){
  const c=data[state.c],l=c.events[state.i]
+ clearTimeout(councilOpeningTimer);
+ if(!l&&state.c===0&&silentOpening&&!draftMode&&c.events.length){
+  state.i=c.events.length-1;show();return;
+ }
  if(state.c===0&&state.i>=6)silentOpening?.warm(true);
  save()
  if(!l){
@@ -3588,6 +3607,9 @@ function show(){
  if(cut){illustrationGeneration++;stage.replaceChildren();const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay));nav.append(replay);startRescueCut(cut,advance,replay);}
  }
  applyDirection(l,say,name,nav);
+ if(!preview&&!draftMode&&councilOpeningArmed&&c.id===0&&state.i===c.events.length-1&&silentOpening){
+  cueCouncilOpening();
+ }
 }
 function revisitPlaces(){return preview||draftMode?[]:window.GedouTravel.allowed(state,data);}
 function updateTravelButtons(){const can=revisitPlaces().length>0;$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
