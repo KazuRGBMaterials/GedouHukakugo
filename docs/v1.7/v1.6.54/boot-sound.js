@@ -2934,6 +2934,15 @@ for(const [ch,i,cast] of [[5,7,["メイジ","レイン","ロザ","那由多"]],[
 // First image-led cuts: preserve dialogue text, direct the already implemented motion.
 const directedPresets=[{"ch":4,"text":"街路｜レインは銃を取り出した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":4,"text":"勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":6,"text":"円卓の間｜ヘルオルが那由多に向けて発砲した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":8,"text":"レイン｜……お父さん。","direction":{"before":3000,"after":2000,"speed":12,"expression":"sad","camera":"close","visualOnly":false,"bgm":"auto"}}];
 for(const c of data)c.directions=c.events.map(text=>window.GedouDirection.normalize(directedPresets.find(p=>p.ch===c.id&&p.text===text)?.direction));
+const awakeningMode=new URLSearchParams(location.search).get('awakening');
+if(awakeningMode!=='original'){
+ for(const [index,original,revised] of [[14,"レイン｜私よ。レイン。……四谷吏理。あなたの名前は？","レイン｜私よ。レイン。……あなたの名前はわかる？"],[27,"レイン｜……そうよ。あなたの身体にはワームの細胞を使っているわ。","レイン｜……そうよ。あなたの身体は……私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。"],[32,"レイン｜発掘した時に表示されていた情報に、Ｍ‐ＡＧＥとあったの。……メイジ。これから、そう呼ぶわ。","レイン｜ワームを発掘した時に表示されていた情報に、Ｍ‐ＡＧＥとあったの。……メイジ。これから、そう呼ぶわ。"],[35,"回想｜バラード家の前で行き倒れた四谷吏理は、幼いレインを救って瀕死となり、コールドスリープに入れられた。","回想｜かつて、バラード家の前で行き倒れた四谷吏理は、幼いレインを救って瀕死となり、コールドスリープに入れられた。"]]){
+  if(data[1].events[index]===original)data[1].events[index]=revised;
+ }
+ for(const i of [35,36])if(data[1].events[i]?.startsWith('回想｜')){
+  data[1].directions[i]=window.GedouDirection.normalize({...data[1].directions[i],effect:'dim'});
+ }
+}
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 const authorBundle=window.__GEDOU_AUTHOR_ACTIVE;
 let selectedScenario=authorBundle?.enabled?authorBundle.scenario:null;
@@ -2943,7 +2952,7 @@ if(!selectedScenario&&draftMode&&new URLSearchParams(location.search).get('autho
   if(t)selectedScenario=window.GedouScenario.validate(JSON.parse(t));
  }catch(e){console.warn('編集版のシナリオを読み込めませんでした。標準版で試遊します。',e.message);}
 }
-if(selectedScenario){
+if(selectedScenario&&!['preview','original'].includes(awakeningMode)){
  const p=window.GedouScenario.validate(selectedScenario);
  p.chapters.forEach((c,i)=>{const ch=data[i];ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
 }
@@ -3689,7 +3698,7 @@ function play(kind,event){
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
   action.onclick=()=>play(kind,event)
  }
- const bridge={fail,event,c:state.c,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,storyPreview:preview,objectDialogue,
+ const bridge={fail,event,c:state.c,awakeningOriginal:awakeningMode==='original',lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,storyPreview:preview,objectDialogue,
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),
  hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
  reached(j){state.point=j;save();note(660)},
@@ -3709,6 +3718,7 @@ const draftParams=new URLSearchParams(location.search);
 const dc=Number(draftParams.get('c')),di=Number(draftParams.get('i'));
 if(draftParams.get('opening')==='1'&&silentOpening)begin(0,true,data[0].events.length-1);
 else if(['preview','original'].includes(draftParams.get('prologue')))begin(0,true);
+else if(['preview','original'].includes(awakeningMode))begin(1,true);
 else if(draftMode&&draftParams.has('c')&&draftParams.has('i')&&Number.isInteger(dc)&&Number.isInteger(di)&&data[dc]&&di>=0&&di<data[dc].events.length)begin(dc,true,di);else title();
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
 function warmOptional(){try{warmArtwork(artworkNames);warmEventSprites();warmDrawGun();}catch(e){console.warn('Optional art load',e)}}

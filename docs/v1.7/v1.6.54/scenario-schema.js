@@ -17,9 +17,11 @@
                 throw Error('第' + j + '章の構造が不正');
             const rows = c.rows.map((r, i) => {
                 const fail = () => { throw Error('第' + j + '章 ' + (i + 1) + '行の形式が不正'); };
-                if (!record(r) || !good(r.text) || !r.text.trim() || /[\r\n]/.test(r.text))
+                if (!record(r) || !good(r.text) || !r.text.trim())
                     return fail();
                 const text = r.text, parts = text.slice(1).split('｜'), k = text[0];
+                if (/[\r\n]/.test(text) && ('@!?+%'.includes(k) || /[\r\n]/.test(text.split('｜')[0])))
+                    return fail();
                 if (k === '%') {
                     if (!['%記憶', '%レイン'].includes(text))
                         fail();
