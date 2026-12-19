@@ -49,36 +49,58 @@ export function installCompactBattle(doc=document,win=window){
  }
  const timeline=$('.timeline');
  const mini=doc.createElement('section');mini.className='battle-compact-belt';
- mini.setAttribute('aria-label','ベルトコンベアの簡易表示');mini.hidden=true;
+ mini.setAttribute('aria-label','全キャラクターの行動ベルト');mini.hidden=true;
  main.insertBefore(mini,$('.commands'));
- const rowSpec=[
-  ['枠',()=>timeline.querySelector('#time-axis')],
-  ['操作',()=>timeline.querySelector('.track.party-belt:not([hidden])')||timeline.querySelector('#player-belt')],
-  ['相手',()=>{const active=timeline.querySelector('.track.party-belt:not([hidden])');
-    if(active?.id.startsWith('enemy'))return timeline.querySelector('#player-belt');
-    return timeline.querySelector('#enemy-belt:not([hidden])')||timeline.querySelector('.track[id^=enemy]:not([hidden])');}]
- ];
- let beltDraw=0;
+ const sides=['player','ally','ally2','ally3','enemy','enemy2','enemy3','enemy4','enemy5','enemy6'];
+ let beltDraw=0,beltKey='';
  function drawBelt(){
   beltDraw=0;if(!on||!timeline)return;
-  const result=doc.createDocumentFragment();
-  for(const [fallback,get] of rowSpec){
-   const source=get();if(!source)continue;
-   const row=doc.createElement('div');row.className='compact-belt-row';row.dataset.kind=fallback;
+  const axis=timeline.querySelector('#time-axis');
+  const entries=sides.flatMap(side=>{
+   const track=doc.getElementById(side+'-belt');if(!track||track.hidden||!track.children.length)return [];
+   const label=doc.getElementById(side+'-belt-label')?.textContent.trim()||side;
+   const hp=doc.getElementById(side+'-resources')?.textContent.match(/HP\s+([\d.]+)\s*\//);
+   return [{side,track,label,ko:!!hp&&Number(hp[1])===0,active:track.classList.contains('party-belt')}];
+  });
+  const snap=track=>[...track.children].map(slot=>[slot.className,slot.textContent.trim(),slot.title]);
+  const nextKey=JSON.stringify([axis&&snap(axis),entries.map(({side,track,label,ko,active})=>[side,label,ko,active,snap(track)])]);
+  if(nextKey===beltKey)return;beltKey=nextKey;
+  function rowFor(source,entry,repeat=false){
+   const row=doc.createElement('div');row.className='compact-belt-row';
+   if(entry){row.dataset.side=entry.side;row.dataset.team=entry.side.startsWith('enemy')?'enemy':'ally';row.dataset.active=entry.active;row.dataset.ko=entry.ko;}
+   else{row.dataset.kind='枠';if(repeat){row.dataset.repeat='true';row.setAttribute('aria-hidden','true');}}
    const label=doc.createElement('span');label.className='compact-belt-label';
-   label.textContent=timeline.querySelector('#'+source.id+'-label')?.textContent||fallback;
-   label.title=label.textContent;row.append(label);
+   label.textContent=entry?.label??'枠';label.title=label.textContent;
+   if(entry?.ko)label.setAttribute('aria-label',entry.label+'（戦闘不能）');
+   row.append(label);
    const beats=doc.createElement('div');beats.className='compact-belt-beats';
    const slotEls=[...source.children];beats.style.setProperty('--belt-columns',String(Math.max(1,slotEls.length)));
-   for(const sourceSlot of slotEls){
+   for(const [i,slot] of slotEls.entries()){
     const beat=doc.createElement('span');beat.className='compact-belt-beat';
-    for(const cls of ['yellow','blue','red','movement-slot','impact','current','interrupt-slot','empty'])if(sourceSlot.classList.contains(cls))beat.classList.add(cls);
-    beat.textContent=sourceSlot.textContent.trim();beat.title=sourceSlot.title||beat.textContent;
-    if(beat.textContent.includes('★'))beat.classList.add('mark');
+    for(const cls of ['yellow','blue','red','movement-slot','strike','imminent','interrupt-slot'])if(slot.classList.contains(cls))beat.classList.add(cls);
+    const raw=slot.textContent.trim();beat.title=slot.title||raw;
+    if(!entry)beat.textContent=raw;
+    else{
+     beat.textContent=raw.includes('★')?'★':raw.startsWith('待機')?'+':beat.classList.contains('movement-slot')?(raw.startsWith('跳')?'跳':'→'):raw.slice(0,1);
+     if(/^[·–]$/.test(raw))beat.dataset.quiet='true';
+     if(raw.includes('★'))beat.classList.add('mark');
+    }
+    if(i===0)beat.classList.add('next-slot');
+    if(slot.title)beat.setAttribute('aria-label',slot.title);
     beats.append(beat);
    }
-   row.append(beats);result.append(row);
+   row.append(beats);return row;
   }
+  const split=entries.length>=5?Math.ceil(entries.length/2):entries.length;
+  const result=doc.createDocumentFragment();
+  for(const [col,group] of [entries.slice(0,split),entries.slice(split)].entries()){
+   if(!group.length)continue;
+   const block=doc.createElement('div');block.className='compact-belt-group';
+   if(axis)block.append(rowFor(axis,null,col>0));
+   for(const entry of group)block.append(rowFor(entry.track,entry));
+   result.append(block);
+  }
+  mini.dataset.split=String(entries.length>=5);
   mini.replaceChildren(result);
  }
  function syncBelt(){if(on&&!beltDraw)beltDraw=win.requestAnimationFrame(drawBelt)}

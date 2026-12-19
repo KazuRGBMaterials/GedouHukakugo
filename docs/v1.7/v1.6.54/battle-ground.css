@@ -30,7 +30,8 @@
 }
 /* Combine giant scale with sprite scale around the sole. A separate CSS
    scale also multiplies the centering translation, shifting the visible art. */
-#battle-main .grid-units>.grid-unit[data-span="2"]:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"])>.authored-battle-sprite {
+#battle-main .grid-units>.grid-unit[data-span="2"]:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"])>.authored-battle-sprite,
+#battle-main .grid-units>.grid-unit[data-actor="空絶のカクリ"]>.authored-battle-sprite {
  scale:none;
  transform:translate(-50%,-90%) scale(calc(var(--authored-actor-scale,1) * var(--battle-art-multiplier,1)));
 }

@@ -2954,7 +2954,7 @@ if(!selectedScenario&&draftMode&&new URLSearchParams(location.search).get('autho
 }
 if(selectedScenario&&!['preview','original'].includes(awakeningMode)){
  const p=window.GedouScenario.validate(selectedScenario);
- p.chapters.forEach((c,i)=>{const ch=data[i];ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
+ p.chapters.forEach((c,i)=>{const ch=data[i];ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.battleRules=c.rows.map(r=>r.battleRules??null);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
 }
 const $=id=>document.getElementById(id),ui=$('ui'),art=$('art'),cover=$('cover'),stage=$('stage'),ctx=document.querySelector('canvas').getContext('2d')
 ctx.canvas.width=1200;ctx.canvas.height=612;ctx.scale(3,3);
@@ -3698,7 +3698,7 @@ function play(kind,event){
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
   action.onclick=()=>play(kind,event)
  }
- const bridge={fail,event,c:state.c,awakeningOriginal:awakeningMode==='original',lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,storyPreview:preview,objectDialogue,
+ const bridge={fail,event,battleRules:field?null:(data[state.c].battleRules?.[state.i]??null),c:state.c,awakeningOriginal:awakeningMode==='original',lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,storyPreview:preview,objectDialogue,
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),
  hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
  reached(j){state.point=j;save();note(660)},

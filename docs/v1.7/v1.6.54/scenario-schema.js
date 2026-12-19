@@ -6,6 +6,28 @@
     const record = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
     const good = (s, n = 10000) => typeof s === 'string' && s.length <= n && !/[<>\u0000]/.test(s);
     const copy = (x) => JSON.parse(JSON.stringify(x));
+    // Only predefined, data-only, battle-local rule modifiers are accepted.
+    function normalizeBattleRules(value) {
+        if (value == null)
+            return null;
+        const allowed = ['version', 'turnLimit', 'enemyOpeningDelay', 'noInterrupts'];
+        if (!record(value) || value.version !== 1 || Object.keys(value).some(key => !allowed.includes(key)))
+            throw Error('戦闘の特別ルールの形式が不正');
+        const result = { version: 1 };
+        for (const [key, max] of [['turnLimit', 120], ['enemyOpeningDelay', 12]]) {
+            if (!Object.hasOwn(value, key))
+                continue;
+            if (!Number.isInteger(value[key]) || value[key] < 1 || value[key] > max)
+                throw Error('特別ルールの上限は、決着期限が1～120枠、敵の開始待ちが1～12枠です');
+            result[key] = value[key];
+        }
+        if (Object.hasOwn(value, 'noInterrupts')) {
+            if (value.noInterrupts !== true)
+                throw Error('割り込み禁止の設定が不正');
+            result.noInterrupts = true;
+        }
+        return Object.keys(result).length > 1 ? result : null;
+    }
     function validate(p) {
         if (!record(p) || p.schema !== 'gedou.shakudo.scenario' || p.version !== 1)
             throw Error('灼道シナリオJSON形式 v1 が必要です');
@@ -53,8 +75,17 @@
                 if (cast !== null && (!Array.isArray(cast) || cast.length > 20 || !cast.every(x => good(x, 80))))
                     return fail();
                 const direction = normalize('@!?+%'.includes(k) ? null : r.direction);
+                let battleRules;
+                try {
+                    if (k !== '!' && r.battleRules != null)
+                        throw Error('戦闘行にのみ特別ルールを設定できます');
+                    battleRules = k === '!' ? normalizeBattleRules(r.battleRules) : null;
+                }
+                catch (error) {
+                    throw Error('第' + j + '章 ' + (i + 1) + '行：' + error.message);
+                }
                 count++;
-                return { text, origin, cast: cast, direction };
+                return { text, origin, cast, direction, ...(battleRules ? { battleRules } : {}) };
             });
             return { id: j, title: c.title, english: c.english, location: c.location, rows };
         });
@@ -62,5 +93,5 @@
             throw Error('イベント数が上限を超えました');
         return { schema: 'gedou.shakudo.scenario', version: 1, base: String(p.base || 'unknown').slice(0, 80), name: p.name, chapters };
     }
-    Object.assign(g, { GedouScenario: { key, previewKey, validate, copy } });
+    Object.assign(g, { GedouScenario: { key, previewKey, validate, copy, normalizeBattleRules } });
 })(window);

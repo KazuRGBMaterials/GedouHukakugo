@@ -525,3 +525,50 @@ body.battle-compact #battle-main #grid-playfield {justify-self:center;align-self
   line-height:6px;grid-template-columns:15px minmax(0,1fr);min-height:0;overflow:hidden;
  }
 }
+/* Every participant gets a live 12-slot row. The rail is narrow on landscape;
+   crowded portrait/very short panes share two dense groups across the width. */
+body.battle-compact #battle-main .battle-compact-belt:not([hidden]),
+body.battle-compact #battle-main .battle-snug-tray>.battle-compact-belt:not([hidden]){
+ display:grid;grid-template-rows:none;grid-template-columns:minmax(0,1fr);
+ align-content:start;align-items:start;box-sizing:border-box;gap:0 5px;
+ min-width:0;min-height:min-content;padding:2px 3px;border:1px solid #334756;border-radius:4px;
+ background:#121e29;font:9px/10px system-ui,sans-serif;
+}
+body.battle-compact #battle-main .compact-belt-group{display:grid;gap:0;min-width:0}
+body.battle-compact #battle-main .battle-compact-belt .compact-belt-row{
+ grid-template-columns:minmax(0,43px) minmax(0,1fr);align-items:center;gap:2px;
+ font-size:9px;line-height:10px;min-width:0;min-height:10px;overflow:hidden;
+}
+body.battle-compact #battle-main .compact-belt-beat{font-size:8px;line-height:10px}
+body.battle-compact #battle-main .compact-belt-row[data-kind="枠"] .compact-belt-beat{font-size:7px}
+body.battle-compact #battle-main .compact-belt-row[data-repeat="true"]{display:none}
+body.battle-compact #battle-main .compact-belt-row[data-active="true"]>.compact-belt-label{color:#b2ffe0;font-weight:750}
+body.battle-compact #battle-main .compact-belt-row[data-team="enemy"]>.compact-belt-label{color:#ffbec8}
+body.battle-compact #battle-main .compact-belt-row[data-ko="true"]{opacity:.68}
+body.battle-compact #battle-main .compact-belt-beat.next-slot{box-shadow:inset 0 0 0 1px #aab7c86b}
+body.battle-compact #battle-main .compact-belt-beat[data-quiet="true"]{color:#99aaba}
+body.battle-compact #battle-main .battle-snug-tray:not([hidden]){grid-template-rows:30px 11px minmax(0,1fr) auto}
+@media (max-width:559px), (orientation:portrait), (max-height:200px){
+ body.battle-compact #battle-main .battle-compact-belt[data-split="true"]:not([hidden]){
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ body.battle-compact #battle-main .compact-belt-row[data-repeat="true"]{display:grid}
+}
+@media (orientation:landscape) and (min-width:560px){
+ body.battle-compact #battle-main.battle-snug {grid-template-rows:28px 27px minmax(0,1fr) auto}
+ body.battle-compact #battle-main .battle-compact-belt .compact-belt-row{grid-template-columns:34px minmax(0,1fr)}
+}
+@media (max-width:559px) and (min-height:201px){
+ body.battle-compact #battle-main.battle-snug {grid-template-rows:28px 31px 22px minmax(0,1fr) auto}
+}
+@media (max-height:200px){
+ body.battle-compact #battle-main.battle-snug{
+  grid-template-rows:25px 12px minmax(0,1fr) auto;
+  grid-template-areas:"header header header" "status field control" "vitals field control" "belt belt belt";
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt{grid-column:1/-1;grid-area:belt}
+ body.battle-compact #battle-main .battle-compact-belt .compact-belt-row{
+  grid-template-columns:39px minmax(0,1fr);font-size:8px;line-height:8px;min-height:8px;
+ }
+ body.battle-compact #battle-main .compact-belt-beat{line-height:8px;font-size:7px}
+}
