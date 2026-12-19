@@ -65,6 +65,15 @@ function poseFor(manifest,name,dir,action,elapsed,reduce){
  if(row.readyRow===1)return atlasFrame(row.file,column,walking&&!reduce&&Math.floor(elapsed/100)%2===1?0:1);
  return atlasFrame(row.file,column,0);
 }
+const modernVictory=Object.freeze({'メイジ':'mage','ロザ':'roza','レイン':'rain'});
+export function battlePresentationClip(name,actor,action,dir){
+ const key=modernVictory[name];
+ if(action==='victory'&&key){
+  const timings=[100,120,180,360];
+  return {key:'victory',hold:true,frames:timings.map((ms,i)=>({...atlasFrame('active-chibi-victory-'+key+'.webp',i,0),ms}))};
+ }
+ return spriteAction(actor,action,dir);
+}
 const C=160, PX=80, PY=144;
 // Only fighters that actually have a stand atlas wait for it. Legacy-only fighters never wait.
 const authoredNames=new Set(['メイジ','ロザ','レイン','那由多','タチバナ','ジェシカ','ネームレス','ナナシ','CAGE','空絶のカクリ','アルゲノン','ヘルオル','M-AGE','MAGE','那由他','カクリ']);
@@ -135,6 +144,7 @@ export function createBattleSpriteDeck(doc=document,win=window){
     warmed.delete(resolved.key);return;
    }
    const files=new Set();
+   const finish=modernVictory[resolved.key];if(finish)files.add('active-chibi-victory-'+finish+'.webp');
    for(const action of Object.values(resolved.actor.actions??{})){
     for(const frame of action.frames??[])if(usableFrame(frame))files.add(frame.file);
    }
@@ -228,9 +238,9 @@ export function createBattleSpriteDeck(doc=document,win=window){
   if(newEvent) {
    state.from=clock();state.eventKey=r.event;
    bodyAccent(state,r);
-   state.clip=r.action?spriteAction(actor,r.action,state.dir):null;
+   state.clip=r.action?battlePresentationClip(resolved.key,actor,r.action,state.dir):null;
   }
-  if(r.event&&r.action&&!state.clip&&manifestFinished)state.clip=spriteAction(actor,r.action,state.dir);
+  if(r.event&&r.action&&!state.clip&&manifestFinished)state.clip=battlePresentationClip(resolved.key,actor,r.action,state.dir);
   const clip=state.clip, down=r.down;
   // KO uses the same original-scale art. Rotate the existing canvas in CSS
   // instead of switching to a differently cropped small KO or legacy sprite.
@@ -282,6 +292,15 @@ export function createBattleSpriteDeck(doc=document,win=window){
    const img=imageFor(front.file,state);
    if(img&&visible(state,front,'S','stand',img)){warmActions(resolved,state);return true;}
    if(!images.get(front.file)?.failed&&!state.active){waitForStand(state);return false;}
+  }
+  // Never substitute the retired narrow victory sheet while the new one loads.
+  if(front&&r.action==='victory'&&modernVictory[resolved.key]){
+   const ready=usableFrame(f)&&imageFor(f.file,state);
+   if(playing)schedule(state);
+   if(logical==='victory'&&ready&&visible(state,f,state.dir,'victory',ready,clip?.frames.indexOf(f)??0))return true;
+   const original=imageFor(front.file,state);
+   if(original&&visible(state,front,'S','victory',original))return true;
+   if(!images.get(front.file)?.failed){waitForStand(state);return state.active;}
   }
   // Directional stand remains the action-loading and compatibility fallback.
   const standby=imageFor(stand.file,state);

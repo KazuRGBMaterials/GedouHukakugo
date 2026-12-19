@@ -1542,7 +1542,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=1',location.href);
+   const url=new URL('./battle-deps.js?v=2',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
