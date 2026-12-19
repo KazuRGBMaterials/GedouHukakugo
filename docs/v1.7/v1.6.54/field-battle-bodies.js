@@ -1,4 +1,4 @@
-// Field-only adapter: use the already-approved current battle bodies.
+// Field-only body adapter. Ordinary exploration uses neutral poses and real strides; combat art stays separate.
 const directions=['S','SE','E','NE','N','NW','W','SW'];
 const aliases=Object.freeze({'M-AGE':'メイジ','MAGE':'メイジ','社会的責任担当':'タチバナ','カクリ':'空絶のカクリ','ＣＡＧＥ':'CAGE'});
 // Names, native standing height, previous intended field height, and ready row.
@@ -11,6 +11,8 @@ const art=Object.freeze({
  '空絶のカクリ':['kakuri',104,47,0]
 });
 const SIZE=128,PIVOT=112;
+const natural=Object.freeze({'メイジ':'mage-field-idle-walk.webp','ロザ':'roza-field-idle-walk.webp'});
+const walkingRows=[1,0,2,0];
 export function fieldBattleFrame(name,facing='S',pose=0,time=null){
  name=aliases[name]??name;
  if(!Object.hasOwn(art,name))return null;
@@ -21,26 +23,45 @@ export function fieldBattleFrame(name,facing='S',pose=0,time=null){
  const phase=moving?Math.floor(t*12+.0001)%4:0;
  // Row 0 south is the old narrow silhouette; never swap it in when walking.
  const row=ready;
- return {file:'active-chibi-'+file+'.webp',col,row,phase,moving,native,world};
+ return {canonical:name,file:'active-chibi-'+file+'.webp',natural:natural[name],col,row,stepRow:moving?walkingRows[Math.floor(t*10+.0001)%4]:0,phase,moving,native,world};
 }
 export function createFieldBattleBodies(win=window){
  const images=new Map();
- function ensure(name){
-  const frame=fieldBattleFrame(name);if(!frame)return null;
-  if(!images.has(frame.file)){
+ function imageFor(file){
+  if(!file)return null;
+  if(!images.has(file)){
    const image=new win.Image();image.decoding='async';
-   image.src=new URL('./sprite-art/'+frame.file,import.meta.url).href;
-   images.set(frame.file,image);
+   image.src=new URL('./sprite-art/'+file,import.meta.url).href;
+   images.set(file,image);
   }
-  return images.get(frame.file);
+  return images.get(file);
  }
- function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false,feet=null}={}){
+ function ensure(name){
+  const frame=fieldBattleFrame(name);
+  if(!frame)return null;
+  const authored=imageFor(frame.natural);
+  const action=imageFor(frame.file);
+  return authored||action;
+ }
+ function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false,feet=null,combat=false}={}){
   if(seated)return false;
   const f=fieldBattleFrame(name,facing,pose,time);if(!f)return false;
-  const im=ensure(name);
+  const action=imageFor(f.file),walk=combat?null:imageFor(f.natural),base=Number.isFinite(feet)?feet:y+h*.95;
+  if(walk?.complete&&walk.naturalWidth===8*SIZE&&walk.naturalHeight===3*SIZE){
+   const scale=h/45*f.world/105;
+   ctx.save();
+   try{
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(walk,f.col*SIZE,f.stepRow*SIZE,SIZE,SIZE,x+w/2-64*scale,base-PIVOT*scale,SIZE*scale,SIZE*scale);
+   }finally{ctx.restore();}
+   return true;
+  }
+  // A natural atlas is never replaced by a battle-ready pose mid-exploration.
+  if(f.natural&&!combat)return false;
+  const im=action;
   if(!im?.complete||im.naturalWidth!==8*SIZE||im.naturalHeight<(f.row+1)*SIZE)return false;
   const scale=h/45*f.world/f.native;
-  const left=x+w/2-64*scale,base=Number.isFinite(feet)?feet:y+h*.95;
+  const left=x+w/2-64*scale;
   const top=base-PIVOT*scale,sx=f.col*SIZE,sy=f.row*SIZE;
   const blit=(ox,oy,sw,sh,dx,dy)=>ctx.drawImage(im,sx+ox,sy+oy,sw,sh,left+(ox+dx)*scale,top+(oy+dy)*scale,sw*scale,sh*scale);
   const phase=[0,1,0,-1][f.phase];

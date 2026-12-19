@@ -1542,7 +1542,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=3',location.href);
+   const url=new URL('./battle-deps.js?v=4',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1681,11 +1681,9 @@ const localVersus=freeVersus&&parent.shakudo.localVersus===true;
 const versusMode=freeVersus?(parent.shakudo.versusMode||'duel'):null;
 const versusRoster=freeVersus?(parent.shakudo.versusRoster||{player:roster[0],enemy:parent.shakudo.event[0]}):{};
 const versusHumans=freeVersus?(parent.shakudo.versusHumans||['player',...(localVersus?['enemy']:[])]):[];
-const keepArt=new Set(['メイジ','ナナシ','ネームレス']);
+// Visual identity is per actor + actual footprint, never per party slot or entry mode.
 const bossSpan=footprintFor(parent.shakudo.event);
-const spanArt=(who,pose=0)=>{const span=who===parent.shakudo.event[0]?bossSpan:1;const a=battleArt(who,pose,span);if(a)return a;const b=who==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1'?childCastGraphics(who,pose):castGraphics(who,pose);return span===1?b:{...b,width:b.width*span,height:b.height*span};};
 const encounterArtNames=freeVersus?Object.values(versusRoster):parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
-const artFor=new Map([...new Set([...roster,...encounterArtNames])].filter(who=>!keepArt.has(who)).map(who=>[who,spanArt(who)]))
 
 const factories=Object.create(null),cache=Object.create(null);
 function use(id){
@@ -1788,31 +1786,38 @@ const canControl = side=>onlineMode?onlineSide===side:freeVersus?versusHumans.in
 const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
+const authoredFallback=new Map();
+const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"]]);
 const actorVisual = (side, state) => {
   if(practice&&side==='enemy')return dummyGraphics();
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
-  const who=actorName(side),cast=artFor.get(who);
-  const span=who===parent.shakudo.event[0]?bossSpan:1;
-  const named=visualSelect?.value==='legacy'?null:namedBody(who,0,span);
-  // Authored identities take precedence over the old generic soldier/cyborg or reused M-AGE sheet.
-  const mob=window.GedouMobArt?.graphics(who,{reserve:visualSelect?.value!=="legacy"});
-  if(mob&&visualSelect?.value!=="legacy")return mob;
-  if(named)return named;
-  if(mob)return mob;
-  // Free versus resolves each slot from its selected character, never the story/default dropdown.
-  if(freeVersus&&!keepArt.has(who)){
-    const a=state?.[side]?.actions?.find(a=>a.status==='pending'&&a.start<=state.tick+1&&a.impact>=state.tick+1);
-    return a?.spec?.damage||a?.commandId==='analyzer'?spanArt(who,1):(cast||spanArt(who));
+  const who=actorName(side);
+  if(visualSelect?.value==="legacy"){
+    if(side==="player"&&characterSelect?.value){
+      const selected=battleContent.registry.get("characters",characterSelect.value)?.graphics;
+      if(selected)return selected;
+    }
+    return battleContent.visualFor(side,state);
   }
-  if(freeVersus&&keepArt.has(who)){const key=who==='メイジ'?'mage-next':who==='ネームレス'?'nameless':null; if(key){const g=battleContent.registry.get('characters',key)?.graphics;if(g)return g;} if(who==='ナナシ')return castGraphics(who,0);}
-  if(cast){const a=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);return a?.spec?.damage||a?.commandId==="analyzer"?(spanArt(who,1)):cast}
-  if(onlineMode&&onlineState?.roster?.[side]&&side.startsWith("enemy")&&visualSelect?.value!=="legacy")return battleContent.registry.get("characters","mage-next")?.graphics;
-  if (visualSelect?.value === "legacy") return battleContent.visualFor(side,state);
-  if (side.startsWith("enemy") && !state?.grid) return battleContent.registry.get("characters","nameless")?.graphics;
-  if (!side.startsWith("enemy") && characterSelect?.value)
-    return battleContent.registry.get("characters",characterSelect.value)?.graphics
-      || graphicsForBattle(side,state,battleContent);
-  return graphicsForBattle(side,state,battleContent);
+  if(!who)return graphicsForBattle(side,state,battleContent);
+  const canonical=battleArtAliases.get(who.normalize("NFKC"))||who;
+  const span=state?.grid?.[side]?.span||1;
+  const action=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);
+  const pose=action?.spec?.damage||action?.commandId==="analyzer"?1:0;
+  const mob=window.GedouMobArt?.graphics(canonical,{reserve:true});
+  if(mob)return mob;
+  const artKey=canonical+"|"+span+"|"+pose;
+  if(!authoredFallback.has(artKey)){
+    const fixedRegistry=span===1&&(canonical==="メイジ"?"mage-next":canonical==="ネームレス"?"nameless":null);
+    const base=(fixedRegistry?battleContent.registry.get("characters",fixedRegistry)?.graphics:null)||
+      namedBody(canonical,pose,span)||battleArt(canonical,pose,span);
+    if(base)authoredFallback.set(artKey,base);
+    else {
+      const generic=canonical==="那由多"?childCastGraphics(canonical,pose):castGraphics(canonical,pose);
+      authoredFallback.set(artKey,span===1?generic:{...generic,width:generic.width*span,height:generic.height*span});
+    }
+  }
+  return authoredFallback.get(artKey);
 };
 if (characterSelect) {
   // The provisional test character must never be the default MAGE artwork.
@@ -1826,7 +1831,12 @@ if (characterSelect) {
   });
   characterSelect.replaceChildren(...choices);
   characterSelect.value="mage-next";
-  if(freeVersus){characterSelect.disabled=true;const label=characterSelect.closest("label");if(label)label.hidden=true;}
+  const updateLegacyChoice=()=>{
+    const available=!freeVersus&&visualSelect?.value==="legacy";
+    characterSelect.disabled=!available;const label=characterSelect.closest("label");if(label)label.hidden=!available;
+  };
+  visualSelect?.addEventListener("change",updateLegacyChoice);
+  updateLegacyChoice();
 }
 const battleAI = createBattleAI();
 const enemyName = urlParams.get("encounter")?.trim().slice(0, 40);
@@ -2805,10 +2815,6 @@ battleArtObserver.observe(el('grid-units'),{subtree:true,attributes:true,attribu
 syncBattleArtNotice();
 // Asset requests cannot delay initial battle-ready handshake.
 setTimeout(()=>{try{preloadCutinArt()}catch(e){console.warn('Cut-in preload',e)}},0);
-// First vertical slice: only the pursuit scene. A query switch preserves the old renderer.
-if(!fieldEncounter&&!freeVersus&&boss==='追手'&&!window.GedouMobArt?.kind(boss)&&urlParams.get('graphics')!=='legacy'){
- setTimeout(()=>import('../../v1.6.19/hd-stage.js?v=1').then(mod=>mod.mountHDStage({host:el('grid-playfield'),units:el('grid-units'),actors:team})).then(adapter=>{if(adapter)window.addEventListener('pagehide',e=>{if(!e.persisted)adapter.dispose()},{once:true});}).catch(e=>console.warn('Optional HD street',e)),250);
-}
 
 ;Object.assign(exports,{});
 };
@@ -5032,14 +5038,13 @@ exports.default={
 ;Object.assign(exports,{});
 };
 factories["battle/grid-motion.js"]=function(exports,use){
-const { GRID_COLUMNS, GRID_ROWS, targetFor, PARTY_SIDES, FOE_SIDES }=use("battle/grid-rules.js");
+const { cellName, targetFor, PARTY_SIDES, FOE_SIDES }=use("battle/grid-rules.js");
 const { nextAction }=use("battle/rules.js");
 const { createLayeredSpriteRenderer }=use("shared/modkit/layered-sprite.js");
 
 const sides = [...PARTY_SIDES, ...FOE_SIDES];
 const thrust = { quick: 9, heavy: 14, jumpSlash: 12 };
 const offset = (from, to) => ({ x: to.x - from.x, y: to.y - from.y });
-const shift = (x, y) => `translate(${x}px,${y}px)`;
 
 function face(sprite, { x, y }, isHellor = false, graphics = null, layerRenderer = null) {
   if (!x && !y) return;
@@ -5052,21 +5057,11 @@ function face(sprite, { x, y }, isHellor = false, graphics = null, layerRenderer
   sprite.style.backgroundPosition = `${-(frame % 4) * width}px ${-Math.floor(frame / 4) * height}px`;
 }
 
-function animate(element, transforms, duration) {
-  element.animate?.(transforms.map(transform => ({ transform })), { duration, easing: "ease-out" });
-}
-
-function playAction(unit, action, heading, moved, stepped=false) {
-  const { sprite, node, effect } = unit;
+function playAction(unit, action, heading) {
+  const { node, effect } = unit;
   effect.getAnimations?.().forEach(a=>a.cancel());
   const motion = node.dataset.actor==="レイン"&&["quick","heavy","fire"].includes(action)?0:thrust[action];
   if (motion) {
-    const scale = Math.hypot(heading.x, heading.y) || 1;
-    const x = heading.x / scale * motion;
-    const y = heading.y / scale * motion;
-    if (!stepped&&(action !== "jumpSlash" || !moved)) {
-      animate(sprite, [shift(0, 0), shift(x, y - (action === "jumpSlash" ? 5 : 0)), shift(0, 0)], 280);
-    }
     effect.style.transform = `rotate(${Math.atan2(heading.y, heading.x)}rad)`;
   }
   if (motion || action === "fire" || action === "guard" || action === "dodge" || action==="analyzer" || action==="magnet" || node.dataset.actor==="レイン"&&["quick","heavy"].includes(action)) {
@@ -5089,15 +5084,8 @@ function stopStepped(unit){
 }
 function playStepped(unit,action,heading,graphics,isHellor,layerRenderer,actor,tick){
  stopStepped(unit);unit.motionTick=tick;unit.motionActive=true;
- const token=unit.motionToken,{sprite}=unit,{duration,poses}=motionFrames(action);
- const q=Math.hypot(heading.x,heading.y)||1;
+ const token=unit.motionToken,{sprite}=unit,{duration}=motionFrames(action);
  const dir=(!heading.x&&!heading.y)?{x:0,y:1}:heading;
- const frames=poses.map((p,i)=>{
-  const travel=actor==='レイン'&&['quick','heavy','fire'].includes(action)?0:p[0];
-  return {transform:shift(dir.x/q*travel,dir.y/q*travel+p[1]),offset:i/4,easing:'steps(1,end)'};
- });
- frames.push({transform:shift(0,0),offset:1});
- unit.motionAnimation=sprite.animate?.(frames,{duration,easing:'linear'});
  // Precompute four actual graphic states; switch all layers together.
  let arts;try{arts=[0,1,2,3].map(i=>battlePartFrame(actor,action,i,graphics,legacyActionGraphics));}catch(e){console.warn('Action art fallback',e);arts=[graphics,graphics,graphics,graphics];}
  const step=i=>{
@@ -5140,8 +5128,7 @@ function bindGridMotion(layer, {
       const side = sides[index];
       const cell = battle.grid[side];
       const mood=victoryMood(battle,side,PARTY_SIDES,FOE_SIDES,{competition:freeVersus});
-      // Keep fallen allies visible at their normal size unless a living
-      // combatant actually occupies the square; do not obscure its controls.
+      // Fallen fighters retain their own occupied footprint and normal scale.
       node.hidden = !cell;
       if (!cell) {
         if(steppedMotion)stopStepped(unit);
@@ -5160,7 +5147,7 @@ function bindGridMotion(layer, {
 
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
-      node.dataset.actor=actorName(side);
+      node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
       if((moved?travel:facing).x)node.dataset.hdFacing=String(Math.sign((moved?travel:facing).x));
       unit.latestGraphics=graphics;
       if(steppedMotion&&(reset||unit.motionTick!==battle.tick||battle[side].hp===0)){stopStepped(unit);if(reset)unit.motionTick=null;}
@@ -5211,24 +5198,17 @@ function bindGridMotion(layer, {
         sprite.getAnimations?.().forEach(animation => animation.cancel());
         unit.effect.getAnimations?.().forEach(animation => animation.cancel());
       } else if (processed && !motionPreference?.matches) {
-        if (moved) {
-          const gap = Number.parseFloat(window.getComputedStyle?.(layer).gap) || 4;
-          const x = -travel.x * (layer.clientWidth + gap) / (battle.grid.columns ?? GRID_COLUMNS);
-          const y = -travel.y * (layer.clientHeight + gap) / (battle.grid.rows ?? GRID_ROWS);
-          const trail = command?.commandId === "climb"||command?.commandId === "jumpSlash"&&actorName(side)!=="メイジ"
-            ? [shift(x, y - 7), shift(x / 2, y / 2 - 13), shift(0, 0)] : [shift(x, y), shift(0, 0)];
-          animate(node, trail, 240);
-        }
+        // Keep the base and marker on the committed tile. The pose/VFX carry motion.
         if (performed && !mood) {
           const mageCharge=actorName(side)==="メイジ"&&command.commandId==="jump";
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
-            if(!mageCharge)playAction(unit,command.commandId,facing,moved,stepped);else node.dataset.acting="charge";
+            if(!mageCharge)playAction(unit,command.commandId,facing);else node.dataset.acting="charge";
             if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
           }
         }
         if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
-          playAction(unit,'fire',facing,false,true);
+          playAction(unit,'fire',facing);
           if(!authoredVisible)playStepped(unit,'fire',battle.grid.nayutaBlastAim||facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
         }
         const hit = battle.lastHits[side];

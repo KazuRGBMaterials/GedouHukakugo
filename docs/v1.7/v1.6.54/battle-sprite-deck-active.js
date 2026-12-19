@@ -205,18 +205,19 @@ export function createBattleSpriteDeck(doc=document,win=window){
   if(r.reduced||!frontFrames[spriteActor(manifest,r.name)?.key]||r.action==='victory'||r.down||!state.canvas.animate)return;
   const k=r.action,v=r.heading||{},len=Math.hypot(v.x||0,v.y||0)||1;
   const dir=[(v.x||0)/len,(v.y||0)/len];
-  let x=0,y=0,duration=attackBodyTimes[k]||300,rot=0,peak=.33;
-  if(k==='move'||k==='walk'){y=-4;peak=.38}
-  else if(k==='jump'||k==='jumpSlash'){y=-12;rot=dir[0]*4}
-  else if(k==='dodge'){x=-dir[0]*8;y=-Math.abs(dir[1])*3;rot=-dir[0]*8}
-  else if(k==='hit'){x=-dir[0]*5;y=-2;rot=-dir[0]*5}
-  else if(k==='guard'||k==='charge'){y=3;rot=dir[0]*2}
-  else if(k==='analyzer'){y=-1}
-  else if(['quick','heavy','fire','rush','magnet'].includes(k)){
-   const ranged=r.name==='レイン',v=ranged?2:k==='heavy'||k==='rush'?11:7;
-   x=dir[0]*v;y=dir[1]*v-(ranged?0:2);rot=dir[0]*(ranged?1:5);
-  }else return;
-  state.bodyMotion=state.canvas.animate([{translate:'0 0',rotate:'0deg'},{translate:x+'px '+y+'px',rotate:rot+'deg',offset:peak},{translate:'0 0',rotate:'0deg'}],
+  const duration=attackBodyTimes[k]||300;
+  let y=0,rot=0;
+  // Keep the sprite's sole inside its own cell even on a tiny board. Root slide
+  // and thrust are represented by frame changes and separate attack effects.
+  const lift=Math.min(3,(state.node.clientHeight||0)*.1);
+  if(k==='jump'||k==='jumpSlash')y=-lift;
+  else if(k==='move'||k==='walk')y=-lift*.55;
+  else if(k==='dodge'||k==='hit')rot=-dir[0]*5;
+  else if(k==='guard'||k==='charge')rot=dir[0]*2;
+  else if(k==='analyzer')y=-lift*.3;
+  else if(['quick','heavy','fire','rush','magnet'].includes(k))rot=dir[0]*(r.name==='レイン'?1:5);
+  else return;
+  state.bodyMotion=state.canvas.animate([{translate:'0 0',rotate:'0deg'},{translate:'0 '+y+'px',rotate:rot+'deg',offset:.35},{translate:'0 0',rotate:'0deg'}],
    {duration,easing:'ease-out'});
  }
  function redraw(state){

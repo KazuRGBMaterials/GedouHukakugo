@@ -119,14 +119,20 @@ export function installFieldLayeredRenderers({
   // entry point as well as the base renderer. SkillMotionFieldRenderer
   // wraps its superclass in a .86 scale; compensate only for the layered
   // body, leaving all skill-effect transforms and legacy mode untouched.
-  const scaledGround = new WeakSet();
+  const scaledGround = new WeakSet(),castingGround=new WeakSet();
+  function usesCombatPose(renderer,player){
+    if(renderer.localPlayer!==player)return !!(player.remoteMotion||player.remoteCharge||player.remoteLaserCharge);
+    const kit=renderer.skills;
+    return !!(kit?.motion||kit?.fireCharge||kit?.laserCharge||kit?.charge||kit?.aerialSlash);
+  }
   if (SkillMotionRenderer?.prototype?.drawPlayer) {
     const motionLegacy=SkillMotionRenderer.prototype.drawPlayer;
     SkillMotionRenderer.prototype.drawPlayer=function(player) {
       if (!visualPort.isLayered()) return motionLegacy.call(this,player);
       scaledGround.add(this);
+      if(usesCombatPose(this,player))castingGround.add(this);
       try { return motionLegacy.call(this,player); }
-      finally { scaledGround.delete(this); }
+      finally { scaledGround.delete(this); castingGround.delete(this); }
     };
   }
   function shadow(ctx,x,y) {
@@ -152,7 +158,7 @@ export function installFieldLayeredRenderers({
           ctx.translate(-player.x,-player.y);
         }
         shadow(ctx,player.x,player.y);
-        if (visualPort.draw(ctx,player,{elapsed:this.elapsed,walkingTime:this.walkTimer})) return;
+        if (visualPort.draw(ctx,player,{elapsed:this.elapsed,walkingTime:this.walkTimer,combatPose:castingGround.has(this)||usesCombatPose(this,player)})) return;
       } finally { ctx.restore(); }
       return groundLegacy.call(this,player);
     };
@@ -182,7 +188,7 @@ export function installFieldLayeredRenderers({
 
       // The jump renderer has already raised the position. Do not apply
       // another scale, tint or rotation; standing and jumping must match.
-      visualPort.draw(ctx,player,{elapsed:this.elapsed,walkingTime:this.walkTimer,airborne:true});
+      visualPort.draw(ctx,player,{elapsed:this.elapsed,walkingTime:this.walkTimer,airborne:true,combatPose:usesCombatPose(this,player)});
     };
   }
 }

@@ -319,12 +319,12 @@ import { FieldDialogue, exampleFieldObjects, fieldObjectDetails, withFieldObject
 import { FieldCombat,HIT_SOUND } from "./next/runtime/field-combat.js?v=12";
 import { FieldEnemies,drawFieldEnemies,enemySnapshot,enemyMirror,initialEnemySnapshot } from "./v1.6.40/field-pursuers.js?v=1";
 import { bindGameTaps, isGameTouchControl } from "./assets/game-taps.js?v=1";
-import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE, FIELD_MAGE_ART_SCALE } from "./next/runtime/field-visual.js?v=14";
+import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers, FIELD_AVATAR_SIZE, FIELD_MAGE_ART_SCALE } from "./next/runtime/field-visual.js?v=15";
 import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=17';
 import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1';
 import {createFieldAuthored} from './v1.6.51/field-authored.js?v=2';
-import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=1';
+import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=2';
 import {createRainFieldBody} from './v1.6.54/rain-field-body.js?v=1';
 import {fieldParty} from './v1.6.52/field-party.js?v=1';
 import {ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding} from './v1.6.53/roza-field-dive.js?v=1';
@@ -536,8 +536,8 @@ function walkAsset(name,pose=0){
  }
  return walkingAssets.get(key);
 }
-function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false){
- if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h}))return true;
+function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
+ if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat}))return true;
  if(name==='メイジ'||name==='M-AGE'){
   // NPC/cutscene M-AGE uses the same old field layers, even without a player.
   const zoom=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100));
@@ -567,7 +567,7 @@ function drawCast(ctx,player,options={}){
  const pose=walking?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
  if(heroName==='メイジ'){
-  const drawn=(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset}))||oldPort.draw(ctx,player,options);
+  const drawn=(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset,combat:options.combatPose===true}))||oldPort.draw(ctx,player,options);
   const carry=activeMeiChase;
   if(carry?.carrying){
    const cw=32*factor,ch=42*factor,age=carry.age;
@@ -578,7 +578,7 @@ function drawCast(ctx,player,options={}){
    ctx.restore();
   }
   return drawn;
- }else if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx,walking?t:null)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx);
+ }else if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx,walking?t:null,false,options.combatPose===true)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx,null,false,options.combatPose===true);
  if(carryingKoro)frameFor('コロ',player.facing,0,x+w*.25,y-h*.22,w*.63,h*.63,ctx);
  if(carryingNayuta){
   const raised=y-Math.round(h*.96)-(pose?1:0);
@@ -590,7 +590,7 @@ const fieldVisualPort={...oldPort,draw:drawCast,
  drawDowned(ctx,player){
   if(heroName==='メイジ'&&(woundedMage||!oldPort.isLayered()))return oldPort.drawDowned(ctx,player);
   const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
-  ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{if(frameFor(heroName,'S',0,-w/2,-h/2,w,h,ctx))return true}finally{ctx.restore()}
+  ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{if(frameFor(heroName,'S',0,-w/2,-h/2,w,h,ctx,null,false,true))return true}finally{ctx.restore()}
   return oldPort.drawDowned(ctx,player);
  },
  drawEnemy(ctx,enemy,size,elapsed){
