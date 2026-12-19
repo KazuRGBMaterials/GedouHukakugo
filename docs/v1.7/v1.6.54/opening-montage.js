@@ -28,7 +28,7 @@
  }
  function get(asset){
   if(!assets.has(asset)){
-   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:19|geo-soft-walk)\.webp$/.test(asset)?'?v=quietApproach1219':/^opening-assets\/18\.webp$/.test(asset)?'?v=artifactLabel1219':/^opening-assets\/(?:14|17a|geo-walk)\.webp$/.test(asset)?'?v=geoTrail1219':/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
+   const im=new Image();im.decoding='async';im.src=new URL(asset+(asset==='opening-assets/11.webp'?'?v=hellorCamo1219':/^opening-assets\/(?:19|geo-soft-walk)\.webp$/.test(asset)?'?v=quietApproach1219':/^opening-assets\/18\.webp$/.test(asset)?'?v=artifactLabel1219':/^opening-assets\/(?:14|17a|geo-walk)\.webp$/.test(asset)?'?v=geoTrail1219':/^opening-assets\/(?:12|14|17a)\.webp$/.test(asset)?'?v=ninaModel1219':/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
   }
   return assets.get(asset);
  }
