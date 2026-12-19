@@ -2,7 +2,7 @@
 (function(global,base){
  'use strict';
  const W=400,H=204;
- // The two movements each run across one complete play of the unchanged score.
+ // Keep the visual beat map unchanged while the one-piece arrangement develops over both movements.
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
     ['06',4750],['07',4300],['08',7700],['09',5800],['10',6500]],
@@ -16,14 +16,14 @@
  });
  const assets=new Map();
  // Game-ready rendition of the author's older opening if one is provided.
- const score='b007.m4a';
+ const score='b007-opening-arranged.m4a';
  let track=null,active=null,geoMask=null,warmIndex=0;
  const reduced=global.matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=n=>Math.max(0,Math.min(1,n));
  const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
  function get(name){
   if(!assets.has(name)){
-   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=op20',base).href;assets.set(name,im);
+   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=opstyle',base).href;assets.set(name,im);
   }
   return assets.get(name);
  }
@@ -37,13 +37,20 @@
   if(all)get('geo');
   if(score&&!track){
    track=new Audio(new URL('opening-assets/'+score,base).href);
-   track.preload='auto';track.loop=true;track.volume=.63;track.playsInline=true;
+   track.preload='auto';track.loop=false;track.volume=.63;track.playsInline=true;
   }
  }
  function sound(enabled){
   if(!track)return;
   if(!active||!enabled||document.hidden){track.pause();return;}
-  if(track.paused&&!track.ended)track.play().catch(()=>{});
+  if(track.paused&&!track.ended){
+   const at=Math.max(0,((active.hiddenAt??performance.now())-active.at)/1000);
+   if(at>=scoreMs*movements.length/1000)return;
+   if(Math.abs(track.currentTime-at)>.35){
+    try{track.currentTime=at;}catch{}
+   }
+   track.play().catch(()=>{});
+  }
  }
  function stop(){
   active=null;if(track){track.pause();try{track.currentTime=0;}catch{}}
