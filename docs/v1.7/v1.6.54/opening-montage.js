@@ -28,7 +28,7 @@
  }
  function get(asset){
   if(!assets.has(asset)){
-   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:07|08|09|protect)\.webp$/.test(asset)?'?v=ritaHair1219':'?v=opcrash'),base).href;assets.set(asset,im);
+   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:03|04|05|06|07|08|09|10|12|12a|12b|14|protect)\.webp$/.test(asset)?'?v=noaScores1219':'?v=opcrash'),base).href;assets.set(asset,im);
   }
   return assets.get(asset);
  }
@@ -42,7 +42,7 @@
   prime(next,plan);
   if(all)get('opening-assets/geo.webp');
   if(score&&!track){
-   track=new Audio(new URL('opening-assets/'+score,base).href);
+   track=new Audio(new URL('opening-assets/'+score+'?v=seam1219',base).href);
    track.preload='auto';track.loop=false;track.volume=.63;track.playsInline=true;
   }
  }
