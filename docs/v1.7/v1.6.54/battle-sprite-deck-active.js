@@ -75,6 +75,9 @@ export function battlePresentationClip(name,actor,action,dir){
  return spriteAction(actor,action,dir);
 }
 const C=160, PX=80, PY=144;
+// Foot-contact offsets measured on standing atlas frames. Effect/action art
+// retains its authored offsets, including deliberate airborne movement.
+const standingFootX={"mage-redrawn-stand.webp":{"0":-3.5,"128":0.0,"256":3.0,"384":1.5,"144000":6.0,"144128":1.0,"144256":-2.0,"144384":2.5},"roza-redrawn-stand.webp":{"0":-2.5,"128":1.5,"256":2.5,"384":-0.5,"144000":3.0,"144128":1.5,"144256":-1.0,"144384":-0.5},"rain-redrawn-stand.webp":{"0":3.5,"128":0.5,"256":2.5,"384":-1.0,"144000":2.5,"144128":-0.5,"144256":-2.0,"144384":1.0},"nayuta-one-tail-stand.webp":{"0":0.0,"96":6.5,"192":15.5,"288":8.0,"112000":-1.0,"112096":-8.0,"112192":-15.0,"112288":-6.5},"tachibana-redrawn-stand.webp":{"0":4.0,"128":-0.5,"256":2.0,"384":0.0,"144000":4.0,"144128":1.0,"144256":-1.0,"144384":2.5},"jessica-redrawn-stand.webp":{"0":4.0,"128":3.5,"256":2.0,"384":-0.5,"144000":4.5,"144128":1.0,"144256":0.0,"144384":-1.5},"nameless-redrawn-stand.webp":{"0":2.0,"128":2.5,"256":5.0,"384":3.0,"144000":-1.0,"144128":-1.5,"144256":-3.0,"144384":-1.5},"nanashi-redrawn-stand.webp":{"0":2.0,"128":4.5,"256":5.5,"384":2.5,"144000":1.0,"144128":-2.0,"144256":-4.5,"144384":-3.5},"cage-redrawn-stand.webp":{"0":1.0,"128":2.5,"256":1.5,"384":4.0,"144000":1.0,"144128":-3.0,"144256":-0.5,"144384":-1.5},"kakuri-redrawn-stand.webp":{"0":4.0,"128":5.0,"256":5.5,"384":0.5,"144000":-3.0,"144128":-1.5,"144256":-7.0,"144384":1.0},"algernon-redrawn-stand.webp":{"0":0.5,"128":3.5,"256":5.5,"384":0.0,"144000":2.5,"144128":-2.5,"144256":-4.5,"144384":0.5},"hellor-redrawn-stand.webp":{"0":7.0,"128":-0.5,"256":3.5,"384":-1.0,"144000":6.0,"144128":2.0,"144256":-3.0,"144384":1.0},"redraw-front-v1.webp":{"0":-4.5,"128":0.0,"256":1.5,"384":0.5,"512":0.5,"640":0.5,"768":-2.5}};
 // Only fighters that actually have a stand atlas wait for it. Legacy-only fighters never wait.
 const authoredNames=new Set(['メイジ','ロザ','レイン','那由多','タチバナ','ジェシカ','ネームレス','ナナシ','CAGE','空絶のカクリ','アルゲノン','ヘルオル','M-AGE','MAGE','那由他','カクリ']);
 const hasAuthoredStand=name=>typeof name==='string'&&authoredNames.has(name.normalize('NFKC'));
@@ -101,7 +104,8 @@ function bodyHeight(measure,img,f,cache){
 function paint(ctx,img,f,fit=1){
  if(!usableFrame(f)||f.x+f.w>img.naturalWidth||f.y+f.h>img.naturalHeight)return false;
  const scale=.99*fit;
- const x=PX-bound(f.pivotX,0,f.w,Math.floor(f.w/2))*scale,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
+ const footX=standingFootX[f.file]?.[f.y*1000+f.x]??0;
+ const x=PX-(bound(f.pivotX,0,f.w,Math.floor(f.w/2))+footX)*scale,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
  if(x<-30||y<-30||x+f.w*scale>C+30||y+f.h*scale>C+30)return false;
  ctx.clearRect(0,0,C,C);ctx.imageSmoothingEnabled=false;
  ctx.drawImage(img,f.x,f.y,f.w,f.h,x,y,f.w*scale,f.h*scale);

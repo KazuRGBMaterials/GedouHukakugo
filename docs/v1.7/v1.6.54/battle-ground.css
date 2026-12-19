@@ -5,11 +5,9 @@
 }
 #battle-main .grid-units>.grid-unit.grid-unit-ally {--grid-ring:#8bddd4aa}
 #battle-main .grid-units>.grid-unit.grid-unit-enemy {--grid-ring:#ed9c91a0}
-/* A 2×2 CAGE stands at the center of its lower edge, not between rows.
-   Use the same 64% depth in the bottom row as a one-cell fighter: 50% + 32%. */
-#battle-main .grid-units>.grid-unit[data-span="2"]:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"]) {
- --grid-foot-y:82%;
-}
+/* A large unit's foot marker sits in the bottom row of its occupied area. */
+#battle-main .grid-units>.grid-unit[data-span="2"] {--grid-foot-y:82%}
+#battle-main .grid-units>.grid-unit[data-span="3"] {--grid-foot-y:88%}
 #battle-main .grid-units>.grid-unit[hidden] {display:none!important}
 #battle-main .grid-units>.grid-unit::before {
  content:"";position:absolute;z-index:1;pointer-events:none;bottom:auto;
@@ -23,17 +21,14 @@
  content:"";position:absolute;z-index:0;pointer-events:none;
  inset:3% 4%;border:1px solid var(--grid-ring);border-radius:9px;opacity:.68;
 }
+/* Translate and scale in one transform around the actual painted sole.
+   An independent 'scale' is applied outside the translate, pulling every
+   oversized sprite up and left of the marker. Keep size, not the drift. */
 #battle-main .grid-units>.grid-unit>.authored-battle-sprite {
  top:var(--grid-foot-y);left:var(--grid-foot-x);
- transform:translate(-50%,-90%) scale(var(--authored-actor-scale,1));
- transform-origin:50% 90%;
-}
-/* Combine giant scale with sprite scale around the sole. A separate CSS
-   scale also multiplies the centering translation, shifting the visible art. */
-#battle-main .grid-units>.grid-unit[data-span="2"]:is([data-actor="CAGE"],[data-actor="ＣＡＧＥ"])>.authored-battle-sprite,
-#battle-main .grid-units>.grid-unit[data-actor="空絶のカクリ"]>.authored-battle-sprite {
  scale:none;
  transform:translate(-50%,-90%) scale(calc(var(--authored-actor-scale,1) * var(--battle-art-multiplier,1)));
+ transform-origin:50% 90%;
 }
 #battle-main .grid-units>.grid-unit>.grid-unit-sprite {
  position:absolute;top:var(--grid-foot-y);left:var(--grid-foot-x);
