@@ -16,7 +16,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
  async function leave(){
   const old=active;active=null;
   if(!old)return;
-  clearTimeout(old.timer);old.unsubs.forEach(fn=>fn());
+  clearTimeout(old.timer);clearInterval(old.fieldTimer);old.unsubs.forEach(fn=>fn());
   try{await api.remove(ref(old.code,"members/"+uid));await api.onDisconnect(ref(old.code,"members/"+uid)).cancel();}catch{}
   status("退出しました");
  }
@@ -61,9 +61,9 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
        // Membership and assignment are authoritative on the host; every
        // message gets an explicit acknowledgement, including rejections.
        if(!s.members[sender]){const latest=await api.get(ref(code,"members"));s.members=latest.val()||{};}
-       const accepted=!!s.members[sender]&&applyIntent(s.state,sender,input);
+       const accepted=!!s.members[sender]&&applyIntent(s.state,sender,input,s.members);
        s.state.acks??={};
-       s.state.acks[sender]={id,accepted,message:accepted?"予約を受理しました":(s.state.feedback[sender]||"参加者登録が確認できません")};
+       s.state.acks[sender]={id,accepted,message:accepted?(s.state.feedback[sender]||"入力を受理しました"):(s.state.feedback[sender]||"参加者登録が確認できません")};
        s.state.revision++;
        s.seen.add(key);processed.push(key);
       }
@@ -105,13 +105,16 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     s.timer=setTimeout(clock,delay);
    };
    s.timer=setTimeout(clock,1600);
+   s.fieldTimer=setInterval(()=>{
+    if(active===s&&s.members[uid]&&engine.tickField?.(s.state,s.members))publish(s);
+   },210);
   }else{
    s.unsubs.push(api.onValue(ref(code,"state"),snap=>{
     if(active!==s)return;
     const data=snap.val();if(!data||typeof data.payload!=="string")return;
     try{
      const next=JSON.parse(data.payload);
-     if(next.protocol!=="gedou-versus-2"){status("旧通信ルームです。新しい対戦モードでルームを作成してください");return;}
+     if(next.protocol!==(engine.protocol||"gedou-versus-2")){status("旧通信ルームです。新しい対戦モードでルームを作成してください");return;}
      if(next.schemaVersion!==1||next.mode!==meta.mode||!Number.isSafeInteger(next.revision)||next.revision<(s.state?.revision??-1))return;
      s.state=next;onState(next,s);
     }catch{status("戦闘状態を読み込めません");}
@@ -149,7 +152,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   const s=active;if(!s?.state)throw Error("未接続");
   const input=cleanIntent(raw);if(!input)throw Error("不正な入力");
   if(s.host){
-   const accepted=applyIntent(s.state,uid,input);await publish(s,true);return {accepted,local:true};
+   const accepted=applyIntent(s.state,uid,input,s.members);await publish(s,true);return {accepted,local:true};
   }
   const node=api.push(ref(s.code,"inputs/"+uid));
   try{await stage("ゲスト操作送信（beltRooms/inputs）",()=>api.set(node,{...input,at:api.serverTimestamp()}));}

@@ -3462,7 +3462,7 @@ function prepareInterruptAI(battle){
  if(!battle.grid||battle.phase!=="running"||battle.grid.addedRules?.noInterrupts)return;
  const tick=battle.tick+1,choices=[];
  for(const side of gridSides(battle)){
-   if(!battle[side]?.hp||isManual(battle,side)||practice&&teamOf(side)==="enemy")continue;
+   if(!battle[side]?.hp||isManual(battle,side)||practice&&teamOf(side)==="enemy"||battle.grid.versusMode&&actorName(side)==='テストダミー')continue;
    if(battle.grid.hellorMercy?.active&&teamOf(side)==="enemy")continue;
    const actor=battle[side],current=activeAction(actor,tick);
    if(current?.interrupt||current?.commandId==="guard"||current?.commandId==="dodge"&&current.impact===tick)continue;
@@ -3552,7 +3552,7 @@ const allyProfile = makeEnemyProfile({ risk: "balanced", waste: "rarely", style:
 function planEnemy(battle) {
   if (battle.grid) {
     for (const side of gridSides(battle)) {
-      if(battle.grid.versusMode){if(!battle.grid.versusHumans.includes(side))planGridActor(battle,side);continue;}
+      if(battle.grid.versusMode){if(!battle.grid.versusHumans.includes(side)&&actorName(side)!=='テストダミー')planGridActor(battle,side);continue;}
       if(battle.grid.manualEnemySides?.includes(side))continue;
       // Optimizer waits until combat starts, after the player's initial queue is
       // visible. Other tactics keep their historical pre-booked first action.
@@ -3630,6 +3630,7 @@ function mercyOnEachTick(battle,tick,actions){
 }
 
 function planGridActor(battle, side) {
+  if(battle.grid?.versusMode&&actorName(side)==='テストダミー')return false;
   const { grid } = battle;
   if(teamOf(side)==="enemy"&&battle.tick<(grid.addedRules?.enemyOpeningDelay||0))return;
   const actor = battle[side];

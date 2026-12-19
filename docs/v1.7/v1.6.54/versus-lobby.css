@@ -1,0 +1,16 @@
+#net-config[hidden],#net-config [hidden],#net-field[hidden],#frame[hidden]{display:none!important}
+#net-config{margin:16px 0;padding:12px;border:1px solid #526a79;border-radius:9px;background:#111d29}
+.net-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+#net-config label{min-width:0}
+.net-seat{margin-block:7px;padding-block:7px;display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,1.1fr) minmax(74px,.65fr);gap:6px;align-items:center;border-top:1px solid #394e5d}
+.net-seat select,.net-grid select{min-width:0;padding-inline:6px}
+#net-field{display:grid;gap:4px;align-content:center;justify-items:center;min-width:0;min-height:0;width:100%;flex:1;overflow:auto;padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+#duel-canvas{display:block;width:min(100%,760px);max-height:calc(100dvh - 154px);aspect-ratio:680/400;object-fit:contain;touch-action:none}
+#field-dock,#field-controls{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+#field-dock label{display:flex;align-items:center;margin:0;gap:4px}
+#field-controls button,#field-dock select{padding:4px 8px;min-height:38px;max-width:150px;touch-action:none}
+#net-field small{color:#c3d3d7;font-size:.72rem;text-align:center}
+@media (max-height:420px) and (orientation: landscape){
+ #duel-canvas{max-height:calc(100dvh - 108px)}
+ #net-field small{display:none}
+}

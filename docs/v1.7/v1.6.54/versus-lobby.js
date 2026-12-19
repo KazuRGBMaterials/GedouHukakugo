@@ -1,0 +1,61 @@
+// Lobby envelopes extend the existing authenticated, host-read input channel.
+// shift normally has no coordinates. Opcodes 20–26 use its two bounded
+// integers; no change to Firebase authentication, validation or write access.
+export const DUMMY='テストダミー';
+export const A=['player','ally','ally2','ally3'],B=['enemy','enemy2','enemy3','enemy4'];
+export const rules=['duel','team','ffa'],hpChoices=[50,75,100,125,150,200];
+export const defaults=['ロザ','レイン','ナナシ','メイジ','ヘルオル','那由多','パッツェ','ネームレス'];
+export const settings=()=>({rule:'duel',a:1,b:1,total:3,stage:'grid',members:{},cpus:{}});
+export const envelope=(x,y,target='')=>({kind:'shift',command:'',x,y,target});
+export const slotIds=[...A,...B];
+const opcode=[20,21,22,23,24,25,26,27,28,29,30];
+export function isLobbyInput(i){return i?.kind==='shift'&&opcode.includes(i.x);}
+export function orderedMembers(rows,owner){
+ return Object.keys(rows).sort((a,b)=>a===owner?-1:b===owner?1:(rows[a].joinedAt||0)-(rows[b].joinedAt||0)||a.localeCompare(b));
+}
+export function layout(s){
+ if(s.rule==='duel')return {a:[A[0]],b:[B[0]],slots:[A[0],B[0]]};
+ if(s.rule==='ffa'){const a=A.slice(0,Math.ceil(s.total/2)),b=B.slice(0,Math.floor(s.total/2));return {a,b,slots:[...a,...b]};}
+ const a=A.slice(0,s.a),b=B.slice(0,s.b),slots=[];
+ for(let i=0;i<Math.max(a.length,b.length);i++){if(a[i])slots.push(a[i]);if(b[i])slots.push(b[i]);}
+ return {a,b,slots};
+}
+export function changeSetting(s,input,uid,rosterSize,names){
+ const {x,y,target}=input;
+ if(!isLobbyInput(input)||!Number.isInteger(y))return false;
+ if(x===25||x===27){
+  const index=y+(x===27?31:0),name=names[index];if(!name||y<0||y>30)return false;
+  (s.members[uid]??={}).character=name;return true;
+ }
+ if(x===26&&hpChoices[y]){(s.members[uid]??={}).hp=hpChoices[y];return true;}
+ if(x===28||x===29||x===30){
+  if(!slotIds.includes(target)||y<0||y>30)return false;
+  if(x===30){if(!hpChoices[y])return false;(s.cpus[target]??={}).hp=hpChoices[y];return true;}
+  const cpu=names[y+(x===29?31:0)];if(!cpu)return false;
+  (s.cpus[target]??={}).character=cpu;return true;
+ }
+ if(x===24&&y>=0&&y<=1){s.stage=y?'field':'grid';return true;}
+ const next={...s};
+ if(x===20&&rules[y]){
+  next.rule=rules[y];
+  if(next.rule==='team')while(next.a+next.b<rosterSize&&next.a+next.b<8){if(next.a<=next.b)next.a++;else next.b++;}
+  if(next.rule==='ffa')next.total=Math.min(8,Math.max(next.total,rosterSize));
+ }
+ else if(x===21&&y>=1&&y<=4)next.a=y;
+ else if(x===22&&y>=1&&y<=4)next.b=y;
+ else if(x===23&&y>=3&&y<=8)next.total=y;
+ else return false;
+ if(layout(next).slots.length<rosterSize)return false;
+ Object.assign(s,next);return true;
+}
+export function buildRoster(s,rows,owner){
+ const users=orderedMembers(rows,owner);
+ const {a,b,slots}=layout(s);
+ if(!users.length||slots.length<users.length)throw Error('参加者全員が入れる人数にしてください');
+ const mapped={};
+ slots.forEach((slot,i)=>{
+  const id=users[i]||null, opt=id?s.members[id]:s.cpus[slot];
+  mapped[slot]={uid:id,label:id?String(rows[id].label).slice(0,16):'CPU '+(i-users.length+1),character:opt?.character||defaults[slotIds.indexOf(slot)],hp:opt?.hp||100};
+ });
+ return Object.fromEntries([...a,...b].map(id=>[id,mapped[id]]));
+}
