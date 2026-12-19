@@ -28,7 +28,7 @@
  }
  function get(asset){
   if(!assets.has(asset)){
-   const im=new Image();im.decoding='async';im.src=new URL(asset+'?v=opcrash',base).href;assets.set(asset,im);
+   const im=new Image();im.decoding='async';im.src=new URL(asset+(/^opening-assets\/(?:07|08|09|protect)\.webp$/.test(asset)?'?v=ritaHair1219':'?v=opcrash'),base).href;assets.set(asset,im);
   }
   return assets.get(asset);
  }
@@ -61,6 +61,12 @@
  }
  function stop(){
   active=null;if(track){track.pause();try{track.currentTime=0;}catch{}}
+ }
+ function arm(enabled){
+  warm(true);
+  if(track&&enabled&&!active&&!document.hidden){
+   try{track.play().catch(()=>{});track.pause();}catch{}
+  }
  }
  function play(onEnd,enabled){
   stop();const plan=selectedPlan();warm(true,plan);
@@ -192,5 +198,5 @@
   if(index!==active.shot){active.shot=index;ctx.canvas.dataset.openingShot=s.id;}
   return true;
  }
- global.GedouOpeningMontage=Object.freeze({warm,play,stop,finish,draw,sound});
+ global.GedouOpeningMontage=Object.freeze({warm,arm,play,stop,finish,draw,sound});
 })(window,document.currentScript.src);
