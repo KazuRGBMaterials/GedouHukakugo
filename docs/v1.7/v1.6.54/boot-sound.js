@@ -690,6 +690,10 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   if(who==='レイン'){
    if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
    if(context?.rainCool)return storyFace('rain-cool-face',352);
+   if(context?.chapter===1&&new URLSearchParams(location.search).get('rainFace')!=='original'){
+     const phase=expression==='smile'?'relief':expression==='surprise'?'startled':'tearful';
+     return storyFace('rain-awake-'+phase,352);
+   }
    if(expression==='surprise'&&context?.chapter===1)return party(760,49,74);
   }
  }
