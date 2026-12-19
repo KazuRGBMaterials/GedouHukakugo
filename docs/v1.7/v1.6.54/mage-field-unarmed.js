@@ -7,12 +7,18 @@ const punch=[
 ];
 const low={row:0,frames:[1,2,3,4,5],times:[52,59,71,58,70],hit:130,reach:72,power:12.2};
 const air={row:0,frames:[1,3,4,5],times:[42,72,55,61],hit:76,reach:63,power:14};
-// Opaque body height from the actual atlas, measured above the common y=118 foot pivot.
-const artHeight=[[105,90,102,101,103,104],[105,98,101,104,102,103]];
+// The approved battle atlas already supplies broad strikes, kick and guard in both side profiles.
+const poseHeights=[102,105,102,97,103,109,102,99];
+export function mageUnarmedArtFrame(kind,west,age,hitAt){
+ const kick=kind!=='punch';
+ const strike=age>=hitAt-23&&age<hitAt+(kick?67:48);
+ const col=(west?4:0)+(strike?(kick?1:0):2);
+ return {sx:col*128,sy:256,bodyHeight:poseHeights[col]};
+}
 export function createMageFieldUnarmed({world,targets,allocSeq,onHit,win=window}){
  let cast=null,atlas=null,queued=0,chain=0,chainWindow=0,issued=0,hits=0,last=null;
  function warm(){
-  if(!atlas){atlas=new win.Image();atlas.decoding='async';atlas.src=new URL('../v1.6.52/sprite-art/mage-unarmed.webp',import.meta.url).href;}
+  if(!atlas){atlas=new win.Image();atlas.decoding='async';atlas.src=new URL('./sprite-art/active-chibi-mage.webp',import.meta.url).href;}
  }
  function begin(kind,move,p,facing){
   warm();const direction=Math.max(0,directions.indexOf(facing));
@@ -68,12 +74,11 @@ export function createMageFieldUnarmed({world,targets,allocSeq,onHit,win=window}
  }
  function reset(){cast=null;queued=0;chain=0;chainWindow=0;}
  function draw(ctx,p,height,footOffset){
-  const a=cast;if(!a||!atlas?.complete||atlas.naturalWidth!==768||atlas.naturalHeight!==864)return false;
-  let i=0,t=a.age;
-  while(i<a.move.times.length-1&&t>=a.move.times[i])t-=a.move.times[i++];
-  const scale=(height/45)*49.5/artHeight[a.move.row][a.move.frames[i]];
+  const a=cast;if(!a||!atlas?.complete||atlas.naturalWidth!==1024||atlas.naturalHeight!==384)return false;
+  const {sx,sy,bodyHeight}=mageUnarmedArtFrame(a.kind,a.west,a.age,a.move.hit);
+  const scale=height/45*49.5/bodyHeight;
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(p.x,p.y+footOffset);
-  ctx.drawImage(atlas,a.move.frames[i]*128,(a.move.row+(a.west?0:2))*144,128,144,Math.round(-64*scale),Math.round(-118*scale),Math.round(128*scale),Math.round(144*scale));ctx.restore();
+  ctx.drawImage(atlas,sx,sy,128,128,-64*scale,-112*scale,128*scale,128*scale);ctx.restore();
   return true;
  }
  return {start,warm,step,draw,reset,active:()=>!!cast,airborne:()=>cast?.kind==='air',airMotion:()=>cast?.kind==='air'&&cast.age<150?{x:Math.cos(cast.angle),y:Math.sin(cast.angle)}:null,snapshot:()=>({issued,hits,kind:cast?.kind??null,last,chain,queued})};

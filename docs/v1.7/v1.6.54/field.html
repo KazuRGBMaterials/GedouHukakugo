@@ -324,6 +324,8 @@ import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=17';
 import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1';
 import {createFieldAuthored} from './v1.6.51/field-authored.js?v=2';
+import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=1';
+import {createRainFieldBody} from './v1.6.54/rain-field-body.js?v=1';
 import {fieldParty} from './v1.6.52/field-party.js?v=1';
 import {ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding} from './v1.6.53/roza-field-dive.js?v=1';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from './v1.6.52/mage-field-fan.js?v=1';
@@ -481,6 +483,8 @@ window.shakudoDialogueArtwork=(who,line)=>{const ch=window.parent.shakudo?.c,nam
 window.addEventListener('error',e=>parent.shakudo?.fail?.(e.message||'フィールド初期化エラー'));
 const oldPort=createFieldVisualPort({mageArtScale:FIELD_MAGE_ART_SCALE});let heroName=parent.shakudo?.event?.[1]||'メイジ';
 const fieldAuthored=createFieldAuthored(window,{stableHeight:true});fieldAuthored.ensure();
+const battleBodies=createFieldBattleBodies(window);battleBodies.ensure(heroName);
+const rainFieldBody=createRainFieldBody();
 // Chapter 14 only: damaged MAGE, no changes to the normal five-layer sprite.
 const woundedMage=heroName==='メイジ'&&parent.shakudo?.c===14&&['帰還・荒野','赤銅色の地平線'].includes(parent.shakudo?.event?.[0]);
 const woundCanvas=document.createElement('canvas');woundCanvas.width=woundCanvas.height=96;
@@ -533,6 +537,7 @@ function walkAsset(name,pose=0){
  return walkingAssets.get(key);
 }
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false){
+ if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h}))return true;
  if(name==='メイジ'||name==='M-AGE'){
   // NPC/cutscene M-AGE uses the same old field layers, even without a player.
   const zoom=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100));
@@ -542,6 +547,7 @@ function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false){
    if(oldPort.draw(ctx,relative,{walkingTime:time??pose*.1}))return true;
   }finally{ctx.restore();}
  }
+ if(rainFieldBody.draw(ctx,name,facing,pose,x,y,w,h,time,{seated}))return true;
  if(fieldAuthored.draw(ctx,name,facing,pose,x,y,w,h,time,{seated}))return true;
  if(window.GedouMobArt?.draw(name,facing,pose,x,y,w,h,ctx))return true;
  const set=walkAsset(name,pose);
@@ -561,7 +567,7 @@ function drawCast(ctx,player,options={}){
  const pose=walking?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
  if(heroName==='メイジ'){
-  const drawn=oldPort.draw(ctx,player,options);
+  const drawn=(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset}))||oldPort.draw(ctx,player,options);
   const carry=activeMeiChase;
   if(carry?.carrying){
    const cw=32*factor,ch=42*factor,age=carry.age;
@@ -582,7 +588,7 @@ function drawCast(ctx,player,options={}){
 }
 const fieldVisualPort={...oldPort,draw:drawCast,
  drawDowned(ctx,player){
-  if(heroName==='メイジ')return oldPort.drawDowned(ctx,player);
+  if(heroName==='メイジ'&&(woundedMage||!oldPort.isLayered()))return oldPort.drawDowned(ctx,player);
   const factor=Math.min(1.5,Math.max(.7,Number(document.getElementById('next-avatar-scale')?.value||100)/100)),w=Math.round(FIELD_AVATAR_SIZE.width*factor),h=Math.round(FIELD_AVATAR_SIZE.height*factor);
   ctx.save();ctx.translate(player.x,player.y+6);ctx.rotate(-Math.PI/2);try{if(frameFor(heroName,'S',0,-w/2,-h/2,w,h,ctx))return true}finally{ctx.restore()}
   return oldPort.drawDowned(ctx,player);
@@ -593,6 +599,7 @@ const fieldVisualPort={...oldPort,draw:drawCast,
   const x=enemy.x-w/2,y=enemy.y-h+FIELD_AVATAR_SIZE.baselineOffset*size*.55;
   const hdHeight=Math.max(h,66*size),hdWidth=hdHeight*2/3;
   if(enemy.role){ctx.save();const ink=enemy.ink;ctx.strokeStyle=ink;ctx.globalAlpha=.58;ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(enemy.x,enemy.y+3,hdWidth*.33,5*size,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  if(oldPort.isLayered()&&battleBodies.draw(ctx,name,enemy.facing,pose,x,y,w,h,enemy.moving?elapsed:null))return true;
   if(fieldAuthored.draw(ctx,name,enemy.facing,pose,x,y,w,h,enemy.moving?elapsed:null))return true;
   if(window.GedouMobArt?.draw(name,enemy.facing,pose,enemy.x-hdWidth/2,enemy.y-hdHeight+FIELD_AVATAR_SIZE.baselineOffset*size*.55,hdWidth,hdHeight,ctx))return true;
   return frameFor(name,enemy.facing,pose,x,y,w,h,ctx)||oldPort.drawEnemy(ctx,enemy,size,elapsed);
@@ -621,7 +628,7 @@ installFieldLayeredRenderers({
   ArcanePreviewRenderer:arcane.ArcanePreviewRenderer,
   visualPort:fieldVisualPort
 });
-try{load('/src/main.ts').startField({ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding,FieldDialogue, exampleFieldObjects, fieldObjectDetails, withFieldObjects, isGameTouchControl, FieldCombat, HIT_SOUND, FieldEnemies, drawFieldEnemies, enemySnapshot, enemyMirror, initialEnemySnapshot, fieldVisualPort, createMeiChase, createStealth, fieldParty, createMageFieldFan, hitMageFieldFan, renderMageFieldFan, createNayutaFieldFox, createRainFieldShot, setHero:value=>{heroName=value;}, setCarryingKoro:value=>{carryingKoro=value;}, preloadActor:name=>{for(const p of WALK_SPEC.poses)walkAsset(name,p);}});}catch(e){console.error('FIELD startup failed',e);window.parent.shakudo?.fail?.(e.message||String(e));}
+try{load('/src/main.ts').startField({ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding,FieldDialogue, exampleFieldObjects, fieldObjectDetails, withFieldObjects, isGameTouchControl, FieldCombat, HIT_SOUND, FieldEnemies, drawFieldEnemies, enemySnapshot, enemyMirror, initialEnemySnapshot, fieldVisualPort, createMeiChase, createStealth, fieldParty, createMageFieldFan, hitMageFieldFan, renderMageFieldFan, createNayutaFieldFox, createRainFieldShot, setHero:value=>{heroName=value;}, setCarryingKoro:value=>{carryingKoro=value;}, preloadActor:name=>{battleBodies.ensure(name);if(name==='レイン')rainFieldBody.ensure();for(const p of WALK_SPEC.poses)walkAsset(name,p);}});}catch(e){console.error('FIELD startup failed',e);window.parent.shakudo?.fail?.(e.message||String(e));}
 })();</script>
 <link rel="stylesheet" href="./next/cloud/cloud-save.css?v=1" />
 
