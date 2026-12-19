@@ -1,13 +1,13 @@
-/* Wordless opening. Twenty shots, using the game's 400 x 204 field frame. */
+/* Wordless opening. Twenty-four shots, using the game's 400 x 204 field frame. */
 (function(global,base){
  'use strict';
  const W=400,H=204;
- // Keep the visual beat map unchanged while the one-piece arrangement develops over both movements.
+ // The crash opens the second movement; the musical rise into 17b and closing beats do not shift.
  const movements=[
    [['01',4850],['02',5100],['03',5150],['04',4450],['05',3950],
-    ['06',4750],['07',4300],['08',7700],['09',5800],['10',6500]],
-   [['11',5900],['12',5500],['13',4450],['14',7800],['15',2800],
-    ['16',4850],['17a',5900],['17b',4900],['18',4700],['19',7750]]
+    ['06',4750],['07',4300],['08',7700],['09',3600],['protect',4150],['10',4550]],
+   [['crash',4650],['11',4050],['12',3800],['12a',3850],['12b',3850],['13',2550],['14',5800],['15',1950],
+    ['16',3200],['17a',3500],['17b',4900],['18',4700],['19',7750]]
  ];
  const scoreMs=52550;
  const plan=movements.flatMap(movement=>{
@@ -23,7 +23,7 @@
  const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
  function get(name){
   if(!assets.has(name)){
-   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=opstyle',base).href;assets.set(name,im);
+   const im=new Image();im.decoding='async';im.src=new URL('opening-assets/'+name+'.webp?v=opcrash',base).href;assets.set(name,im);
   }
   return assets.get(name);
  }
@@ -67,8 +67,8 @@
   const image=get(key);
   if(!image.complete||!image.naturalWidth)return false;
   const iw=image.naturalWidth,ih=image.naturalHeight;
-  const wide=['08','17a','19'].includes(key),w=Math.min(iw*(key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:1),(ih-h)*.49,w,h,0,0,W,H);
+  const wide=['08','crash','17a','19'].includes(key),w=Math.min(iw*(key==='17a'?.955:wide?.93:.875),ih*W/H),h=w*H/W;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(image,(iw-w)*p*(key==='08'?.66:key==='19'?.85:key==='crash'?.77:1),(ih-h)*.49,w,h,0,0,W,H);
   return true;
  }
  function placeArtifacts(ctx,p){
