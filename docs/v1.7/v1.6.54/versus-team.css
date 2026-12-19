@@ -1,0 +1,13 @@
+#team-setup{white-space:nowrap}
+#team-panel{position:fixed;z-index:900;inset:auto 7px max(8px,env(safe-area-inset-bottom)) auto;width:min(96vw,340px);max-height:calc(100dvh - 56px);overflow:auto;border:1px solid #91a8ad;border-radius:10px;background:#172635f5;color:#e9f2ed;padding:9px;box-shadow:0 4px 20px #0009}
+#team-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
+#team-panel button{padding:3px 8px;min-height:36px;font-size:12px}
+.team-control-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;margin-top:5px;padding-top:5px;border-top:1px solid #3b5160}
+.team-control-row strong{font-size:12px;overflow-wrap:anywhere}
+.team-control-row small{white-space:nowrap;font-size:10px}
+.team-control-row button[aria-pressed=true]{border-color:#eac37a;color:#ffe0a0}
+@media(max-width:390px){#bar{gap:3px}#bar button{padding-inline:5px;font-size:.77rem}#status{font-size:.67rem}}
+
+#net-pause{white-space:nowrap}
+#field-controls.field-suspended{pointer-events:none;opacity:.48}
+#field-controls.field-suspended>*{pointer-events:none}

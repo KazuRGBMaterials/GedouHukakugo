@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜自由対戦</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,input,a{font:inherit}button,select,input{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden],[hidden]{display:none!important}#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 12px}#counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}#network-room{border:1px solid #546272;border-radius:9px;padding:10px;margin:12px 0}#network-room input{width:100%}.netrow{display:flex;gap:8px;flex-wrap:wrap}#net-status,#net-members{font-size:.9rem;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><script src="./mob-art.js?v=2"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
+</style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
 <link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script></head><body>
 <main id="setup"><a href="./autofit.html">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
@@ -22,7 +22,7 @@
 
 <div id="fighters"></div><p id="rule-help"></p>
 <button id="launch">対戦開始</button><p><small>ナナシ・ネームレスは打撃命中後に磁力引き寄せを使えます。本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は2人で接続すると開始できます。設定は参加者全員で変更でき、開始はホストが行います。</small></p></main>
-<section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button type="button" id="net-play-leave" hidden>退出</button><button id="swap" hidden disabled>操作切替</button><span id="status" aria-live="polite"></span><button type="button" data-full-fit aria-label="全画面" aria-pressed="false" title="全画面">⛶<span> 全画面</span></button></div><iframe id="frame" title="自由対戦"></iframe><section id="net-field" hidden aria-label="通信フィールド対戦">
+<section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button type="button" id="net-play-leave" hidden>退出</button><button id="swap" hidden disabled>操作切替</button><button id="net-pause" type="button" aria-pressed="false" hidden>Ⅱ 停止</button><button id="team-setup" type="button" aria-expanded="false" hidden>操作設定</button><span id="status" aria-live="polite"></span><button type="button" data-full-fit aria-label="全画面" aria-pressed="false" title="全画面">⛶<span> 全画面</span></button></div><aside id="team-panel" aria-label="チームの操作設定" hidden><div id="team-heading"><strong>チームの操作設定</strong><button id="team-close" type="button">閉じる</button></div><div id="team-rows"></div></aside><iframe id="frame" title="自由対戦"></iframe><section id="net-field" hidden aria-label="通信フィールド対戦">
  <canvas id="duel-canvas" width="680" height="400" aria-label="対戦フィールド"></canvas>
  <div id="field-hud"><span id="field-skill-hud"></span><label id="field-character-box"><span aria-hidden="true">⇄ 切替</span><select id="field-character" aria-label="操作キャラクターを切り替える"></select></label></div>
  <div id="field-controls" aria-label="フィールド操作">
@@ -38,11 +38,12 @@
 </section>
 <script type="module">
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
-import {createVersusRoom} from "./versus-room.js?v=field4";
+import {createVersusRoom} from "./versus-room.js?v=teamPause5";
 import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster} from "./versus-lobby.js?v=1";
 import {ACTIONS,makeField,advanceField} from "./versus-field.js?v=2";
-import {makeFieldControls} from "./versus-field-controls.js?v=1";
-import {makeFieldView} from "./versus-field-view.js?v=2";
+import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
+import {makeFieldControls} from "./versus-field-controls.js?v=2";
+import {makeFieldView} from "./versus-field-view.js?v=3";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 'use strict';
 const $=id=>document.getElementById(id);
@@ -77,18 +78,19 @@ function redraw(){
 }
 function changeRule(){const rule=$('rule').value;fillNumbers($('count-a'),rule==='ffa'?3:1,rule==='ffa'?8:4,rule==='ffa'?4:2);fillNumbers($('count-b'),1,4,2);redraw()}
 $('rule').onchange=changeRule;$('count-a').onchange=$('count-b').onchange=$('mode').onchange=redraw;
-let generation=0,match=null;
+let generation=0,match=null,teamKey='';
 function start(){
  if($('mode').value==='network'){prepareNetwork();return;}
  const g=++generation,{rule,a,b}=selection(),ids=[...a,...b],local=$('mode').value==='local';
  const roster=Object.fromEntries(ids.map(id=>[id,$('fighter-'+id).value]));
  const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};
- $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
+ $('setup').hidden=true;$('play').hidden=false;showTeamButton(rule==='team');$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
  let ready=false;const watch=setTimeout(()=>{if(!ready&&g===generation)bridge.fail('戦闘画面の読み込み時間超過');},15000);
  const bridge={freeVersus:true,localVersus:local,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
  hint(message,finished){if(g!==generation)return;ready=true;clearTimeout(watch);const done=!!finished;
  $('status').textContent=done?(bridge.outcome==='相打ち'?'引き分け':rule==='ffa'?(bridge.winner?(ids.indexOf(bridge.winner)+1)+'P '+roster[bridge.winner]+' 優勝':'引き分け'):bridge.outcome==='勝利'?(rule==='team'?'Aチーム 勝利':'1P 勝利'):bridge.outcome==='敗北'?(rule==='team'?'Bチーム 勝利':'2P 勝利'):message):message;
- $('swap').disabled=done||!bridge.canSwitch;if(!done)$('status').textContent+=' ｜ 操作：'+roster[bridge.activeSide];
+ $('swap').disabled=done||!bridge.canSwitch;if(!done)$('status').textContent+=bridge.activeSide?' ｜ 操作：'+roster[bridge.activeSide]:' ｜ CPU操作中';
+ $('team-setup').disabled=done;if(rule==='team'&&!done)drawTeam(bridge.teamRows?.()||[]);
  },
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
@@ -98,11 +100,50 @@ function start(){
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.shakudo?.switchSide?.();
 
 
-const gateway=createFirebaseGateway(),protocol='gedou-versus-4';
+const gateway=createFirebaseGateway(),protocol='gedou-versus-5';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
 let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lastPending=null;
-let fieldInputs={},fieldControl=null,outboundMove=null,outboundActions=[],fieldSending=false;
+let fieldInputs={},fieldControl=null,outboundMove=null,outboundActions=[],fieldSending=false,previousFieldSide=null,fieldSuspended=false;
+function panel(open){$('team-panel').hidden=!open;$('team-setup').setAttribute('aria-expanded',String(open));if(!open)teamKey='';}
+function showTeamButton(visible){$('team-setup').hidden=!visible;$('team-setup').disabled=false;if(!visible)panel(false);}
+$('team-setup').onclick=()=>{panel($('team-panel').hidden);if(!$('team-panel').hidden)drawTeam(room?teamRows(latest,own()):window.shakudo?.teamRows?.()||[]);};
+$('team-close').onclick=()=>panel(false);
+function controlAction(id,op,manual){
+ if(room){if(op==='select'||manual){outboundMove=null;outboundActions=[];}
+  void sendNetwork(envelope(op==='select'?17:18,manual?1:0,id));
+ }else window.shakudo?.teamAction?.(id,op,manual);
+}
+function drawTeam(rows){
+ if($('team-panel').hidden)return;
+ const key=JSON.stringify(rows);if(teamKey===key)return;teamKey=key;
+ $('team-rows').replaceChildren(...rows.map(r=>{
+  const row=document.createElement('div');row.className='team-control-row';
+  const title=document.createElement('strong');title.textContent=r.name;
+  const status=document.createElement('small');status.textContent=!r.alive?'戦闘不能':r.selected?'操作中':r.blocked?'他の参加者':r.manual?'手動':'CPU';
+  const group=document.createElement('span');
+  if(r.alive&&!r.blocked){
+   const play=document.createElement('button');play.type='button';play.textContent='操作';play.setAttribute('aria-label',r.name+'を操作');play.setAttribute('aria-pressed',String(r.selected));play.disabled=r.selected;play.onclick=()=>controlAction(r.id,r.manual?'select':'mode',true);
+   const cpu=document.createElement('button');cpu.type='button';cpu.textContent='CPU';cpu.setAttribute('aria-label',r.name+'をCPUに任せる');cpu.disabled=!r.manual;cpu.onclick=()=>controlAction(r.id,'mode',false);
+   group.append(play,cpu);
+  }
+  row.append(title,status,group);return row;
+ }));
+}
+function refreshPause(state){
+ const shown=!!session&&state?.phase==='running';
+ $('net-pause').hidden=!shown;$('net-pause').disabled=!shown||!rosterSide(state,own());
+ $('net-pause').textContent=state?.paused?'▶ 再開':'Ⅱ 停止';
+ $('net-pause').setAttribute('aria-pressed',String(!!state?.paused));
+}
+function requestPause(){
+ if(!room||latest?.phase!=='running'||!rosterSide(latest,own()))return;
+ void sendNetwork(envelope(16,latest.paused?0:1));
+}
+$('net-pause').onclick=requestPause;
+function gridDisplay(state,processed=state.processed){
+ if(netPort&&state?.battle)netPort.display(state.battle,processed,{available:manualSeats(state,own()),active:activeSeat(state,own()),paused:state.paused,hostAway:state.hostAway});
+}
 const networkStatus=msg=>{$('net-status').textContent=msg;if(!$('play').hidden)$('status').textContent=msg;};
 const rosterSide=(state,uid)=>Object.keys(state?.roster||{}).find(id=>state.roster[id].uid===uid)||null;
 const own=()=>connection?.uid;
@@ -164,7 +205,7 @@ function updateNetworkUI(){
 function closeFrame(){
  generation++;$('frame').src='about:blank';window.shakudo=null;netPort=null;loading=false;
  fieldView?.clear();fieldView=null;fieldControl?.clear();fieldControl=null;outboundMove=null;outboundActions=[];$('net-field').hidden=true;$('frame').hidden=false;
- $('play').hidden=true;$('setup').hidden=false;$('again').hidden=false;$('net-play-leave').hidden=true;$('back').textContent='キャラ選択';$('back').disabled=false;
+ previousFieldSide=null;showTeamButton(false);$('net-pause').hidden=true;$('play').hidden=true;$('setup').hidden=false;$('again').hidden=false;$('net-play-leave').hidden=true;$('back').textContent='キャラ選択';$('back').disabled=false;
 }
 function resultText(state){
  const b=state.battle;if(b.phase!=='finished')return null;
@@ -181,13 +222,13 @@ function mountNetwork(state,host){
  const g=++generation,ids=Object.keys(state.roster),a=A.filter(id=>ids.includes(id)),b=B.filter(id=>ids.includes(id)),roster=Object.fromEntries(ids.map(id=>[id,state.roster[id].character]));
  const side=rosterSide(state,own()),humans=ids.filter(id=>state.roster[id].uid);
  netPort=null;$('net-field').hidden=true;$('frame').hidden=false;
- $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=true;$('again').hidden=true;lobbyBackUI(state);$('status').textContent='通信戦闘を読み込み中…';
+ $('setup').hidden=true;$('play').hidden=false;$('swap').hidden=true;$('again').hidden=true;showTeamButton(state.rule==='team');lobbyBackUI(state);$('status').textContent='通信戦闘を読み込み中…';
  return new Promise((resolve,reject)=>{
   let ready=false;const timeout=setTimeout(()=>{if(!ready){ready=true;reject(Error('戦闘画面の読み込み時間超過'));}},20000);
   const bridge={freeVersus:true,networkVersus:true,networkSide:side,networkHost:host,localVersus:false,versusMode:state.rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:side,
-   hint(message){if(g!==generation)return;const result=latest?.battle&&resultText(latest);$('status').textContent=result||((side?'操作：'+roster[side]:'観戦')+' ｜ '+message);},
+   hint(message){if(g!==generation)return;const result=latest?.battle&&resultText(latest);$('status').textContent=result||(latest?.hostAway?'ホストの画面が非表示':latest?.paused?'一時停止中':null)||((side?'操作：'+roster[side]:'観戦')+' ｜ '+message);},
    networkReady(port){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);netPort=port;resolve(port);},
-   networkSend:sendNetwork,networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
+   networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g!==generation||ready)return;ready=true;clearTimeout(timeout);reject(Error(message));}
   };
   window.shakudo=bridge;$('frame').src='./encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=onlineLobby1219&t='+Date.now();
@@ -201,30 +242,43 @@ function cleanIntent(raw){
  const x=Number.isInteger(raw.x)&&raw.x>=0&&raw.x<=30?raw.x:-1,y=Number.isInteger(raw.y)&&raw.y>=0&&raw.y<=30?raw.y:-1;
  if((kind==='landing'||command==='move')&&(x<0||y<0))return null;
  const target=slotIds.includes(raw.target)?raw.target:'';
- return {kind,command:kind==='reserve'||kind==='interrupt'?command:'',x,y,target,...(kind==='interrupt'?{tick:raw.tick}:{})};
+ return {kind,command:kind==='reserve'||kind==='interrupt'||kind==='landing'&&command==='move'?command:'',x,y,target,...(kind==='interrupt'?{tick:raw.tick}:{})};
 }
 const engine={
  protocol,
- lobby:mode=>({schemaVersion:1,protocol,mode,phase:'lobby',revision:0,round:0,settings:settings(),roster:{},feedback:{},acks:{},battle:null,field:null}),
+ lobby:mode=>({schemaVersion:1,protocol,mode,phase:'lobby',revision:0,round:0,control:null,paused:false,hostAway:false,settings:settings(),roster:{},feedback:{},acks:{},battle:null,field:null}),
  async prepareBattle(state,rows,owner){
   if(state.phase!=='lobby'||Object.keys(rows).length<2)return false;
   const rule=state.settings.rule,roster=buildRoster(state.settings,rows,owner);
   if(state.settings.stage==='field'){
    const field=makeField(roster,rule);
-   Object.assign(state,{field,rule,roster,battle:null,phase:'running',round:state.round+1});fieldInputs={};state.revision++;return true;
+   Object.assign(state,{field,rule,roster,battle:null,control:null,paused:false,hostAway:false,phase:'running',round:state.round+1});fieldInputs={};state.revision++;return true;
   }
   const port=await mountNetwork({...state,rule,roster},true);if(!room)throw Error('ルームから退出しました');
   const battle=port.initial();
   for(const [id,r] of Object.entries(roster))battle[id].hp=battle[id].maxHp=r.hp;
-  Object.assign(state,{battle,rule,roster,field:null,phase:'planning',round:state.round+1});state.revision++;return true;
+  Object.assign(state,{battle,rule,roster,field:null,control:null,paused:false,hostAway:false,phase:'planning',round:state.round+1});state.revision++;return true;
  },
  cleanIntent,
  applyIntent(state,uid,raw,rows){
-  const input=cleanIntent(raw),side=rosterSide(state,uid);let accepted=false,message='';
+  const input=cleanIntent(raw),seat=rosterSide(state,uid),side=activeSeat(state,uid);let accepted=false,message='';
   if(!input)return false;
   // Clear the current match without leaving the room or losing its settings.
   if(input.kind==='shift'&&input.x===19&&(state.phase==='finished'||uid===session?.meta.owner&&!preparing&&state.phase!=='lobby')){
-   Object.assign(state,{phase:'lobby',battle:null,field:null,processed:null,roster:{}});fieldInputs={};accepted=true;
+   Object.assign(state,{phase:'lobby',battle:null,field:null,control:null,paused:false,hostAway:false,processed:null,roster:{}});fieldInputs={};accepted=true;
+  }else if(input.kind==='shift'&&input.x===16&&state.phase==='running'&&seat&&[0,1].includes(input.y)){
+   const next=input.y===1;
+   if(state.paused!==next){state.paused=next;fieldInputs={};}
+   accepted=true;message=next?'一時停止しました':'再開しました';
+  }else if(input.kind==='shift'&&[17,18].includes(input.x)){
+   const who=input.target;
+   accepted=(input.x===17||[0,1].includes(input.y))&&changeTeamControl(state,uid,who,input.x===17?'select':'mode',input.y===1);
+   if(accepted){
+    if(side)delete fieldInputs[side];
+    delete fieldInputs[who];
+    if(state.battle&&input.x===18)netPort?.mode(state.battle,who,!!pilot(state,who));
+    message=input.x===18&&input.y===0?'CPUに切り替えました':'操作キャラを切り替えました';
+   }else message='操作できるのは自分の枠か、担当者のいない味方枠です';
   }else if(isLobbyInput(input)&&state.phase==='lobby'&&!preparing){
    const enough=Object.keys(rows).length;
    const current=layout(state.settings).slots;
@@ -232,16 +286,16 @@ const engine={
    if(enough<=8&&(![28,29,30].includes(input.x)||current.indexOf(input.target)>=humanSpan))
     accepted=changeSetting(state.settings,input,uid,enough,characters);
    message=accepted?'設定を同期しました':'その設定では参加者全員が入れません。人数や対戦ルールを変更してください';
-  }else if(state.field&&state.phase==='running'&&side&&state.field.p[side]?.hp){
-   if(input.kind==='landing'&&input.x>=0&&input.y>=0){
+  }else if(state.field&&state.phase==='running'&&!state.paused&&!state.hostAway&&side&&state.field.p[side]?.hp){
+   if(input.kind==='landing'&&input.target===side&&input.x>=0&&input.y>=0){
     const move=fieldInputs[side]??={actions:[]};
-    move.dx=(input.x-15)/15;move.dy=(input.y-15)/15;move.dash=input.target==='player';move.until=Date.now()+380;accepted=true;
-   }else if(input.kind==='reserve'&&input.command==='quick'&&ACTIONS[input.x]&&input.y>=0&&input.y<8){
+    move.dx=(input.x-15)/15;move.dy=(input.y-15)/15;move.dash=input.command==='move';move.until=Date.now()+380;accepted=true;
+   }else if(input.kind==='reserve'&&input.command==='quick'&&input.target===side&&ACTIONS[input.x]&&input.y>=0&&input.y<8){
     const v=fieldInputs[side]??={actions:[]};
     const kind=ACTIONS[input.x],action={kind,d:input.y,expires:Date.now()+750};
     if(kind==='steer')v.actions=v.actions.filter(a=>a.kind!=='steer');
     if(v.actions.length<5){v.actions.push(action);accepted=true;}
-   }else if(input.kind==='shift'&&[25,27].includes(input.x)){
+   }else if(input.kind==='shift'&&seat===side&&[25,27].includes(input.x)){
     accepted=changeSetting(state.settings,input,uid,0,characters);
     if(accepted){const n=state.settings.members[uid].character;state.field.p[side].character=n;state.roster[side].character=n;fieldInputs[side]={actions:[]};message='キャラクターを変更しました';}
    }
@@ -252,38 +306,56 @@ const engine={
   return accepted;
  },
  beginBattle(state){if(state.phase!=='planning'||!netPort)return false;netPort.begin(state.battle);state.phase=state.battle.phase;state.revision++;return true;},
- tickBattle(state){if(state.phase!=='running'||!state.battle||!netPort)return false;state.processed=netPort.tick(state.battle);state.phase=state.battle.phase;state.revision++;return true;},
+ tickBattle(state,rows){if(state.phase!=='running'||state.paused||state.hostAway||!state.battle||!netPort)return false;
+  state.processed=netPort.tick(state.battle);state.phase=state.battle.phase;state.revision++;return true;},
  tickField(state,rows){
-  if(state.phase!=='running'||!state.field)return false;
-  const input={},now=Date.now();
-  for(const [id,row] of Object.entries(state.roster))if(row.uid&&rows[row.uid]){
+  if(state.phase!=='running'||state.paused||state.hostAway||!state.field)return false;
+  const input={},now=Date.now(),pilots={};releaseDeparted(state,rows);
+  for(const [id,row] of Object.entries(state.roster)){
+   const uid=pilot(state,id);pilots[id]={...row,uid:uid&&rows[uid]?uid:null};
+   if(!pilots[id].uid)continue;
    const v=fieldInputs[id];if(!v)continue;
    v.actions=v.actions.filter(a=>a.expires>now);
    input[id]=v.until>now?v:{actions:v.actions};
   }
-  if(!advanceField(state.field,state.roster,input))return false;
+  if(!advanceField(state.field,pilots,input))return false;
   state.phase=state.field.phase;state.revision++;return true;
  }
 };
+function reconcileTeam(state,rows){
+ const old={...(state.control?.claims||{})};
+ if(!releaseDeparted(state,rows))return false;
+ for(const id of Object.keys(old))if(!state.control.claims[id]){
+  delete fieldInputs[id];if(state.battle)netPort?.mode(state.battle,id,false);
+ }
+ return true;
+}
+engine.reconcileTeam=reconcileTeam;
+engine.clearFieldInput=()=>{fieldInputs={};};
 function fieldDisplay(state){
  if(!fieldView){
   $('frame').hidden=true;$('net-field').hidden=false;$('setup').hidden=true;$('play').hidden=false;$('swap').hidden=$('again').hidden=true;
-  fieldView=makeFieldView($('duel-canvas'),own());$('field-character').dataset.key='';
-  fieldControl=makeFieldControls({root:$('net-field'),send:queueField,player:()=>latest?.phase==='running'?latest?.field?.p?.[rosterSide(latest,own())]:null});
+  fieldView=makeFieldView($('duel-canvas'),own(),activeSeat);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
+  fieldControl=makeFieldControls({root:$('net-field'),send:queueField,player:()=>latest?.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden?latest?.field?.p?.[activeSeat(latest,own())]:null});
  }
- const side=rosterSide(state,own()),p=state.field.p[side];
+ const side=activeSeat(state,own()), p=state.field.p[side],mine=rosterSide(state,own());
+ const suspended=!!state.paused||!!state.hostAway||document.hidden;
+ if(suspended!==fieldSuspended){fieldSuspended=suspended;outboundMove=null;outboundActions=[];fieldControl?.reset?.();}
+ $('field-controls').classList.toggle('field-suspended',suspended);
+ if(previousFieldSide!==side){previousFieldSide=side;outboundMove=null;outboundActions=[];fieldControl?.reset?.();}
+ $('team-setup').disabled=state.phase==='finished';drawTeam(teamRows(state,own()));
  const sel=$('field-character'),key=p?.character||'watch';
  if(sel.dataset.key!==key){
   sel.dataset.key=key;charSelect(sel,p?.character||characters[0],v=>sendNetwork(selectPacket(v,25,27)));
  }
- $('field-character-box').hidden=!side;sel.disabled=state.phase!=='running'||!p?.hp;
+ $('field-character-box').hidden=!side||side!==mine;sel.disabled=state.phase!=='running'||!p?.hp;
  $('field-controls').hidden=state.phase!=='running'||!p?.hp;fieldControl?.sync();lobbyBackUI(state);fieldView.display(state);
  $('status').textContent=state.phase==='finished'?(state.field.winner==='draw'?'引き分け':state.rule==='ffa'?state.roster[state.field.winner]?.label+' 優勝':state.field.winner+'チーム 勝利'):
-   (p?'操作：'+p.character+' ｜ HP '+p.hp+'/'+p.maxHp:'フィールド観戦');
+   (state.hostAway?'ホストの画面が非表示':state.paused?'一時停止中':p?'操作：'+p.character+' ｜ HP '+p.hp+'/'+p.maxHp:mine?'CPU操作中':'フィールド観戦');
 }
 function onSnapshot(state,info){
  if(state.protocol!==protocol)return;
- latest=state;session=info;
+ latest=state;session=info;refreshPause(state);
  const ack=state.acks?.[own()];
  if(lastPending&&ack?.id===lastPending){lastPending=null;if(!ack.accepted)networkStatus(ack.message);}
  if(state.phase==='lobby'&&!preparing&&!$('play').hidden)closeFrame();
@@ -291,9 +363,10 @@ function onSnapshot(state,info){
  if(state.field){fieldDisplay(state);return;}
  if(!state.battle)return;
  lobbyBackUI(state);
- if(netPort){netPort.display(state.battle,state.processed);return;}
+ $('team-setup').disabled=state.phase==='finished';drawTeam(teamRows(state,own()));
+ if(netPort){gridDisplay(state);return;}
  if(!loading&&!preparing){
-  loading=true;mountNetwork(state,info.host).then(port=>{if(latest?.battle)port.display(latest.battle,latest.processed);}).catch(e=>{networkStatus(e.message);closeFrame();}).finally(()=>loading=false);
+  loading=true;mountNetwork(state,info.host).then(port=>{if(latest?.battle)gridDisplay(latest);}).catch(e=>{networkStatus(e.message);closeFrame();}).finally(()=>loading=false);
  }
 }
 async function connectNetwork(kind){
@@ -309,7 +382,7 @@ async function connectNetwork(kind){
 async function prepareNetwork(){
  if(!session?.host||!mayEdit()||Object.keys(members).length<2)return;
  preparing=true;updateNetworkUI();
- try{await room.prepare();if(latest?.battle&&netPort)netPort.display(latest.battle);}
+ try{await room.prepare();if(latest?.battle&&netPort)gridDisplay(latest);}
  catch(e){closeFrame();networkStatus(e.message);}
  finally{preparing=false;updateNetworkUI();if(latest?.phase==='lobby'&&!$('play').hidden)closeFrame();}
 }
@@ -326,7 +399,9 @@ async function leaveNetwork(){
  try{await old?.leave();}finally{const u=new URL(location.href);u.searchParams.delete('room');history.replaceState(null,'',u);updateNetworkUI();}
 }
 function queueField(intent,isAction){
- if(!room||latest?.phase!=='running'||!latest?.field)return;
+ const side=activeSeat(latest,own());
+ if(!room||latest?.phase!=='running'||latest.paused||latest.hostAway||document.hidden||!latest?.field||!side)return;
+ intent={...intent,command:!isAction&&intent.target==='player'?'move':intent.command,target:side};
  if(isAction){
   if(ACTIONS[intent.x]==='steer')outboundActions=outboundActions.filter(a=>ACTIONS[a.x]!=='steer');
   if(outboundActions.length<6)outboundActions.push(intent);
@@ -337,20 +412,25 @@ async function drainField(){
  if(fieldSending||!room)return;
  fieldSending=true;const owner=room,round=latest?.round;
  try{
-  while(room===owner&&latest?.round===round&&latest?.field&&latest.phase==='running'){
+  while(room===owner&&latest?.round===round&&latest?.field&&latest.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden){
    const intent=outboundActions.shift()||outboundMove;
    if(!intent)break;
    if(intent===outboundMove)outboundMove=null;
    await owner.send(intent);
   }
  }catch(e){networkStatus(e.message);outboundMove=null;outboundActions=[];}
- finally{fieldSending=false;if((outboundMove||outboundActions.length)&&latest?.field&&latest.phase==='running')void drainField();}
+ finally{fieldSending=false;if((outboundMove||outboundActions.length)&&latest?.field&&latest.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden)void drainField();}
 }
 $('back').onclick=()=>{if(!room){closeFrame();return;}void sendNetwork(envelope(19,0));};
 $('net-play-leave').onclick=leaveNetwork;
 $('net-create').onclick=()=>connectNetwork('create');$('net-join').onclick=()=>connectNetwork('join');$('net-leave').onclick=leaveNetwork;
 $('net-copy').onclick=async()=>{const r=await shareInvite($('net-url').value);if(r==='copied')networkStatus('招待URLをコピーしました');else if(r==='manual'){$('net-url').focus();$('net-url').select();}};
-window.addEventListener('pagehide',()=>room?.leave().catch(()=>{}));
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){outboundMove=null;outboundActions=[];fieldControl?.reset?.();}
+ else if(latest?.field)fieldDisplay(latest);
+});
+window.addEventListener('pageshow',()=>{if(latest?.field)fieldDisplay(latest);});
+window.addEventListener('pagehide',event=>{if(!event.persisted)room?.leave().catch(()=>{});});
 const invite=new URLSearchParams(location.search).get('room');if(invite)$('net-code').value=invite.toUpperCase().slice(0,12);
 changeRule();if(!gateway.realtimeConfigured)networkStatus('Firebase Realtime Database未設定');
 </script></body></html>

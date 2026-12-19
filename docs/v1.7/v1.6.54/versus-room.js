@@ -42,6 +42,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   const error=e=>{if(active===s)status("同期エラー："+e.message);};
   s.unsubs.push(api.onValue(ref(code,"members"),snap=>{
    if(active!==s)return;s.members=snap.val()||{};onMembers(s.members,s);
+   if(host&&engine.reconcileTeam?.(s.state,s.members)){s.state.revision++;void publish(s);}
    if(!s.members[meta.owner])status("ホストが接続していません。ホスト不在時は進行が止まります");
   },error));
   if(host){
@@ -85,10 +86,11 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    },error));
    // Keep the authoritative turn clock paused for every one-second cut-in.
    const clock=()=>{
-    if(active!==s)return;
+    s.timer=null;
+    if(active!==s||document.hidden)return;
     if(s.pending.size)void drain();
     let delay=1600;
-    if(s.members[uid]&&tickBattle(s.state)){
+    if(s.members[uid]&&tickBattle(s.state,s.members)){
      const b=s.state.battle,keys=new Set();
      for(const hit of b?.grid?.roundHits||[]){
       if(!hit||hit.tick!==b.tick||!(hit.damage>0)||hit.evading||!hit.from)continue;
@@ -104,10 +106,24 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     }
     s.timer=setTimeout(clock,delay);
    };
-   s.timer=setTimeout(clock,1600);
+   function syncVisibility(hidden){
+    if(active!==s)return;
+    clearTimeout(s.timer);s.timer=null;
+    engine.clearFieldInput?.();
+    if(s.state.phase==='running'&&s.state.hostAway!==hidden){
+     s.state.hostAway=hidden;s.state.revision++;void publish(s);
+    }
+    if(!hidden)s.timer=setTimeout(clock,1600);
+   }
+   const visibility=()=>syncVisibility(document.hidden),pagehide=e=>{if(e.persisted)syncVisibility(true);};
+   const pageshow=()=>{if(s.timer===null||s.state.hostAway)visibility();};
+   document.addEventListener('visibilitychange',visibility);
+   window.addEventListener('pagehide',pagehide);window.addEventListener('pageshow',pageshow);
+   s.unsubs.push(()=>{document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);window.removeEventListener('pageshow',pageshow);});
+   visibility();
    let fieldDirty=false,fieldPublishing=false;
    s.fieldTimer=setInterval(()=>{
-    if(active!==s||!s.members[uid])return;
+    if(active!==s||!s.members[uid]||document.hidden)return;
     if(!s.state.field){fieldDirty=false;return;}
     if(engine.tickField?.(s.state,s.members))fieldDirty=true;
     if(!fieldDirty||fieldPublishing)return;

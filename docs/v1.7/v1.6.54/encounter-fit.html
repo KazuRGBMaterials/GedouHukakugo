@@ -1734,7 +1734,7 @@ factories["next/battle/entry.js"]=function(exports,use){
 const {
   COMMANDS, TIMELINE_SIZE, SHIFT_STAMINA, createBattle, canReserve, reserve,
   canShiftImpact, shiftImpact, startBattle, nextAction, nextRecovery, advanceBattle:advanceCoreBattle, fighterName:coreFighterName,
-  isManual, setAutomatic, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI
+  isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI
 }=use("battle/rules.js");
 const { createBattleAudio }=use("battle/audio.js");
 const { victoryFanfare,createVictoryGate }=use("next/battle/victory-fanfare.js");
@@ -1781,8 +1781,8 @@ const planningSeconds = 8;
 const urlParams = new URLSearchParams(window.location.search);
 const onlineMode=freeVersus&&bridge.networkVersus===true;
 const gridMode=true;
-let onlineState=null,onlineSide=null,onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
-const canControl = side=>onlineMode?onlineSide===side:freeVersus?versusHumans.includes(side):true;
+let onlineState=null,onlineSide=null,onlineActive=null,onlineAvailable=[],onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
+const canControl = side=>onlineMode?onlineAvailable.includes(side):freeVersus?(battle?.grid?.versusHumans||versusHumans).includes(side):true;
 const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
@@ -1944,20 +1944,23 @@ let preparation = planningSeconds;
 let planningTimer = null;
 let battleTimer = null;
 const intervalMs = gridMode ? 1600 : 1000;
-let paused=false, remaining=intervalMs, deadline=0;
+let paused=false, visibilityPause=false, networkPaused=false, remaining=intervalMs, deadline=0;
 function armClock(delay=intervalMs){
   clearTimeout(battleTimer);
+  battleTimer=null;
+  if(paused||onlineMode||battle.phase!=="running"||document.hidden)return;
   deadline=performance.now()+delay;
   battleTimer=setTimeout(()=>{
     battleTimer=null;
-    if(paused||battle.phase!=="running")return;
+    if(paused||battle.phase!=="running"||document.hidden)return;
     if(cutinActive)return;
     stepBattle();
   },delay);
 }
-function pauseClock(){
+function pauseClock(byVisibility=false){
   if(onlineMode||paused||battle.phase!=="running")return;
-  remaining=cutinActive?intervalMs:Math.max(0,deadline-performance.now());
+  remaining=cutinActive||battleTimer===null?intervalMs:Math.max(30,deadline-performance.now());
+  visibilityPause=byVisibility===true;
   clearTimeout(battleTimer);
   battleTimer=null;
   paused=true;
@@ -1966,17 +1969,25 @@ function pauseClock(){
 }
 function resumeClock(){
   if(!paused||battle.phase!=="running")return;
-  paused=false;
+  paused=false;visibilityPause=false;
   audio.setMusic(true);
   if(!cutinActive)armClock(remaining);
   render();
 }
-document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseClock()});
-window.addEventListener("pagehide",pauseClock);
+function recoverVisibleClock(){
+ if(document.hidden||onlineMode||battle.phase!=="running")return;
+ if(visibilityPause){resumeClock();return;}
+ if(!paused&&!cutinActive&&battleTimer===null)armClock();
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseClock(true);else recoverVisibleClock();});
+window.addEventListener("pagehide",()=>pauseClock(true));
+window.addEventListener("pageshow",recoverVisibleClock);
+window.addEventListener("focus",recoverVisibleClock);
 document.addEventListener("keydown",event=>{
-  if(event.code!=="KeyP"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||onlineMode||
+  if(event.code!=="KeyP"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
       battle.phase!=="running"||event.target.closest("input,select,textarea,[contenteditable]"))return;
   event.preventDefault();
+  if(onlineMode){bridge.networkPause?.();return;}
   el("start").click();
 });
 let largestHit = null;
@@ -2142,6 +2153,7 @@ function canChooseProfile() { return false;
 
 function selectFighter(side) {
   if (!canControl(side)||!battle[side]?.hp || battle.phase === "finished") return;
+  if(onlineMode){if(side!==onlineActive)bridge.networkSelect?.(side);return;}
   controlled = side;
   el("input-status").textContent = `操作キャラ · ${fighterName(battle, side)}`;
   render();
@@ -2240,7 +2252,7 @@ function launch() {
   audio.setMusic(true);
   audio.play("start");
   playEnemyWarning(.26);
-  paused=false; armClock();
+  paused=false;visibilityPause=false; armClock();
   render();
 }
 
@@ -2414,7 +2426,7 @@ function stepBattle() {
   }
   render(processed);
   emitBattleEffects();
-  if(battle.phase==="running"&&!paused&&!onlineMode)armClock();
+  if(battle.phase==="running"&&!paused&&!onlineMode&&!document.hidden)armClock();
   });
 }
 
@@ -2598,9 +2610,9 @@ function publishFieldResult(){if(fieldEncounter)bridge.fieldResult={phase:battle
 function render(processed) {
   publishFieldResult();
   if(cutinActive)return;
-  if(onlineMode){controlled=onlineSide&&battle[onlineSide]?onlineSide:"player";}
+  if(onlineMode){controlled=onlineActive&&battle[onlineActive]?onlineActive:onlineSide||"player";}
   else if (!battle[controlled]?.hp) {
-    controlled = (freeVersus?versusHumans:PARTY_SIDES).find(side => battle[side]?.hp) ?? controlled;
+    controlled = (freeVersus?battle.grid.versusHumans:PARTY_SIDES).find(side => battle[side]?.hp) ?? controlled;
   }
   const sides = battle.grid ? gridSides(battle) : ["player", "enemy"];
   for (const side of sides) {
@@ -2639,7 +2651,17 @@ function render(processed) {
     ].filter(Boolean);
     if(details.length)el("battle-status").textContent=`${details.join(" · ")}｜${el("battle-status").textContent}`;
   }
-  if(onlineMode){const won=onlineSide&&(teamOf(onlineSide)==="enemy"?battle.outcome==="敗北":battle.outcome==="勝利");el("battle-status").textContent=(onlineSide?`操作：${fighterName(battle,onlineSide)} · `:"観戦 · ")+(battle.phase==="finished"?(battle.outcome==="相打ち"?"相打ち":onlineSide?(won?"勝利":"敗北"):battle.outcome==="勝利"?"味方側勝利":"敵側勝利"):battle.phase==="planning"?"初手を予約してください":`${battle.tick}枠経過`);}
+  if(freeVersus&&!onlineMode&&versusMode==='team'){
+    bridge.teamRows=()=>versusHumans.map(id=>({id,name:fighterName(battle,id),manual:isManual(battle,id),alive:battle[id]?.hp>0,selected:controlled===id&&isManual(battle,id)}));
+    bridge.teamAction=(id,op,manual)=>{
+     if(!versusHumans.includes(id)||!battle[id]?.hp||battle.phase==='finished')return false;
+     if(op==='mode'&&!setVersusManual(battle,id,manual))return false;
+     if(manual&&isManual(battle,id))controlled=id;
+     else if(controlled===id)controlled=battle.grid.versusHumans.find(s=>battle[s]?.hp)||id;
+     render();return true;
+    };
+  }
+  if(onlineMode){const won=onlineSide&&(teamOf(onlineSide)==="enemy"?battle.outcome==="敗北":battle.outcome==="勝利");el("battle-status").textContent=(onlineActive?`操作：${fighterName(battle,onlineActive)} · `:onlineSide?"CPU操作中 · ":"観戦 · ")+(battle.phase==="finished"?(battle.outcome==="相打ち"?"相打ち":onlineSide?(won?"勝利":"敗北"):battle.outcome==="勝利"?"味方側勝利":"敵側勝利"):battle.phase==="planning"?"初手を予約してください":networkPaused?`一時停止 · ${battle.tick}枠経過`:`${battle.tick}枠経過`);}
   if (renderGrid) {
     targets[controlled] = targetFor(battle, controlled, targets[controlled],undefined,true);
     renderGrid(battle, processed, controlled, targets[controlled]);
@@ -2697,9 +2719,9 @@ function render(processed) {
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
   }
   for(const s of PARTY_SIDES)if(battle[s])el(s+'-belt-label').textContent=fighterName(battle,s);
-  if(freeVersus){const alive=versusHumans.filter(id=>battle[id]?.hp>0);bridge.switchSide=alive.length>1?()=>selectFighter(alive[(alive.indexOf(controlled)+1)%alive.length]):null;
+  if(freeVersus){const alive=(onlineMode?onlineAvailable:battle.grid.versusHumans).filter(id=>battle[id]?.hp>0);bridge.switchSide=alive.length>1?()=>selectFighter(alive[(alive.indexOf(controlled)+1)%alive.length]):null;
    for(const id of sides){el(id+'-belt-label').textContent=fighterName(battle,id);el(id+'-belt').classList.toggle('party-belt',id===controlled);el(id+'-belt-label').classList.toggle('party-belt-label',id===controlled);}
-   bridge.activeSide=controlled;bridge.outcome=battle.outcome;bridge.winner=battle.grid.versusWinner;bridge.canSwitch=alive.length>1;
+   bridge.activeSide=alive.includes(controlled)?controlled:null;bridge.outcome=battle.outcome;bridge.winner=battle.grid.versusWinner;bridge.canSwitch=alive.length>1;
    if(battle.phase==='finished'&&versusMode==='ffa')el('battle-status').textContent=bridge.winner?fighterName(battle,bridge.winner)+' 優勝':'引き分け';
    if(battle.phase==='finished'&&versusMode==='team')el('battle-status').textContent=battle.outcome==='相打ち'?'引き分け':battle.outcome==='勝利'?'Aチーム 勝利':'Bチーム 勝利';
   }
@@ -2767,7 +2789,7 @@ el("reset").addEventListener("click", () => {
   battleTimer = null;
   audio.setMusic(false);
   audio.stopEffects();
-  paused=false; remaining=intervalMs;
+  paused=false;visibilityPause=false; remaining=intervalMs;
   preparation = planningSeconds;
   battle = newBattle();
   resetHearing();
@@ -2784,7 +2806,7 @@ characterSelect?.addEventListener("change",()=>render());
 bindBattleFullscreen(el("battle-main"), el("battle-fullscreen"));
 bindGameTaps(document);
 if(onlineMode){
- onlineSide=bridge.networkSide||null;onlineHost=!!bridge.networkHost;
+ onlineSide=bridge.networkSide||null;onlineActive=onlineSide;onlineAvailable=onlineSide?[onlineSide]:[];onlineHost=!!bridge.networkHost;
  onlineAdapter={send:input=>bridge.networkSend(input),start:()=>bridge.networkStart()};
  const clone=value=>JSON.parse(JSON.stringify(value));
  // The host executes the very same rules as local play. Guests render only host snapshots.
@@ -2800,13 +2822,18 @@ if(onlineMode){
    if(input.kind==='landing')return setQueuedLanding(state,side,cell);
    return false;
   },
+  mode:(state,side,manual)=>setVersusManual(state,side,manual),
   begin:state=>startBattle(state),
   tick:state=>{prepareInterruptAI(state);const processed=Object.fromEntries(gridSides(state).map(id=>[id,nextAction(state,id)]));advanceBattle(state);return clone(Object.fromEntries(Object.entries(processed).filter(([,a])=>a)));},
-  display:(state,processed)=>{
+  display:(state,processed,availability)=>{
+   onlineAvailable=availability?.available??(onlineSide?[onlineSide]:[]);
+   onlineActive=availability?availability.active:onlineSide;
+   const wasPaused=networkPaused;networkPaused=!!availability?.paused||!!availability?.hostAway;
    const phase=battle.phase,prev=battle.tick;
    if(!onlineHasBattle){battle=clone(state);onlineHasBattle=true;targets={};}
    else Object.assign(battle,clone(state));
-   if(phase==='planning'&&battle.phase==='running'){audio.setMusic(true);audio.play('start');}
+   if(phase==='planning'&&battle.phase==='running'){if(!networkPaused)audio.setMusic(true);audio.play('start');}
+   else if(battle.phase==='running'&&wasPaused!==networkPaused)audio.setMusic(!networkPaused,{rewind:false});
    if(battle.tick>prev){presentBattleTick(processed,()=>{playImpact();if(battle.phase==='finished')audio.setMusic(false);render(processed);emitBattleEffects();});}
     else if(!cutinActive){if(battle.phase==='finished')audio.setMusic(false);render();}
   },
@@ -3270,6 +3297,17 @@ function isManual(battle, side) {
   return (teamOf(side) === "player" || !!battle.grid?.manualEnemySides?.includes(side)) && !!battle[side]?.hp && !battle[side].automatic;
 }
 
+function setVersusManual(battle,side,manual){
+  const ids=battle.grid?.versusHumans,actor=battle[side];
+  if(battle.grid?.versusMode!=='team'||!Array.isArray(ids)||!actor?.hp||battle.phase==='finished')return false;
+  const was=ids.includes(side);
+  if(was===manual)return true;
+  battle.grid.versusHumans=manual?[...ids,side]:ids.filter(id=>id!==side);
+  actor.automatic=!manual;
+  // Like the campaign, keep existing reservations and their stamina accounting.
+  if(!manual&&battle.phase==='running')planGridActor(battle,side);
+  return true;
+}
 function setAutomatic(battle, side, automatic) {
   if (!battle.grid || battle.grid.versusMode || teamOf(side) !== "player" || !battle[side]?.hp || battle.phase === "finished") return false;
   battle[side].automatic = automatic;
@@ -3293,7 +3331,7 @@ function canReserve(battle, side, commandId, destination) {
   if(commandId==='magnet'&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if (commandId === "move"||commandId==="climb") {
     if (!battle.grid) return false;
-    const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
+    const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side) || battle.grid.versusHumans?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
     if (!(commandId==="climb"?canClimb:canStep)(battle, side, from, destination)) return false;
   } else if (!Object.hasOwn(COMMANDS, commandId) || !allowsCommand(actorName(side),commandId)) {
     return false;
@@ -4084,7 +4122,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,canReserve,reserve,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';

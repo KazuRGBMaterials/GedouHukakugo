@@ -3,7 +3,7 @@ import {createFieldBattleBodies} from './field-battle-bodies.js?v=2';
 import {createRainFieldBody} from './rain-field-body.js?v=2';
 import {createFieldAuthored} from '../v1.6.51/field-authored.js?v=2';
 const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true});
-export function makeFieldView(canvas,self){
+export function makeFieldView(canvas,self,activeSide){
  const ctx=canvas.getContext('2d',{alpha:false});rain.ensure();authored.ensure();
  const last={},warm=new Set();
  let id=0,state=null;
@@ -32,7 +32,7 @@ export function makeFieldView(canvas,self){
    const a=last[side]??={x:p.x,y:p.y};
    a.x+=(p.x-a.x)*.28;a.y+=(p.y-a.y)*.28;
    const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.air?28*Math.sin((p.air/6)*Math.PI):0;
-   const row=roster[side],own=row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
+   const row=roster[side],own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
    if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);}
    ctx.save();ctx.fillStyle='#081216aa';ctx.beginPath();ctx.ellipse(x,y,18,6,0,0,Math.PI*2);ctx.fill();
    if(own){ctx.strokeStyle='#ffe499';ctx.stroke();}

@@ -68,7 +68,7 @@ export function makeFieldControls({root,send,player}){
   frame=requestAnimationFrame(update);
  }
  frame=requestAnimationFrame(update);
- return {sync(){const name=chosen();if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}},
+ return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen();if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}},
   clear(){active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
    window.removeEventListener('blur',blur);ui.menu.hidden=true;}
  };
