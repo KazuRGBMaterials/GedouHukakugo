@@ -1133,7 +1133,7 @@ document.addEventListener('dblclick',function(e){
     <details class="battle-notes">
       <summary>ログ・操作ガイド</summary>
       <div class="note-content">
-        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。反撃・妨害は通常の色相性を維持します。</p>
+        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。緊急回避は最大STの9割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
         <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
         <section class="battle-log" aria-label="直近の戦闘ログ" id="battle-log"></section>
@@ -1555,6 +1555,10 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
   const {isFinalClash,hearingStage,memories,makeMonitor,installFinaleStyle,preloadFinaleArt,createFinaleAudio,INTERRUPTS,INTERRUPT_COOLDOWN,interruptCost,canPayInterrupt,insertInterrupt,installTerrainArt,MAX_STAMINA,staminaRate,staminaSource,scheduledStaminaRecovery,staminaRecoveryAmounts,applyStaminaRecovery,allowsCharacterCommand,isMagnetic,rejectUnauthorizedAction,hasAssignedCutins,cutinPlan,preloadCutins,loadCutinAsset,defaultElevation,heightTile,isHigh,canWalkHeight,canClimbHeight,mapPassable,terrainAtMap,chooseDummy,dummyHP,dummyGraphics,sharedBattleAudio,castGraphics,battleArt,hasBattleArt,footprintFor,childCastGraphics,standingUrl,referenceFor,legacyActionGraphics,motionFrames,supportsMotion,namedBody,battlePartFrame,createBattleSpriteDeck,continuationLabel,victoryMood,victoryHeading,chooseNayutaAction,installBossMusic,baseCharacterCommand,straight,foxRange,rayCells,foxCells,analysisDuration,analysisMultiplier,installCompactBattle}=dependencies;
   if(self===parent||!parent.shakudo)return;
 
+// Emergency dodge is an immediate interrupt, not a normal Dodge reservation.
+const EMERGENCY_DODGE_COST=Number((MAX_STAMINA*.9).toFixed(2));
+const interruptLabel=kind=>kind==="dodge"?"緊急回避":INTERRUPTS[kind].label;
+const emergencyDodging=(action,tick)=>action?.interrupt==="dodge"&&action.impact===tick&&action.status!=="stopped";
 const launchParams=new URLSearchParams(location.search);
 const steppedMotion=(launchParams.get('motion4')??'1')==='1';
 let authorCharacters=null;
@@ -2205,7 +2209,14 @@ for (const [id, command] of Object.entries(COMMANDS)) {
 }
 
 const interruptButtons=[];
-for(const kind of ['guard','dodge','counter','disrupt','cover']){
+const emergencyDodge=document.createElement("button");
+emergencyDodge.id="emergency-dodge";emergencyDodge.type="button";emergencyDodge.className="blue";
+const emergencyName=document.createElement("span");emergencyName.textContent="緊急回避";
+const emergencyMeta=document.createElement("small");emergencyMeta.textContent=`割込 · ST${EMERGENCY_DODGE_COST}`;
+emergencyDodge.append(emergencyName,emergencyMeta);
+buttons.get("dodge").after(emergencyDodge);
+emergencyDodge.addEventListener("click",()=>executeInterrupt("dodge"));
+for(const kind of ['guard','counter','disrupt','cover']){
  const button=document.createElement('button');button.type='button';
  button.addEventListener('click',()=>executeInterrupt(kind));el('interrupt-actions').append(button);
  interruptButtons.push({kind,button});
@@ -2220,9 +2231,11 @@ function executeInterrupt(kind,destination){
  const option=interruptOption(battle,controlled,kind,destination,targets[controlled]);
  if(!option.ok){el('input-status').textContent=option.reason;return;}
  audio.unlock();
- if(onlineMode){onlineAdapter?.send({kind:'interrupt',command:kind,...destination,target:option.target||'',tick:battle.tick+1});return;}
+ if(onlineMode){onlineAdapter?.send({kind:'interrupt',command:kind,...destination,target:option.target||'',tick:battle.tick+1});if(kind==="dodge")queuedBattleCommand();return;}
  if(reserveInterrupt(battle,controlled,kind,destination,option.target)){
-  el('input-status').textContent=INTERRUPTS[kind].label+'を次の枠に割り込み。';render();
+  if(kind==="dodge"){audio.play("dodge");queuedBattleCommand();}
+  el('input-status').textContent=kind==="dodge"?"緊急回避発動。次のインパクト枠の攻撃を回避します。":interruptLabel(kind)+'を次の枠に割り込み。';
+  render();
  }
 }
 function renderInterruptPanel(manual){
@@ -2230,6 +2243,11 @@ function renderInterruptPanel(manual){
  // The panel remains visible as a single compact row while closed.
  panel.hidden=!battle.grid;
  if(!battle.grid)return;
+ const emergency=interruptOption(battle,controlled,"dodge");
+ emergencyDodge.hidden=battle.phase==="finished";
+ emergencyDodge.disabled=!manual||!emergency.ok;
+ emergencyDodge.title=emergency.ok?`即時発動：次の枠の攻撃をすべて回避（ST ${EMERGENCY_DODGE_COST}）`:emergency.reason;
+ emergencyDodge.setAttribute("aria-label",`緊急回避 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
  const left=Math.max(0,(actor?.interruptReadyAt??0)-tick);
  let count=0;
  for(const row of interruptButtons){
@@ -2472,7 +2490,7 @@ function makeTrack(actor, tick, side) {
     if (!action) return slot("beat", "·");
     if(action.interrupt){
       const node=slot("beat interrupt-slot "+(action.spec?.color||""),"割★");
-      node.title=INTERRUPTS[action.interrupt].label+" · "+time+"枠目";return node;
+      node.title=interruptLabel(action.interrupt)+" · "+time+"枠目";return node;
     }
     if (["move","climb"].includes(action.commandId)) {
       const text = action.destination ? `${action.commandId==="climb"?"跳":"→"}${cellName(action.destination)}` : "追跡";
@@ -2497,7 +2515,7 @@ function makeTrack(actor, tick, side) {
 
 function resources(actor) {
   const reserved = actor.recoveryReserved ? `（回復${actor.recoveryReserved}予約済み）` : "";
-  return `HP ${actor.hp}/${actor.maxHp} · スタミナ ${actor.stamina}${reserved}`;
+  return `HP ${actor.hp}/${actor.maxHp} · スタミナ ${Number(actor.stamina.toFixed(2))}${reserved}`;
 }
 
 function commandName(command,side) {
@@ -2523,7 +2541,7 @@ function renderFighter(side) {
   if (!battle[side].hp) {
     message = "戦闘不能";
   } else if(action?.interrupt){
-    stage="strike";message="次の枠 · "+INTERRUPTS[action.interrupt].label+"（割★）";
+    stage="strike";message="次の枠 · "+interruptLabel(action.interrupt)+"（割★）";
   } else if (["move","climb"].includes(action?.commandId)) {
     message = action.destination ? `次の枠 · ${cellName(action.destination)}へ${action.commandId==="climb"?"跳び乗る":"移動"}` : "次の枠 · 追跡";
   } else if (command) {
@@ -3547,9 +3565,12 @@ function interruptOption(battle,side,kind,destination,requested){
  if(battle.tick<(battle.grid?.addedRules?.enemyOpeningDelay||0)&&teamOf(side)==="enemy")return {ok:false,reason:"敵は開幕待機中"};
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
- const actor=battle[side],tick=battle.tick+1,cost=interruptCost(kind,actorName(side));
- if(!canPayInterrupt(actor,tick,cost))return {ok:false,reason:actor.stamina<cost||actor.recoveryReserved>0?"実残存STが不足":"再使用待ち"};
+ const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
+ const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
+ if(!canPayInterrupt(payer,tick,cost))return {ok:false,reason:payer.stamina<cost||actor.recoveryReserved>0?`スタミナ不足（必要ST ${cost}）`:"再使用待ち"};
  if(!allowsCommand(actorName(side),meta.commandId))return {ok:false,reason:"使用権限なし"};
+ // The emergency action can be committed without a threat forecast.
+ if(kind==="dodge")return {ok:true,spec:{...COMMANDS.dodge,tc:1,impact:1,sc:cost,name:interruptLabel(kind)}};
  const incoming=interruptThreats(battle,side,tick),hazard=nayutaLive(battle)&&nayutaForecast(battle,tick)?.impact===tick&&teamOf(side)==="player";
  if(kind==="cover"){
    if(actorName(side)!=="メイジ"||battle.grid.versusMode==="ffa")return {ok:false,reason:"メイジ専用・チーム戦のみ"};
@@ -3575,9 +3596,12 @@ function reserveInterrupt(battle,side,kind,destination,requested){
  const action={id:battle.nextId,commandId:INTERRUPTS[kind].commandId,interrupt:kind,start:tick,impact:tick,end:tick,status:"pending",spec:opt.spec};
  if(destination&&kind==="move")action.destination={x:destination.x,y:destination.y};
  if(opt.target)action.targetSide=opt.target;
- if(!insertInterrupt(battle[side],action))return false;
+ const actor=battle[side];
+ if(kind==="dodge")actor.stamina=Number(actor.stamina.toFixed(2));
+ if(!insertInterrupt(actor,action))return false;
+ if(kind==="dodge")actor.stamina=Number(actor.stamina.toFixed(2));
  battle.nextId++;
- event(battle,fighterName(battle,side)+"："+INTERRUPTS[kind].label+"（割り込み ST"+opt.spec.sc+"）");
+ event(battle,fighterName(battle,side)+"："+interruptLabel(kind)+"（割り込み ST"+opt.spec.sc+"）");
  return true;
 }
 // Deliberately conservative AI: ordinary foes protect against fatal hits;
@@ -3643,7 +3667,7 @@ function assessHit(attack, targetAction, tick, clashWin) {
   if (!attack) return null;
   const target = targetAction?.commandId === "move" ? MOVE : targetAction ? (targetAction.spec||COMMANDS[targetAction.commandId]) : null;
   const guardFactor = targetAction?.commandId === "guard" ? .45 : 1;
-  const evading = targetAction?.commandId === "dodge" && targetAction.impact === tick;
+  const evading = emergencyDodging(targetAction,tick) || targetAction?.commandId === "dodge" && !targetAction.interrupt && targetAction.impact === tick;
   const multiplier = clashWin ? 2 : colorMultiplier(attack, target);
   const damage = evading ? 0 : Math.round(attack.damage * multiplier * guardFactor);
   return { attack, target, afterImpact: !!targetAction && tick > targetAction.impact,
@@ -3931,13 +3955,13 @@ function advanceGrid(battle, tick) {
   battle.grid.rainAnalyzerCutins=[];
   battle.grid.mageCutins=[];
   for(const side of sides){const a=actions[side];if(a?.commandId!=='magnet'||!isMagnetic(actorName(side))||a.status!=='pending'||a.impact!==tick)continue;
-   const target=a.targetSide;if(!markedTargets(battle,side).includes(target)){reportGrid(battle,'磁力引き寄せ：対象を失った。');continue;}
+   const target=a.targetSide;if(emergencyDodging(actions[target],tick)){reportGrid(battle,"緊急回避で磁力引き寄せを回避！");continue;}if(!markedTargets(battle,side).includes(target)){reportGrid(battle,'磁力引き寄せ：対象を失った。');continue;}
    const from={...battle.grid[target]},to=magneticDestination(battle,side,target);
    if(!to){reportGrid(battle,`${fighterName(battle,side)}の磁力引き寄せ：これ以上引き寄せられない。`);continue;}
    battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick});
    reportGrid(battle,`${fighterName(battle,side)}が磁力で${fighterName(battle,target)}を引き寄せた！`);
   }
-  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||actorName(side)!=="レイン"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;if(actorName(side)==='レイン')battle.grid.rainAnalyzerCutins.push({side,tick});if(battle.grid.versusMode){const group=battle.grid.versusMode==='ffa'?side:teamOf(side);battle.grid.analysisBy??={};battle.grid.analysisBy[group]??={};battle.grid.analysisBy[group][target]=tick+analysisDuration;}else{battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;}reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
+  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||actorName(side)!=="レイン"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;if(emergencyDodging(actions[target],tick)){reportGrid(battle,"緊急回避で弱点解析を回避！");continue;}if(actorName(side)==='レイン')battle.grid.rainAnalyzerCutins.push({side,tick});if(battle.grid.versusMode){const group=battle.grid.versusMode==='ffa'?side:teamOf(side);battle.grid.analysisBy??={};battle.grid.analysisBy[group]??={};battle.grid.analysisBy[group][target]=tick+analysisDuration;}else{battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;}reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
@@ -4008,7 +4032,7 @@ function advanceGrid(battle, tick) {
     const guardAction = actions[defender];
     if (defender && guardAction?.commandId === "guard" && guardAction.status === "pending") {
       const intercepted = hits.find(hit =>
-        teamOf(hit.from) === "player" && teamOf(hit.to) === "enemy" && !hit.coveredTo
+        teamOf(hit.from) === "player" && teamOf(hit.to) === "enemy" && !hit.coveredTo && hit.damage>0
         && hit.to !== defender && !fallenAtStart.has(hit.to) && hit.attack !== COMMANDS.fire && !hit.attack.area
         && adjacent8(battle.grid[defender], battle.grid[hit.to]));
       if (intercepted) {
@@ -4139,6 +4163,7 @@ function advanceGrid(battle, tick) {
      const embers=battle.grid.nayutaEmbers;
      for(const side of sides){
        if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
+       if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}が緊急回避で残り火を避けた。`);continue;}
        battle[side].hp=Math.max(0,battle[side].hp-NAYUTA_EMBER_DAMAGE);
        event(battle,`${fighterName(battle,side)}に残り火で ${NAYUTA_EMBER_DAMAGE} ダメージ。`);
      }
