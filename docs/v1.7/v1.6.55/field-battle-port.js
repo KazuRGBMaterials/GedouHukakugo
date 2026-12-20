@@ -1,6 +1,70 @@
 // Nested encounter keeps the original field, enemies, position and story bridge alive.
 export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},onFail=()=>{}}={}){
  let active=null;
+ function fitTrainingFrame(frame){
+  // This one same-origin practice iframe uses the original encounter engine.
+  const inner=frame.contentDocument;
+  if(!inner?.head)return;
+  const style=inner.createElement('style');style.textContent=`
+/* The live belts belong before the field in short portrait tutorial panes,
+   so even browser controls covering the bottom cannot hide them. */
+@media (max-width:600px) and (orientation:portrait) and (min-height:336px){
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug){
+  grid-template-rows:24px 30px 14px 54px auto minmax(0,1fr);
+  grid-template-areas:"header" "control" "status" "command" "belt" "field";
+  gap:2px; padding-block:1px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.page-header{
+  height:24px; min-height:24px; max-height:24px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.page-header button{
+  height:24px;min-height:24px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls{
+  height:30px;min-height:30px;margin:0;gap:3px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls :is(#start,#undo-reservation){
+  height:30px;min-height:30px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.battle-status{
+  height:14px;min-height:14px;max-height:14px;margin:0;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.commands{
+  --fit-command-target:26px; height:54px; margin:0;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.battle-compact-belt{
+  margin:0; --fit-belt-row:10px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.grid-panel{
+  --fit-warning:13px;--fit-log:24px; margin:0;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.grid-panel>.battle-compact-inline-feedback:empty{
+  display:none;
+ }
+}`;
+  style.textContent+=`
+@media (max-width:559px) and (orientation:portrait) and (min-height:201px){
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug{
+  grid-template-rows:24px 30px 22px auto minmax(0,1fr);
+  grid-template-areas:"header header" "status control" "vitals vitals" "belt belt" "field field";
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug>.page-header{
+  height:24px;min-height:24px;max-height:24px;
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug>.page-header button{
+  height:24px;min-height:24px;
+ }
+}`;
+  style.textContent+=`
+@media (orientation:landscape) and (min-width:560px) and (min-height:201px) and (max-height:335px) {
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug>.battle-snug-tray:not([hidden]){
+  grid-template-rows:30px 11px auto minmax(0,1fr);
+ }
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt{grid-row:3/4;align-self:start}
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-vitals{grid-row:4}
+}`;
+  inner.head.append(style);inner.documentElement.dataset.tutorialFit='';
+ }
  function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
  function close(result,reason,detail){
   const session=active;if(!session)return;active=null;win.clearTimeout(session.timeout);
@@ -37,11 +101,11 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
   const url=new URL('../v1.6.54/encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaStation1220':'fieldEncounter1220'});
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaBelts1220':'fieldEncounter1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
-  frame.addEventListener('load',()=>{if(isCurrent())frame.focus();},{once:true});
+  frame.addEventListener('load',()=>{if(isCurrent()){if(payload.tutorial)fitTrainingFrame(frame);frame.focus();}},{once:true});
   session.timeout=win.setTimeout(()=>fail('戦闘画面の準備がタイムアウトしました。'),attempt?25000:17000);
   if(prior)prior.replaceWith(frame);else overlay.append(frame);
  }
