@@ -1591,10 +1591,13 @@ const absorbBarrier=(actor,tick,damage)=>{
  if(!shield.hp)delete actor.barrier;
  return absorbed;
 };
-const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":allowsCharacterCommand(name,id);
+const isMagneticAction=id=>id==="magnet"||id==="repel";
+const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.grid?.magneticMarks??{}).some(source=>
+  battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
+const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":id==="repel"?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
- if(action?.commandId!=="barrier")return rejectUnauthorizedAction(name,action);
- if(allowsCommand(name,"barrier"))return false;
+ if(action?.commandId!=="barrier"&&action?.commandId!=="repel")return rejectUnauthorizedAction(name,action);
+ if(allowsCommand(name,action.commandId))return false;
  action.status="stopped";return true;
 };
 function rainBloodScene(){
@@ -1680,6 +1683,9 @@ function actionTitle(state,side,action){
 function characterCommand(name,id,base,side){
  const d=originalCharacterCommand(name,id,base),custom=practice?.character;
  const damage=custom&&name===custom.base?custom.damage?.[id]:authorCharacters&&authorPartySides.has(side)?authorCharacters[name]?.damage?.[id]:undefined;
+ if(guardSquad&&side==="enemy3"&&id==="heavy"){
+   return {...d,id,name:"援護射撃",range:6,area:"ray",concentrated:true,damage:18};
+ }
  if(cyborgLesson&&side==="enemy"&&name==="サイボーグ"&&id==="heavy"){
    return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
  }
@@ -1829,6 +1835,9 @@ const specialRulesFor=(bridge)=>{
  return turnLimit||enemyOpeningDelay||noInterrupts?Object.freeze({turnLimit,enemyOpeningDelay,noInterrupts}):null;
 };
 const addedBattleRules=specialRulesFor(parent.shakudo);
+const guardSquad=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit&&parent.shakudo.c===8&&
+ parent.shakudo.event[0]==="監視兵"&&Number(parent.shakudo.event[3])===3;
+const guardRoleName=side=>guardSquad?({"enemy":"接近1","enemy2":"接近2","enemy3":"射撃"}[side]??""):"";
 // Encounter data feeds the same planner and scheduler used elsewhere.
 const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
   (parent.shakudo.c===3&&parent.shakudo.event[0]==="侵入体"?{delayBySide:{enemy2:2}}:
@@ -1876,6 +1885,7 @@ if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
+  if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(team[PARTY_SIDES.indexOf(side)])return team[PARTY_SIDES.indexOf(side)];
   if(six&&FOE_SIDES.includes(side))return side==='enemy'?'武人':'幹部'+FOE_SIDES.indexOf(side);
@@ -2343,12 +2353,12 @@ function renderInterruptPanel(manual){
  const overlap=nextAction(battle,controlled);
  el('interrupt-hint').textContent=(overlap&&!overlap.interrupt?'重なる予約「'+skill(controlled,overlap.commandId,overlap.spec?.name||'移動')+'」を中断。':'次の枠を使用。')+' 返金なし・反応に再反応不可。移動は矢印で方向指定。';
 }
-function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
+function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet","repel"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function queue(id, destination) {
   if(!allowsCommand(actorName(controlled),id))return;
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();return true;}return false;}
-  if(id==='magnet'&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
+  if(isMagneticAction(id)&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
   queuedBattleCommand();
   audio.unlock();
@@ -2775,6 +2785,7 @@ function render(processed) {
     el(`${side}-belt-label`).hidden = !battle[side];
   }
   el("enemy-belt-label").textContent = battle.enemy2 ? "敵1" : "敵";
+  if(guardSquad)for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=guardRoleName(side);
   if(onlineMode)for(const side of sides){el(`${side}-belt-label`).textContent=fighterName(battle,side);el(`${side}-belt`).classList.toggle("party-belt",side===onlineSide);el(`${side}-belt-label`).classList.toggle("party-belt-label",side===onlineSide);}
   el("battle-enemy-name").textContent = fighterName(battle, "enemy");
   for (const side of FOE_SIDES.slice(1)) {
@@ -2816,6 +2827,7 @@ function render(processed) {
     el("battle-status").textContent=nayutaAttempt===2?"再戦：レインを外側に配置。射線が通ったら、溜め中にコアショット。":
       "再戦：レインは射線上。溜め中にコアショットで中断できる。";
   }
+  if(guardSquad&&battle.phase==="planning")el("battle-status").textContent="前に接近役が2体、奥に射撃役が1体。狙う相手を選ぶ。";
   if(cyborgLesson&&battle.phase==="planning"){
     el("battle-status").textContent="レインのアナライザーで装甲を見抜く。装甲拳の後も、継ぎ目を狙える。";
   }
@@ -2893,7 +2905,12 @@ function render(processed) {
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 各HP${BARRIER_HP}`;
       button.title=`レインと生存中の味方全員にバリアHP${BARRIER_HP}。発動枠を含む${BARRIER_SLOTS}枠。重ね掛けは回復・延長のみ。`;
     }
-    if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
+    if(isMagneticAction(id)){
+      const mode=id==="repel"?"押し離す":"引き寄せる";
+      const marked=Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).some(id=>battle[id]?.hp);
+      button.children[1].textContent=`2枠 ★1 · SC2 · ${marked?`最大2マス${mode}`:"打撃命中で解禁"}`;
+      button.title=`磁力を付けた敵を最大2マス${mode}。攻撃判定より先に移動し、紫が移動先。`;
+    }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -3361,6 +3378,11 @@ function enemyThreats(battle, perspective = "player") {
   return opposingSides(battle, perspective).flatMap(side => {
     const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
     if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
+    if(action?.spec?.area==="ray"){
+      const from=grid[side],target=targetFor(battle,side,action.targetSide,from,true);
+      const aim=target&&footprint(grid[target]).filter(p=>straight(from,p,action.spec.range)).sort((a,b)=>distance(a,from)-distance(b,from))[0];
+      return [{side,action,cells:aim?(action.spec.concentrated?footprint(grid[target]):rayCells(from,aim,grid,action.spec.range)):[]}];
+    }
     if(action?.spec?.area==='mageRush'){const target=targetFor(battle,side,action.targetSide,undefined,true);return [{side,action,cells:mageRushPath(grid[side],jumpLanding(battle,side,target,grid[side],action.landing,action.manualLanding))}];}
     // Foxfire covers the full square, not the standard flame offsets.
     if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(plannedImpactOrigin(battle,side,action),grid,action.spec.radius)}];
@@ -3436,6 +3458,7 @@ const COMMANDS = Object.freeze({
   analyzer: { name: "アナライザー", tc: 10, impact: 10, sc: ANALYZER_SC, level: 0 },
   barrier: { name: "高域バリア", tc: 3, impact: 3, sc: ANALYZER_SC, level: 0 },
   magnet: { name: "磁力引き寄せ", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
+  repel: { name: "磁力排斥", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
 
@@ -3486,6 +3509,9 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       const span=name==="CAGE"?2:name==="巨大魔法機械"?3:id==="enemy"&&bossSpan>1?bossSpan:battle.grid[id].span||1;
       if(span>1)battle.grid[id]={...battle.grid[id],span};
     }
+    if(guardSquad&&battle.enemy3){
+      battle.grid.enemy3={x:battle.grid.columns-1,y:Math.floor(battle.grid.rows/2)};
+    }
     if(nayutaRetryLesson&&nayutaAttempt>1&&battle.ally2&&actorName("ally2")==="レイン"){
       const middle=Math.floor(battle.grid.rows/2);
       // Only the retry's deployment changes. Put Rain out of ordinary
@@ -3533,19 +3559,34 @@ function setAutomatic(battle, side, automatic) {
 }
 
 function markedTargets(battle,side){return opposingSides(battle,side).filter(id=>battle.grid.magneticMarks?.[side]?.[id]);}
-function magneticDestination(battle,side,target){
- const grid=battle.grid,from=grid[side],initial=grid[target];let pos={...initial};
+function magneticDestination(battle,side,target,kind="magnet",caster=battle.grid[side],initial=battle.grid[target]){
+ if(!caster||!initial)return null;
+ const direction=kind==="repel"?-1:1;
+ let pos={...initial};
  for(let i=0;i<2;i++){
-  const candidates=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({...pos,x:pos.x+x,y:pos.y+y})).filter(p=>canStep(battle,target,pos,p)&&distance(p,from)<distance(pos,from));
-  candidates.sort((a,b)=>distance(a,from)-distance(b,from));if(!candidates.length)break;pos=candidates[0];
+  const candidates=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({...pos,x:pos.x+x,y:pos.y+y})).filter(p=>canStep(battle,target,pos,p)&&direction*(distance(p,caster)-distance(pos,caster))<0);
+  candidates.sort((a,b)=>direction*(distance(a,caster)-distance(b,caster)));if(!candidates.length)break;pos=candidates[0];
  }
  return pos.x===initial.x&&pos.y===initial.y?null:pos;
+}
+function magneticForecasts(battle){
+ if(battle.phase==="finished")return [];
+ const forecasts=[];
+ for(const side of gridSides(battle)){
+  if(!battle[side].hp)continue;
+  const a=battle[side].actions.find(x=>isMagneticAction(x.commandId)&&x.status==="pending"&&x.impact>battle.tick);
+  if(!a||!markedTargets(battle,side).includes(a.targetSide))continue;
+  const caster=plannedImpactOrigin(battle,side,a),from=plannedImpactOrigin(battle,a.targetSide,a);
+  const to=magneticDestination(battle,side,a.targetSide,a.commandId,caster,from);
+  if(to)forecasts.push({side,target:a.targetSide,to,kind:a.commandId,impact:a.impact});
+ }
+ return forecasts;
 }
 const highShortcut=(battle,side,id)=>id==="jumpSlash"&&actorName(side)!=="メイジ"&&isHigh(battle.grid,plannedPosition(battle,side));
 function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)) return false;
-  if(commandId==='magnet'&&(!battle.grid||!markedTargets(battle,side).length))return false;
+  if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if (commandId === "move"||commandId==="climb") {
     if (!battle.grid) return false;
     const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side) || battle.grid.versusHumans?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
@@ -3567,7 +3608,7 @@ function canReserve(battle, side, commandId, destination) {
 
 function reserve(battle, side, commandId, destination, targetSide) {
   if (!canReserve(battle, side, commandId, destination)) return false;
-  if(commandId==='magnet'&&targetSide&&!markedTargets(battle,side).includes(targetSide))return false;
+  if(isMagneticAction(commandId)&&targetSide&&!markedTargets(battle,side).includes(targetSide))return false;
   const actor = battle[side];
   const command = commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
   const previous = lastAction(actor);
@@ -3621,7 +3662,7 @@ function undoReservation(battle, side) {
 function editableAttack(battle, side) {
   if (!battle.grid || !isManual(battle, side) || battle.phase === "finished") return null;
   const candidates = battle[side].actions.filter(action => action.status === "pending" && !action.interrupt
-    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || action.commandId==='magnet' || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
+    && (action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || isMagneticAction(action.commandId) || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
   return battle.phase === "planning" ? (candidates[0] ?? null)
     : (candidates.find(action => action.impact === battle.tick + 1) ?? null);
 }
@@ -3629,7 +3670,7 @@ function editableAttack(battle, side) {
 function setQueuedTarget(battle, side, target) {
   const action = editableAttack(battle, side);
   if (!action || !(action.spec?.damage>0?targetableSides(battle,side):opposingSides(battle,side)).includes(target)) return false;
-  if(action.commandId==='magnet'&&!markedTargets(battle,side).includes(target))return false;
+  if(isMagneticAction(action.commandId)&&!markedTargets(battle,side).includes(target))return false;
   action.targetSide = target;
   if (action.commandId === "jumpSlash" && action.spec?.area!=="mageRush") {
     action.manualLanding = false;
@@ -3841,6 +3882,7 @@ function reportGrid(battle, message) {
 }
 
 function fighterName(battle, side) {
+  if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
   if (side === "player") return readableName.player;
@@ -3949,6 +3991,30 @@ function planGridActor(battle, side) {
     adjacent8(grid[side],grid[opener.target])&&reserve(battle,side,opener.command,undefined,opener.target)){
     actor.previousAction=opener.command;actor.decision=1;return;
   }
+  // A role changes priorities without replacing the common movement/timing rules.
+  if(guardRoleName(side)){
+    const from=grid[side],opponents=opposingSides(battle,side);
+    const shooter=side==="enemy3";
+    const range=6;
+    const onLine=(at,id)=>footprint(grid[id]).some(p=>straight(at,p,range));
+    const aim=opponents.filter(id=>shooter?onLine(from,id):adjacent8(from,grid[id]))
+      .sort((a,b)=>distance(from,grid[a])-distance(from,grid[b]))[0];
+    if(aim){
+      const attacks=shooter?["heavy"]:((actor.decision??0)%3===0?["heavy","quick"]:["quick","heavy"]);
+      for(const id of attacks)if(canChoose(id)&&reserve(battle,side,id,undefined,aim)){
+        actor.previousAction=id;actor.decision=(actor.decision??0)+1;return;
+      }
+      if(reserve(battle,side,"wait"))return;
+    }
+    const closest=p=>Math.min(...opponents.map(id=>Math.abs(p.x-grid[id].x)+Math.abs(p.y-grid[id].y)));
+    const score=p=>shooter?(opponents.some(id=>onLine(p,id))?-20:0)+closest(p)+(p.x<from.x?2:0):closest(p);
+    const cells=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
+      .map(position=>({position,id:canChoose("move",position)?"move":canChoose("climb",position)?"climb":null}))
+      .filter(x=>x.id&&score(x.position)<score(from)).sort((a,b)=>score(a.position)-score(b.position));
+    const next=cells[0];
+    if(next&&reserve(battle,side,next.id,next.position))return;
+    if(reserve(battle,side,"wait"))return;
+  }
   // This tutorial boss alternates its telegraphed punch and a shorter attack
   // when in melee range. Movement/terrain still use the common enemy planner.
   if(cyborgLesson&&side==="enemy"&&adjacent8(grid[side],grid[target])){
@@ -3966,7 +4032,16 @@ function planGridActor(battle, side) {
     actor.previousAction='fire';actor.decision=1;return;
   }
   if(practice&&enemySide){const choice=chooseDummy(practice.mode,grid[side],grid[target],canChoose,practice.map);if(choice)reserve(battle,side,choice.id,choice.destination,target);return;}
-  if(isMagnetic(actorName(side))&&canChoose('magnet')){const marked=markedTargets(battle,side).find(id=>!adjacent8(grid[side],grid[id])&&magneticDestination(battle,side,id));if(marked&&reserve(battle,side,'magnet',undefined,marked))return;}
+  if(isMagnetic(actorName(side))){
+    const marked=markedTargets(battle,side);
+    // Spread apart close foes, pull in distant ones. Both remain normal actions:
+    // cost, pending target, terrain and occupancy are checked as usual.
+    for(const kind of actorName(side)==="ナナシ"?["repel","magnet"]:["magnet"]){
+      if(!canChoose(kind))continue;
+      const subject=marked.find(id=>(kind==="repel"?adjacent8(grid[side],grid[id]):!adjacent8(grid[side],grid[id]))&&magneticDestination(battle,side,id,kind));
+      if(subject&&reserve(battle,side,kind,undefined,subject))return;
+    }
+  }
   // Same flame-first personality for the boss and for an automatically controlled ally.
   // Manual party input never passes through this AI planner.
   if(actorName(side)==='那由多'){
@@ -4156,12 +4231,16 @@ function advanceGrid(battle, tick) {
   battle.grid.magneticPulls=[];
   battle.grid.rainAnalyzerCutins=[];
   battle.grid.mageCutins=[];
-  for(const side of sides){const a=actions[side];if(a?.commandId!=='magnet'||!isMagnetic(actorName(side))||a.status!=='pending'||a.impact!==tick)continue;
-   const target=a.targetSide;if(emergencyDodging(actions[target],tick)){reportGrid(battle,"バリアブレイクで磁力引き寄せを回避！");continue;}if(!markedTargets(battle,side).includes(target)){reportGrid(battle,'磁力引き寄せ：対象を失った。');continue;}
-   const from={...battle.grid[target]},to=magneticDestination(battle,side,target);
-   if(!to){reportGrid(battle,`${fighterName(battle,side)}の磁力引き寄せ：これ以上引き寄せられない。`);continue;}
-   battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick});
-   reportGrid(battle,`${fighterName(battle,side)}が磁力で${fighterName(battle,target)}を引き寄せた！`);
+  for(const side of sides){
+   const a=actions[side],kind=a?.commandId;
+   if(!isMagneticAction(kind)||!allowsCommand(actorName(side),kind)||a.status!=="pending"||a.impact!==tick)continue;
+   const label=kind==="repel"?"磁力排斥":"磁力引き寄せ",target=a.targetSide;
+   if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリアブレイクで${label}を回避！`);continue;}
+   if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`);continue;}
+   const from={...battle.grid[target]},to=magneticDestination(battle,side,target,kind);
+   if(!to){reportGrid(battle,`${label}：移動先がふさがっている。`);continue;}
+   battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick,kind});
+   reportGrid(battle,`${fighterName(battle,side)}の${label}！ ${fighterName(battle,target)}が${cellName(to)}へ移動。`);
   }
   for(const side of sides){
     const a=actions[side];
@@ -4557,7 +4636,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';
@@ -4822,7 +4901,7 @@ const {
   GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, plannedImpactOrigin, mageFanArea,
   gridSides, teamOf, footprint, jumpLandingCandidates, jumpLanding, targetFor, cellName:rangeCellName
 }=use("battle/grid-rules.js");
-const { COMMANDS, canReserve, isManual, editableAttack }=use("battle/rules.js");
+const { COMMANDS, canReserve, isManual, magneticForecasts,editableAttack }=use("battle/rules.js");
 const { bindGridMotion }=use("battle/grid-motion.js");
 const { terrainAt }=use("battle/grid-terrain.js");
 
@@ -4916,6 +4995,10 @@ function bindBattleGrid({
     const foxDanger=new Set(foxThreats.flatMap(threat=>threat.cells.map(cellName)));
     const blast=nayutaLive(battle)&&nayutaCharging(battle,battle.tick)?nayutaForecast(battle,battle.tick):null;
     const occupants=new Map(gridSides(battle).flatMap(id=>footprint(battle.grid[id]).map(p=>[cellName(p),id])));
+    const magnetic=magneticForecasts(battle),magneticCells=new Map();
+    for(const move of [...magnetic,...(battle.grid.magneticPulls??[]).filter(x=>x.tick===battle.tick)]){
+      for(const p of footprint(move.to))magneticCells.set(cellName(p),move.kind==="repel"?"排斥先":"引寄先");
+    }
     const playerCell = cellName(battle.grid[controlled]);
     const plannedCell = cellName(plannedPosition(battle, controlled));
     const manual = canControl(controlled) && isManual(battle, controlled) && battle.phase !== "finished";
@@ -4949,7 +5032,7 @@ function bindBattleGrid({
       const { button, position, label } = cell;
       const id = occupants.get(label);
       const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
-        ? (battle.grid.enemyName || "見張り") : shortNames[id];
+        ? (battle.grid.enemyName || "見張り") : guardRoleName(id)||shortNames[id];
       const blastWarning=!!blast&&!nayutaSafe(position,battle.grid,blast.impact,blast.origin,blast.aim);
       const foxWarning=foxDanger.has(label);
       button.dataset.fireWarning=foxWarning&&blastWarning?'both':foxWarning?'fox':blastWarning?'blast':'';
@@ -5001,6 +5084,8 @@ function bindBattleGrid({
       if (occupant) button.className += (battle.grid.versusMode==='ffa'?id===controlled:teamOf(id) === "player") ? " grid-player" : " grid-enemy";
       if (hazardous) button.className += " grid-danger";
       if(aimCells.has(label))button.className+=" v14-aim-range";
+      const magneticCell=magneticCells.get(label);
+      if(magneticCell)button.className+=" magnetic-destination";
       button.style.boxShadow=blastWarning?(foxWarning?'inset 0 0 0 2px #ffd076,inset 0 0 18px #ff441c99':'inset 0 0 0 2px #ff642c,inset 0 0 18px #ff441c99'):foxWarning?'inset 0 0 0 2px #ffd076':'';
       if(processed&&battle.grid.nayutaBlastTick===battle.tick&&!nayutaSafe(position,battle.grid,battle.tick,battle.grid.nayutaBlastOrigin,battle.grid.nayutaBlastAim))button.animate?.([{backgroundColor:'#ffdc83',filter:'brightness(3)'},{backgroundColor:'#ed3e0b',filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:850});
       if(processed&&battle.phase!=="planning"){
@@ -5023,9 +5108,9 @@ function bindBattleGrid({
       if (currentLanding) button.className += " grid-landing-selected";
       if (id && controlled === id) button.className += " grid-controlled";
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
-      cell.content.textContent = rushStart ? "突撃起点" : fanStart&&!occupant ? "砲起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
+      cell.content.textContent = rushStart ? "突撃起点" : fanStart&&!occupant ? "砲起点" : occupant || magneticCell || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, magneticCell?`磁力の${magneticCell}`:"",id&&hasLiveMagneticMark(battle,id)?"磁石マークあり":"",id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -5050,6 +5135,11 @@ function bindBattleGrid({
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
     const cueLabels=[];
+    for(const move of magnetic){
+      const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";
+      cueLabels.push(`${move.impact}枠目 ${name}：${nameFor(move.target)} → ${cellName(move.to)}`);
+    }
+    if(magnetic.length)cue.dataset.fireForecast="true";
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
     else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
     if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
@@ -5626,7 +5716,7 @@ function playAction(unit, action, heading) {
   if (motion) {
     effect.style.transform = `rotate(${Math.atan2(heading.y, heading.x)}rad)`;
   }
-  if (motion || action === "fire" || action === "guard" || action === "dodge" || action==="analyzer" || action==="magnet" || node.dataset.actor==="レイン"&&["quick","heavy"].includes(action)) {
+  if (motion || action === "fire" || action === "guard" || action === "dodge" || action==="analyzer" || isMagneticAction(action) || node.dataset.actor==="レイン"&&["quick","heavy"].includes(action)) {
     node.dataset.acting = action;
     if (!motion) effect.style.transform = node.dataset.actor==="レイン"?`rotate(${Math.atan2(heading.y,heading.x)}rad)`:"";
     const rotation=effect.style.transform||"rotate(0rad)";
@@ -5668,10 +5758,12 @@ function bindGridMotion(layer, {
     const effect = document.createElement("span");
     const chargeBadge = document.createElement("span");
     chargeBadge.className="mage-charge-indicator";chargeBadge.hidden=true;
+    const magnetBadge=document.createElement("span");
+    magnetBadge.className="magnetic-unit-badge";magnetBadge.setAttribute("aria-hidden","true");
     node.className = `grid-unit grid-unit-${side}${side.startsWith("enemy") ? " grid-unit-enemy" : side.startsWith("ally") ? " grid-unit-ally" : ""}`;
     sprite.className = "grid-unit-sprite";
     effect.className = "grid-unit-effect";
-    node.append(effect, sprite,chargeBadge);
+    node.append(effect, sprite,chargeBadge,magnetBadge);
     if(side==="enemy"&&cageShieldCycle){
       const shutter=document.createElement("span");
       shutter.className="cage-shutter";
@@ -5722,6 +5814,7 @@ function bindGridMotion(layer, {
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
+      node.toggleAttribute("data-magnet-mark",hasLiveMagneticMark(battle,side));
       if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){
         node.dataset.cageShield=cageShieldAt(battle.tick+1).open?"open":"closed";
       }else delete node.dataset.cageShield;
@@ -6488,6 +6581,16 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main .grid-cell.magnetic-destination{
+ outline:2px solid #dc91ff;outline-offset:-3px;background-image:linear-gradient(135deg,#750cae72,#9f4fd04d);color:#f4ccff;
+}
+#battle-main .magnetic-unit-badge{display:none}
+#battle-main .grid-unit[data-magnet-mark] .magnetic-unit-badge{
+ display:block;position:absolute;top:5%;left:8%;z-index:7;width:clamp(12px,28%,20px);height:clamp(12px,28%,20px);
+ background:#de8aff;filter:drop-shadow(0 0 3px #9b38d7);pointer-events:none;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M4 3h5v10a3 3 0 0 0 6 0V3h5v10a8 8 0 0 1-16 0zm0 4v2h5V7zm11 0v2h5V7z' fill-rule='evenodd'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M4 3h5v10a3 3 0 0 0 6 0V3h5v10a8 8 0 0 1-16 0zm0 4v2h5V7zm11 0v2h5V7z' fill-rule='evenodd'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 #battle-main #battle-intro-quip:not([hidden]){
  box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:3px 6px;
  border:1px solid #507582;border-radius:5px;background:#162530;color:#eff8fc;
