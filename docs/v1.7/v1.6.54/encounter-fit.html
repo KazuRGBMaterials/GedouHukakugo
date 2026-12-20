@@ -1717,6 +1717,8 @@ const moveNames={
 const practice=parent.shakudo.freeVersus===true&&!parent.shakudo.networkVersus?parent.shakudo.practice:null;
 const fieldEncounter=parent.shakudo.fieldEncounter||null;
 const encounterMap=fieldEncounter?.map||practice?.map||null;
+const jessicaLesson=parent.shakudo.tutorial===true&&parent.shakudo.c===1&&parent.shakudo.event[4]==='tutorial';
+const lessonNameHidden=jessicaLesson&&parent.shakudo.playerNameHidden;
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
  if(practice&&side==='player'&&practice.character)return practice.character.base;
@@ -1935,6 +1937,7 @@ if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
+  if(lessonNameHidden&&side==='player')return 'あなた';
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(team[PARTY_SIDES.indexOf(side)])return team[PARTY_SIDES.indexOf(side)];
@@ -1958,7 +1961,7 @@ const layerPortrait = createLayeredSpriteRenderer();
 const authoredFallback=new Map();
 const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"]]);
 const actorVisual = (side, state) => {
-  if(practice&&side==='enemy')return dummyGraphics();
+  if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
   if(visualSelect?.value==="legacy"){
@@ -2309,7 +2312,7 @@ function newBattle() {
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
-    state[id].hp=state[id].maxHp=practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
+    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
   return state;
@@ -2795,6 +2798,7 @@ function renderParty() {
   }
 }
 
+const enabledLessonRange=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
 const cyborgIntroQuips=[
   ["メイジ","先ほどまでのやつらと出力が段違いだ"],
   ["レイン","解析するわ。時間を稼いで"]
@@ -2802,14 +2806,29 @@ const cyborgIntroQuips=[
 function renderBattleIntroQuip(){
   const note=el("battle-intro-quip");
   const index=Math.floor(battle.tick/2);
-  const line=cyborgLesson&&battle.phase==="running"?cyborgIntroQuips[index]:null;
+  let line=cyborgLesson&&battle.phase==="running"?cyborgIntroQuips[index]:null;
+  if(jessicaLesson){
+    const {grid,player,enemy,phase,outcome}=battle;
+    const pending=player.actions.filter(a=>a.status==="pending");
+    const approach=pending.some(a=>a.commandId==="move"||a.commandId==="climb");
+    const attack=pending.some(a=>a.spec?.damage>0);
+    const adjacent=enabledLessonRange(grid.player,grid.enemy);
+    const threat=enemy.actions.some(a=>a.status==="pending"&&a.spec?.damage>0);
+    const text=phase==="finished"?(outcome==="勝利"?"ヨシ、訓練終了ダ。ラボニ戻ロウ。":"モウ一度ダ。敵ノ★ガ光ル枠ニ注意シロ。"):
+      phase==="planning"?(attack?"予約デキタナ。★ノ枠デ技ガ出ル。「戦闘開始」ダ。":
+        approach||adjacent?"近ヅイタラ「通常攻撃」ダ。移動ノ後ニ続ケテ予約デキルゾ。":"マズ移動ダ。光ッテイルマスヲ押セ。"):
+        threat?"敵ノ★ガ攻撃ノ合図ダ。危ナケレバ「ポーズ」デ考エロ。":
+        !adjacent&&!approach?"攻撃ハ届ク距離カラダ。ダミーノ隣ヘ移動シロ。":
+        "近クデ「通常攻撃」ダ。実行前ノ予約ハ「予約取消」デ戻セルゾ。";
+    line=["ジェシカ",text];
+  }
   if(!line){note.hidden=true;return;}
   const [speaker,text]=line;
   const value=`${speaker}「${text}」`;
   if(note.textContent!==value)note.textContent=value;
   note.hidden=false;
 }
-function publishFieldResult(){if(fieldEncounter)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
+function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
 function render(processed) {
   publishFieldResult();
   if(cutinActive)return;
@@ -2891,6 +2910,9 @@ function render(processed) {
   if (renderGrid) {
     targets[controlled] = targetFor(battle, controlled, targets[controlled],undefined,true);
     renderGrid(battle, processed, controlled, targets[controlled]);
+    if(jessicaLesson&&battle.phase==="planning"&&!battle.player.actions.length){
+      [...el("grid-board").querySelectorAll(".grid-cell")].find(cell=>cell.querySelector(".grid-cell-coord")?.textContent==="C3")?.classList.add("jessica-start-cell");
+    }
     renderParty();
     renderGridAdvice();
     const editable = canChooseProfile();
@@ -2983,7 +3005,7 @@ function render(processed) {
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
-  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?continuationLabel:'再戦'):gift?'ロザからの餞別':'');
+  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'ラボに戻る':continuationLabel):'再戦'):gift?'ロザからの餞別':'');
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter)bridge.done(!!battle.gift);else el('reset').click();return}
     if(gift){
@@ -3618,6 +3640,10 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       battle.grid.enemy={x:battle.grid.columns-1,y:middle};
       battle.grid.ally2={x:0,y:nayutaAttempt===2?Math.max(0,middle-2):middle};
     }
+    if(jessicaLesson){
+      battle.grid.player={x:1,y:2};
+      battle.grid.enemy={x:3,y:2};
+    }
     settleGridSpawnsOrFallback(battle);
     if(chapterTen==="kakuri")battle.grid.kakuriHeading=kakuriHeading(battle.grid.enemy,battle.grid.player);
     battle.player.automatic = gridOptions.automatic?.player === true;
@@ -3625,7 +3651,8 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       battle[side].automatic = gridOptions.automatic?.[side] !== false;
     }
   }
-  if(battle.grid&&!encounterMap&&!parent.shakudo.networkVersus&&parent.shakudo.event[4]!=="six"){battle.grid.elevation=defaultElevation(battle.grid.columns,battle.grid.rows,gridSides(battle).map(id=>battle.grid[id]));}
+  if(jessicaLesson&&battle.grid)battle.grid.elevation=Array.from({length:battle.grid.rows},()=>Array(battle.grid.columns).fill(0));
+  if(battle.grid&&!jessicaLesson&&!encounterMap&&!parent.shakudo.networkVersus&&parent.shakudo.event[4]!=="six"){battle.grid.elevation=defaultElevation(battle.grid.columns,battle.grid.rows,gridSides(battle).map(id=>battle.grid[id]));}
   planEnemy(battle);
   return battle;
 }
@@ -3987,6 +4014,7 @@ function reportGrid(battle, message) {
 }
 
 function fighterName(battle, side) {
+  if(lessonNameHidden&&side==='player')return 'あなた';
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
@@ -4091,6 +4119,10 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(jessicaLesson&&side==="enemy"){
+    if(battle.tick>=2&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,"heavy",undefined,"player"))return;
+    reserve(battle,side,"wait");return;
+  }
   // Introduce the readable wind-up once it can actually threaten the party.
   // After that Hellor and the machine still use their established planner.
   if(side==="enemy"&&(hellorPattern||giantPattern)&&!actor.stagePatternIntroduced&&canChoose("fire")){
@@ -6796,6 +6828,7 @@ use("next/battle/entry.js");
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M4 3h5v10a3 3 0 0 0 6 0V3h5v10a8 8 0 0 1-16 0zm0 4v2h5V7zm11 0v2h5V7z' fill-rule='evenodd'/%3E%3C/svg%3E") center/contain no-repeat;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M4 3h5v10a3 3 0 0 0 6 0V3h5v10a8 8 0 0 1-16 0zm0 4v2h5V7zm11 0v2h5V7z' fill-rule='evenodd'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+#battle-main .grid-cell.jessica-start-cell{outline:2px solid #8eeaff;outline-offset:-3px;box-shadow:inset 0 0 10px #8eeaff88}
 #battle-main #battle-intro-quip:not([hidden]){
  box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:3px 6px;
  border:1px solid #507582;border-radius:5px;background:#162530;color:#eff8fc;
