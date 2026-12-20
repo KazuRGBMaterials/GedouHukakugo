@@ -1,5 +1,6 @@
 import {BASE_CHARACTERS,parseDefinition,validateText} from './content-core.js';
 import {discoverContent,assetURL} from './content-catalog.js';
+import {EXTRA_BATTLE_CHARACTERS} from './extra-battle-characters.js?v=1';
 const $=id=>document.getElementById(id);
 const maps=new Map(),characters=new Map(),local=new Map(),images=new Map();
 const KEY='gedou.user-content.schema1';
@@ -9,7 +10,7 @@ const status=(id,msg,bad=false)=>{$(id).textContent=msg;$(id).classList.toggle('
 function updateSelects(preferred,preferredCharacter){
  const m=$('map').value,c=$('character').value;
  $('map').replaceChildren(...Array.from(maps.values(),d=>new Option(d.name,d.id)));
- $('character').replaceChildren(...BASE_CHARACTERS.map(n=>new Option(n,'base:'+n)),...Array.from(characters.values(),d=>new Option(d.name,'custom:'+d.id)));
+ $('character').replaceChildren(...[...BASE_CHARACTERS,...EXTRA_BATTLE_CHARACTERS].map(n=>new Option(n,'base:'+n)),...Array.from(characters.values(),d=>new Option(d.name,'custom:'+d.id)));
  if(maps.has(preferred||m))$('map').value=preferred||m;
  if(Array.from($('character').options).some(o=>o.value===(preferredCharacter||c)))$('character').value=preferredCharacter||c;
  $('start').disabled=$('walk').disabled=!maps.size;

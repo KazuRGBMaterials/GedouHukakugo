@@ -39,7 +39,8 @@
 <script type="module">
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "./versus-room.js?v=rematch6";
-import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster} from "./versus-lobby.js?v=2";
+import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "./versus-lobby.js?v=3";
+import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
 import {ACTIONS,makeField,advanceField} from "./versus-field.js?v=2";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
 import {makeFieldControls} from "./versus-field-controls.js?v=2";
@@ -52,7 +53,8 @@ const groups=[
  ['主要キャラクター',['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','ナナシ','ヘルオル','ピエロ','アルゲノン','空絶のカクリ','タチバナ','アンジェ']],
  ['敵・兵器',['ネームレス','サイボーグ','巨大魔法機械','ＣＡＧＥ','狭間の敵','クリーチャー','侵入体','追手','監視兵','追撃隊','改造機体','先遣隊','武人','幹部1','幹部2','幹部3','幹部4','幹部5','拷問者','ローブの人影','敵']],
  ['その他の灼道登場人物（暫定性能）',['ウェイン','四谷','タトール','バルバラッド','ジオ','ニナ','ヒルダ','ヴィクトール','テイマー','諮問官','議長席','社会的責任担当','メイ','コロ']],
- ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']]
+ ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']],
+ ['追加キャラクター（基本性能）',EXTRA_BATTLE_CHARACTERS]
 ];
 const remembered={player:'ロザ',enemy:'ヘルオル'};
 function fillNumbers(el,min,max,value){el.replaceChildren();for(let i=min;i<=max;i++){const o=document.createElement('option');o.value=o.textContent=i;el.append(o)}el.value=value}
@@ -158,9 +160,6 @@ function setNetSelect(el,options,value,change){
 function charSelect(el,value,change){
  setNetSelect(el,characters.map(s=>[s,s]),value,change);
 }
-function selectPacket(name,first,second,side){
- const i=posIndex[name];return envelope(i>=31?second:first,i%31,side);
-}
 function renderLobby(s){
  const people=orderedMembers(members,session.meta.owner).slice(0,8),sides=layout(s);
  const editable=mayEdit(),me=own();
@@ -192,7 +191,7 @@ function renderLobby(s){
   if(name.textContent!==label)name.textContent=label;
   pick.setAttribute('aria-label',side+' キャラクター');hp.setAttribute('aria-label',side+' ハンデ');
   const chosen=opts?.character||defaults[slotIds.indexOf(id)];
-  charSelect(pick,chosen,v=>sendNetwork(uid?selectPacket(v,25,27):selectPacket(v,28,29,id)));
+  charSelect(pick,chosen,v=>{const input=rosterPacket(posIndex[v],uid?'':id);if(input)void sendNetwork(input);});
   setNetSelect(hp,hpChoices.map(n=>[n,'HP '+n]),opts?.hp||100,v=>sendNetwork(envelope(uid?26:30,hpChoices.indexOf(+v),uid?'':id)));
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  }

@@ -8,6 +8,22 @@ export const defaults=['ロザ','レイン','ナナシ','メイジ','ヘルオ�
 export const settings=()=>({rule:'duel',a:1,b:1,total:3,stage:'grid',members:{},cpus:{}});
 export const envelope=(x,y,target='')=>({kind:'shift',command:'',x,y,target});
 export const slotIds=[...A,...B];
+const ROSTER_PAGE_SIZE=31;
+const EXTENDED_ROSTER=ROSTER_PAGE_SIZE*2;
+// Preserve every existing roster packet. Only the previously unused tail of
+// each HP opcode carries extra roster entries within the same bounded channel.
+export function rosterPacket(index,side=''){
+ if(!Number.isInteger(index)||index<0)return null;
+ if(index<ROSTER_PAGE_SIZE)return envelope(side?28:25,index,side);
+ if(index<EXTENDED_ROSTER)return envelope(side?29:27,index-ROSTER_PAGE_SIZE,side);
+ const y=hpChoices.length+index-EXTENDED_ROSTER;
+ return y<ROSTER_PAGE_SIZE?envelope(side?30:26,y,side):null;
+}
+function selectedName(names,op,y){
+ if(y<0||y>=ROSTER_PAGE_SIZE)return;
+ if(op===26||op===30){if(y>=hpChoices.length)return names[EXTENDED_ROSTER+y-hpChoices.length];return;}
+ return names[y+((op===27||op===29)?ROSTER_PAGE_SIZE:0)];
+}
 const opcode=[20,21,22,23,24,25,26,27,28,29,30];
 export function isLobbyInput(i){return i?.kind==='shift'&&opcode.includes(i.x);}
 export function orderedMembers(rows,owner){
@@ -23,15 +39,15 @@ export function layout(s){
 export function changeSetting(s,input,uid,rosterSize,names){
  const {x,y,target}=input;
  if(!isLobbyInput(input)||!Number.isInteger(y))return false;
- if(x===25||x===27){
-  const index=y+(x===27?31:0),name=names[index];if(!name||y<0||y>30)return false;
+ if(x===25||x===27||x===26){
+  if(x===26&&hpChoices[y]){(s.members[uid]??={}).hp=hpChoices[y];return true;}
+  const name=selectedName(names,x,y);if(!name)return false;
   (s.members[uid]??={}).character=name;return true;
  }
- if(x===26&&hpChoices[y]){(s.members[uid]??={}).hp=hpChoices[y];return true;}
  if(x===28||x===29||x===30){
   if(!slotIds.includes(target)||y<0||y>30)return false;
-  if(x===30){if(!hpChoices[y])return false;(s.cpus[target]??={}).hp=hpChoices[y];return true;}
-  const cpu=names[y+(x===29?31:0)];if(!cpu)return false;
+  if(x===30&&hpChoices[y]){(s.cpus[target]??={}).hp=hpChoices[y];return true;}
+  const cpu=selectedName(names,x,y);if(!cpu)return false;
   (s.cpus[target]??={}).character=cpu;return true;
  }
  if(x===24&&y>=0&&y<=1){s.stage=y?'field':'grid';return true;}
