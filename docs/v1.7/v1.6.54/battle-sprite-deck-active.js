@@ -63,7 +63,7 @@ function poseFor(manifest,name,dir,action,elapsed,reduce){
  if(!reduce&&accent&&Number.isInteger(accent.column)&&Number.isInteger(accent.row)&&accent.row>=0&&accent.column>=0&&elapsed>=30&&elapsed<Math.min(195,attackBodyTimes[action]??390)){
   return atlasFrame(row.file,accent.column,accent.row);
  }
- if(row.readyRow===1)return atlasFrame(row.file,column,walking&&!reduce&&Math.floor(elapsed/100)%2===1?0:1);
+ if(row.readyRow===1)return atlasFrame(row.file,column,column!==0&&walking&&!reduce&&Math.floor(elapsed/100)%2===1?0:1);
  return atlasFrame(row.file,column,0);
 }
 // Keep the already approved side poses. Use the field Mage's neutral
