@@ -3201,7 +3201,8 @@ function render(processed) {
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
     if(c.area==="mageRush"&&manual&&button.disabled&&battle.phase!=="finished"){
-      const actor=battle[controlled], start=Math.max(battle.tick+1,(lastAction(actor)?.end??battle.tick)+1);
+      const actor=battle[controlled], previous=actor.actions.at(-1);
+      const start=Math.max(battle.tick+1,(previous?.end??battle.tick)+1);
       const hasCharge=!!mageChargeBefore(battle,controlled,start+c.impact-1);
       const held=!!mageChargeNow(battle,controlled);
       const queuedStrike=held&&!hasCharge;
