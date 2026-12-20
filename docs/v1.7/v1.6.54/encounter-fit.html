@@ -1466,6 +1466,7 @@ body.clock-paused #battle-main>.controls #start {background:#ffd781; color:#241a
 #battle-main .grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-player):not(.grid-enemy):not(.grid-landing-option):not(.grid-impact-target):not(.grid-climb)::after {background:rgba(109,228,185,.10);}
 #battle-main .grid-board .grid-cell.grid-booked {border:2px dashed #7edbcf;outline-offset:-3px;}
 #battle-main .grid-board .grid-cell.grid-booked::after {background:#2a9caa39;}
+#battle-main .grid-board .grid-cell[data-embers] .nayuta-embers{display:block;position:absolute;pointer-events:none;inset:8% 9%;z-index:1;border-radius:24%;background:radial-gradient(ellipse at 50% 85%,#ffe8a3a8 4%,#ff952fee 14%,#e53c2575 42%,transparent 72%);box-shadow:inset 0 -1px 0 #ffba62b0;}
 #battle-main .grid-board .grid-cell.grid-danger::after {background:#a324235e;box-shadow:inset 0 0 0 1px #ffad766e;}
 #battle-main .grid-board .grid-cell.grid-climb {outline:1.5px dashed #f4d79be0;outline-offset:-3px;}
 #battle-main .grid-board .grid-cell.grid-targetable {outline:2px solid #ffc583;outline-offset:-3px;}
@@ -1575,6 +1576,7 @@ function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.re
 function originalCharacterCommand(name,id,base){
  let command=baseCharacterCommand(name,id,base);
  if(name==='那由多'&&id==='quick')command={...command,name:'ビンタ'};
+ if(name==='那由多'&&id==='heavy')command={...command,nayutaEmbers:true};
  if(name==='那由多'&&id==='fire'&&nayutaTrained())command={...command,name:'九煉宝燈'};
  if(name==='ロザ'){if(id==='fire')command={...command,name:'居合い'};if(id==='heavy'&&rozaFinalScene())command={...command,name:'瞬命閃'};}
  if(name==='メイジ'){
@@ -1594,6 +1596,30 @@ function originalCharacterCommand(name,id,base){
   if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
  }
  return name==='レイン'&&id==='analyzer'?{...command,tc:10,impact:10}:command;
+}
+const NAYUTA_PALM_POWER=18;
+const NAYUTA_EMBER_TURNS=5;
+const NAYUTA_EMBER_DAMAGE=2;
+function nayutaPalm(command){
+ return {...command,name:'紅蓮掌',damage:Math.max(NAYUTA_PALM_POWER,command.damage+1),nayutaPalm:true};
+}
+function nayutaEmberCells(origin,grid){
+ return foxCells(origin,grid,2).filter(p=>!grid.userMap||mapPassable(grid.userMap,p));
+}
+function nayutaPalmReady(state,side){
+ return state.grid?.nayutaPalmReady?.[side]===true;
+}
+function plannedNayutaPalm(state,side,impact=Infinity){
+ return actorName(side)==='那由多'&&(nayutaPalmReady(state,side)||state[side]?.actions.some(
+  a=>a.status==='pending'&&a.commandId==='fire'&&a.spec?.area==='fox'&&a.impact<impact));
+}
+function actionTitle(state,side,action){
+ if(!action)return '';
+ const id=action.commandId;
+ if(id==='quick'&&!action.interrupt&&actorName(side)==='那由多'){
+  return action.status==='resolved'?(action.spec?.name||'ビンタ'):plannedNayutaPalm(state,side,action.impact)?'紅蓮掌':'ビンタ';
+ }
+ return skill(side,id,action.spec?.name||COMMANDS[id]?.name||'');
 }
 function characterCommand(name,id,base,side){
  const d=originalCharacterCommand(name,id,base),custom=practice?.character;
@@ -2227,7 +2253,7 @@ function queue(id, destination) {
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
   queuedBattleCommand();
   audio.unlock();
-  const message = destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${id==="climb"?COMMANDS.climb.sc:MOVE.sc}）。` : `${skill(controlled,id,COMMANDS[id].name)}を予約。`;
+  const message = destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${id==="climb"?COMMANDS.climb.sc:MOVE.sc}）。` : `${actionTitle(battle,controlled,lastAction(battle[controlled]))}を予約。`;
   el("input-status").textContent = battle.ally ? `${fighterName(battle, controlled)} · ${message}` : message;
   if (battle.phase === "planning") {
     audio.setMusic(true);
@@ -2460,10 +2486,10 @@ function makeTrack(actor, tick, side) {
     }
     const first = time === action.start;
     const impact = time === action.impact;
-    const text = (first ? skill(side,action.commandId,labels[action.commandId]||"").slice(0,2) : "") + (impact ? "★" : "");
+    const text = (first ? actionTitle(battle,side,action).slice(0,2) : "") + (impact ? "★" : "");
     const strikeClass = impact ? i === 0 ? " strike imminent" : " strike" : "";
     const node = slot(`beat ${COMMANDS[action.commandId].color ?? ""}${strikeClass}`, text || "–");
-    node.title = `${time}枠目 ${skill(side,action.commandId,COMMANDS[action.commandId].name)}${impact ? " インパクト" : ""}`;
+    node.title = `${time}枠目 ${actionTitle(battle,side,action)}${impact ? " インパクト" : ""}`;
     return node;
   });
 }
@@ -2474,7 +2500,7 @@ function resources(actor) {
 }
 
 function commandName(command,side) {
-  const display=skill(side,command.id||Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
+  const display=command.nayutaPalm?command.name:skill(side,command.id||Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
   return command.color ? `${display}（${colorNames[command.color]}）` : display;
 }
 
@@ -2708,10 +2734,14 @@ function render(processed) {
     const allowed=allowsCommand(actorName(controlled),id);
     button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));
     if(!allowed)continue;
-    const c=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
-    const title=skill(controlled,id,c.name);
+    const baseSpec=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
+    const palm=id==='quick'&&actorName(controlled)==='那由多'&&nayutaPalmReady(battle,controlled);
+    const c=palm?nayutaPalm(baseSpec):baseSpec;
+    const title=palm?c.name:skill(controlled,id,c.name);
+    if(id==='quick')button.title=actorName(controlled)==='那由多'?'狐火を発動すると、この戦闘中は紅蓮掌に変化。':'';
+    if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
-    if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?"直前に力溜めを予約してください":"直前にジャンプを予約してください";
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -3159,6 +3189,7 @@ function enemyThreats(battle, perspective = "player") {
     if(action?.spec?.area==='mageRush'){const target=targetFor(battle,side,action.targetSide,undefined,true);return [{side,action,cells:mageRushPath(grid[side],jumpLanding(battle,side,target,grid[side],action.landing,action.manualLanding))}];}
     // Foxfire covers the full square, not the standard flame offsets.
     if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(mageRushOrigin(battle,side,action),grid,action.spec.radius)}];
+    if(action?.spec?.nayutaEmbers)return [{side,action,cells:nayutaEmberCells(mageRushOrigin(battle,side,action),grid)}];
     if (action?.commandId === "fire") return [{ side, action, cells: fireCells(grid[side], grid) }];
     if (action?.commandId === "heavy" || action?.commandId === "quick") {
       return [{ side, action, cells: footprint(grid[side]).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(grid[side],p)) }];
@@ -3210,7 +3241,7 @@ function bindBattleFullscreen(main, button) {
 ;Object.assign(exports,{bindBattleFullscreen});
 };
 factories["battle/rules.js"]=function(exports,use){
-const { footprint,
+const { footprint, cellName,
   MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
   clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides
 }=use("battle/grid-rules.js");
@@ -3850,6 +3881,7 @@ function advanceGrid(battle, tick) {
   const fallenAtStart=new Set(gridSides(battle).filter(id=>battle[id].hp===0&&battle.grid[id]&&!battle.grid[id].retired));
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
+  const pendingEmbers=[];
   for(const side of sides)if(rejectUnauthorizedAction(actorName(side),actions[side]))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
   // Emergency movement resolves simultaneously before normal attacks.
   const immediateMoves=Object.fromEntries(sides.filter(side=>actions[side]?.interrupt==="move"&&actions[side].status==="pending").map(side=>[side,actions[side]]));
@@ -3869,13 +3901,17 @@ function advanceGrid(battle, tick) {
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
-    const command = attackAt(action, tick);
-    if (!command) continue;
+    const base = attackAt(action, tick);
+    if (!base) continue;
+    const nayuta=actorName(side)==='那由多';
+    const command=nayuta&&action.commandId==='quick'&&!action.interrupt&&nayutaPalmReady(battle,side)?nayutaPalm(base):base;
+    if(command!==base)action.spec=command;
     // Already-reserved attacks are deliberately withheld throughout mercy.
     if (battle.grid.enemyType==="hellor" && battle.grid.enemyTactics==="optimal"
         && battle.grid.hellorMercy?.active && teamOf(side)==="enemy") continue;
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
-    if (targets.length||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
+    const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
+    if (targets.length||foxRelease||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
     else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}は相手が範囲におらず外れた。`);
   }
 
@@ -3889,6 +3925,16 @@ function advanceGrid(battle, tick) {
   for (const [side, { command, targets }] of attacks) {
     if (stopped.has(side)) continue;
     actions[side].performedTarget = targets[0];
+    if(actorName(side)==='那由多'&&actions[side].commandId==='fire'&&command.area==='fox'){
+      battle.grid.nayutaPalmReady??={};
+      if(!nayutaPalmReady(battle,side))reportGrid(battle,`${fighterName(battle,side)}のビンタが紅蓮掌に変わった！`);
+      battle.grid.nayutaPalmReady[side]=true;
+    }
+    if(command.nayutaEmbers){
+      const fireCells=nayutaEmberCells(battle.grid[side],battle.grid);
+      pendingEmbers.push(...fireCells);
+      if(fireCells.length)reportGrid(battle,`${fighterName(battle,side)}の強打：周囲2マスに残り火（5ターン）！`);
+    }
     if (actions[side].commandId === "jumpSlash") {
       const cell = jumpLanding(battle, side, command.area==="mageRush"?targetFor(battle,side,actions[side].targetSide,undefined,true):targets[0], battle.grid[side], actions[side].landing, actions[side].manualLanding);
       if (cell) {
@@ -4036,23 +4082,45 @@ function advanceGrid(battle, tick) {
   for(const combo of battle.grid.teamCombos)
     event(battle,`連携技！ ${combo.from.map(id=>fighterName(battle,id)).join(" × ")} → ${fighterName(battle,combo.to)}（+${combo.bonus}）`);
 
-  if(practice&&practice.unlimited&&battle.enemy.hp<=0){battle.enemy.hp=dummyHP(battle.enemy.hp,battle.enemy.maxHp,true);event(battle,'練習ダミーのHPが全回復。');}
-  const ending=battle.grid.versusMode==='ffa'?sides.filter(id=>battle[id].hp>0).length<=1:!sides.some(id=>teamOf(id)==='player'&&battle[id].hp>0)||!sides.some(id=>teamOf(id)==='enemy'&&battle[id].hp>0);
-  if(ending){const rushLandings=new Map([...landings].filter(([id])=>actions[id]?.spec?.area==='mageRush'));if(rushLandings.size)resolveMovement(battle,Object.fromEntries([...rushLandings.keys()].map(id=>[id,actions[id]])),rushLandings,message=>reportGrid(battle,message));}
-  if(battle.grid.versusMode==='ffa'){
-    const alive=sides.filter(id=>battle[id].hp>0);
-    if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
-  }
-  const players = sides.some(side => teamOf(side) === "player" && battle[side].hp > 0);
-  const enemies = sides.some(side => teamOf(side) === "enemy" && battle[side].hp > 0);
-  if (battle.grid.versusMode!=='ffa' && (!players || !enemies)) {
-    battle.phase = "finished";
-    battle.outcome = players ? "勝利" : enemies ? "敗北" : "相打ち";
-    return;
-  }
-  // Attacks use the positions at the start of the slot. Steps take effect afterwards.
-  const postMoves=Object.fromEntries(Object.entries(actions).filter(([id,a])=>a?.interrupt!=="move"&&!(nayutaBoost&&id==="enemy"&&a?.status==="stopped")));
-  resolveMovement(battle, postMoves, landings, message => reportGrid(battle, message));
+   const refillDummy=()=>{
+     if(practice?.unlimited&&battle.enemy.hp<=0){battle.enemy.hp=dummyHP(battle.enemy.hp,battle.enemy.maxHp,true);event(battle,'練習ダミーのHPが全回復。');}
+   };
+   const live=sides.filter(id=>battle[id].hp>0);
+   const ffa=battle.grid.versusMode==='ffa';
+   const ending=ffa?live.length<=1:!live.some(id=>teamOf(id)==='player')||!live.some(id=>teamOf(id)==='enemy');
+   refillDummy();
+   // Preserve the existing final-hit positioning; otherwise walking/landing
+   // finishes before the floor damage checks the occupied cells.
+   const postMoves=Object.fromEntries(Object.entries(actions).filter(([id,a])=>a?.interrupt!=="move"&&!(nayutaBoost&&id==="enemy"&&a?.status==="stopped")));
+   const rushLandings=new Map([...landings].filter(([id])=>actions[id]?.spec?.area==='mageRush'));
+   if(!ending||practice?.unlimited)resolveMovement(battle,postMoves,landings,message=>reportGrid(battle,message));
+   else if(rushLandings.size)resolveMovement(battle,Object.fromEntries([...rushLandings.keys()].map(id=>[id,actions[id]])),rushLandings,message=>reportGrid(battle,message));
+   if(battle.grid.nayutaEmbers){
+     const embers=battle.grid.nayutaEmbers;
+     for(const side of sides){
+       if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
+       battle[side].hp=Math.max(0,battle[side].hp-NAYUTA_EMBER_DAMAGE);
+       event(battle,`${fighterName(battle,side)}に残り火で ${NAYUTA_EMBER_DAMAGE} ダメージ。`);
+     }
+     for(const [key,lastTick] of Object.entries(embers))if(lastTick<=tick)delete embers[key];
+     if(!Object.keys(embers).length)delete battle.grid.nayutaEmbers;
+   }
+   if(pendingEmbers.length){
+     const embers=battle.grid.nayutaEmbers??={};
+     for(const cell of pendingEmbers)embers[cellName(cell)]=tick+NAYUTA_EMBER_TURNS;
+   }
+   refillDummy();
+   if(ffa){
+     const alive=sides.filter(id=>battle[id].hp>0);
+     if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
+   }
+   const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
+   const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
+   if(!ffa&&(!players||!enemies)){
+     battle.phase='finished';
+     battle.outcome=players?'勝利':enemies?'敗北':'相打ち';
+     return;
+   }
   // Resolve the last permitted slot normally; a finishing blow in that slot wins.
   if(battle.grid.addedRules?.turnLimit&&tick>=battle.grid.addedRules.turnLimit){
     battle.phase="finished";battle.outcome="敗北";battle.grid.timeExpired=true;
@@ -4451,7 +4519,10 @@ function bindBattleGrid({
       button.style.setProperty("--tile-y", `${-((x * 3 + y * 11) % 4) * 6}px`);
       button.style.setProperty("--world-x", `${x / Math.max(1,columns-1)*100}%`);
       button.style.setProperty("--world-y", `${y / Math.max(1,rows-1)*100}%`);
-      button.replaceChildren(coord, content);
+      const embers=document.createElement("span");
+      embers.className="nayuta-embers";
+      embers.setAttribute("aria-hidden","true");
+      button.replaceChildren(embers, coord, content);
       button.addEventListener("click", () => {
         if (cell.crew) onSelect(cell.crew);
         else if (cell.target) onTarget(cell.target);
@@ -4501,7 +4572,7 @@ function bindBattleGrid({
     const candidateKeys = new Set(landingOptions.map(cellName));
     const queued=battle[controlled].actions.find(a=>a.status==="pending"&&a.spec?.area==="fox");
     const profile=actorName(controlled),from=plannedPosition(battle,controlled),to=previewTarget&&battle.grid[previewTarget];
-    const aimCells=new Set((editing?.spec?.area==="mageFan"?mageFanCells(battle.grid[controlled],to,battle.grid):rush?mageRushPath(landingOrigin,landing):profile==="那由多"&&queued?foxCells(from,battle.grid,3):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
+    const aimCells=new Set((editing?.spec?.nayutaEmbers?nayutaEmberCells(mageRushOrigin(battle,controlled,editing),battle.grid):editing?.spec?.area==="mageFan"?mageFanCells(battle.grid[controlled],to,battle.grid):rush?mageRushPath(landingOrigin,landing):profile==="那由多"&&queued?foxCells(from,battle.grid,3):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
@@ -4510,6 +4581,8 @@ function bindBattleGrid({
       const blastWarning=!!blast&&!nayutaSafe(position,battle.grid,blast.impact,blast.origin,blast.aim);
       const foxWarning=foxDanger.has(label);
       button.dataset.fireWarning=foxWarning&&blastWarning?'both':foxWarning?'fox':blastWarning?'blast':'';
+      const emberTurns=(battle.grid.nayutaEmbers?.[label]??battle.tick)-battle.tick;
+      if(emberTurns>0)button.dataset.embers=String(emberTurns);else delete button.dataset.embers;
       const hazardous = danger.has(label)||blastWarning;
       const booked = label !== playerCell && label === plannedCell;
       const targetable = manual && id && id!==controlled && (battle.grid.versusMode==='ffa'||teamOf(id) !== teamOf(controlled));
@@ -4575,8 +4648,8 @@ function bindBattleGrid({
       if (id && controlled === id) button.className += " grid-controlled";
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
-        booked ? "移動先" : hazardous ? "！" : climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+        booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
+      const details = [label, occupant, emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -4590,8 +4663,8 @@ function bindBattleGrid({
     const notices=threats.map(({side,action})=>{
       const fox=actorName(side)==='那由多'&&action.spec?.area==='fox';
       const who=online?nameFor(side)+" ":battle.enemy2?shortNames[side]+" ":"";
-      const title=skill(side,action.commandId,COMMANDS[action.commandId].name);
-      return {impact:action.impact,fox,text:fox?`${title}：${action.impact}枠目（あと${action.impact-battle.tick}）`:`${who}${action.impact}枠目★ ${title}`};
+      const title=actionTitle(battle,side,action);
+      return {impact:action.impact,fox,text:action.spec?.nayutaEmbers?`${who}${action.impact}枠目★ 強打・残り火`:fox?`${title}：${action.impact}枠目（あと${action.impact-battle.tick}）`:`${who}${action.impact}枠目★ ${title}`};
     });
     if(blast)notices.push({impact:blast.impact,fox:true,text:`大規模火炎：${blast.impact}枠目（あと${blast.impact-battle.tick}） ${nayutaPattern(blast.impact)==='corners'?'四隅へ':'後方・側面へ'}`});
     notices.sort((a,b)=>a.impact-b.impact);
