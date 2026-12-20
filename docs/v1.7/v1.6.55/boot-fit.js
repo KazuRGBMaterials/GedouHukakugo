@@ -3128,7 +3128,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=fieldViewport1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=chargeBadge1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=fieldViewport1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=logNotice1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3670,7 +3670,7 @@ function cast(t){
    const beat=state.i-nayutaBattleAt-1;
    const cast=window.GedouDedicatedDialogueCast;
    const posed=n==='那由多'?cast?.drawNayutaDown(ctx,cx,feet,w,h-17):
-    n==='レイン'?cast?.draw(ctx,n,cx,feet,w,h-17,{action:'rain-drawgun',age:230,reduced:true}):
+    n==='レイン'?cast?.draw(ctx,n,cx,feet,w,h-17,{action:'rain-aim-right',age:230,reduced:true}):
     cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});
    if(posed){
     ctx.save();ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';

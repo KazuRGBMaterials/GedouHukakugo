@@ -68,16 +68,6 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
 }`;
   style.textContent+=`
 /* Put move confirmations in the one-line log, not over the portrait or board. */
-html[data-tutorial-fit] #battle-main .battle-log-bar>.grid-move-feedback:not([hidden]){
- position:static!important; inset:auto!important; transform:none!important; z-index:auto;
- grid-area:1 / 1; width:100%; min-width:0; max-width:100%; margin:0; text-align:left; border:0;
- padding:0 2px; box-sizing:border-box; font-size:10px; line-height:11px;
- max-height:22px; overflow:auto; overflow-wrap:anywhere; scrollbar-width:none;
-}
-html[data-tutorial-fit] #battle-main .battle-log-bar:has(>.grid-move-feedback:not([hidden]))>#battle-log-latest{
- display:none;
-}
-html[data-tutorial-fit] #battle-main .battle-log-bar>#battle-log-open{grid-area:1 / 2}
 @media (max-width:600px) and (orientation:portrait){
  /* Keep the message and history above the board, away from Safari's bottom bar. */
  html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel>.grid-layout{order:1}
@@ -111,18 +101,6 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
    };
    new win.MutationObserver(conciseStatus).observe(status,{childList:true,characterData:true,subtree:true});
    conciseStatus();
-  }
-  function dockMoveFeedback(){
-   const feedback=inner.querySelector('.grid-move-feedback');
-   const log=inner.querySelector('.battle-log-bar');
-   if(!feedback||!log)return false;
-   log.prepend(feedback);
-   return true;
-  }
-  if(!dockMoveFeedback()){
-   const observer=new win.MutationObserver(()=>{if(dockMoveFeedback())observer.disconnect();});
-   observer.observe(inner.getElementById('battle-main')??inner.body,{childList:true,subtree:true});
-   win.setTimeout(()=>observer.disconnect(),15000);
   }
  }
  function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
@@ -161,7 +139,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
   const url=new URL('../v1.6.55/encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaChargeBadge1220':'fieldChargeBadge1220'});
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaLogNotice1220':'fieldLogNotice1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});

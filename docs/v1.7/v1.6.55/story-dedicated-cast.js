@@ -20,7 +20,8 @@
   return pack.image;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false}={}){
-  const pose=action||(name==='メイジ'&&chapter===1?'mage-awakening':'');
+  const lookRight=name==='レイン'&&action==='rain-aim-right';
+  const pose=lookRight?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
   const revised=name==='レイン'?(pose==='rain-drawgun'?1:0):name==='ロザ'&&pose==='roza-retort'?2:-1;
   const revisedImage=revised>=0?imageFor(adjustment):null;
   const frame=revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
@@ -45,7 +46,22 @@
   ctx.save();
   try{
    ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(im,(index%pack.cols)*W,Math.floor(index/pack.cols)*H,W,H,cx-W*.5*sx+shift,feet-SOLE*sy,W*sx,H*sy);
+   const sourceX=(index%pack.cols)*W,sourceY=Math.floor(index/pack.cols)*H;
+   if(lookRight){
+    // Turn only the head: the original white coat, arm and prop stay in place.
+    const head=[[55,24],[134,24],[134,75],[123,85],[107,91],[98,93],[84,92],[68,88],[55,80]];
+    const outline=()=>{head.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();};
+    ctx.translate(cx-W*.5*sx+shift,feet-SOLE*sy);ctx.scale(sx,sy);
+    ctx.save();
+    ctx.beginPath();ctx.rect(0,0,W,H);outline();ctx.clip('evenodd');
+    ctx.drawImage(im,sourceX,sourceY,W,H,0,0,W,H);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(188,0);ctx.scale(-1,1);
+    ctx.beginPath();outline();ctx.clip();
+    ctx.drawImage(im,sourceX,sourceY,W,H,0,0,W,H);
+    ctx.restore();
+   }else ctx.drawImage(im,sourceX,sourceY,W,H,cx-W*.5*sx+shift,feet-SOLE*sy,W*sx,H*sy);
   }finally{ctx.restore();}
   return true;
  }
