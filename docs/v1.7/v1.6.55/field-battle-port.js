@@ -78,8 +78,31 @@ html[data-tutorial-fit] #battle-main .battle-log-bar:has(>.grid-move-feedback:no
  display:none;
 }
 html[data-tutorial-fit] #battle-main .battle-log-bar>#battle-log-open{grid-area:1 / 2}
+@media (max-width:600px) and (orientation:portrait){
+ /* Keep the message and history above the board, away from Safari's bottom bar. */
+ html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel>.grid-layout{order:1}
+ html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel>.battle-compact-inline-feedback{order:2}
+ html[data-tutorial-fit] body.battle-compact #battle-main>.battle-status{
+  height:auto;max-height:28px;font-size:10px;line-height:12px;
+  overflow:hidden;overflow-wrap:normal;
+ }
+}
 `;
   inner.head.append(style);inner.documentElement.dataset.tutorialFit='';
+  const status=inner.getElementById('battle-status');
+  if(status){
+   const conciseStatus=()=>{
+    const line=status.textContent;
+    if(line==='予約受付中'||/^一時停止 · \d+枠$/.test(line))return;
+    const paused=line.match(/^一時停止中 · (\d+) 枠経過 · 予約できます$/);
+    const short=line.startsWith('技や移動を予約し、準備ができたら')?'予約受付中':
+      paused?`一時停止 · ${paused[1]}枠`:'';
+    if(short){status.title=line;status.textContent=short;}
+    else status.removeAttribute('title');
+   };
+   new win.MutationObserver(conciseStatus).observe(status,{childList:true,characterData:true,subtree:true});
+   conciseStatus();
+  }
   function dockMoveFeedback(){
    const feedback=inner.querySelector('.grid-move-feedback');
    const log=inner.querySelector('.battle-log-bar');
