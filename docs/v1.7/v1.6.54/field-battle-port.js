@@ -1,9 +1,10 @@
 // Nested encounter keeps the original field, enemies, position and story bridge alive.
 export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},onFail=()=>{}}={}){
  let active=null;
+ function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
  function close(result,reason,detail){
   const session=active;if(!session)return;active=null;win.clearTimeout(session.timeout);
-  session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;
+  if(session.payload.tutorial)markTutorial(false);session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;
   if(reason==='error'){win.console?.warn('近接戦闘の起動に失敗',detail);onFail(session.payload,detail);}
   else onFinish(session.payload,result,reason);
  }
@@ -26,7 +27,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
     if(!isCurrent())return;
     session.ready=true;win.clearTimeout(session.timeout);
     title.textContent=payload.tutorial?payload.map.name:payload.map.name+'｜'+message;
-    if(bridge.fieldResult?.phase==='finished')session.button.textContent=payload.tutorial?'外縁に戻る':'フィールドへ戻る';
+    if(bridge.fieldResult?.phase==='finished'){session.button.textContent=payload.tutorial?'外縁に戻る':'フィールドへ戻る';session.button.removeAttribute('aria-label');}
    },
    done(){if(isCurrent())close(bridge.fieldResult,'finished');},
    fail
@@ -48,14 +49,14 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   get active(){return !!active;},
   open(payload){
    if(active)return false;
-   const overlay=doc.createElement('section');overlay.className='field-battle-overlay';overlay.setAttribute('aria-label',payload.tutorial?'戦闘訓練':'近接戦闘');
+   const overlay=doc.createElement('section');overlay.className='field-battle-overlay';if(payload.tutorial)overlay.dataset.training='true';overlay.setAttribute('aria-label',payload.tutorial?'戦闘訓練':'近接戦闘');
    const top=doc.createElement('div');top.className='field-battle-toolbar';
    const title=doc.createElement('strong');
-   const button=doc.createElement('button');button.type='button';button.textContent=payload.tutorial?'訓練をスキップ':'離脱';
+   const button=doc.createElement('button');button.type='button';button.textContent=payload.tutorial?'スキップ':'離脱';if(payload.tutorial)button.setAttribute('aria-label','訓練をスキップ');
    top.append(title,button);overlay.append(top);
    const session=active={payload,overlay,title,button,bridge:null,frame:null,timeout:null,ready:false};
    button.onclick=()=>{if(active!==session)return;const result=session.bridge?.fieldResult;close(result,result?.phase==='finished'?'finished':'retreat');};
-   doc.body.append(overlay);start(session,0);
+   doc.body.append(overlay);if(payload.tutorial)markTutorial(true);start(session,0);
    return true;
   }
  };
