@@ -6829,7 +6829,19 @@ use("next/battle/entry.js");
         const target=document.body.classList.contains('battle-compact')?slot:marker.parentNode;
         if(sound.parentNode!==target){if(target===slot)slot.insertBefore(sound,slot.lastElementChild);else marker.after(sound);}
       };
-      new MutationObserver(dock).observe(document.body,{attributes:true,attributeFilter:['class']});dock();
+      const strip=document.querySelector('.battle-log-bar');
+      const header=document.querySelector('#battle-main>.page-header');
+      const anchor=document.createComment('battle log position');
+      strip.before(anchor);
+      const tiny=matchMedia('(max-height:200px) and (min-width:560px)');
+      const fit=()=>{
+        dock();
+        const compact=document.body.classList.contains('battle-compact');
+        if(compact&&tiny.matches){if(strip.parentNode!==header)header.insertBefore(strip,header.querySelector('#battle-fullscreen'));}
+        else if(strip.parentNode!==anchor.parentNode)anchor.after(strip);
+      };
+      tiny.addEventListener('change',fit);
+      new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});fit();
     }
   }catch(e){console.warn('Optional compact battle layout',e);}
  }
@@ -7067,5 +7079,12 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
  body.battle-compact #battle-main {--fit-belt-row:7px}
  body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header {height:25px;min-height:25px;max-height:25px;}
  body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header button {height:23px;min-height:23px;}
+}
+@media (max-height:200px) and (min-width:560px) {
+ body.battle-compact #battle-main>.page-header:has(.battle-log-bar)>h1{display:none}
+ body.battle-compact #battle-main>.page-header .battle-log-bar {
+  flex:1;min-width:0;height:25px;box-sizing:border-box;padding:0 2px;border-top:0;
+ }
+ body.battle-compact #battle-main>.page-header #battle-log-latest{line-height:11px}
 }
 </style>
