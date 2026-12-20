@@ -3333,7 +3333,7 @@ let rescueCut=null;
 const rescueImages=new Map();
 // The dog rescue uses the same newest sprites as their playable counterparts.
 // Specific existing damage/kneeling frames are preserved rather than shrinking the standing art.
-const dogArtRoot=new URL('./',document.currentScript?.src||document.baseURI);
+const dogArtRoot=new URL('../v1.6.54/',document.currentScript?.src||document.baseURI);
 const dogAtlases=Object.freeze({
  koro:'rescue-koro.webp',
  roza:'sprite-art/active-chibi-roza.webp',
