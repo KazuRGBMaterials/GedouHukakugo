@@ -3710,15 +3710,15 @@ function cast(t){
   const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=cue==='rain-drawgun'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;
-  const isPerch=riding&&n==='ロザ',rozaScale=isPerch?.75:1;
+  const isPerch=riding&&n==='ロザ';
   const landing=rideP>=.86?Math.sin(Math.min(1,(rideP-.86)/.14)*Math.PI)*3:0;
   const soles=y+h-17+(isPerch?landing:0);
   if(isPerch){
-   const k=Math.min(w*ratio*rozaScale/146,spriteH*rozaScale/190);
-   perch={x:x+w/2-2*k,y:soles-(209-91)*k+3};
+   const k=Math.min(w*ratio/146,spriteH/190);
+   perch={x:x+w/2-2*k,y:soles-(209-91)*k+3,adultHeight:178*k};
   }
-  const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing});
-  const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio*rozaScale,spriteH*rozaScale,{
+  const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
+  const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);

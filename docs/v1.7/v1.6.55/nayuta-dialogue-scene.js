@@ -35,7 +35,9 @@
     const k=h/274;ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(1,stretch);ctx.imageSmoothingEnabled=true;
     ctx.drawImage(sheet,i*250,0,250,280,-125*k,-h,250*k,280*k);ctx.restore();
    };
-   sprite(0,329,157,147,1+Math.sin(phase)*.008);
+   // Match the ordinary white-coat mini and turn towards Nayuta on the left.
+   if(!cast.draw(ctx,'レイン',323,157,96,141,{action:'rain-aim-left',age:250,reduced:true}))
+    sprite(0,329,157,147,1+Math.sin(phase)*.008);
    const tilt=Math.sin(phase)*.008;
    sprite(1,rozaX,167,155,1,tilt);
    // Slide the last visible strip of steel down the fixed axis of the scabbard.
@@ -58,9 +60,11 @@
   }finally{ctx.restore();}
  }
  function shoulderReady(){const img=get('shoulder');return img.naturalWidth>0&&img.naturalHeight>0;}
- function drawShoulder(ctx,x,y,{age=0,reduced=false,landing=0}={}){
+ function drawShoulder(ctx,x,y,{age=0,reduced=false,landing=0,adultHeight=110}={}){
   if(!shoulderReady())return false;
-  const im=get('shoulder'),k=Math.min(152/im.naturalHeight,106/im.naturalWidth);
+  // The rider adds height; Roza keeps the scale of the preceding solo pose.
+  const im=get('shoulder'),adultSpan=307;
+  const k=Math.min(adultHeight/adultSpan,Math.max(8,y-2)/im.naturalHeight,106/im.naturalWidth);
   ctx.save();
   try{
    ctx.translate(x,y);ctx.scale(1,1+(reduced?0:Math.sin(age/430)*.008)-landing*.012);

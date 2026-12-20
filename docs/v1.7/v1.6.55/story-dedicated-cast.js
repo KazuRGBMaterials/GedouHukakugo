@@ -32,7 +32,8 @@
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true}={}){
   const lookRight=name==='レイン'&&action==='rain-aim-right';
-  const pose=lookRight?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
+  const lookLeft=name==='レイン'&&action==='rain-aim-left';
+  const pose=lookRight||lookLeft?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
   const revised=name==='レイン'?(pose==='rain-drawgun'?1:0):name==='ロザ'&&pose==='roza-retort'?2:-1;
   const revisedImage=revised>=0?imageFor(adjustment):null;
   const candidate=showStudy&&neutralPreview&&!pose&&Object.hasOwn(studySlots,name)?imageFor(study):null;
@@ -60,6 +61,14 @@
   try{
    ctx.imageSmoothingEnabled=false;
    const sourceX=(index%pack.cols)*W,sourceY=Math.floor(index/pack.cols)*H;
+   const region=!showStudy&&studyKey!=='original1655'&&(!pose&&neutralPreview||pose==='rain-drawgun')?faceRegions[name]:null;
+   const patch=region?imageFor(neutralFaces):null;
+   const paintFace=()=>{
+    if(patch?.naturalWidth!==224||patch.naturalHeight!==58)return;
+    ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
+    ctx.drawImage(patch,region[0]*56,0,56,58,63,42,56,58);
+   };
+   if(lookLeft){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    if(lookRight){
     // Turn only the head: the original white coat, arm and prop stay in place.
     const head=[[55,24],[134,24],[134,75],[123,85],[107,91],[98,93],[84,92],[68,88],[55,80]];
@@ -73,18 +82,12 @@
     ctx.translate(188,0);ctx.scale(-1,1);
     ctx.beginPath();outline();ctx.clip();
     ctx.drawImage(im,sourceX,sourceY,W,H,0,0,W,H);
+    paintFace();
     ctx.restore();
    }else{
     const dx=cx-W*.5*sx+shift,dy=feet-SOLE*sy;
     ctx.drawImage(im,sourceX,sourceY,W,H,dx,dy,W*sx,H*sy);
-    const region=!showStudy&&studyKey!=='original1655'&&!pose&&neutralPreview?faceRegions[name]:null;
-    const patch=region?imageFor(neutralFaces):null;
-    if(patch?.naturalWidth===224&&patch.naturalHeight===58){
-     // Paint only the face interior; source body, hair silhouette and baseline remain unchanged.
-     ctx.translate(dx,dy);ctx.scale(sx,sy);
-     ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
-     ctx.drawImage(patch,region[0]*56,0,56,58,63,42,56,58);
-    }
+    if(region){ctx.translate(dx,dy);ctx.scale(sx,sy);paintFace();}
    }
   }finally{ctx.restore();}
   return true;
