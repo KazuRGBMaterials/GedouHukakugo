@@ -8,7 +8,7 @@
   '四谷': ['mari','四谷真理',64],
   'タトール': ['tatol','タトール',62],
   'バルバラッド': ['balbalad','バルバラッド',63],
-  '須藤煌星': ['kosei-sudo','須藤 煌星',64],
+  '須藤煌星': ['kosei-sudo-family','須藤 煌星',64],
  });
  const source = slug => new URL('story-assets/council/'+slug+'.webp',scriptURL).href;
  const sprites = new Map();
@@ -39,7 +39,7 @@
  function portrait(name){
   const role=Object.hasOwn(cast,name)?name:Object.keys(cast).find(key=>cast[key][1]===name);
   if(!role)return null;
-  if(role==='須藤煌星')return {src:source('kosei-sudo-face'),width:400,height:400,x:0,y:0,w:400,h:400,transparent:true};
+  if(role==='須藤煌星')return {src:source('kosei-sudo-family-face'),width:400,height:400,x:0,y:0,w:400,h:400,transparent:true};
   if(role==='社会的責任担当')return {src:source('tachibana-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
   if(!portraitOffsets.has(role))return null;
   return {src:portraitAtlas,width:960,height:960,x:portraitOffsets.get(role),y:role==='ウェイン'?321:1,w:222,h:222};

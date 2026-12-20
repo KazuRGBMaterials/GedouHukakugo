@@ -3120,6 +3120,49 @@ const originalScenes={
 const scenes={};for(const c of data){for(const [k,v] of Object.entries(originalScenes)){const [ch,i]=k.split('.').map(Number);if(ch===c.id)scenes[ch+'.'+c.origin.indexOf(i)]=v;}}
 // Awakening picture remains on screen through the whole bedside exchange, not just one line.
 {const c=data[1],end=c.events.findIndex(e=>e.startsWith('@ラボ・歩行試験｜'));for(let i=1;i<end;i++)scenes['1.'+i]=['awakening','医療ベッドで目覚めるメイジと傍らのレイン'];}
+// Decode the bedside picture while the title/wordless montage is playing.
+const awakeBedPicture=new Image();
+awakeBedPicture.decoding='async';
+let awakeBedStatus='pending',awakeBedWaited=false,awakeBedGate=null;
+const awakeBedReady=new Promise(resolve=>{
+ const settle=async()=>{
+  if(!awakeBedPicture.naturalWidth){awakeBedStatus='failed';resolve();return;}
+  try{await awakeBedPicture.decode?.();}catch{}
+  awakeBedStatus='ready';resolve();
+ };
+ awakeBedPicture.addEventListener('load',settle,{once:true});
+ awakeBedPicture.addEventListener('error',settle,{once:true});
+ awakeBedPicture.src=gameDirector.dialogue.picture('awakening');
+ if(awakeBedPicture.complete)settle();
+});
+function awakeBedApplies(){
+ if(state?.c!==1||state.i===0||scenes['1.'+state.i]?.[0]!=='awakening')return false;
+ const d=window.GedouDirection.resolve(data[1].directions??[],state.i,'picture');
+ return d.picture==='auto';
+}
+function cancelAwakeBedGate(){
+ const g=awakeBedGate;if(!g)return;
+ awakeBedGate=null;
+ clearTimeout(g.timer);g.note?.remove();
+ if(g.nav){g.nav.inert=false;g.nav.removeAttribute('aria-busy');}
+}
+function waitForAwakeBed(){
+ if(!awakeBedApplies()||awakeBedStatus!=='pending'||awakeBedWaited)return false;
+ if(awakeBedGate)return true;
+ const nav=$('nav'),g=awakeBedGate={index:state.i,epoch:directionEpoch,nav};
+ if(nav){nav.inert=true;nav.setAttribute('aria-busy','true');}
+ g.note=document.createElement('small');g.note.setAttribute('role','status');
+ g.note.textContent='療養室の一枚絵を読み込み中…';
+ (nav?.parentNode??ui.firstElementChild)?.append(g.note);
+ const proceed=()=>{
+  if(awakeBedGate!==g)return;
+  awakeBedWaited=true;cancelAwakeBedGate();
+  if(state.c===1&&state.i===g.index&&directionEpoch===g.epoch)show();
+ };
+ g.timer=setTimeout(proceed,2400);
+ awakeBedReady.then(proceed);
+ return true;
+}
 const sprites=new Map();
 const sourceImages=new Map();
 function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.src=file==='hellor'?'../v1.6.2/hellor-character.svg':'../v1.3/art/'+file+'.webp';sourceImages.set(file,im)}return sourceImages.get(file)}
@@ -3198,7 +3241,7 @@ function illustration(){
  if(!src){stage.replaceChildren();return;}
  const key=JSON.stringify([src,alt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize]);
  if(stage.firstElementChild?.dataset.illustrationKey===key)return;
- const shot=document.createElement('button'),pic=document.createElement('img');
+ const shot=document.createElement('button'),pic=awakeBedApplies()&&awakeBedStatus==='ready'?awakeBedPicture:document.createElement('img');
  shot.className='scene';shot.dataset.illustrationKey=key;
  if(manual){shot.dataset.manualPicture='true';shot.dataset.position=d.picturePosition;shot.style.opacity=String(d.pictureOpacity/100);shot.style.setProperty('--picture-size',Math.max(1,d.pictureSize)+'%');}
  shot.setAttribute('aria-label',alt+'を拡大');
@@ -3206,7 +3249,7 @@ function illustration(){
  const reveal=()=>{if(generation===illustrationGeneration&&mode==='dialogue'&&pic.naturalWidth)stage.replaceChildren(shot);};
  pic.onload=reveal;
  pic.onerror=()=>{if(generation===illustrationGeneration)stage.replaceChildren();};
- pic.src=src;
+ if(pic!==awakeBedPicture)pic.src=src;
  shot.style.backgroundImage='url("'+src+'")';
  const icon=document.createElement('span');icon.textContent='⤢　拡大';
  shot.append(pic,icon);
@@ -3219,7 +3262,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
- cancelCouncilFaceGate();
+ cancelCouncilFaceGate();cancelAwakeBedGate();
  if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;delete ctx.canvas.dataset.openingStatus;}
  document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
  $('travel-field').textContent='再訪';
@@ -3431,6 +3474,8 @@ function cast(t){
   window.GedouWasteland.draw(ctx,still?window.GedouWasteland.duration:Math.max(0,t-puppetStart),still);
   return;
  }
+ // Do not flash conversation miniatures underneath a late bedside image.
+ if(mode==='dialogue'&&awakeBedApplies())return;
  const council=mode==='dialogue'&&c===0?window.GedouCouncilArt:null;
  if(mode==='title'){
   openingEarthAge=-1;
@@ -3672,6 +3717,8 @@ function waitForCouncilFace(name){
 }
 function show(){
  const c=data[state.c],l=c.events[state.i]
+ if(awakeBedGate&&(state.c!==1||state.i!==awakeBedGate.index||directionEpoch!==awakeBedGate.epoch))cancelAwakeBedGate();
+ if(l&&waitForAwakeBed())return;
  if(councilFaceGate&&(state.c!==councilFaceGate.chapter||state.i!==councilFaceGate.index||directionEpoch!==councilFaceGate.epoch))cancelCouncilFaceGate();
  if(state.c===0&&l&&waitForCouncilFace(l.split('｜',1)[0]))return;
  clearTimeout(councilOpeningTimer);
