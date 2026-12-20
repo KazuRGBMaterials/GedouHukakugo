@@ -1596,7 +1596,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=artfit1',location.href);
+   const url=new URL('./battle-deps.js?v=artfit2',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2416,7 +2416,12 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   button.type = "button";
   button.hidden=!allowsCommand(actorName(controlled),id);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
   if (command.color) button.className = command.color;
-  const caption=document.createElement("span");caption.textContent=command.name;button.append(caption);
+  const caption=document.createElement("span");caption.className="command-name";
+  const commandText=document.createTextNode(command.name);
+  const chargeMarker=document.createElement("span");
+  chargeMarker.className="command-charge-marker";chargeMarker.textContent="溜";chargeMarker.hidden=true;
+  chargeMarker.setAttribute("aria-hidden","true");
+  caption.append(commandText,chargeMarker);button.append(caption);
   const data = document.createElement("small");
   data.textContent = id === "wait" ? "TC 1 · SC 0 · ST+2／HP+2（無被弾）"
     : `${command.tc}枠 ★${command.impact} · SC${command.sc} · Lv${command.level}`;
@@ -3194,10 +3199,15 @@ function render(processed) {
     const chargedAttack=!!mageForecast&&(id==="quick"||id==="heavy");
     const chargedGuard=!!mageForecast?.guardReady&&id==="guard";
     const c=palm?nayutaPalm(baseSpec):chargedAttack?boostedMageAttack(baseSpec):baseSpec;
-    const title=(palm?c.name:skill(controlled,id,c.name))+(chargedAttack||chargedGuard?"（溜め）":"");
+    const commandName=palm?c.name:skill(controlled,id,c.name);
+    const hasChargeMark=chargedAttack||chargedGuard;
+    const title=commandName+(hasChargeMark?"（溜め）":"");
     if(id==='quick')button.title=actorName(controlled)==='那由多'?'狐火を発動すると、この戦闘中は紅蓮掌に変化。':'';
     if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
-    if(button.children[0].textContent!==title)button.children[0].textContent=title;
+    const caption=button.firstElementChild;
+    if(caption.firstChild.nodeValue!==commandName)caption.firstChild.nodeValue=commandName;
+    if(caption.lastElementChild.hidden===hasChargeMark)caption.lastElementChild.hidden=!hasChargeMark;
+    caption.classList.toggle("has-charge-mark",hasChargeMark);
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
       button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
@@ -7577,5 +7587,25 @@ body.battle-compact #battle-main>.grid-panel>.grid-layout{
 }
 body.battle-compact #battle-main #grid-viewport{
  flex:1 1 0;height:0;min-height:0;max-height:100%;overflow:hidden;
+}
+</style>
+
+<style>
+/* One command label renderer for story, training and other encounter modes. */
+#battle-main #commands>button>.command-name.has-charge-mark {
+ display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;
+ white-space:nowrap;text-align:center;line-height:1.1;overflow:visible;
+}
+#battle-main #commands .command-charge-marker:not([hidden]) {
+ flex:none;display:inline-block!important;font-size:8px;line-height:1.2;padding:1px 2px;
+ border-radius:3px;background:#6b4b29;color:#fff1bc;font-weight:700;
+}
+@media(max-width:600px),(max-height:530px),(pointer:coarse) {
+ body.battle-compact #battle-main #commands>button>.command-name.has-charge-mark{
+  font-size:min(.9em,10px);gap:1px;
+ }
+ body.battle-compact #battle-main #commands .command-charge-marker:not([hidden]){
+  font-size:7px;padding-inline:1px;
+ }
 }
 </style>

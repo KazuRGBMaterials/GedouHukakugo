@@ -3095,7 +3095,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=fieldViewport1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=battleViewport1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=fieldViewport1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=chargeBadge1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3205,6 +3205,7 @@ function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.s
 const dialogueHeight=n=>n==='那由多'?.8:n==='メイジ'?1.06:1;
 const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
+ if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
  if(hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}}
  const expression=n===speaker?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,expression,'bust');
@@ -3238,7 +3239,7 @@ function faceOf(who){
  const councilFace=council?.portrait(who);
  // Chapter zero portraits are only for actual people seated at the council.
  if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
- const identity=identityFor(who),expression=expressionForScene(identity,line),spec=councilFace??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const identity=identityFor(who),expression=expressionForScene(identity,line),spec=councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
  const key=JSON.stringify([who,label,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
@@ -3650,7 +3651,7 @@ function title(){
  panel('<label>V1.7 / 全画面版　・　全15章　／　一人用試作</label><h2>いま、誰のために戦うのか。</h2><div id="menu"></div><p class="muted">場面ごとにこの端末へ自動保存。章別試遊では本編の記録を上書きしません。<br>台詞の補完・戦闘設定・マップ・人物の絵は仮のものです。</p>')
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('エディタに戻る',()=>{window.location.href='./author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='./versus-fit.html?rev=1631mob'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}))
  if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu));
  const tools=btn('その他・開発ツール',otherMenu);tools.className='other-menu-entry';$('menu').append(tools);
 }
@@ -3659,7 +3660,7 @@ function otherMenu(){
  clear('tools');art.hidden=true;
  panel('<h2>その他・開発ツール</h2><div id="tool-list" class="tool-list"></div><details id="archive-menu" class="archive-menu"><summary>旧バージョン・試験版</summary><p class="muted">旧版は現在のゲームとは別の画面に移動します。</p><div id="archive-list" class="tool-list"></div></details><button id="tools-back" class="tools-back" type="button">タイトルへ戻る</button>');
  const open=path=>()=>{window.location.href=path};
- for(const [label,path] of [['戦闘練習・マップ制作','./practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','./author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
+ for(const [label,path] of [['戦闘練習・マップ制作','../v1.6.55/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','./author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
  const archives=[
   ['旧版 v1.6.53','../v1.6.53/'],
   ['旧版 v1.6.52','../v1.6.52/'],
