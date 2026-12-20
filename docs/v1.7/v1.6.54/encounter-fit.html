@@ -1615,11 +1615,12 @@ const absorbBarrier=(actor,tick,damage)=>{
 };
 const isMagneticAction=id=>id==="magnet"||id==="repel";
 const nanashiMagnetDamage=name=>name==="ナナシ"?12:0;
+const NANASHI_HARVEST="刈り取る十三連撃",NANASHI_STRIKES=13;
 const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.grid?.magneticMarks??{}).some(source=>
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
-const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":id==="repel"?name==="ナナシ":allowsCharacterCommand(name,id);
+const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
- if(action?.commandId!=="barrier"&&action?.commandId!=="repel")return rejectUnauthorizedAction(name,action);
+ if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest")return rejectUnauthorizedAction(name,action);
  if(allowsCommand(name,action.commandId))return false;
  action.status="stopped";return true;
 };
@@ -1892,6 +1893,7 @@ const kakuriHeading=(from,to)=>{
 const kakuriArrow=({x,y})=>[["↖","↑","↗"],["←","·","→"],["↙","↓","↘"]][y+1][x+1];
 
 const authoredLateBattle=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const nanashiHarvestFight=authoredLateBattle&&parent.shakudo.c===6&&parent.shakudo.event[0]==="ナナシ";
 const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
 const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
 const advancePair=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="先遣隊";
@@ -1981,7 +1983,7 @@ const fighterName = (battle,side) => {
   return side.startsWith("enemy") && !battle.grid?.enemyName
     ? label.replace("訓練用の見張り","ネームレス") : label;
 };
-const warnings = { heavy: "heavyWarning", fire: "fireWarning" };
+const warnings = { heavy: "heavyWarning", fire: "fireWarning", nanashiHarvest:"fireWarning" };
 const outcomeSounds = { 勝利: "victory", 敗北: "defeat", 相打ち: "draw" };
 const planningSeconds = 8;
 const urlParams = new URLSearchParams(window.location.search);
@@ -2366,7 +2368,7 @@ function selectFighter(side) {
 }
 
 for (const [id, command] of Object.entries(COMMANDS)) {
-  if(id==="climb")continue;
+  if(id==="climb"||id==="nanashiHarvest")continue;
   const button = document.createElement("button");
   button.type = "button";
   button.hidden=!allowsCommand(actorName(controlled),id);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
@@ -2513,6 +2515,11 @@ function selectBattleCutins(hits,processed,tick){
  const selected=new Map();
  for(const hit of hits||[]){
   if(!hit||hit.tick!==tick||!(hit.damage>0)||hit.evading||!hit.from||processed?.[hit.from]?.interrupt)continue;
+  if(hit.harvestIndex){
+   const key=hit.from+"|harvest";
+   if(!selected.has(key))selected.set(key,{harvest:true,side:hit.from});
+   continue;
+  }
   const id=processed?.[hit.from]?.commandId||hit.attack?.id;
   const jump=id==='jumpSlash',red=hit.attack?.color==='red',core=actorName(hit.from)==='レイン'&&id==='heavy';
   if(!jump&&!red&&!core&&!(actorName(hit.from)==='那由多'&&id==='quick')&&!(actorName(hit.from)==='ロザ'&&id==='heavy'&&rozaFinalScene())&&!(actorName(hit.from)==='ロザ'&&id==='fire'))continue;
@@ -2526,9 +2533,15 @@ function selectBattleCutins(hits,processed,tick){
  return [...selected.values()];
 }
 const originalImages=new Map(),cutinSheets=new Map();
+let harvestArt=null;
+function warmHarvestArt(){
+ if(!nanashiHarvestFight||harvestArt)return;
+ harvestArt=new Image();harvestArt.decoding="async";harvestArt.src=new URL("../../v1.6.54/sprite-art/nanashi-redrawn-stand.webp",document.baseURI).href;
+}
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
 const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
 function preloadCutinArt(){
+ warmHarvestArt();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
  // Keep independent original references for characters not covered by the four new sets.
@@ -2594,6 +2607,35 @@ function presentBattleTick(processed,done){
    const next=()=>{if(frame>=memories.length)return leave();monitor.show(frame++);later(next,1650);};
    monitor.skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
    display(monitor.node);cutinOverlay.setAttribute('aria-hidden','false');monitor.skip.focus({preventScroll:true});next();return;
+  }
+  if(entry.harvest){
+   warmHarvestArt();
+   const series=(battle.grid?.roundHits??[]).filter(h=>h.from===entry.side&&h.harvestIndex).sort((a,b)=>a.harvestIndex-b.harvestIndex);
+   const stage=document.createElement("section");stage.className="harvest-cutin";
+   const picture=document.createElement("canvas");picture.width=116;picture.height=117;picture.className="harvest-portrait";
+   if(readyImage(harvestArt))picture.getContext("2d").drawImage(harvestArt,8,7,116,117,0,0,116,117);
+   else picture.hidden=true;
+   const title=document.createElement("strong");title.className="harvest-title";title.textContent=NANASHI_HARVEST;
+   const slash=document.createElement("i");slash.className="harvest-slash";
+   const count=document.createElement("span"),point=document.createElement("b");
+   count.className="harvest-count";point.className="harvest-number";
+   stage.append(picture,title,slash,count,point);display(stage);
+   let hitIndex=0,total=0;
+   const stroke=()=>{
+    const hit=series[hitIndex++];
+    if(!hit){stage.dataset.done="true";count.textContent=`${series.length} HIT`;point.textContent=`合計 ${total}`;later(show,440);return;}
+    total+=hit.damage;stage.dataset.swing=String(hitIndex);
+    count.textContent=`${hitIndex} / ${NANASHI_STRIKES} HIT`;point.textContent=hit.damage?`−${hit.damage}`:"吸収";
+    slash.style.setProperty("--blade-angle",[-29,34,-15,49,-42,17,-52][(hitIndex-1)%7]+"deg");
+    slash.style.setProperty("--blade-y",(48+((hitIndex*11)%23-11))+"%");
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+     slash.getAnimations?.().forEach(fx=>fx.cancel());
+     slash.animate?.([{opacity:.2,scale:".35 1"},{opacity:1,scale:"1 1",offset:.38},{opacity:.08,scale:"1.15 1"}],{duration:116,easing:"ease-out"});
+    }
+    if(hitIndex%3===1)audio.play("red");
+    later(stroke,94);
+   };
+   later(stroke,580);return;
   }
   const name=actorName(entry.side),plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
@@ -3497,6 +3539,10 @@ function stagePatternCells(grid,origin,spec,axis){
 function attackTargets(battle, side, action) {
   const from = battle.grid[side];
   const spec=action.spec;
+  if(spec?.area==="nanashiHarvest"){
+    const to=action.targetSide;
+    return battle[to]?.hp>0&&opposingSides(battle,side).includes(to)&&adjacent8(from,battle.grid[to])?[to]:[];
+  }
   if(spec?.pattern){
     const cells=new Set(stagePatternCells(battle.grid,from,spec,action.patternAxis).map(cellName));
     return targetableSides(battle,side).filter(id=>footprint(battle.grid[id]).some(p=>cells.has(cellName(p))));
@@ -3561,6 +3607,7 @@ function enemyThreats(battle, perspective = "player") {
   const { grid, tick } = battle;
   return opposingSides(battle, perspective).flatMap(side => {
     const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
+    if(action?.spec?.area==="nanashiHarvest")return [{side,action,cells:footprint(plannedImpactOrigin(battle,side,action)).flatMap(pos=>cellsAround(pos,nearOffsets,grid))}];
     if(action?.spec?.pattern)return [{side,action,cells:stagePatternCells(grid,plannedImpactOrigin(battle,side,action),action.spec,action.patternAxis)}];
     if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
     if(action?.spec?.area==="ray"){
@@ -3644,6 +3691,7 @@ const COMMANDS = Object.freeze({
   barrier: { name: "高域バリア", tc: 3, impact: 3, sc: ANALYZER_SC, level: 0 },
   magnet: { name: "磁力引き寄せ", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
   repel: { name: "磁力排斥", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
+  nanashiHarvest: { name:NANASHI_HARVEST, tc:4, impact:2, sc:4, level:2, color:"red", damage:52, area:"nanashiHarvest" },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
 
@@ -3793,6 +3841,7 @@ function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)) return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
+  if(commandId==="nanashiHarvest"&&(!nanashiHarvestFight||side!=="enemy"||!battle.grid?.nanashiHarvestBooking))return false;
   if (commandId === "move"||commandId==="climb") {
     if (!battle.grid) return false;
     const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side) || battle.grid.versusHumans?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
@@ -3836,6 +3885,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
       action.manualLanding = false;
     }
   }
+  if(commandId==="nanashiHarvest")action.targetSide=targetSide;
   if(command.pattern&&battle.grid){
     const origin=plannedImpactOrigin(battle,side,action);
     action.targetSide=targetFor(battle,side,targetSide,origin);
@@ -4519,6 +4569,13 @@ function advanceGrid(battle, tick) {
    if(!to){reportGrid(battle,damage?`${fighterName(battle,side)}の${label}！ その場で磁力を受けた。`:`${label}：移動先がふさがっている。`);continue;}
    battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick,kind});
    reportGrid(battle,`${fighterName(battle,side)}の${label}！ ${fighterName(battle,target)}が${cellName(to)}へ移動。`);
+   if(nanashiHarvestFight&&side==="enemy"&&kind==="magnet"&&adjacent8(battle.grid[side],to)){
+    battle.grid.nanashiHarvestBooking=true;
+    try{if(reserve(battle,side,"nanashiHarvest",undefined,target)){
+      const follow=battle[side].actions.at(-1);
+      event(battle,`${follow.impact}枠目★ ${NANASHI_HARVEST}：隣接から離れるか、回避・防御。`);
+    }}finally{delete battle.grid.nanashiHarvestBooking;}
+   }
   }
   for(const side of sides){
     const a=actions[side];
@@ -4624,6 +4681,16 @@ function advanceGrid(battle, tick) {
       }
     }
     for (const target of targets) {
+      if(command.area==="nanashiHarvest"){
+        for(let i=0;i<NANASHI_STRIKES;i++){
+          // The authoritative battle slot resolves 13 individual hits; a deterministic seed keeps replays aligned.
+          const seed=(Math.imul(actions[side].id+17*i,0x9e3779b1) >>> (i%7));
+          const baseDamage=3+seed%3;
+          const hit=assessHit({...command,color:undefined,damage:baseDamage},actions[target],tick,false);
+          hits.push({...hit,attack:{...hit.attack,color:command.color},tick,from:side,to:target,harvestIndex:i+1});
+        }
+        continue;
+      }
       const boosted = teamOf(side)==='enemy'&&(hellorRematch||hellorFirst||cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(hellorRematch?2:hellorFirst?1.7:cageHard?3:cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
       const opposingImpact=attacks.get(target)?.command;
@@ -4792,15 +4859,20 @@ function advanceGrid(battle, tick) {
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
     if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage+(hit.absorbed??0) > largest.damage+(largest.absorbed??0) ? hit : largest);
-    for (const { damage, evading, comboBonus } of incoming) {
+    for (const { damage, evading, comboBonus, harvestIndex } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
+        if(!harvestIndex)event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
         if (["jump","climb"].includes(action?.commandId) && action.status === "pending") {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}のジャンプが中断された。`);
         }
-      } else if (evading) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
+      } else if (evading&&!harvestIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
+    }
+    const sweep=incoming.filter(h=>h.harvestIndex);
+    if(sweep.length){
+      const total=sweep.reduce((sum,h)=>sum+h.damage,0);
+      reportGrid(battle,sweep.every(h=>h.evading)?`${fighterName(battle, side)}が${NANASHI_HARVEST}を回避！`:`${NANASHI_HARVEST}：${fighterName(battle, side)}に${sweep.length}連撃、合計${total}ダメージ。`);
     }
     finishAction(actor, action, tick);
     if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0){
@@ -5444,7 +5516,9 @@ function bindBattleGrid({
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
     const cueLabels=patternWarnings.map(({action})=>
       `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="giantSweep"?"正面帯から離れる":"範囲外へ／ロザの青を同じ★へ"}`);
-    if(patternWarnings.length)cue.dataset.fireForecast="true";
+    const comingHarvest=battle.enemy?.actions.find(a=>a.status==="pending"&&a.commandId==="nanashiHarvest"&&a.impact>battle.tick);
+    if(comingHarvest)cueLabels.unshift(`${comingHarvest.impact}枠目★ ${NANASHI_HARVEST}：隣接のみ。離脱・回避・防御！`);
+    if(patternWarnings.length||comingHarvest)cue.dataset.fireForecast="true";
     for(const move of magnetic){
       const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";
       cueLabels.push(`${move.impact}枠目★ ${name}：${nameFor(move.target)} → ${move.blocked?"その場":cellName(move.to)}${move.damage?` · 威力${move.damage}`:""}`);
@@ -7231,4 +7305,39 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
   font-size:6px;letter-spacing:-.4px;
  }
 }
+</style>
+
+<style>
+#battle-cutin .harvest-cutin {
+ position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;
+ background:radial-gradient(ellipse at 58% 48%,#302035 0,#18111f 48%,#100b18 83%);
+ color:#f9ece0;font-family:system-ui,sans-serif;
+}
+#battle-cutin .harvest-cutin::before {
+ content:"";position:absolute;inset:28% -9% 19%;transform:skewY(-9deg);
+ border-block:1px solid #8c5b8e44;background:linear-gradient(100deg,#271a30,#49304944 70%,transparent);z-index:-1;
+}
+#battle-cutin .harvest-portrait {
+ position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);
+ width:auto;height:min(70%,73vw);image-rendering:pixelated;opacity:.93;
+ filter:drop-shadow(0 0 18px #964b9280);
+}
+#battle-cutin .harvest-title {
+ position:absolute;top:max(10px,env(safe-area-inset-top));inset-inline:8%;text-align:center;
+ font-size:clamp(16px,4vw,25px);letter-spacing:.07em;line-height:1.1;color:#ffe3be;z-index:2;
+}
+#battle-cutin .harvest-slash {
+ display:none;position:absolute;top:var(--blade-y,50%);left:18%;width:64%;height:3px;
+ transform:rotate(var(--blade-angle,-24deg));border-radius:60%;z-index:1;
+ background:linear-gradient(90deg,transparent,#ef9bbe,#fff0dc 50%,#ef9bbe,transparent);
+ box-shadow:0 0 8px #e69bb8;
+}
+#battle-cutin .harvest-cutin[data-swing] .harvest-slash{display:block}
+#battle-cutin .harvest-cutin[data-done] .harvest-slash{display:none}
+#battle-cutin .harvest-count,#battle-cutin .harvest-number {
+ position:absolute;left:50%;translate:-50% 0;white-space:nowrap;text-shadow:1px 2px #130c19;z-index:2;
+}
+#battle-cutin .harvest-count {bottom:8%;color:#ffc5d5;font-size:clamp(12px,3vw,17px);font-weight:750}
+#battle-cutin .harvest-number {bottom:16%;color:#fff0d5;font-size:clamp(18px,6vw,31px);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#battle-cutin .harvest-slash{box-shadow:none;opacity:.55}}
 </style>
