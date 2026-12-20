@@ -695,10 +695,16 @@ function expressionForDialogue(name,line){
 }
 // Face-only variants, so the miniature/sprite and battle designs never change.
 const storyFace=(name,size)=>({src:new URL('./story-assets/'+name+'.webp?v=awakeFaces1219',document.baseURI).href,width:size,height:size,x:0,y:0,w:size,h:size});
+const adoptedPortraits=new Map([['メイジ','mage'],['ロザ','roza'],['那由多','nayuta']]);
+const useAdoptedPortraits=new URLSearchParams(location.search).get('faceArt')!=='original1655';
 function artworkFor(name,expression='neutral',kind='face',context=null){
  const who=identityFor(name);
  if(kind==='face'){
   if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
+  const adopted=adoptedPortraits.get(who);
+  if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
+   return storyFace('adopted-'+adopted+'-1220',352);
+  }
   if(who==='レイン'){
    if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
    if(context?.rainCool)return storyFace('rain-cool-face',352);
