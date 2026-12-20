@@ -1630,6 +1630,7 @@ function originalCharacterCommand(name,id,base){
  }
  return command;
 }
+const ROZA_READ_BONUS=8;
 const MAGE_CHARGE_DAMAGE=1.5, MAGE_CHARGE_GUARD_FACTOR=.30;
 const mageChargeAttack=id=>id==="quick"||id==="heavy"||id==="jumpSlash";
 const mageChargeNow=(battle,side)=>actorName(side)==="メイジ"&&battle[side]?.hp>0?battle[side].mageChargeState??null:null;
@@ -2648,7 +2649,7 @@ function renderImpact(side) {
     const calculation = factors.length ? `（${hit.attack.damage} × ${factors.join(" × ")}）` : "";
     const damage = document.createElement("strong");
     damage.textContent = `${hit.damage}ダメージ`;
-    row.append(damage, `${calculation} · ${reason}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
+    row.append(damage, `${calculation} · ${reason}${hit.rozaRead?` · 見切り斬り＋${hit.rozaRead}`:""}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
   }
   panel.replaceChildren(heading, row);
 }
@@ -2821,6 +2822,9 @@ function render(processed) {
     if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
+      button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
+    }
     if(id==="analyzer"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
@@ -2837,6 +2841,7 @@ function render(processed) {
     }
     if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
+    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     button.disabled = !manual || !canReserve(battle, controlled, id);
   }
   if(six)for(const side of ["enemy5","enemy6"]){
@@ -4022,7 +4027,8 @@ function collectTeamCombos(battle, hits, tick, fallenAtStart) {
   for(const [to,group] of groups){
     if(group.size<2)continue;
     const confirmed=[...group.values()];
-    const bonus=Math.max(1,Math.floor(confirmed.reduce((sum,hit)=>sum+hit.damage,0)/5));
+    // Keep the fixed read bonus additive, not a multiplier for combo damage.
+    const bonus=Math.max(1,Math.floor(confirmed.reduce((sum,hit)=>sum+Math.max(0,hit.damage-(hit.rozaRead??0)),0)/5));
     const last=confirmed[confirmed.length-1];
     last.comboBonus=bonus;
     last.damage+=bonus;
@@ -4159,6 +4165,9 @@ function advanceGrid(battle, tick) {
     for (const target of targets) {
       const boosted = teamOf(side)==='enemy'&&(hellorRematch||hellorFirst||cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(hellorRematch?2:hellorFirst?1.7:cageHard?3:cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
+      const opposingImpact=attacks.get(target)?.command;
+      if(actorName(side)==="ロザ"&&!actions[side]?.interrupt&&hit.clashWin&&hit.damage>0
+        &&opposingImpact?.color&&advantage[command.color]===opposingImpact.color)hit.rozaReadCandidate=true;
       if(command.beams>1)reportGrid(battle,`${fighterName(battle,side)}：${command.beams}本のレーザーを一点に集中！`);
       hits.push({ ...hit, tick, from: side, to: target });
     }
@@ -4205,6 +4214,14 @@ function advanceGrid(battle, tick) {
     else if(cageHard&&teamOf(hit.to)==="enemy"){hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");}
     else if(armoredCyborg){hit.damage=Math.max(1,Math.round(hit.damage*0.25));hit.multiplier*=0.25;reportGrid(battle,"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！");}
    }
+  // Apply the fixed bonus after armor and weak-point calculations without
+  // multiplying it, but before mercy, barriers and final HP accounting.
+  for(const hit of hits){
+    if(!hit.rozaReadCandidate||hit.coveredTo||hit.damage<=0)continue;
+    hit.rozaRead=ROZA_READ_BONUS;
+    hit.damage+=hit.rozaRead;
+    event(battle,`${fighterName(battle,hit.from)}の見切り斬り！ 固定ダメージ＋${hit.rozaRead}。`);
+  }
   // If the player became the last survivor while another Hellor action was
   // already booked, suppress its killing blow and grant the same one-time
   // chance. This prevents a queued attack from bypassing the mercy rule.
@@ -5628,7 +5645,7 @@ function bindGridMotion(layer, {
         const hit = battle.lastHits[side];
         if (hit?.tick === battle.tick && hit.damage > 0) {
           sprite.animate?.([{ opacity: 1, filter:"brightness(1)" }, { opacity: .65, filter:"brightness(3) saturate(.2)",offset:.22 }, { opacity: 1,filter:"brightness(1)" }], 260);
-          const impact=document.createElement("span");impact.className="v14-impact";impact.textContent="−"+hit.damage;node.append(impact);
+          const impact=document.createElement("span");impact.className="v14-impact";impact.textContent=(hit.rozaRead?"見切り −":"−")+hit.damage;node.append(impact);
           const fx=impact.animate?.([{opacity:0,transform:"translate(-50%, 0) scale(.65)"},{opacity:1,offset:.18,transform:"translate(-50%,-9px) scale(1.15)"},{opacity:0,transform:"translate(-50%,-32px) scale(1)"}],{duration:650});
           if(fx)fx.finished.then(()=>impact.remove(),()=>impact.remove());else impact.remove();
         }
