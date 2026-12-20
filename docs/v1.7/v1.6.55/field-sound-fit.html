@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#101a20" />
   <script src="../v1.6.54/mob-art.js"></script>
   <script src="../v1.6.55/koro-scene-art.js?v=1"></script>
+  <script src="../v1.6.55/nayuta-dialogue-scene.js?v=1"></script>
   <script src="../v1.6.54/author-field-data.js?v=1"></script>
   <script src="../v1.6.54/author-project.js?v=1"></script>
   <base href="../" />
@@ -639,7 +640,7 @@ function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=fal
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,d%4*120,Math.floor(d/4)*168,120,168,x,y,w,h);ctx.restore();return true;
 }
 if(heroName!=='メイジ')for(const p of WALK_SPEC.poses)walkAsset(heroName,p);
-if(carryingNayuta){walkAsset('那由多（頭乗り）',0);for(const p of WALK_SPEC.poses)walkAsset('ヘルオル',p);}
+if(carryingNayuta){window.GedouNayutaScene?.warmWalk();for(const p of WALK_SPEC.poses)walkAsset('ヘルオル',p);}
 function drawCast(ctx,player,options={}){
  ctx.save();const sh=ctx.createRadialGradient(player.x,player.y+3,1,player.x,player.y+3,19);sh.addColorStop(0,'#07101f99');sh.addColorStop(1,'#07101f00');ctx.fillStyle=sh;ctx.beginPath();ctx.ellipse(player.x,player.y+3,19,7,0,0,Math.PI*2);ctx.fill();ctx.restore();
  if(woundedMage)return drawWoundedMage(ctx,player,options);
@@ -648,6 +649,7 @@ function drawCast(ctx,player,options={}){
  const walking=player.moving&&!options.airborne;
  const pose=walking?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
+ if(carryingNayuta&&window.GedouNayutaScene?.drawWalk(ctx,x+w/2,y+h,h,player.facing,{walking,time:t}))return true;
  if(heroName==='メイジ'){
   if(oldPort.isLayered()&&mageUnarmedVisual?.draw(ctx,player,h,FIELD_AVATAR_SIZE.baselineOffset))return true;
   const drawn=(awakeMageVisual&&options.combatPose!==true&&awakeMageVisual.draw(ctx,player.facing,pose,x,y,w,h,walking?t:null,player.y+FIELD_AVATAR_SIZE.baselineOffset))||(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset,combat:options.combatPose===true}))||oldPort.draw(ctx,player,options);
@@ -663,10 +665,7 @@ function drawCast(ctx,player,options={}){
   return drawn;
  }else if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx,walking?t:null,false,options.combatPose===true)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx,null,false,options.combatPose===true);
  if(carryingKoro&&!window.GedouKoroArt?.draw(ctx,x+w*.565,y+h*.41,h*.52,{carried:true}))frameFor('コロ',player.facing,0,x+w*.25,y-h*.22,w*.63,h*.63,ctx);
- if(carryingNayuta){
-  const raised=y-Math.round(h*.96)-(pose?1:0);
-  if(!fieldAuthored.draw(ctx,'那由多',player.facing,0,x,raised,w,h,null,{seated:true}))frameFor('那由多（頭乗り）',player.facing,0,x,raised,w,h,ctx);
- }
+
  return true;
 }
 const fieldVisualPort={...oldPort,draw:drawCast,

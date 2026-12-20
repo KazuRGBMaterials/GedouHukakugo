@@ -1770,7 +1770,7 @@ const corpusRows={
  ['ロザ｜なんだこの豪邸は！？','after',['時系列｜居住区で暮らし始めた頃','ロザ｜難しいことはわからねえけどさ……','ロザ｜先を見過ぎて今が楽しめないのはもったいなくねえか？','ロザ｜…………いやすまん、雇用主に対して失礼だったな……すみません','レイン｜いいえ、ありがとうロザ'],['ロザ','レイン'],'010-0264']
 ],
 5:[
- ['ロザ｜ぐええッ！　ちょっと、首！','replace',['居住区｜メイジを見た那由多は、ロザの頭に飛び乗った。','ロザ｜那由多お前……首が……'],['ロザ','那由多','メイジ','レイン'],'007-0026'],
+ ['ロザ｜ぐええッ！　ちょっと、首！','replace',['居住区｜メイジを見た那由多は、ロザの肩に飛び乗った。','ロザ｜那由多お前……首が……'],['ロザ','那由多','メイジ','レイン'],'007-0026'],
  ['ロザ｜ぐええッ！　ちょっと、首！','after',['レイン｜那由多。あなたなんで私たちを襲ってきたの？'],['レイン','那由多','ロザ'],'007-0027'],
  ['食卓｜レインの顔色をうかがいながら、那由多が鍋を下ろした。皿は四枚。','after',['時系列｜居住区　／　ある日の遊び','那由多｜ロザ！ロザは召使いね！','ロザ｜お嬢様、わたくしめも多忙の身でして……お遊びに付き合っている時間はございません'],['ロザ','那由多'],'007-0070']
 ],
@@ -3128,7 +3128,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=fieldViewport1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=logNotice1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=rozaShoulder1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=logNotice1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3617,7 +3617,7 @@ function puppetPose(t,n,names,c){
 let openingEarthAge=-1,shelterPanSkipped=false;
 const nayutaBattleAt=data[5].events.findIndex(e=>e.startsWith('!那由多｜'));
 const nayutaTimeskipAt=data[5].events.findIndex((e,i)=>i>nayutaBattleAt&&(e.startsWith('時系列｜')||e.startsWith('@')));
-const nayutaHeadLine='メイジを見た那由多は、ロザの頭に飛び乗った。';
+const nayutaHeadLine='メイジを見た那由多は、ロザの肩に飛び乗った。';
 const rozaNeckLine='那由多お前……首が……';
 function cast(t){
  const c=state?.c||0
@@ -3654,10 +3654,12 @@ function cast(t){
  }
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
  const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
+ if(afterNayutaFight&&!state?.lost?.some(n=>['レイン','メイジ','ロザ','那由多'].includes(n))&&window.GedouNayutaScene?.drawAftermath(ctx,{beat:state.i-nayutaBattleAt-1,age:Math.max(0,t-puppetStart),reduced:puppetMotion.matches,active:speaker}))return;
  const names=(afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
  const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
+ const shoulderLanded=riding&&rideP>=.86&&window.GedouNayutaScene?.shoulderReady();
  let perch=null,riderStart=null;
  // All present participants are retained; render characters on the scene, without opaque portrait cards.
  const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
@@ -3707,9 +3709,10 @@ function cast(t){
   const soles=y+h-17+(isPerch?landing:0);
   if(isPerch){
    const k=Math.min(w*ratio*rozaScale/146,spriteH*rozaScale/190);
-   perch={x:x+w/2-2*k,y:soles-(209-36)*k+3};
+   perch={x:x+w/2-2*k,y:soles-(209-91)*k+3};
   }
-  const dedicated=newCast?.draw(ctx,n,x+w/2,soles,w*ratio*rozaScale,spriteH*rozaScale,{
+  const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing});
+  const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio*rozaScale,spriteH*rozaScale,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches
   })===true;
   const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
@@ -3722,9 +3725,9 @@ function cast(t){
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
-  ctx.fillText(council?.label(n)??n,x+w/2,y+h-5,w-4);ctx.restore();
+  ctx.fillText(paired?'ロザ・那由多':(council?.label(n)??n),x+w/2,y+h-5,w-4);ctx.restore();
  });
- if(riding&&perch&&riderStart){
+ if(riding&&!shoulderLanded&&perch&&riderStart){
   const q=rideP*rideP*(3-2*rideP);
   const x=riderStart.x+(perch.x-riderStart.x)*q;
   const feet=riderStart.y+(perch.y-riderStart.y)*q-14*Math.sin(Math.PI*rideP);
