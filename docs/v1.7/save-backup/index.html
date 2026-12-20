@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>本編セーブのバックアップ｜外道不覚悟</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#12171e;color:#f1ecdf}
+*{box-sizing:border-box}body{margin:0}main{margin:auto;max-width:640px;padding:24px clamp(16px,5vw,30px) 44px}
+h1{font-size:clamp(23px,6vw,32px);margin:.5em 0}.eyebrow{color:#e2c68b;font-size:.9rem}
+h2{font-size:1.14rem;margin:0}p{line-height:1.6;margin:.65em 0}section{background:#1b2330;border:1px solid #3a4754;border-radius:14px;margin:16px 0;padding:16px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:.7em 0}
+button,a.return{padding:8px 12px;min-height:44px;border:1px solid #6d7c8d;border-radius:8px;background:#263443;color:#fff;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #e2c68b}
+a.return{display:inline-flex;align-items:center;text-decoration:none}small{color:#c8d0d9}
+#status{min-height:2.7em;background:#221f19;color:#ffdfa0;border-radius:8px;padding:6px 12px}
+</style></head><body><main>
+<p class="eyebrow">外道不覚悟 / 本編 v1.6.54</p><h1>セーブのバックアップ</h1>
+<p>本編を遊んだのと同じブラウザで開いてください。試遊版の進行は対象外です。</p>
+<section aria-labelledby="file-title"><h2 id="file-title">ファイルに保存・復元</h2>
+<p id="current">本編セーブを確認中…</p>
+<div class="buttons"><button id="export" disabled>JSONを書き出す</button><button id="import">JSONから復元</button><button id="recovery" disabled>復元前の控え</button></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<p><small>本編の進行、同じプレイのフィールド保存位置・経験値が対象です。戦闘中の状態、編集データ、音量設定、対戦ルームは含みません。</small></p>
+</section>
+<section aria-labelledby="cloud-title"><h2 id="cloud-title">Firebaseにバックアップ</h2>
+<p id="availability">Firestoreの公開設定確認待ちです。JSONの書き出し・復元は使えます。</p>
+<div class="buttons"><button id="cloud-connect" disabled>クラウドに接続</button><button id="cloud-save" disabled>バックアップ</button><button id="cloud-load" disabled>クラウドから復元</button><button id="cloud-delete" disabled>クラウドの控えを削除</button></div>
+<p><small>匿名接続のため、ブラウザのデータを消すとクラウドの控えにアクセスできなくなることがあります。別端末への引き継ぎにはJSONを使ってください。</small></p>
+</section><p id="status" role="status" aria-live="polite">書き出しだけでは元のセーブは変わりません。</p>
+<a class="return" href="../v1.6.54/autofit.html">本編を開く</a>
+<noscript>操作するにはJavaScriptを有効にしてください。</noscript>
+</main><script type="module" src="./backup-ui.js"></script></body></html>
