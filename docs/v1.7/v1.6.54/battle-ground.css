@@ -54,3 +54,15 @@
  border-radius:6px;font-size:clamp(10px,2.7vw,13px);line-height:1.22;text-align:center;
  pointer-events:none;
 }
+
+/* Existing soldier and cyborg sheets: broaden only the painted battle layer.
+   The parent sprite keeps its shared tile-foot anchor and motion transforms.
+   The original source sheet, terrain sprite and portrait are untouched. */
+#battle-main .grid-unit[data-mob-hd="true"]>.grid-unit-sprite.is-layered>.sprite-part[data-layer="cast"][style*="/mob-assets/soldier.webp"] {
+ transform:translateY(1px) scale(1.4,.95);
+ transform-origin:50% 100%;
+}
+#battle-main .grid-unit[data-mob-hd="true"]>.grid-unit-sprite.is-layered>.sprite-part[data-layer="cast"][style*="/mob-assets/cyborg.webp"] {
+ transform:translateY(1px) scale(1.32,.95);
+ transform-origin:50% 100%;
+}
