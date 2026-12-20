@@ -21,6 +21,14 @@
  overflow-wrap: anywhere;
 }
 #line > #name { grid-row: 1; }
+/* Keep the unnamed speaker on the same dialogue baseline without revealing a name. */
+#line:not([data-visual-only="true"]) > #name[data-anonymous][hidden] {
+ display: block !important;
+ visibility: hidden;
+}
+#line:not([data-visual-only="true"]) > #name[data-anonymous][hidden]::before {
+ content: "\00a0";
+}
 #line > #say { grid-row: 2; }
 @media(max-height:540px) and (orientation:landscape) {
  #line { --face-lane: clamp(68px,15vw,112px); }

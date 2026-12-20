@@ -80,6 +80,37 @@
  // the voting seats. Do not add a ballot lamp or a new dialogue turn.
  const drafter=Object.freeze({name:'須藤煌星',x:154,y:65,faceRight:true});
  const legacyPrologue=new URLSearchParams(root.location.search).get('prologue')==='original';
+ let councilPicture=null,councilPictureStatus='pending';
+ if(!legacyPrologue){
+  councilPicture=new Image();councilPicture.decoding='async';
+  councilPicture.onload=()=>{councilPictureStatus='ready';};
+  councilPicture.onerror=()=>{councilPictureStatus='failed';};
+  councilPicture.src=source('noah-council-illustration');
+ }
+ function drawCouncilPicture(ctx,step){
+  if(legacyPrologue||councilPictureStatus==='failed')return false;
+  ctx.fillStyle='#080912';ctx.fillRect(0,0,400,204);
+  if(!councilPicture.naturalWidth){
+   ctx.fillStyle='#e6e3df';ctx.font='12px sans-serif';ctx.textAlign='center';
+   ctx.fillText('議場の一枚絵を読み込み中…',200,105);
+   ctx.canvas.dataset.councilView='loading';
+   return true;
+  }
+  const iw=councilPicture.naturalWidth,ih=councilPicture.naturalHeight;
+  const f=Math.min(400/iw,204/ih),w=iw*f,h=ih*f,x=(400-w)/2,y=(204-h)/2;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(councilPicture,x,y,w,h);
+  ctx.canvas.dataset.councilView='still';
+  if(step>=8){
+   // Tachibana's lamp is dark in the painting until his vote; relight
+   // that same fixture alone. Its brass rim remains part of the artwork.
+   const lx=x+w*(1139/1672),ly=y+h*(382/941),rx=w*(26/1672),ry=h*(10/941);
+   ctx.save();ctx.shadowColor='#70f6bb';ctx.shadowBlur=4.2;
+   const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,rx);
+   glow.addColorStop(0,'#e2ffe9');glow.addColorStop(.55,'#9aefce');glow.addColorStop(1,'#68ba92');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(lx,ly,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  return true;
+ }
  function drawDrafter(ctx,speaker){
   if(legacyPrologue)return;
   const {name,x,y,faceRight}=drafter;
@@ -113,7 +144,9 @@
  }
  function drawMeeting(ctx,step,speaker){
   warm();ctx.save();
-  if(step>=10){ctx.fillStyle="#080912";ctx.fillRect(0,0,400,204);ctx.restore();return true;}
+  if(step>=10){delete ctx.canvas.dataset.councilView;ctx.fillStyle="#080912";ctx.fillRect(0,0,400,204);ctx.restore();return true;}
+  if(drawCouncilPicture(ctx,step)){ctx.restore();return true;}
+  ctx.canvas.dataset.councilView='sprites';
   const wall=ctx.createLinearGradient(0,0,0,204);
   wall.addColorStop(0,'#151927');wall.addColorStop(.53,'#2e2a34');wall.addColorStop(1,'#12111a');
   ctx.fillStyle=wall;ctx.fillRect(0,0,400,204);
