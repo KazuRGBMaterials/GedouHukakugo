@@ -85,7 +85,7 @@
   councilPicture=new Image();councilPicture.decoding='async';
   councilPicture.onload=()=>{councilPictureStatus='ready';};
   councilPicture.onerror=()=>{councilPictureStatus='failed';};
-  councilPicture.src=source('noah-council-illustration');
+  councilPicture.src=source('noah-council-illustration')+'?rev=koseiFace1220';
  }
  function drawCouncilPicture(ctx,step){
   if(legacyPrologue||councilPictureStatus==='failed')return false;

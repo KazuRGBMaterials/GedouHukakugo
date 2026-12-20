@@ -19,14 +19,14 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
    close(null,'error',detail);
   }
   const bridge={
-   event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'歩行試験・戦闘訓練':'フィールド近接戦',giftAvailable:false,
+   event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
    tutorial:payload.tutorial===true,playerNameHidden:payload.playerNameHidden===true,
    fieldEncounter:payload.tutorial?null:payload,fieldResult:null,
    hint(message){
     if(!isCurrent())return;
     session.ready=true;win.clearTimeout(session.timeout);
     title.textContent=payload.tutorial?payload.map.name:payload.map.name+'｜'+message;
-    if(bridge.fieldResult?.phase==='finished')session.button.textContent='フィールドへ戻る';
+    if(bridge.fieldResult?.phase==='finished')session.button.textContent=payload.tutorial?'外縁に戻る':'フィールドへ戻る';
    },
    done(){if(isCurrent())close(bridge.fieldResult,'finished');},
    fail
@@ -36,7 +36,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
   const url=new URL('./encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaLesson1220':'fieldEncounter1220'});
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaLessonChapter2':'fieldEncounter1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
@@ -51,7 +51,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
    const overlay=doc.createElement('section');overlay.className='field-battle-overlay';overlay.setAttribute('aria-label',payload.tutorial?'戦闘訓練':'近接戦闘');
    const top=doc.createElement('div');top.className='field-battle-toolbar';
    const title=doc.createElement('strong');
-   const button=doc.createElement('button');button.type='button';button.textContent=payload.tutorial?'ラボに戻る':'離脱';
+   const button=doc.createElement('button');button.type='button';button.textContent=payload.tutorial?'外縁に戻る':'離脱';
    top.append(title,button);overlay.append(top);
    const session=active={payload,overlay,title,button,bridge:null,frame:null,timeout:null,ready:false};
    button.onclick=()=>{if(active!==session)return;const result=session.bridge?.fieldResult;close(result,result?.phase==='finished'?'finished':'retreat');};
