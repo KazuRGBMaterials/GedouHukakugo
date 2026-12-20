@@ -3589,6 +3589,33 @@ function applyDirection(l,say,name,nav){
  let i=0;const tick=()=>{say.textContent=chars.slice(0,++i).join('');if(i<chars.length)later(tick,1000/d.speed);else after();};tick();}
  if(d.before)later(reveal,d.before);else reveal();
 }
+const prologueBreaks=new Map([
+ [
+  "投票権を持つのは5名。2名否認。2名承認。",
+  "投票権を持つのは5名。\n2名否認。2名承認。"
+ ],
+ [
+  "こんなこと、倫理的に許されない……と思うんだが……",
+  "こんなこと、倫理的に許されない……\nと思うんだが……"
+ ],
+ [
+  "痛みを伴う選択でしか、道は切り開けない。あなたが最後です。どうか、ご英断を。",
+  "痛みを伴う選択でしか、道は切り開けない。\nあなたが最後です。\nどうか、ご英断を。"
+ ],
+ [
+  "……わかった。同意する。",
+  "……わかった。\n同意する。"
+ ],
+ [
+  "人類の大半をデータ化し、存続に要する資源を抑える。被験者候補は十代。人類を代表する知性を条件とする。",
+  "人類の大半をデータ化し、存続に要する資源を抑える。\n被験者候補は十代。\n人類を代表する知性を条件とする。"
+ ],
+ [
+  "宇宙へ向けて救援を求める。応答が届くまで、人類はここで生き延びなくてはならない。",
+  "宇宙へ向けて救援を求める。\n応答が届くまで、人類はここで生き延びなくてはならない。"
+ ]
+]);
+const prologueCopy=text=>prologueBreaks.get(text)??text;
 const councilFaceWaited=new Set();
 let councilFaceGate=null;
 function cancelCouncilFaceGate(){
@@ -3663,13 +3690,14 @@ function show(){
  const nav=$('nav'),name=$('name'),say=$('say')
  name.textContent=(state.c===0?window.GedouCouncilArt?.label(a):null)??speakerLabel(c,state.i,a);
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
- say.textContent=b||'';faceOf(a);if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ if(state.c===0)say.dataset.prologueCopy='';
+ say.textContent=state.c===0?prologueCopy(b||''):b||'';faceOf(a);if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(a==='時系列'){name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
  const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
  const choiceKey=c.id+'-'+state.i;
- function presentDocument(k){name.textContent=params[k];say.textContent=params[k+1];}
+ function presentDocument(k){name.textContent=params[k];say.textContent=prologueCopy(params[k+1]);}
  for(let k=1;k+1<params.length;k+=2)nav.append(btn(params[k],()=>{
   if(firstDocument){
    state.choice[choiceKey]=params[k];presentDocument(k);
