@@ -1611,7 +1611,7 @@ function originalCharacterCommand(name,id,base){
  if(name==='メイジ'){
   if(id==='fire')return {...command,id,name:'灼紅砲',area:'mageFan',radius:3};
   if(id==='jump')return {...command,id,name:'力溜め',mageCharge:true};
-  if(id==='jumpSlash')return {...command,id,name:'突撃',area:'mageRush',radius:3};
+  if(id==='jumpSlash')return {...command,id,name:'突撃',area:'mageRush',radius:3,requires:null,impact:1};
  }
  // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
  if(name==='ロザ'&&command.color&&(launchParams.get('rozaFast')??'1')==='1'){
@@ -1630,6 +1630,22 @@ function originalCharacterCommand(name,id,base){
  }
  return command;
 }
+const MAGE_CHARGE_DAMAGE=1.5, MAGE_CHARGE_GUARD_FACTOR=.30;
+const mageChargeAttack=id=>id==="quick"||id==="heavy"||id==="jumpSlash";
+const mageChargeNow=(battle,side)=>actorName(side)==="メイジ"&&battle[side]?.hp>0?battle[side].mageChargeState??null:null;
+function mageChargeBefore(battle,side,impact=Infinity){
+ if(actorName(side)!=="メイジ"||!battle[side]?.hp)return null;
+ let charge=mageChargeNow(battle,side);
+ const actions=battle[side].actions.filter(a=>!a.interrupt&&a.status==="pending"&&a.impact>battle.tick&&a.impact<impact)
+  .sort((a,b)=>a.impact-b.impact);
+ for(const a of actions){
+  if(a.spec?.mageCharge)charge={guardReady:true};
+  else if(mageChargeAttack(a.commandId))charge=null;
+  else if(charge&&a.commandId==="guard")charge={guardReady:false};
+ }
+ return charge;
+}
+const boostedMageAttack=command=>({...command,damage:Math.round(command.damage*MAGE_CHARGE_DAMAGE),mageCharged:true});
 const NAYUTA_PALM_POWER=18;
 const NAYUTA_EMBER_TURNS=5;
 const NAYUTA_EMBER_DAMAGE=2;
@@ -1649,6 +1665,11 @@ function plannedNayutaPalm(state,side,impact=Infinity){
 function actionTitle(state,side,action){
  if(!action)return '';
  const id=action.commandId;
+ if(!action.interrupt&&actorName(side)==="メイジ"){
+  const charge=action.status==="pending"?mageChargeBefore(state,side,action.impact):null;
+  if((id==="quick"||id==="heavy")&&(action.spec?.mageCharged||charge))return skill(side,id,action.spec?.name||COMMANDS[id]?.name||"")+"（溜め）";
+  if(id==="guard"&&(action.spec?.mageChargedGuard||charge?.guardReady))return "防御（溜め）";
+ }
  if(id==='quick'&&!action.interrupt&&actorName(side)==='那由多'){
   return action.status==='resolved'?(action.spec?.name||'ビンタ'):plannedNayutaPalm(state,side,action.impact)?'紅蓮掌':'ビンタ';
  }
@@ -2698,6 +2719,8 @@ function render(processed) {
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
     const shield=barrierFor(battle[side],battle.tick);
     if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
+    const charge=mageChargeNow(battle,side);
+    if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
@@ -2783,14 +2806,17 @@ function render(processed) {
   const manual = canControl(controlled)&&isManual(battle, controlled);
   renderInterruptPanel(manual);
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
+  const mageForecast=mageChargeBefore(battle,controlled);
   for (const [id, button] of buttons) {
     const allowed=allowsCommand(actorName(controlled),id);
     button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));
     if(!allowed)continue;
     const baseSpec=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
     const palm=id==='quick'&&actorName(controlled)==='那由多'&&nayutaPalmReady(battle,controlled);
-    const c=palm?nayutaPalm(baseSpec):baseSpec;
-    const title=palm?c.name:skill(controlled,id,c.name);
+    const chargedAttack=!!mageForecast&&(id==="quick"||id==="heavy");
+    const chargedGuard=!!mageForecast?.guardReady&&id==="guard";
+    const c=palm?nayutaPalm(baseSpec):chargedAttack?boostedMageAttack(baseSpec):baseSpec;
+    const title=(palm?c.name:skill(controlled,id,c.name))+(chargedAttack||chargedGuard?"（溜め）":"");
     if(id==='quick')button.title=actorName(controlled)==='那由多'?'狐火を発動すると、この戦闘中は紅蓮掌に変化。':'';
     if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
@@ -2799,12 +2825,18 @@ function render(processed) {
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
     }
+    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目に完了。移動・待機・被弾では解除せず、通常攻撃・強打・突撃の発動まで保持。";
+    if(chargedAttack)button.title="威力1.5倍。予約ではなく発動時に溜めを消費。";
+    if(id==="guard"&&actorName(controlled)==="メイジ"){
+      if(chargedGuard)button.children[1].textContent+= " · 70%軽減";
+      button.title=chargedGuard?"この力溜めで最初の防御を強化。攻撃に使える溜めは残る。":"防御で攻撃用の溜めは消費しません。";
+    }
     if(id==="barrier"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 各HP${BARRIER_HP}`;
       button.title=`レインと生存中の味方全員にバリアHP${BARRIER_HP}。発動枠を含む${BARRIER_SLOTS}枠。重ね掛けは回復・延長のみ。`;
     }
     if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
-    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?"直前に力溜めを予約してください":"直前にジャンプを予約してください";
+    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
     button.disabled = !manual || !canReserve(battle, controlled, id);
   }
   if(six)for(const side of ["enemy5","enemy6"]){
@@ -3165,6 +3197,7 @@ function plannedPosition(battle, side = "player") {
     if (action.status !== "pending" || action.impact <= battle.tick) continue;
     if (["move","climb"].includes(action.commandId)) position = {...action.destination,span:position.span||1};
     if (action.commandId === "jumpSlash") {
+      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, position,true);
       if (target) position = jumpLanding(battle, side, target, position, action.landing, action.manualLanding) ?? position;
     }
@@ -3183,6 +3216,7 @@ function mageRushOrigin(battle, side, rush) {
       const legal = action.commandId === "climb" ? canClimb : canStep;
       if (legal(battle, side, from, action.destination)) from = {...action.destination, span: from.span || 1};
     } else if (action.commandId === "jumpSlash" && !actions.some(a => a.id === action.requiresId && a.status === "stopped")) {
+      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, from,true);
       from = jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ?? from;
     }
@@ -3453,6 +3487,7 @@ function canReserve(battle, side, commandId, destination) {
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
   }
   if (start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
+  if(command.area==="mageRush"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
   return !command.requires || (battle.grid&&highShortcut(battle,side,commandId)) || (previous?.commandId === command.requires && previous.end === start - 1 && previous.status !== "stopped");
 }
 
@@ -3713,7 +3748,7 @@ function colorMultiplier(attack, targetCommand) {
 function assessHit(attack, targetAction, tick, clashWin) {
   if (!attack) return null;
   const target = targetAction?.commandId === "move" ? MOVE : targetAction ? (targetAction.spec||COMMANDS[targetAction.commandId]) : null;
-  const guardFactor = targetAction?.commandId === "guard" ? .45 : 1;
+  const guardFactor = targetAction?.commandId === "guard" ? (targetAction.spec?.mageChargedGuard?MAGE_CHARGE_GUARD_FACTOR:.45) : 1;
   const evading = emergencyDodging(targetAction,tick) || targetAction?.commandId === "dodge" && !targetAction.interrupt && targetAction.impact === tick;
   const multiplier = clashWin ? 2 : colorMultiplier(attack, target);
   const damage = evading ? 0 : Math.round(attack.damage * multiplier * guardFactor);
@@ -4051,17 +4086,42 @@ function advanceGrid(battle, tick) {
     }
     reportGrid(battle,`${actionTitle(battle,side,a)}：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${duration}ターン）！`);
   }
+  // Guard's first activation spends only its own bonus, regardless of how
+  // many opponents hit in this slot. The offensive charge stays ready.
+  for(const side of sides){
+    const a=actions[side],charge=mageChargeNow(battle,side);
+    if(!charge?.guardReady||a?.interrupt||a?.commandId!=="guard"||a.status!=="pending"||a.impact!==tick)continue;
+    a.spec={...(a.spec||COMMANDS.guard),id:"guard",mageChargedGuard:true};
+    charge.guardReady=false;
+    event(battle,`${fighterName(battle,side)}：力溜めで防御を強化。攻撃用の溜めは保持。`);
+  }
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
     const base = attackAt(action, tick);
     if (!base) continue;
     const nayuta=actorName(side)==='那由多';
-    const command=nayuta&&action.commandId==='quick'&&!action.interrupt&&nayutaPalmReady(battle,side)?nayutaPalm(base):base;
-    if(command!==base)action.spec=command;
+    let command=nayuta&&action.commandId==='quick'&&!action.interrupt&&nayutaPalmReady(battle,side)?nayutaPalm(base):base;
     // Already-reserved attacks are deliberately withheld throughout mercy.
     if (battle.grid.enemyType==="hellor" && battle.grid.enemyTactics==="optimal"
         && battle.grid.hellorMercy?.active && teamOf(side)==="enemy") continue;
+    if(!action.interrupt&&actorName(side)==="メイジ"&&mageChargeAttack(action.commandId)){
+      const charge=mageChargeNow(battle,side);
+      if(command.area==="mageRush"){
+        const target=targetFor(battle,side,action.targetSide,battle.grid[side],true);
+        if(!charge||!jumpLanding(battle,side,target,battle.grid[side],action.landing,action.manualLanding)){
+          action.status="stopped";
+          reportGrid(battle,charge?"突撃の到達地点がふさがった。力溜めは保持。":"力溜めが完了していないため、突撃は発動できなかった。");
+          continue;
+        }
+      }
+      if(charge){
+        if(action.commandId!=="jumpSlash")command=boostedMageAttack(command);
+        delete battle[side].mageChargeState;
+        event(battle,`${fighterName(battle,side)}が力溜めを${action.commandId==="jumpSlash"?"突撃":"打撃"}に使った。`);
+      }
+    }
+    if(command!==base)action.spec=command;
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
     if (targets.length||foxRelease||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
@@ -4236,7 +4296,11 @@ function advanceGrid(battle, tick) {
       } else if (evading) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
     }
     finishAction(actor, action, tick);
-    if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0)battle.grid.mageCutins.push({side,tick,id:'jump'});
+    if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0){
+      actor.mageChargeState={guardReady:true};
+      battle.grid.mageCutins.push({side,tick,id:'jump'});
+      event(battle,`${fighterName(battle,side)}：力溜め完了。攻撃・突撃の発動まで保持。`);
+    }
   }
 
   for(const combo of battle.grid.teamCombos)
@@ -4272,6 +4336,7 @@ function advanceGrid(battle, tick) {
    for(const side of sides){
      const actor=battle[side];
      if(actor.barrier&&(actor.barrier.through<=tick||!actor.hp))delete actor.barrier;
+     if(!actor.hp)delete actor.mageChargeState;
    }
    if(pendingEmbers.length){
      const embers=battle.grid.nayutaEmbers??={};
@@ -4817,7 +4882,7 @@ function bindBattleGrid({
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -5439,12 +5504,14 @@ function bindGridMotion(layer, {
     const node = document.createElement("div");
     const sprite = document.createElement("span");
     const effect = document.createElement("span");
+    const chargeBadge = document.createElement("span");
+    chargeBadge.className="mage-charge-indicator";chargeBadge.hidden=true;
     node.className = `grid-unit grid-unit-${side}${side.startsWith("enemy") ? " grid-unit-enemy" : side.startsWith("ally") ? " grid-unit-ally" : ""}`;
     sprite.className = "grid-unit-sprite";
     effect.className = "grid-unit-effect";
-    node.append(effect, sprite);
+    node.append(effect, sprite,chargeBadge);
     layer.append(node);
-    return { node, sprite, effect };
+    return { node, sprite, effect,chargeBadge };
   });
   const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const authoredDeck=createBattleSpriteDeck(document,window);
@@ -5483,6 +5550,12 @@ function bindGridMotion(layer, {
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
+      const charge=mageChargeNow(battle,side);
+      unit.chargeBadge.hidden=!charge;
+      if(charge){
+        unit.chargeBadge.textContent=charge.guardReady?"溜＋盾":"溜";
+        unit.chargeBadge.title=charge.guardReady?"力溜め保持・防御強化可":"力溜め保持・防御強化使用済み";
+      }
       const shield=barrierFor(battle[side],battle.tick);
       if(shield){
         node.dataset.barrier=String(shield.hp);
@@ -6240,6 +6313,10 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main .mage-charge-indicator:not([hidden]) {
+ position:absolute;top:2%;right:2%;z-index:6;pointer-events:none;white-space:nowrap;padding:0 3px;
+ border:1px solid #f8c375;border-radius:7px;background:#3e2119;color:#ffe1a0;font:bold clamp(8px,2vw,11px)/1.1 system-ui;
+}
 #battle-main .grid-unit[data-barrier]::after{
  content:"盾 " attr(data-barrier);position:absolute;bottom:3%;left:50%;transform:translateX(-50%);
  z-index:6;pointer-events:none;white-space:nowrap;padding:0 3px;border:1px solid #8ff5ff;border-radius:8px;
