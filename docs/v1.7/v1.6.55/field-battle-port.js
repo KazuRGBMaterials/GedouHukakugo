@@ -78,10 +78,21 @@ html[data-tutorial-fit] #battle-main .battle-log-bar:has(>.grid-move-feedback:no
  display:none;
 }
 html[data-tutorial-fit] #battle-main .battle-log-bar>#battle-log-open{grid-area:1 / 2}
+html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]{
+ display:block;text-align:center;font-size:0;line-height:10px;white-space:nowrap;
+ min-width:0;max-width:100%;letter-spacing:0;
+}
+html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]::before{
+ content:attr(data-training-charge);font-size:9px;line-height:10px;
+}
+html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]::after{
+ content:"溜";display:inline-block;font-size:7px;line-height:9px;margin-inline-start:2px;
+ border-radius:2px;padding:0 1px;background:#6b4b29;color:#fff1bc;vertical-align:1px;
+}
 @media (max-width:600px) and (orientation:portrait){
  /* Keep the message and history above the board, away from Safari's bottom bar. */
  html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel>.grid-layout{order:1}
- html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel>.battle-compact-inline-feedback{order:2}
+ html[data-tutorial-fit] body.battle-compact #battle-main>.grid-panel .grid-layout>.grid-info{order:-1}
  html[data-tutorial-fit] body.battle-compact #battle-main>.battle-status{
   height:auto;max-height:28px;font-size:10px;line-height:12px;
   overflow:hidden;overflow-wrap:normal;
@@ -93,15 +104,28 @@ html[data-tutorial-fit] #battle-main .battle-log-bar>#battle-log-open{grid-area:
   if(status){
    const conciseStatus=()=>{
     const line=status.textContent;
-    if(line==='予約受付中'||/^一時停止 · \d+枠$/.test(line))return;
+    if(line==='予約受付中'||/^(一時停止|戦闘中) · \d+枠$/.test(line))return;
     const paused=line.match(/^一時停止中 · (\d+) 枠経過 · 予約できます$/);
+    const running=line.match(/^戦闘中 · (\d+) 枠経過$/);
     const short=line.startsWith('技や移動を予約し、準備ができたら')?'予約受付中':
-      paused?`一時停止 · ${paused[1]}枠`:'';
+      paused?`一時停止 · ${paused[1]}枠`:running?`戦闘中 · ${running[1]}枠`:'';
     if(short){status.title=line;status.textContent=short;}
     else status.removeAttribute('title');
    };
    new win.MutationObserver(conciseStatus).observe(status,{childList:true,characterData:true,subtree:true});
    conciseStatus();
+  }
+  const commands=inner.getElementById('commands');
+  if(commands){
+   const markCharge=()=>{
+    for(const label of commands.querySelectorAll('button > span:first-child')){
+     const name=label.textContent.match(/^(通常攻撃|強打|防御)（溜め）$/)?.[1];
+     if(name){if(label.dataset.trainingCharge!==name)label.dataset.trainingCharge=name;}
+     else if(label.hasAttribute('data-training-charge'))label.removeAttribute('data-training-charge');
+    }
+   };
+   new win.MutationObserver(markCharge).observe(commands,{childList:true,characterData:true,subtree:true});
+   markCharge();
   }
   function dockMoveFeedback(){
    const feedback=inner.querySelector('.grid-move-feedback');
