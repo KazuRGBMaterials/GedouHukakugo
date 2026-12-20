@@ -3028,6 +3028,8 @@ narration.add('外縁');
 }
 // Author correction: Roza's silent festival aside, with the same story position.
 if(data[7].events[12]==="ロザ｜（明日から昼飯はもやしだな）")data[7].events[12]="ロザ｜しばらく昼飯は『もやし』だな……";
+// Recovery dialogue correction at stable row positions.
+for(const [i,old,line] of [[55,"ロザ｜ああ、すまん……あっ。ありがとな。那由多。","ロザ｜そうだな……すまん……あっ。ありがとな、那由多。"],[57,"那由多｜……ん。","那由多｜ん……！"]])if(data[8].events[i]===old)data[8].events[i]=line;
 // Author-reviewed portraits. Manual edits in the studio still override this baseline.
 const reviewPortraits=window.GedouStoryPortraitPlan;
 if(new URLSearchParams(location.search).get('faceArt')!=='original1655'&&reviewPortraits){
