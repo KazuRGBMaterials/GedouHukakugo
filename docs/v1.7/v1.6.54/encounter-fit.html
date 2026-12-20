@@ -1679,6 +1679,9 @@ function actionTitle(state,side,action){
 function characterCommand(name,id,base,side){
  const d=originalCharacterCommand(name,id,base),custom=practice?.character;
  const damage=custom&&name===custom.base?custom.damage?.[id]:authorCharacters&&authorPartySides.has(side)?authorCharacters[name]?.damage?.[id]:undefined;
+ if(cyborgLesson&&side==="enemy"&&name==="サイボーグ"&&id==="heavy"){
+   return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
+ }
  return damage===undefined?d:{...d,damage};
 }
 const moveNames={
@@ -1779,6 +1782,10 @@ const cageHard=cageBoost&&new URLSearchParams(location.search).get('cageHard')==
 const hellorRematch=parent.shakudo.c===11&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorRematch')==='1';
 const hellorFirst=parent.shakudo.c===9&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorFirst')==='1';
  const rozaCyborgBoost=parent.shakudo.c===4&&parent.shakudo.event[0]==='サイボーグ';
+const cyborgLesson=rozaCyborgBoost&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const CYBORG_SEAM_TURNS=2, CYBORG_SEAM_MULTIPLIER=1.5;
+const cyborgSeam=(battle,tick)=>cyborgLesson&&battle.enemy?.hp>0&&
+  (battle.grid?.cyborgOpenFrom??Infinity)<=tick&&tick<=(battle.grid?.cyborgOpenThrough??-1);
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
 // Story boss: telegraphed high-output attack at slot 20, then every 12 slots.
 const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
@@ -2649,7 +2656,7 @@ function renderImpact(side) {
     const calculation = factors.length ? `（${hit.attack.damage} × ${factors.join(" × ")}）` : "";
     const damage = document.createElement("strong");
     damage.textContent = `${hit.damage}ダメージ`;
-    row.append(damage, `${calculation} · ${reason}${hit.rozaRead?` · 見切り斬り＋${hit.rozaRead}`:""}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
+    row.append(damage, `${calculation} · ${reason}${hit.cyborgSeam?" · 装甲の継ぎ目":""}${hit.rozaRead?` · 見切り斬り＋${hit.rozaRead}`:""}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
   }
   panel.replaceChildren(heading, row);
 }
@@ -2764,6 +2771,9 @@ function render(processed) {
      else if(controlled===id)controlled=battle.grid.versusHumans.find(s=>battle[s]?.hp)||id;
      render();return true;
     };
+  }
+  if(cyborgLesson&&battle.phase==="planning"){
+    el("battle-status").textContent="レインのアナライザーで装甲を見抜く。装甲拳の後も、継ぎ目を狙える。";
   }
   if(onlineMode){const won=onlineSide&&(teamOf(onlineSide)==="enemy"?battle.outcome==="敗北":battle.outcome==="勝利");el("battle-status").textContent=(onlineActive?`操作：${fighterName(battle,onlineActive)} · `:onlineSide?"CPU操作中 · ":"観戦 · ")+(battle.phase==="finished"?(battle.outcome==="相打ち"?"相打ち":onlineSide?(won?"勝利":"敗北"):battle.outcome==="勝利"?"味方側勝利":"敵側勝利"):battle.phase==="planning"?"初手を予約してください":networkPaused?`一時停止 · ${battle.tick}枠経過`:`${battle.tick}枠経過`);}
   if (renderGrid) {
@@ -3875,6 +3885,17 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  // This tutorial boss alternates its telegraphed punch and a shorter attack
+  // when in melee range. Movement/terrain still use the common enemy planner.
+  if(cyborgLesson&&side==="enemy"&&adjacent8(grid[side],grid[target])){
+    const attack=actor.cyborgLastAttack==="heavy"?"quick":"heavy";
+    if(canChoose(attack)&&reserve(battle,side,attack,undefined,target)){
+      actor.cyborgLastAttack=attack;actor.previousAction=attack;
+      actor.decision=(actor.decision??0)+1;
+      return;
+    }
+    if(reserve(battle,side,"wait"))return;
+  }
   // Give players one plainly telegraphed chance to match the boss's red impact.
   if(side==='enemy'&&battle.tick===0&&isFinalDuel(parent.shakudo)&&fireReaches(grid[side],grid[target],grid)
       &&reserve(battle,side,'fire',undefined,target)){
@@ -4139,6 +4160,14 @@ function advanceGrid(battle, tick) {
     reportGrid(battle,'技がぶつかり、モニターに別の時間が映った。');
   }
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
+  const punch=actions.enemy;
+  // Even a dodge or a whiff gives the attacker a recovery window. Stopping the
+  // punch before it releases is different: no spent motion, so no opening.
+  if(cyborgLesson&&punch?.spec?.cyborgHeavy&&punch.status==="pending"&&punch.impact===tick&&!stopped.has("enemy")){
+    battle.grid.cyborgOpenFrom=tick+1;
+    battle.grid.cyborgOpenThrough=tick+CYBORG_SEAM_TURNS;
+    reportGrid(battle,`装甲拳の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`);
+  }
   const hits = [];
   const landings = new Map();
   for (const [side, { command, targets }] of attacks) {
@@ -4212,7 +4241,16 @@ function advanceGrid(battle, tick) {
     const armoredCyborg=rozaCyborgBoost&&teamOf(hit.to)==="enemy";
     if(analyzed){const multiplier=armoredCyborg?3:analysisMultiplier;hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;}
     else if(cageHard&&teamOf(hit.to)==="enemy"){hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");}
-    else if(armoredCyborg){hit.damage=Math.max(1,Math.round(hit.damage*0.25));hit.multiplier*=0.25;reportGrid(battle,"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！");}
+    else if(armoredCyborg&&hit.to==="enemy"&&cyborgSeam(battle,tick)){
+      hit.damage=Math.round(hit.damage*CYBORG_SEAM_MULTIPLIER);
+      hit.multiplier*=CYBORG_SEAM_MULTIPLIER;
+      hit.cyborgSeam=true;
+      event(battle,"装甲の継ぎ目に命中！");
+    }else if(armoredCyborg){
+      hit.damage=Math.max(1,Math.round(hit.damage*0.25));
+      hit.multiplier*=0.25;
+      reportGrid(battle,cyborgLesson?"重装甲で軽減。弱点解析か、装甲拳の後の継ぎ目を狙え！":"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！");
+    }
    }
   // Apply the fixed bonus after armor and weak-point calculations without
   // multiplying it, but before mercy, barriers and final HP accounting.
@@ -4887,6 +4925,7 @@ function bindBattleGrid({
        const shot=Object.entries(processed).some(([who,a])=>a?.status==="resolved"&&a.impact===battle.tick&&a.spec?.range&&a.performedTarget&&rayCells(battle.grid[who],battle.grid[a.performedTarget],battle.grid,a.spec.range).some(c=>c.x===position.x&&c.y===position.y));
        if(fox||shot)button.animate?.([{filter:"brightness(1)"},{filter:fox?"brightness(2) sepia(.8) saturate(3)":"brightness(2.5) saturate(.5)",offset:.3},{filter:"brightness(1)"}],{duration:600});
       }
+      if(id==="enemy"&&cyborgSeam(battle,battle.tick+1))button.className+=" cyborg-seam-open";
       if(id&&(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?controlled:teamOf(controlled)]?.[id]:battle.grid.analysis?.[id])>=battle.tick)button.className+=" v14-analyzed";
       const rushStart = rush && label === cellName(landingOrigin);
       if (booked || rushStart) button.className += " grid-booked";
@@ -4899,7 +4938,7 @@ function bindBattleGrid({
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -4920,7 +4959,16 @@ function bindBattleGrid({
     notices.sort((a,b)=>a.impact-b.impact);
     cue.dataset.fireForecast=String(notices.some(n=>n.fox));
     cue.title=blast?`大規模火炎：${nayutaSafeLabel(blast.impact)}が安全。コアショットで中断可。`:"";
-    cue.textContent=notices.map(n=>n.text).join(" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
+    const cyborgOpen=cyborgSeam(battle,battle.tick+1)&&battle.phase==="running";
+    const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
+    const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
+    const cueLabels=[];
+    if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
+    if(cyborgOpen)cueLabels.push(`継ぎ目露出 · あと${battle.grid.cyborgOpenThrough-battle.tick}枠`);
+    else if(cyborgWindup)cueLabels.push(`${cyborgWindup.impact}枠目★ 装甲拳 · 発動後に隙`);
+    if(cyborgOpen||cyborgWindup)cue.dataset.fireForecast="true";
+    if(cyborgOpen)cue.title="今から着弾する攻撃が装甲の継ぎ目を捉えます。";
+    cue.textContent=[...cueLabels,...notices.filter(n=>!cyborgWindup||!n.text.includes("装甲拳")).map(n=>n.text)].join(" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
     const location = plannedCell === playerCell ? playerCell : `${playerCell} → ${plannedCell}`;
     const name = nameFor(controlled);
     const aiming = previewTarget && manual ? ` · 狙い ${nameFor(previewTarget)}` : "";
@@ -6330,6 +6378,7 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main .grid-cell.cyborg-seam-open{box-shadow:inset 0 0 0 2px #ffbd68,inset 0 0 12px #ed8d4350}
 #battle-main .mage-charge-indicator:not([hidden]) {
  position:absolute;top:2%;right:2%;z-index:6;pointer-events:none;white-space:nowrap;padding:0 3px;
  border:1px solid #f8c375;border-radius:7px;background:#3e2119;color:#ffe1a0;font:bold clamp(8px,2vw,11px)/1.1 system-ui;
