@@ -598,7 +598,25 @@ function walkAsset(name,pose=0){
  }
  return walkingAssets.get(key);
 }
+// Use the approved 8-direction battle art for Ange in the Sisters' living quarters.
+const sistersScene=parent.shakudo?.c===3&&parent.shakudo?.event?.[0]==='居住区'&&!parent.shakudo?.userMap;
+const sistersAnge=sistersScene?new Image():null;
+if(sistersAnge){
+ sistersAnge.decoding='async';
+ sistersAnge.src=new URL('./v1.6.54/sprite-art/recast-ange-redraw-battle.webp',document.baseURI).href;
+}
+function drawSistersAnge(ctx,facing,x,y,w,h){
+ if(!sistersAnge||sistersAnge.naturalWidth!==512||sistersAnge.naturalHeight!==288)return false;
+ const dir=Math.max(0,dirs.indexOf(facing));
+ const pivot=[63.5,64,64,64.5,63.5,64,64.5,64][dir];
+ const scale=h/94;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(sistersAnge,dir%4*128,Math.floor(dir/4)*144,128,144,
+  x+w/2-pivot*scale,y+h-118*scale,128*scale,144*scale);
+ ctx.restore();return true;
+}
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
+ if(name==='アンジェ'&&drawSistersAnge(ctx,facing,x,y,w,h))return true;
  if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat}))return true;
  if(name==='メイジ'||name==='M-AGE'){
   // NPC/cutscene M-AGE uses the same old field layers, even without a player.
