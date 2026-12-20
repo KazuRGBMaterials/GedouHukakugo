@@ -2,6 +2,9 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
+ const showStudy=new URLSearchParams(location.search).get('dialogueArt')==='reference1220';
+ const study={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
+ const studySlots=Object.freeze({'メイジ':0,'ロザ':1,'那由多':2,'レイン':3,'ヘルオル':4,'アンジェ':5,'パッツェ':6,'ジェシカ':7});
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
@@ -19,12 +22,14 @@
   if(!pack.image){pack.image=new Image();pack.image.decoding='async';pack.image.src=new URL(pack.file,base).href;}
   return pack.image;
  }
- function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false}={}){
+ function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true}={}){
   const lookRight=name==='レイン'&&action==='rain-aim-right';
   const pose=lookRight?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
   const revised=name==='レイン'?(pose==='rain-drawgun'?1:0):name==='ロザ'&&pose==='roza-retort'?2:-1;
   const revisedImage=revised>=0?imageFor(adjustment):null;
-  const frame=revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
+  const candidate=showStudy&&neutralPreview&&!pose&&Object.hasOwn(studySlots,name)?imageFor(study):null;
+  const studyReady=candidate?.naturalWidth===W*study.cols&&candidate?.naturalHeight===H*study.rows;
+  const frame=studyReady?[study,studySlots[name]]:revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
   if(!frame)return false;
   const [pack,index]=frame,im=imageFor(pack);
   if(im.naturalWidth!==W*pack.cols||im.naturalHeight!==H*pack.rows)return false;
@@ -143,6 +148,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
  window.GedouDedicatedDialogueCast.warm();
 })();

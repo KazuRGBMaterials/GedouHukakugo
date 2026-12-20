@@ -1,7 +1,7 @@
 // Scene-specific dialogue puppets and the matching shoulder-carry field atlas.
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
- const sprites={after:'nayuta-aftermath-atlas.webp',shoulder:'roza-nayuta-shoulder.webp',walk:'roza-nayuta-shoulder-field-v2.webp'};
+ const sprites={after:'nayuta-aftermath-atlas.webp',shoulder:'roza-nayuta-shoulder-dialogue-v2.webp',walk:'roza-nayuta-shoulder-field-v2.webp'};
  const images=new Map();
  const clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>{x=clamp(x);return x*x*(3-2*x);};

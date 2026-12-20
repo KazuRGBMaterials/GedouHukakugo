@@ -3713,7 +3713,7 @@ function cast(t){
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing});
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio*rozaScale,spriteH*rozaScale,{
-   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches
+   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
