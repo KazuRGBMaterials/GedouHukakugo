@@ -11,7 +11,8 @@
   script.onerror=()=>window.__gedouBootFail?.('ゲーム本体を読み込めませんでした');
   document.body.appendChild(script);
  };
- const promise=window.GedouAuthorProject?.readRuntime();
+ const params=new URLSearchParams(location.search);
+ const promise=params.get('studioPreview')==='workspace'?window.GedouAuthorProject?.readRuntime():null;
  if(!promise){start();return;}
  promise.then(p=>{window.__GEDOU_AUTHOR_ACTIVE=p;},err=>{console.warn('標準データで起動します:',err);}).finally(start);
 })();

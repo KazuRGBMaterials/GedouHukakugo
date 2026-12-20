@@ -703,7 +703,8 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
   const adopted=adoptedPortraits.get(who);
   if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
-   return storyFace('adopted-'+adopted+'-1220',352);
+   const portrait=storyFace('adopted-'+adopted+'-1220',352);
+   return {...portrait,src:new URL('../v1.6.55/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
   }
   if(who==='レイン'){
    if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
@@ -3026,8 +3027,16 @@ narration.add('外縁');
  c.directions.splice(i,0,...firstScarfLines.map(()=>window.GedouDirection.normalize()));
 }
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
+const studioPreview=new URLSearchParams(location.search).get('studioPreview');
 const authorBundle=window.__GEDOU_AUTHOR_ACTIVE;
-let selectedScenario=authorBundle?.enabled?authorBundle.scenario:null;
+let manualPreview=null;
+if(studioPreview==='1'){
+ try {
+  const staged=localStorage.getItem(window.GedouScenario.previewKey);
+  if(staged)manualPreview=window.GedouScenario.validate(JSON.parse(staged));
+ }catch(e){console.warn('試遊用の編集データは無効です。標準版で開始します。',e.message);}
+}
+let selectedScenario=manualPreview??(authorBundle?.enabled?authorBundle.scenario:null);
 if(!selectedScenario&&draftMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
   const t=localStorage.getItem(window.GedouScenario.previewKey);
@@ -3036,7 +3045,7 @@ if(!selectedScenario&&draftMode&&new URLSearchParams(location.search).get('autho
 }
 if(selectedScenario&&!['preview','original'].includes(awakeningMode)){
  const p=window.GedouScenario.validate(selectedScenario);
- p.chapters.forEach((c,i)=>{const ch=data[i];ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.battleRules=c.rows.map(r=>r.battleRules??null);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
+ p.chapters.forEach((c,i)=>{const ch=data[i],keepIndices=ch.events.length===c.rows.length&&c.rows.every((r,j)=>r.origin===(ch.origin[j]??null));ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.battleRules=c.rows.map(r=>r.battleRules??null);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));if(!keepIndices)ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
 }
 // The actor retains its internal identity; only player-facing labels follow the reveal.
 function mageBeforeScarf(chapter,i){
@@ -3281,7 +3290,10 @@ function faceOf(who){
  const councilFace=council?.portrait(who);
  // Chapter zero portraits are only for actual people seated at the council.
  if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
- const identity=identityFor(who),expression=expressionForScene(identity,line),spec=councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const identity=identityFor(who),expression=expressionForScene(identity,line);
+ const assigned=window.GedouPortraitStudio?.spec(currentDirection().facePortrait,identity);
+ const standard=councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const spec=assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
  const key=JSON.stringify([who,label,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
@@ -3289,7 +3301,7 @@ function faceOf(who){
  if(view.request?.key===key)return;
  const request={key};view.request=request;
  if(council&&box.firstElementChild?.alt!==label)box.hidden=true;
- const prepared=council?.preparePortrait(who);
+ const prepared=assigned?null:council?.preparePortrait(who);
  const pic=spec?makeFaceImage(spec,label,prepared?.status==='ready'?prepared.image:null):document.createElement('img');
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
@@ -3304,6 +3316,11 @@ function faceOf(who){
  pic.onload=showFace;
  pic.onerror=()=>{
   if(view.request!==request||!box.isConnected)return;
+  if(assigned&&pic.src===assigned.src){
+   if(standard){makeFaceImage(standard,label,pic);pic.src=standard.src;}
+   else{pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';pic.src=gameDirector.assets.portrait(identity,'neutral');}
+   return;
+  }
   view.request=null;
   if(box.firstElementChild?.alt!==label){view.shown=null;box.replaceChildren();box.hidden=true;}
  };
@@ -3747,7 +3764,7 @@ function title(){
  travelReturn=null;revisitMode=false;preview=draftMode;state=draftMode?null:read();titleCharacters=resolveTitleCast(data,state,castFor);clear('title')
  cover.innerHTML='<strong>外道不覚悟　／　STORY</strong><h1>灼道</h1><span>赤銅色の地平線</span>'
  panel('<label>V1.7 / 全画面版　・　全15章　／　一人用試作</label><h2>いま、誰のために戦うのか。</h2><div id="menu"></div><p class="muted">場面ごとにこの端末へ自動保存。章別試遊では本編の記録を上書きしません。<br>台詞の補完・戦闘設定・マップ・人物の絵は仮のものです。</p>')
- if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v1.6.55/practice.html'}),btn('対戦モード',()=>{location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}),btn('エディタに戻る',()=>{window.location.href='./author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
+ if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v1.6.55/practice.html'}),btn('対戦モード',()=>{location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
  $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}))
  if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu));
@@ -3758,7 +3775,7 @@ function otherMenu(){
  clear('tools');art.hidden=true;
  panel('<h2>その他・開発ツール</h2><div id="tool-list" class="tool-list"></div><details id="archive-menu" class="archive-menu"><summary>旧バージョン・試験版</summary><p class="muted">旧版は現在のゲームとは別の画面に移動します。</p><div id="archive-list" class="tool-list"></div></details><button id="tools-back" class="tools-back" type="button">タイトルへ戻る</button>');
  const open=path=>()=>{window.location.href=path};
- for(const [label,path] of [['戦闘練習・マップ制作','../v1.6.55/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','./author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
+ for(const [label,path] of [['戦闘練習・マップ制作','../v1.6.55/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','../v1.6.55/author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
  const archives=[
   ['旧版 v1.6.53','../v1.6.53/'],
   ['旧版 v1.6.52','../v1.6.52/'],
