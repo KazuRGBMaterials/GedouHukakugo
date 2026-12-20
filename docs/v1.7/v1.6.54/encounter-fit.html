@@ -3245,11 +3245,11 @@ function plannedPosition(battle, side = "player") {
   return position;
 }
 
-// Predict only actions that resolve before this particular rush, not the rush's own landing.
-function mageRushOrigin(battle, side, rush) {
+// Use only legal reservations that resolve before the selected impact.
+function plannedImpactOrigin(battle, side, selectedAction) {
   let from = battle.grid[side];
   const actions = battle[side].actions;
-  const prior = actions.filter(a => a.status === "pending" && a.impact > battle.tick && a.impact < rush.impact)
+  const prior = actions.filter(a => a.status === "pending" && a.impact > battle.tick && a.impact < selectedAction.impact)
     .sort((a, b) => a.impact - b.impact);
   for (const action of prior) {
     if (action.commandId === "move" || action.commandId === "climb") {
@@ -3272,12 +3272,17 @@ function fireReaches(from, to, grid) {
   return fireCells(from,grid).some(cell=>footprint(to).some(p=>sameCell(cell,p)));
 }
 
+function mageFanArea(battle,side,action,origin=battle.grid[side]){
+  const target=targetFor(battle,side,action.targetSide,origin,true);
+  return {origin,target,cells:mageFanCells(origin,target&&battle.grid[target],battle.grid)};
+}
+
 function attackTargets(battle, side, action) {
   const from = battle.grid[side];
   const spec=action.spec;
   if(spec?.area==='mageFan'||spec?.area==='mageRush'){
-   const target=targetFor(battle,side,action.targetSide,from,true);
-   const cells=spec.area==='mageFan'?mageFanCells(from,target&&battle.grid[target],battle.grid):mageRushPath(from,jumpLanding(battle,side,target,from,action.landing,action.manualLanding));
+   const cells=spec.area==='mageFan'?mageFanArea(battle,side,action,from).cells:
+     mageRushPath(from,jumpLanding(battle,side,targetFor(battle,side,action.targetSide,from,true),from,action.landing,action.manualLanding));
    const keys=new Set(cells.map(cellName));return targetableSides(battle,side).filter(id=>footprint(battle.grid[id]).some(p=>keys.has(cellName(p))));
   }
   if(spec?.area==="fox"){
@@ -3335,11 +3340,11 @@ function enemyThreats(battle, perspective = "player") {
   const { grid, tick } = battle;
   return opposingSides(battle, perspective).flatMap(side => {
     const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
-    if(action?.spec?.area==='mageFan'){const target=targetFor(battle,side,action.targetSide,undefined,true);return [{side,action,cells:mageFanCells(grid[side],target&&grid[target],grid)}];}
+    if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
     if(action?.spec?.area==='mageRush'){const target=targetFor(battle,side,action.targetSide,undefined,true);return [{side,action,cells:mageRushPath(grid[side],jumpLanding(battle,side,target,grid[side],action.landing,action.manualLanding))}];}
     // Foxfire covers the full square, not the standard flame offsets.
-    if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(mageRushOrigin(battle,side,action),grid,action.spec.radius)}];
-    if(action?.spec?.nayutaEmbers)return [{side,action,cells:nayutaEmberCells(mageRushOrigin(battle,side,action),grid)}];
+    if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(plannedImpactOrigin(battle,side,action),grid,action.spec.radius)}];
+    if(action?.spec?.nayutaEmbers)return [{side,action,cells:nayutaEmberCells(plannedImpactOrigin(battle,side,action),grid)}];
     if (action?.commandId === "fire") return [{ side, action, cells: fireCells(grid[side], grid) }];
     if (action?.commandId === "heavy" || action?.commandId === "quick") {
       return [{ side, action, cells: footprint(grid[side]).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(grid[side],p)) }];
@@ -3348,7 +3353,7 @@ function enemyThreats(battle, perspective = "player") {
   });
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,mageRushOrigin,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,mageFanArea,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -3392,7 +3397,7 @@ function bindBattleFullscreen(main, button) {
 };
 factories["battle/rules.js"]=function(exports,use){
 const { footprint, cellName,
-  MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, mageRushOrigin, PARTY_SIDES, FOE_SIDES,
+  MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, PARTY_SIDES, FOE_SIDES,
   clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
@@ -3608,7 +3613,7 @@ function setQueuedLanding(battle, side, destination) {
   const action = editableAttack(battle, side);
   if (action?.commandId !== "jumpSlash" || !destination) return false;
   const rush = action.spec?.area === "mageRush";
-  const from = rush ? mageRushOrigin(battle, side, action) : battle.grid[side];
+  const from = rush ? plannedImpactOrigin(battle, side, action) : battle.grid[side];
   const target = targetFor(battle, side, action.targetSide, from,true);
   if ((!rush && !target) || !jumpLandingCandidates(battle, side, target, from)
     .some(cell => cell.x === destination.x && cell.y === destination.y)) return false;
@@ -4780,7 +4785,7 @@ function chooseEnemyAction(view, canChoose) {
 };
 factories["battle/grid-ui.js"]=function(exports,use){
 const {
-  GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, mageRushOrigin,
+  GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, plannedImpactOrigin, mageFanArea,
   gridSides, teamOf, footprint, jumpLandingCandidates, jumpLanding, targetFor, cellName:rangeCellName
 }=use("battle/grid-rules.js");
 const { COMMANDS, canReserve, isManual, editableAttack }=use("battle/rules.js");
@@ -4887,10 +4892,16 @@ function bindBattleGrid({
     if(battle.phase==="finished"&&!feedback.hidden)showMove("");
     const editing = manual ? editableAttack(battle, controlled) : null;
     const rush = editing?.spec?.area === "mageRush";
-    const landingOrigin = rush ? mageRushOrigin(battle, controlled, editing) : battle.grid[controlled];
-    const previewTarget = targetFor(battle,controlled,editing?.targetSide||selected,landingOrigin,!editing||editing.spec?.damage>0);
-    const previewing = !!editing;
-    const imminent = previewing && battle.phase === "running" && editing.impact === battle.tick + 1;
+    const landingOrigin = rush ? plannedImpactOrigin(battle, controlled, editing) : battle.grid[controlled];
+    // A future committed cone can be previewed even during the earlier
+    // movement; this does not make it retargetable outside the current rule.
+    const fanAction=(editing?.spec?.area==="mageFan"?editing:null)??(manual&&!editing?
+      battle[controlled].actions.find(a=>a.status==="pending"&&a.impact>battle.tick&&a.spec?.area==="mageFan"):null);
+    const fan=fanAction?mageFanArea(battle,controlled,fanAction,plannedImpactOrigin(battle,controlled,fanAction)):null;
+    const previewTarget = fan ? fan.target :
+      targetFor(battle,controlled,editing?.targetSide||selected,landingOrigin,!editing||editing.spec?.damage>0);
+    const previewing = !!(editing||fan);
+    const imminent = previewing && battle.phase === "running" && (editing||fanAction).impact === battle.tick + 1;
     const landingOptions = editing?.commandId === "jumpSlash" && (rush || previewTarget)
       ? jumpLandingCandidates(battle, controlled, previewTarget, landingOrigin) : [];
     const landing = landingOptions.length
@@ -4899,7 +4910,7 @@ function bindBattleGrid({
     const candidateKeys = new Set(landingOptions.map(cellName));
     const queued=battle[controlled].actions.find(a=>a.status==="pending"&&a.spec?.area==="fox");
     const profile=actorName(controlled),from=plannedPosition(battle,controlled),to=previewTarget&&battle.grid[previewTarget];
-    const aimCells=new Set((editing?.spec?.nayutaEmbers?nayutaEmberCells(mageRushOrigin(battle,controlled,editing),battle.grid):editing?.spec?.area==="mageFan"?mageFanCells(battle.grid[controlled],to,battle.grid):rush?mageRushPath(landingOrigin,landing):profile==="那由多"&&queued?foxCells(from,battle.grid,3):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
+    const aimCells=new Set((editing?.spec?.nayutaEmbers?nayutaEmberCells(plannedImpactOrigin(battle,controlled,editing),battle.grid):fan?fan.cells:rush?mageRushPath(landingOrigin,landing):profile==="那由多"&&queued?foxCells(from,battle.grid,3):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
@@ -4968,6 +4979,8 @@ function bindBattleGrid({
       if(id==="enemy"&&cageShieldCycle&&cageShieldAt(battle.tick+1).open&&battle.phase!=="finished")button.className+=" cage-shield-open";
       if(id&&(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?controlled:teamOf(controlled)]?.[id]:battle.grid.analysis?.[id])>=battle.tick)button.className+=" v14-analyzed";
       const rushStart = rush && label === cellName(landingOrigin);
+      const fanStart = fan && label === cellName(fan.origin);
+      if(fanStart)button.className+=" mage-fan-origin";
       if (booked || rushStart) button.className += " grid-booked";
       if (targetable) button.className += " grid-targetable";
       if (targetable && (previewTarget ?? selected) === id) button.className += " grid-aimed";
@@ -4976,9 +4989,9 @@ function bindBattleGrid({
       if (currentLanding) button.className += " grid-landing-selected";
       if (id && controlled === id) button.className += " grid-controlled";
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
-      cell.content.textContent = rushStart ? "突撃起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
+      cell.content.textContent = rushStart ? "突撃起点" : fanStart&&!occupant ? "砲起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -5022,10 +5035,11 @@ function bindBattleGrid({
     const jumpSpot = rush
       ? ` · 突撃 ${cellName(landingOrigin)} → ${landingKey || "到達地点を再指定"}${landingKey && editing.manualLanding ? "（指定）" : ""}`
       : landingKey ? ` · 着地 ${landingKey}${editing.manualLanding ? "（指定）" : "（自動）"}` : "";
-    const notice = imminent ? " · 次の★！対象と着地点をタップで変更可"
-      : previewing && battle.phase === "planning" ? " · ★予約を編集可" : "";
+    const fanOriginText=fan?` · 灼紅砲 ${fanAction.impact}枠目（起点 ${cellName(fan.origin)}）`:"";
+    const notice = imminent&&editing ? (editing.commandId==="jumpSlash"?" · 次の★！対象と着地点をタップで変更可":" · 次の★！対象をタップで変更可")
+      : editing && battle.phase === "planning" ? " · ★予約を編集可" : "";
     plan.textContent = battle[controlled].hp
-      ? `${name} ${location}${isHigh(battle.grid,from)?" · 高台":heightTile(battle.grid,from)==="s"?" · 坂道":""}${aiming}${jumpSpot}${notice}${battle[controlled].automatic ? " · AUTO" : ` · 移動 SC${MOVE.sc}`}`
+      ? `${name} ${location}${isHigh(battle.grid,from)?" · 高台":heightTile(battle.grid,from)==="s"?" · 坂道":""}${aiming}${jumpSpot}${fanOriginText}${notice}${battle[controlled].automatic ? " · AUTO" : ` · 移動 SC${MOVE.sc}`}`
       : `${name}は戦闘不能。`;
     result.textContent = battle.grid.notice;
     renderMotion(battle, processed);
@@ -5622,6 +5636,16 @@ function bindGridMotion(layer, {
     sprite.className = "grid-unit-sprite";
     effect.className = "grid-unit-effect";
     node.append(effect, sprite,chargeBadge);
+    if(side==="enemy"&&cageShieldCycle){
+      const shutter=document.createElement("span");
+      shutter.className="cage-shutter";
+      shutter.setAttribute("aria-hidden","true");
+      for(const piece of ["core","left","right","spark-a","spark-b","spark-c"]){
+        const part=document.createElement("span");part.className=`cage-shutter-${piece}`;
+        shutter.append(part);
+      }
+      node.append(shutter);
+    }
     layer.append(node);
     return { node, sprite, effect,chargeBadge };
   });
@@ -6434,8 +6458,49 @@ use("next/battle/entry.js");
  text-align:center;font:650 clamp(10px,2.8vw,13px)/1.22 system-ui,sans-serif;overflow-wrap:anywhere;
 }
 #battle-main .grid-cell.cage-shield-open{outline:2px solid #ecbd66;outline-offset:-3px}
-#battle-main .grid-unit[data-cage-shield="open"] .grid-unit-effect{
- width:80%;height:80%;border:2px dashed #ffcd80;border-radius:50%;opacity:.82;box-shadow:0 0 10px #ffb750a1;
+#battle-main .grid-cell.mage-fan-origin{
+ outline:2px dashed #ffcf86;outline-offset:-3px;
+}
+#battle-main .cage-shutter{
+ display:none;position:absolute;left:50%;bottom:19%;width:68%;height:46%;transform:translateX(-50%);
+ z-index:4;pointer-events:none;isolation:isolate;
+}
+#battle-main .grid-unit[data-cage-shield] .cage-shutter{display:block}
+#battle-main .cage-shutter>span{position:absolute;pointer-events:none}
+#battle-main .cage-shutter-core{
+ inset:16% 27%;z-index:1;opacity:0;transform:scale(.70);border-radius:46%;
+ border:2px solid #ffdc9e;background:radial-gradient(ellipse at center,#fff3ba 3%,#ffb747 20%,#ef623f 43%,#551f22 66%,#171921 82%);
+ box-shadow:0 0 12px #ff8848,inset 0 0 5px #ffc568;transition:opacity 180ms ease,transform 230ms ease;
+}
+#battle-main :is(.cage-shutter-left,.cage-shutter-right){
+ width:51%;height:100%;top:0;z-index:2;box-sizing:border-box;
+ border:1px solid #94a3b4;background:linear-gradient(154deg,#e5e9e9 0%,#8b9eab 12%,#374856 26%,#18222f 28%,#354554 60%,#798994 64%,#394652 85%,#19232b 100%);
+ filter:drop-shadow(0 1px 2px #0b131b);transition:transform 280ms cubic-bezier(.2,.75,.3,1);
+}
+#battle-main .cage-shutter-left{left:0;clip-path:polygon(18% 4%,100% 0,100% 93%,58% 100%,4% 70%,0 27%);transform-origin:15% 55%}
+#battle-main .cage-shutter-right{right:0;clip-path:polygon(0 0,82% 4%,100% 27%,96% 70%,42% 100%,0 93%);transform-origin:85% 55%}
+#battle-main [data-cage-shield="open"] .cage-shutter-left{transform:translateX(-70%) rotate(-14deg) scale(.84)}
+#battle-main [data-cage-shield="open"] .cage-shutter-right{transform:translateX(70%) rotate(14deg) scale(.84)}
+#battle-main [data-cage-shield="open"] .cage-shutter-core{opacity:1;transform:scale(1)}
+#battle-main .cage-shutter-core::before{
+ content:"";position:absolute;inset:12% 16%;
+ background:conic-gradient(from 35deg,#fff3ba,#ff9758,#ffd169,#fff9d6,#d8552c,#fff3ba);
+ clip-path:polygon(50% 0,90% 18%,100% 54%,71% 93%,36% 100%,0 66%,9% 27%);
+}
+#battle-main :is(.cage-shutter-spark-a,.cage-shutter-spark-b,.cage-shutter-spark-c){
+ width:21%;height:32%;z-index:3;opacity:0;background:#fff6c7;
+ clip-path:polygon(50% 0,57% 41%,100% 50%,58% 59%,50% 100%,41% 59%,0 50%,42% 41%);
+ filter:drop-shadow(0 0 3px #fff1a4);
+}
+#battle-main .cage-shutter-spark-a{left:40%;top:29%;--flash-delay:0s}
+#battle-main .cage-shutter-spark-b{left:25%;top:50%;--flash-delay:.22s}
+#battle-main .cage-shutter-spark-c{left:57%;top:14%;--flash-delay:.48s}
+#battle-main [data-cage-shield="open"] :is(.cage-shutter-spark-a,.cage-shutter-spark-b,.cage-shutter-spark-c){
+ opacity:.9;animation:cage-core-twinkle 1s ease-in-out infinite alternate;animation-delay:var(--flash-delay);
+}
+@keyframes cage-core-twinkle{0%{transform:scale(.45);opacity:.24}100%{transform:scale(1.08);opacity:.98}}
+@media(prefers-reduced-motion:reduce){
+ #battle-main .cage-shutter>span{transition:none;animation:none!important}
 }
 #battle-main .grid-cell.cyborg-seam-open{box-shadow:inset 0 0 0 2px #ffbd68,inset 0 0 12px #ed8d4350}
 #battle-main .mage-charge-indicator:not([hidden]) {
