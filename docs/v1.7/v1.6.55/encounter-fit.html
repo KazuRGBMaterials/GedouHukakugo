@@ -1575,7 +1575,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('../v1.6.54/battle-deps.js?v=10',location.href);
+   const url=new URL('./battle-deps.js?v=artfit1',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -7542,5 +7542,15 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
 #battle-cutin .harvest-cutin[data-done] .harvest-number{left:50%}
 @media(prefers-reduced-motion:reduce){
  #battle-cutin .harvest-slash{filter:none;opacity:.64;}
+}
+</style>
+
+<style>
+/* The playfield must use only the space left after the belt, messages and commands. */
+body.battle-compact #battle-main>.grid-panel>.grid-layout{
+ flex:1 1 0;min-height:0;overflow:hidden;
+}
+body.battle-compact #battle-main #grid-viewport{
+ flex:1 1 0;height:0;min-height:0;max-height:100%;overflow:hidden;
 }
 </style>

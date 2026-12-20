@@ -215,6 +215,14 @@ html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-
 <link rel="stylesheet" href="./assets/arcane-theme.css?v=080" />
 <link rel="stylesheet" href="./assets/field-portrait.css?v=1" />
 <link rel="stylesheet" href="./v1.6.54/dialogue-columns.css?v=1" />
+<style>
+/* A nested mobile iframe gets its real visible height from the story shell. */
+#app, #app.game-expanded .game-area { height:100%; max-height:100%; }
+.game-frame { min-height:0; }
+@media (pointer:coarse),(max-width:740px){
+ #app .control-panel,#app .action-panel{bottom:max(8px,env(safe-area-inset-bottom))}
+}
+</style>
 <link rel="stylesheet" href="./next/runtime/field-status.css?v=1" />
 <link rel="stylesheet" href="./next/runtime/field-controls-responsive.css?v=4" />
 <style>[data-awakening-training],#awakening-practice{pointer-events:auto;border:1px solid #83b3c4;border-radius:4px;background:#163745;color:#e3f8fb;padding:3px 7px;min-height:28px;font:700 11px system-ui;margin-top:3px}#awakening-practice[aria-pressed="true"]{border-color:#efd390;color:#ffe5a2}#campaign-status{position:absolute;top:8px;left:8px;z-index:6;width:clamp(128px,27vw,205px);padding:6px 9px;border:1px solid #a9c7bd;border-radius:6px;background:#12232eea;color:#eef7ef;font-size:11px;line-height:1.2;pointer-events:none;box-shadow:0 2px 8px #08121899;font-variant-numeric:tabular-nums}.cstat-line{display:flex;justify-content:space-between;gap:5px;align-items:center;margin-bottom:3px}.cstat-line strong{color:#ffe4a3;font-size:12px}.cstat-track{height:6px;border-radius:4px;background:#361f2a;overflow:hidden}.cstat-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4db584,#a5e4a3)}.cstat-skill{font-size:9px;color:#b9dce0;margin-top:3px;white-space:normal}.character-hud{display:none!important}.field-label{top:85px!important}.action-hud{display:none!important}@media(max-height:420px){#campaign-status{top:4px;left:5px;padding:4px 6px;font-size:10px;width:145px}.cstat-skill{font-size:9px}}</style><link rel="stylesheet" href="./v1.6.19/visual.css?v=1"><link rel="stylesheet" href="./v1.6.19/cinematic.css?v=1"><script defer data-optional="true" src="./v1.6.19/cinematic.js?v=1"></script>
@@ -369,7 +377,7 @@ import {createNayutaFieldFox} from './v1.6.53/nayuta-field-fox.js?v=1';
 import {createLayeredCanvas} from './shared/modkit/layered-canvas.js?v=2';
 import {campaignMap,drawCampaignGround} from './v1.6.9/field-maps.js?v=1';
 import {createProximityTracker,fieldBattleMap} from './v1.6.31/field-engagement.js';
-import {createFieldBattlePort} from './v1.6.55/field-battle-port.js?v=16';
+import {createFieldBattlePort} from './v1.6.55/field-battle-port.js?v=17';
 import {loadFieldTextures,paintFieldHD} from './v1.6.31/field-hd.js';
 import {fieldArtScale,paintCinematicField} from './v1.6.39/field-cinematic.js?v=1';
 import {createJessicaTrainingStation} from './v1.6.54/jessica-training-station.js?v=1';
