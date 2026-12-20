@@ -1,7 +1,7 @@
 // Scene-specific dialogue puppets and the matching shoulder-carry field atlas.
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
- const sprites={after:'nayuta-aftermath-atlas.webp',shoulder:'roza-nayuta-shoulder.webp',walk:'roza-nayuta-shoulder-walk.webp'};
+ const sprites={after:'nayuta-aftermath-atlas.webp',shoulder:'roza-nayuta-shoulder.webp',walk:'roza-nayuta-shoulder-field-v2.webp'};
  const images=new Map();
  const clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -69,15 +69,16 @@
   }finally{ctx.restore();}
  }
  const dirs=['S','SE','E','NE','N','NW','W','SW'];
- function drawWalk(ctx,x,y,h,dir,{walking=false,time=0}={}){
-  const im=get('walk');if(im.naturalWidth!==960||im.naturalHeight!==592){const pair=get('shoulder');if(!pair.naturalWidth)return false;const k=h*1.28/pair.naturalHeight;ctx.drawImage(pair,x-pair.naturalWidth*k/2,y-h*1.28,pair.naturalWidth*k,h*1.28);return true;}
+ const adultSpan=[196,203,203,209,206,210,209,210];
+ function drawWalk(ctx,x,y,h,dir,{walking=false,time=0,rozaHeight=h*50/45}={}){
+  const im=get('walk');if(im.naturalWidth!==960||im.naturalHeight!==592)return false;
   const i=Math.max(0,dirs.indexOf(dir)),sx=i%4*240,sy=Math.floor(i/4)*296;
-  const H=h*1.28,k=H/296,W=240*k;
+  const k=rozaHeight/adultSpan[i],H=296*k,W=240*k;
   const moving=walking&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const stride=moving?Math.sin(time*20):0,bob=moving?Math.abs(stride)*1.8:0;
   ctx.save();
   try{
-   ctx.translate(x,y);ctx.imageSmoothingEnabled=true;
+   ctx.translate(x,y+4*k);ctx.imageSmoothingEnabled=true;
    const split=231;
    // Body/rider stay joined. The boots alternate reach underneath the coat.
    ctx.drawImage(im,sx,sy,240,split,-W/2,-H-bob,W,split*k+bob);
@@ -88,6 +89,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouNayutaScene=Object.freeze({drawAftermath,shoulderReady,drawShoulder,drawWalk,warmWalk:()=>{get('walk');get('shoulder');}});
+ window.GedouNayutaScene=Object.freeze({drawAftermath,shoulderReady,drawShoulder,drawWalk,warmWalk:()=>get('walk')});
  if(!location.pathname.includes('field-sound-fit')){get('after');get('shoulder');}
 })();

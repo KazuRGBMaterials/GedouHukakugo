@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#101a20" />
   <script src="../v1.6.54/mob-art.js"></script>
   <script src="../v1.6.55/koro-scene-art.js?v=1"></script>
-  <script src="../v1.6.55/nayuta-dialogue-scene.js?v=1"></script>
+  <script src="../v1.6.55/nayuta-dialogue-scene.js?v=2"></script>
   <script src="../v1.6.54/author-field-data.js?v=1"></script>
   <script src="../v1.6.54/author-project.js?v=1"></script>
   <base href="../" />
@@ -368,7 +368,7 @@ import {createFieldAuthored} from './v1.6.51/field-authored.js?v=3';
 import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=3';
 import {fieldParty} from './v1.6.52/field-party.js?v=1';
 import {createRainFieldBody} from './v1.6.54/rain-field-body.js?v=3';
-import {fieldViewScale} from './v1.6.54/field-stature.js?v=1';
+import {fieldViewScale,fieldStature} from './v1.6.54/field-stature.js?v=1';
 const rainFieldBody=createRainFieldBody();
 import {ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding} from './v1.6.53/roza-field-dive.js?v=1';
 import {createMageFieldUnarmed} from './v1.6.54/mage-field-unarmed.js?v=5';
@@ -649,7 +649,7 @@ function drawCast(ctx,player,options={}){
  const walking=player.moving&&!options.airborne;
  const pose=walking?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
- if(carryingNayuta&&window.GedouNayutaScene?.drawWalk(ctx,x+w/2,y+h,h,player.facing,{walking,time:t}))return true;
+ if(carryingNayuta&&window.GedouNayutaScene?.drawWalk(ctx,x+w/2,y+h,h,player.facing,{walking,time:t,rozaHeight:h/45*fieldStature('ロザ',47)}))return true;
  if(heroName==='メイジ'){
   if(oldPort.isLayered()&&mageUnarmedVisual?.draw(ctx,player,h,FIELD_AVATAR_SIZE.baselineOffset))return true;
   const drawn=(awakeMageVisual&&options.combatPose!==true&&awakeMageVisual.draw(ctx,player.facing,pose,x,y,w,h,walking?t:null,player.y+FIELD_AVATAR_SIZE.baselineOffset))||(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset,combat:options.combatPose===true}))||oldPort.draw(ctx,player,options);
