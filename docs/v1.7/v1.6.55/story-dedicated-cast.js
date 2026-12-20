@@ -49,6 +49,29 @@
   }finally{ctx.restore();}
   return true;
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
+ // Same conversation sprite laid on the ground, with lowered lids and wet eyes
+ // drawn only for the aftermath of the story fight.
+ function drawNayutaDown(ctx,cx,feet,width,height){
+  const im=imageFor(primary);
+  if(im.naturalWidth!==W*primary.cols||im.naturalHeight!==H*primary.rows)return false;
+  const k=Math.min(.56,width*1.28/186,height/190);
+  const x=Math.min(342,Math.max(58,cx));
+  ctx.save();
+  ctx.fillStyle='#16101b72';ctx.beginPath();ctx.ellipse(x,feet-3,92*k,8*k,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(x,feet-60.55*k);ctx.scale(k,k);ctx.rotate(-1.32);ctx.translate(-96,-125);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,0,H,W,H,0,0,W,H);
+  // Slanted lids and a small tear on each cheek, in the sprite palette.
+  const shape=(col,pts)=>{ctx.fillStyle=col;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();};
+  shape('#d38f78',[[66,79],[73,77],[77,79],[77,85],[70,85],[66,83]]);
+  shape('#db9b7f',[[83,79],[86,77],[93,79],[92,84],[86,85],[83,84]]);
+  shape('#55313c',[[66,83],[70,84],[77,81],[76,84],[71,86],[67,86]]);
+  shape('#55313c',[[82,82],[86,84],[92,83],[92,85],[86,86],[83,84]]);
+  shape('#bcdaf5',[[69,88],[71,89],[71,94],[69,95],[68,93]]);
+  shape('#c7def6',[[89,88],[90,89],[90,92],[88,94],[87,92]]);
+  shape('#a4635d',[[76,95],[79,93],[83,95],[82,96],[79,95],[77,96]]);
+  ctx.restore();return true;
+ }
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
  window.GedouDedicatedDialogueCast.warm();
 })();

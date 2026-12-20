@@ -3615,6 +3615,10 @@ function puppetPose(t,n,names,c){
  return [side*recoil*2.8*power,-peak*(active?8:4)*power,side*recoil*.105*power,1+peak*(active?.035:.017)*power];
 }
 let openingEarthAge=-1,shelterPanSkipped=false;
+const nayutaBattleAt=data[5].events.findIndex(e=>e.startsWith('!那由多｜'));
+const nayutaTimeskipAt=data[5].events.findIndex((e,i)=>i>nayutaBattleAt&&(e.startsWith('時系列｜')||e.startsWith('@')));
+const nayutaHeadLine='メイジを見た那由多は、ロザの頭に飛び乗った。';
+const rozaNeckLine='那由多お前……首が……';
 function cast(t){
  const c=state?.c||0
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
@@ -3650,11 +3654,19 @@ function cast(t){
  }
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
  const names=castFor(data[c],state?.i||0,speaker,line).filter(n=>!state?.lost?.includes(n));
+ const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
+ if(afterNayutaFight&&!names.includes('那由多'))names.push('那由多');
+ const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
+ const rideAge=Math.max(0,t-puppetStart);
+ const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
+ let perch=null,riderStart=null;
  // All present participants are retained; render characters on the scene, without opaque portrait cards.
  const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
  names.forEach((n,i)=>{
   const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
   const x=200-(count*w+(count-1)*gap)/2+idx*(w+gap),y=rows===1?17:10+row*(h+10),active=n===speaker;
+  if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
+  if(afterNayutaFight&&n==='那由多'&&window.GedouDedicatedDialogueCast?.drawNayutaDown(ctx,x+w/2,y+h-17,w,h-17))return;
   ctx.save();
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
@@ -3672,7 +3684,7 @@ function cast(t){
    const fx=x+w/2,fy=y+h-17;
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
-  const puppet=puppetPose(t,n,names,c);
+  const puppet=riding&&n==='ロザ'?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
@@ -3680,7 +3692,14 @@ function cast(t){
   const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=cue==='rain-drawgun'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;
-  const dedicated=newCast?.draw(ctx,n,x+w/2,y+h-17,w*ratio,spriteH,{
+  const isPerch=riding&&n==='ロザ',rozaScale=isPerch?.75:1;
+  const landing=rideP>=.86?Math.sin(Math.min(1,(rideP-.86)/.14)*Math.PI)*3:0;
+  const soles=y+h-17+(isPerch?landing:0);
+  if(isPerch){
+   const k=Math.min(w*ratio*rozaScale/146,spriteH*rozaScale/190);
+   perch={x:x+w/2-2*k,y:soles-(209-36)*k+3};
+  }
+  const dedicated=newCast?.draw(ctx,n,x+w/2,soles,w*ratio*rozaScale,spriteH*rozaScale,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches
   })===true;
   const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
@@ -3695,6 +3714,14 @@ function cast(t){
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
   ctx.fillText(council?.label(n)??n,x+w/2,y+h-5,w-4);ctx.restore();
  });
+ if(riding&&perch&&riderStart){
+  const q=rideP*rideP*(3-2*rideP);
+  const x=riderStart.x+(perch.x-riderStart.x)*q;
+  const feet=riderStart.y+(perch.y-riderStart.y)*q-14*Math.sin(Math.PI*rideP);
+  if(!window.GedouDedicatedDialogueCast?.draw(ctx,'那由多',x,feet,62,76,{time:t,chapter:c,reduced:puppetMotion.matches})){
+   sceneSprite('那由多',x,feet,.62,-1,t);
+  }
+ }
 
 }
 function title(){
