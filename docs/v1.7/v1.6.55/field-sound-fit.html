@@ -617,7 +617,40 @@ function drawSistersAnge(ctx,facing,x,y,w,h){
   x+w/2-pivot*scale,y+h-118*scale,128*scale,144*scale);
  ctx.restore();return true;
 }
+// In The Inorganic Heart, Patze's garden field art follows her approved battle design.
+const patzeInGarden=parent.shakudo?.c===8&&parent.shakudo?.event?.[0]==='中庭'&&!parent.shakudo?.userMap;
+const gardenPatze=patzeInGarden?new Image():null;
+if(gardenPatze){
+ gardenPatze.decoding='async';
+ gardenPatze.src=new URL('./v1.6.54/sprite-art/recast-patze-redraw-battle.webp',document.baseURI).href;
+}
+const patzeBounds=[[32,92,64.5],[25,82,63.5],[26,79,64],[30,83,63.5],[36,95,64.5],[44,98,63.5],[48,102,63.5],[44,102,63]];
+function drawGardenPatze(ctx,facing,pose,x,y,w,h,time){
+ if(!gardenPatze?.complete||gardenPatze.naturalWidth!==512||gardenPatze.naturalHeight!==288)return false;
+ const dir=Math.max(0,dirs.indexOf(facing)),[min,max,pivot]=patzeBounds[dir];
+ const sx=(dir%4)*128,sy=Math.floor(dir/4)*144,scale=h/90*.83;
+ const left=x+w/2-pivot*scale,bottom=y+h;
+ const moving=Number.isFinite(time)||pose!==0;
+ const stride=moving?[0,1,0,-1][Math.floor(Math.max(0,time??pose*.12)*10+.0001)%4]:0;
+ function blit(a,b,sw,sh,dx=0,dy=0){
+  if(sw<=0||sh<=0)return;
+  ctx.drawImage(gardenPatze,sx+a,sy+b,sw,sh,left+(a+dx)*scale,bottom+(b-118+dy)*scale,sw*scale,sh*scale);
+ }
+ ctx.save();
+ try{
+  ctx.imageSmoothingEnabled=false;
+  if(!stride)blit(min,28,max-min+1,90);
+  else{
+   const stepLeft=stride>0;
+   blit(min,28,max-min+1,80);
+   blit(min,108,64-min,10,stepLeft?-1:0,stepLeft?-2:0);
+   blit(64,108,max-63,10,stepLeft?0:1,stepLeft?0:-2);
+  }
+ }finally{ctx.restore();}
+ return true;
+}
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
+ if(name==='パッツェ'&&!combat&&!seated&&drawGardenPatze(ctx,facing,pose,x,y,w,h,time))return true;
  if(name==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h,h*.62,{direction:facing}))return true;
  if(name==='アンジェ'&&drawSistersAnge(ctx,facing,x,y,w,h))return true;
  if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat}))return true;
