@@ -2,8 +2,9 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
- const showStudy=new URLSearchParams(location.search).get('dialogueArt')==='reference1220';
- const study={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
+ const studyKey=new URLSearchParams(location.search).get('dialogueArt');
+ const showStudy=studyKey==='reference1220'||studyKey==='reference1220b';
+ const study={file:studyKey==='reference1220b'?'dialogue-cast-refined-1220b.webp':'dialogue-cast-reference-study.webp',cols:4,rows:2};
  const studySlots=Object.freeze({'メイジ':0,'ロザ':1,'那由多':2,'レイン':3,'ヘルオル':4,'アンジェ':5,'パッツェ':6,'ジェシカ':7});
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
