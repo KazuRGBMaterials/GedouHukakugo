@@ -5,6 +5,7 @@
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
+ const adjustment={file:'dialogue-cast-adjustments-1655.webp',cols:3,rows:1};
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
@@ -20,7 +21,10 @@
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false}={}){
   const pose=action||(name==='メイジ'&&chapter===1?'mage-awakening':'');
-  const frame=actions[pose]||frames[name];if(!frame)return false;
+  const revised=name==='レイン'?(pose==='rain-drawgun'?1:0):name==='ロザ'&&pose==='roza-retort'?2:-1;
+  const revisedImage=revised>=0?imageFor(adjustment):null;
+  const frame=revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
+  if(!frame)return false;
   const [pack,index]=frame,im=imageFor(pack);
   if(im.naturalWidth!==W*pack.cols||im.naturalHeight!==H*pack.rows)return false;
   const k=Math.min(width/146,height/190);
@@ -45,6 +49,6 @@
   }finally{ctx.restore();}
   return true;
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,warm(){imageFor(primary);imageFor(support);imageFor(others);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
  window.GedouDedicatedDialogueCast.warm();
 })();
