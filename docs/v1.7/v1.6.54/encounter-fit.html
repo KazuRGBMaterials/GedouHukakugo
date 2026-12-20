@@ -945,6 +945,10 @@ document.addEventListener('dblclick',function(e){
 #grid-playfield .terrain-ice{background-image:linear-gradient(135deg,#b9eaf0a6 4%,#3f839bc9 37%,#9cd0dfd0 43%,#366d86 58%,#a4cfde8c 82%);background-color:#366d86}
 #grid-playfield .terrain-mud{background-image:radial-gradient(ellipse at 40% 38%,#3f2b22 4%,#977356 6%,#624934 26%,#927052 30%,#533f31 44%,#73533e 56%);background-color:#58402f}
 </style>
+<style>
+body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込み行動"]{display:none}
+body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
+</style>
 </head>
 <body>
   <main id="battle-main">
@@ -1622,8 +1626,11 @@ const nanashiMagnetDamage=name=>name==="ナナシ"?12:0;
 const NANASHI_HARVEST="刈り取る十三連撃",NANASHI_STRIKES=13;
 const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.grid?.magneticMarks??{}).some(source=>
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
-const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
+const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
+const allowsCommand=(name,id)=>mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
+ if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
  if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest")return rejectUnauthorizedAction(name,action);
  if(allowsCommand(name,action.commandId))return false;
  action.status="stopped";return true;
@@ -2436,8 +2443,11 @@ function executeInterrupt(kind,destination){
 function renderInterruptPanel(manual){
  const panel=el('interrupt-panel'),actor=battle[controlled],tick=battle.tick+1;
  // The panel remains visible as a single compact row while closed.
- panel.hidden=!battle.grid;
- if(!battle.grid)return;
+ const sealed=mageSkillsSealed(actorName(controlled));
+ document.body.toggleAttribute("data-mage-skills-sealed",sealed);
+ panel.hidden=!battle.grid||sealed;
+ emergencyDodge.hidden=sealed||battle.phase==="finished";
+ if(!battle.grid||sealed)return;
  const emergency=interruptOption(battle,controlled,"dodge");
  const remainingDodges=emergencyDodgeRemaining(actor);
  emergencyName.textContent=interruptLabel("dodge");
@@ -3226,6 +3236,7 @@ function render(processed) {
   undo.disabled=!last;
   undo.title=last?`最後の予約「${actionTitle(battle,controlled,last)}」を取り消す`:"予備動作が始まっていない予約だけ取り消せます";
   undo.setAttribute("aria-label",last?undo.title:"最後の予約を取り消す");
+  el("shift").hidden=mageSkillsSealed(actorName(controlled));
   el("shift").disabled = !manual || !canShiftImpact(battle, controlled);
   renderBattleLog();
 }
@@ -4114,6 +4125,7 @@ function interruptAttackSpec(side,kind){
  return {...raw,tc:1,impact:1,sc:interruptCost(kind,actorName(side)),damage:Math.max(1,Math.round(raw.damage*modifier)),name:INTERRUPTS[kind].label};
 }
 function interruptOption(battle,side,kind,destination,requested){
+ if(mageSkillsSealed(actorName(side)))return {ok:false,reason:"覚醒ではスキルは封印中"};
  if(battle.grid?.addedRules?.noInterrupts)return {ok:false,reason:"この戦闘では割り込み禁止"};
  if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return {ok:false,reason:"敵は開幕待機中"};
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
