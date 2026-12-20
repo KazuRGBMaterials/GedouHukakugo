@@ -853,7 +853,7 @@ const R={
 }};
 const extra={
 4:{'ロザ｜うわ！　なんだあいつ！？':['街路｜ロザはとっさに剣を構えた。警官ではなくなったばかりの男が、見知らぬ二人の騒動に巻き込まれた。']},
-5:{'那由多｜二人とも、動かないで。……あれ？　一人多い。':['荒野｜レインはすぐに銃を構え、メイジとロザに目配せした。'],'ロザ｜まだガキじゃねぇか……':['荒野｜ロザは剣を腰の鞘に納めた。レインは妖狐から目を離さなかった。'],'ジェシカ｜アタシハ女ダ。ヤッパお前嫌イ。':['居住区｜ロザが那由多を連れてきたことに、ジェシカはまだ納得していなかった。']},
+5:{'那由多｜二人とも、動かないで。……あれ？　一人多い。':['荒野｜レインはすぐに銃を構え、メイジとロザに目配せした。'],'ロザ｜まだガキじゃねぇか……':['荒野｜ロザは剣を腰の鞘に納めた。レインは妖狐から目を離さなかった。'],'ジェシカ｜アタシハ女ダ。ヤッパお前嫌イ。':['居住区｜ロザが那由多を連れてきたことに、\nジェシカはまだ納得していなかった。']},
 6:{'ラボ｜四人目の皿だけが空いている。三人は那由多を迎えに向かった。':['ラボ｜那由多が仲間を巻き込まないために一人で戻ったのだと、レインは察していた。'],'通路｜煙に紛れて四人は逃げ出した。退路でナナシが立ちはだかる。':['通路｜メイジは三人を先に行かせ、ナナシの前に残った。'],'通路｜ナナシが崩れた。メイジは壁から手を離そうとして、一度、失敗した。':['通路｜メイジの身体は磁力の影響を受け、動きが鈍っていた。']}
 };
 function restoreMiddle(c){
@@ -3964,7 +3964,9 @@ function show(){
  name.textContent=state.c===0&&a==='議長席'&&b==='プロジェクト・ノア？'?'議長':((state.c===0?window.GedouCouncilArt?.label(a):null)??speakerLabel(c,state.i,a));
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
  if(state.c===0)say.dataset.prologueCopy='';
- say.textContent=state.c===0?prologueCopy(b||''):b||'';faceOf(a);if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ say.textContent=state.c===0?prologueCopy(b||''):b||'';
+ if(state.c===5&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
+ faceOf(a);if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
