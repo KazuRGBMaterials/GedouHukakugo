@@ -1138,7 +1138,7 @@ document.addEventListener('dblclick',function(e){
     <details class="battle-notes">
       <summary>操作ガイド</summary>
       <div class="note-content">
-        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。バリアブレイクは1戦につき各キャラ1回まで。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
+        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。バリア開放は1戦につき各キャラ1回まで。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
         <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
       </div>
@@ -1582,7 +1582,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 const EMERGENCY_DODGE_COST=Number((MAX_STAMINA*.8).toFixed(2));
 const EMERGENCY_DODGE_LIMIT=1;
 const emergencyDodgeRemaining=actor=>Math.max(0,EMERGENCY_DODGE_LIMIT-(actor?.emergencyDodgesUsed??0));
-const interruptLabel=kind=>kind==="dodge"?"バリアブレイク":INTERRUPTS[kind].label;
+const interruptLabel=kind=>kind==="dodge"?"バリア開放":INTERRUPTS[kind].label;
 const emergencyDodging=(action,tick)=>action?.interrupt==="dodge"&&action.impact===tick&&action.status!=="stopped";
 const launchParams=new URLSearchParams(location.search);
 const steppedMotion=(launchParams.get('motion4')??'1')==='1';
@@ -2389,7 +2389,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
 const interruptButtons=[];
 const emergencyDodge=document.createElement("button");
 emergencyDodge.id="emergency-dodge";emergencyDodge.type="button";emergencyDodge.className="blue";
-const emergencyName=document.createElement("span");emergencyName.textContent="バリアブレイク";
+const emergencyName=document.createElement("span");emergencyName.textContent="バリア開放";
 const emergencyMeta=document.createElement("small");emergencyMeta.textContent=`割込 · ST${EMERGENCY_DODGE_COST}`;
 emergencyMeta.className="command-cost-full";
 const emergencyCompactMeta=document.createElement("small");emergencyCompactMeta.className="command-cost-compact";
@@ -2414,7 +2414,7 @@ function executeInterrupt(kind,destination){
  if(onlineMode){onlineAdapter?.send({kind:'interrupt',command:kind,...destination,target:option.target||'',tick:battle.tick+1});if(kind==="dodge")queuedBattleCommand();return;}
  if(reserveInterrupt(battle,controlled,kind,destination,option.target)){
   if(kind==="dodge"){audio.play("dodge");queuedBattleCommand();}
-  el('input-status').textContent=kind==="dodge"?"バリアブレイク発動。次のインパクト枠の攻撃を回避します。":interruptLabel(kind)+'を次の枠に割り込み。';
+  el('input-status').textContent=kind==="dodge"?"バリア開放発動。次のインパクト枠の攻撃を回避します。":interruptLabel(kind)+'を次の枠に割り込み。';
   render();
  }
 }
@@ -2425,13 +2425,13 @@ function renderInterruptPanel(manual){
  if(!battle.grid)return;
  const emergency=interruptOption(battle,controlled,"dodge");
  const remainingDodges=emergencyDodgeRemaining(actor);
- emergencyName.textContent=`バリアブレイク ${remainingDodges}/${EMERGENCY_DODGE_LIMIT}`;
- emergencyMeta.textContent=remainingDodges===0?"使用上限":emergency.reason?.startsWith("スタミナ不足")?`ST不足 · ${EMERGENCY_DODGE_COST}必要`:`割込 · ST${EMERGENCY_DODGE_COST}`;
- emergencyCompactMeta.textContent=remainingDodges===0?"使用上限":`ST${EMERGENCY_DODGE_COST} · ${remainingDodges}回`;
+ emergencyName.textContent=interruptLabel("dodge");
+ emergencyMeta.textContent=emergency.reason?.startsWith("スタミナ不足")?`ST不足 · ${EMERGENCY_DODGE_COST}必要 · 残り${remainingDodges}回`:`ST${EMERGENCY_DODGE_COST} · 残り${remainingDodges}回`;
+ emergencyCompactMeta.textContent=`ST${EMERGENCY_DODGE_COST} · ${remainingDodges}回`;
  emergencyDodge.hidden=battle.phase==="finished";
  emergencyDodge.disabled=!manual||!emergency.ok;
  emergencyDodge.title=emergency.ok?`即時発動：次の枠の攻撃をすべて回避（ST ${EMERGENCY_DODGE_COST}）`:emergency.reason;
- emergencyDodge.setAttribute("aria-label",`バリアブレイク · 残り${remainingDodges}回 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
+ emergencyDodge.setAttribute("aria-label",`バリア開放 · 残り${remainingDodges}回 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
  const left=Math.max(0,(actor?.interruptReadyAt??0)-tick);
  let count=0;
  for(const row of interruptButtons){
@@ -4021,7 +4021,7 @@ function interruptOption(battle,side,kind,destination,requested){
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
  const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
- if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:`バリアブレイクはこの戦闘で${EMERGENCY_DODGE_LIMIT}回使用済み`};
+ if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:`バリア開放はこの戦闘で${EMERGENCY_DODGE_LIMIT}回使用済み`};
  const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
  if(!canPayInterrupt(payer,tick,cost))return {ok:false,reason:payer.stamina<cost||actor.recoveryReserved>0?`スタミナ不足（必要ST ${cost}）`:"再使用待ち"};
  if(!allowsCommand(actorName(side),meta.commandId))return {ok:false,reason:"使用権限なし"};
@@ -4558,7 +4558,7 @@ function advanceGrid(battle, tick) {
    const a=actions[side],kind=a?.commandId;
    if(!isMagneticAction(kind)||!allowsCommand(actorName(side),kind)||a.status!=="pending"||a.impact!==tick)continue;
    const label=kind==="repel"?"磁力排斥":"磁力引き寄せ",target=a.targetSide;
-   if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリアブレイクで${label}を回避！`);continue;}
+   if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリア開放で${label}を回避！`);continue;}
    if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`);continue;}
    const damage=nanashiMagnetDamage(actorName(side)),response=actions[target];
    if(damage&&response?.commandId==="dodge"&&!response.interrupt&&response.impact===tick){
@@ -4582,7 +4582,7 @@ function advanceGrid(battle, tick) {
     if(a?.commandId!=="analyzer"||actorName(side)!=="レイン"||a.status!=="pending"||a.impact!==tick)continue;
     const target=targetFor(battle,side,a.targetSide);
     if(!target)continue;
-    if(emergencyDodging(actions[target],tick)){reportGrid(battle,"バリアブレイクで弱点解析を回避！");continue;}
+    if(emergencyDodging(actions[target],tick)){reportGrid(battle,"バリア開放で弱点解析を回避！");continue;}
     const duration=a.spec?.analysisTurns??(rainBloodScene()?BLOOD_ANALYSIS_DURATION:analysisDuration);
     battle.grid.rainAnalyzerCutins.push({side,tick});
     if(battle.grid.versusMode){
@@ -4902,7 +4902,7 @@ function advanceGrid(battle, tick) {
      const embers=battle.grid.nayutaEmbers;
      for(const side of sides){
        if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
-       if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}がバリアブレイクで残り火を避けた。`);continue;}
+       if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}がバリア開放で残り火を避けた。`);continue;}
        const absorbed=absorbBarrier(battle[side],tick,NAYUTA_EMBER_DAMAGE);
        const damage=NAYUTA_EMBER_DAMAGE-absorbed;
        battle[side].hp=Math.max(0,battle[side].hp-damage);
@@ -7340,4 +7340,8 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
 #battle-cutin .harvest-count {bottom:8%;color:#ffc5d5;font-size:clamp(12px,3vw,17px);font-weight:750}
 #battle-cutin .harvest-number {bottom:16%;color:#fff0d5;font-size:clamp(18px,6vw,31px);font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){#battle-cutin .harvest-slash{box-shadow:none;opacity:.55}}
+</style>
+
+<style>
+@media(max-width:600px),(max-height:530px),(pointer:coarse){body.battle-compact #battle-main #emergency-dodge>span{font-size:9px;white-space:nowrap}}
 </style>
