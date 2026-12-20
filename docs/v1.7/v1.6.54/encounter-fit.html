@@ -1797,6 +1797,9 @@ const CYBORG_SEAM_TURNS=2, CYBORG_SEAM_MULTIPLIER=1.5;
 const cyborgSeam=(battle,tick)=>cyborgLesson&&battle.enemy?.hp>0&&
   (battle.grid?.cyborgOpenFrom??Infinity)<=tick&&tick<=(battle.grid?.cyborgOpenThrough??-1);
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
+const nayutaRetryLesson=nayutaBoost&&parent.shakudo.c===5&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+let nayutaAttempt=1;
+const explainNayutaCounter=()=>!nayutaRetryLesson||nayutaAttempt>1;
 // Story boss: telegraphed high-output attack at slot 20, then every 12 slots.
 const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
 const nayutaChargeEnd=t=>20+12*Math.floor((t-16)/12);
@@ -1826,6 +1829,13 @@ const specialRulesFor=(bridge)=>{
  return turnLimit||enemyOpeningDelay||noInterrupts?Object.freeze({turnLimit,enemyOpeningDelay,noInterrupts}):null;
 };
 const addedBattleRules=specialRulesFor(parent.shakudo);
+// Encounter data feeds the same planner and scheduler used elsewhere.
+const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
+  (parent.shakudo.c===3&&parent.shakudo.event[0]==="侵入体"?{delayBySide:{enemy2:2}}:
+   parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"?
+    {delayBySide:{enemy2:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
+const enemyOpeningDelay=(battle,side)=>Math.max(battle.grid?.addedRules?.enemyOpeningDelay??0,
+  battle.grid?.authoredOpening?.delayBySide?.[side]??0);
 
 factories["next/battle/entry.js"]=function(exports,use){
 
@@ -2700,7 +2710,9 @@ function renderGridAdvice() {
     ? `その攻撃が届くマスから、${tick - 1}枠目までに離れる手を試してみましょう。`
     : `${tick}枠目に間合いを保って「防御」するか、${tick - 1}枠目までに範囲外へ移動してみましょう。`;
   const during = target ? `${commandName(target,largestHit.to)}${afterImpact ? "の戻り中" : "中"}に` : "";
-  el("grid-defeat-tip").textContent = `${tick}枠目に${during}${commandName(attack,largestHit.from)}を受け、最大${damage}ダメージ。 ${retry}`;
+  el("grid-defeat-tip").textContent = nayutaRetryLesson&&battle.grid.nayutaBlastTick
+    ?"狐火が膨らみ始めたら、レインの射線を確保してコアショット。間に合わなければ安全なマスに退避。"
+    :`${tick}枠目に${during}${commandName(attack,largestHit.from)}を受け、最大${damage}ダメージ。 ${retry}`;
 }
 
 function renderParty() {
@@ -2796,6 +2808,13 @@ function render(processed) {
      else if(controlled===id)controlled=battle.grid.versusHumans.find(s=>battle[s]?.hp)||id;
      render();return true;
     };
+  }
+  if(battle.phase==="planning"&&battle.grid?.authoredOpening?.hint){
+    el("battle-status").textContent=battle.grid.authoredOpening.hint;
+  }
+  if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning"){
+    el("battle-status").textContent=nayutaAttempt===2?"再戦：レインを外側に配置。射線が通ったら、溜め中にコアショット。":
+      "再戦：レインは射線上。溜め中にコアショットで中断できる。";
   }
   if(cyborgLesson&&battle.phase==="planning"){
     el("battle-status").textContent="レインのアナライザーで装甲を見抜く。装甲拳の後も、継ぎ目を狙える。";
@@ -2970,6 +2989,7 @@ el("reset").addEventListener("click", () => {
   audio.stopEffects();
   paused=false;visibilityPause=false; remaining=intervalMs;
   preparation = planningSeconds;
+  if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))nayutaAttempt++;
   battle = newBattle();
   resetHearing();
   if(authorBossStarted){authorBossStarted=false;bgmElement.src=originalBossMusic;}
@@ -3442,6 +3462,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     const enemies = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.enemies) || 1)));
     battle.grid = createGrid(players, enemies, gridOptions.columns, gridOptions.rows);
     if(addedBattleRules)battle.grid.addedRules=addedBattleRules;
+    if(authoredOpening)battle.grid.authoredOpening=authoredOpening;
     if(encounterMap){battle.grid.userMap=encounterMap;battle.grid.elevation=encounterMap.tiles;battle.grid.player={...encounterMap.spawn.player};battle.grid.enemy={...encounterMap.spawn.dummy,...(battle.grid.enemy.span>1?{span:battle.grid.enemy.span}:{})};if(practice)battle.enemy.hp=battle.enemy.maxHp=practice.dummyHP;}
     if(gridOptions.versusMode){battle.grid.versusMode=gridOptions.versusMode;battle.grid.versusHumans=gridOptions.versusHumans||['player'];
       if(gridOptions.versusMode==='ffa'){const w=battle.grid.columns-1,h=battle.grid.rows-1;const spots=[[1,1],[w-1,h-1],[w-1,1],[1,h-1],[Math.floor(w/2),0],[Math.floor(w/2),h],[0,Math.floor(h/2)],[w,Math.floor(h/2)]];const ids=[...PARTY_SIDES.slice(0,players),...FOE_SIDES.slice(0,enemies)];ids.forEach((id,i)=>{battle.grid[id]={x:spots[i][0],y:spots[i][1]};});}
@@ -3464,6 +3485,14 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       const name=actorName(id)?.normalize("NFKC");
       const span=name==="CAGE"?2:name==="巨大魔法機械"?3:id==="enemy"&&bossSpan>1?bossSpan:battle.grid[id].span||1;
       if(span>1)battle.grid[id]={...battle.grid[id],span};
+    }
+    if(nayutaRetryLesson&&nayutaAttempt>1&&battle.ally2&&actorName("ally2")==="レイン"){
+      const middle=Math.floor(battle.grid.rows/2);
+      // Only the retry's deployment changes. Put Rain out of ordinary
+      // foxfire range with an open route to a shooting lane. On the third
+      // attempt she starts on the lane itself, without changing her AI.
+      battle.grid.enemy={x:battle.grid.columns-1,y:middle};
+      battle.grid.ally2={x:0,y:nayutaAttempt===2?Math.max(0,middle-2):middle};
     }
     settleGridSpawnsOrFallback(battle);
     battle.player.automatic = gridOptions.automatic?.player === true;
@@ -3685,7 +3714,7 @@ function interruptAttackSpec(side,kind){
 }
 function interruptOption(battle,side,kind,destination,requested){
  if(battle.grid?.addedRules?.noInterrupts)return {ok:false,reason:"この戦闘では割り込み禁止"};
- if(battle.tick<(battle.grid?.addedRules?.enemyOpeningDelay||0)&&teamOf(side)==="enemy")return {ok:false,reason:"敵は開幕待機中"};
+ if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return {ok:false,reason:"敵は開幕待機中"};
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
  const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
@@ -3907,7 +3936,7 @@ function mercyOnEachTick(battle,tick,actions){
 function planGridActor(battle, side) {
   if(battle.grid?.versusMode&&actorName(side)==='テストダミー')return false;
   const { grid } = battle;
-  if(teamOf(side)==="enemy"&&battle.tick<(grid.addedRules?.enemyOpeningDelay||0))return;
+  if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return;
   const actor = battle[side];
   if (!actor.hp || lastAction(actor)?.end > battle.tick) return;
 
@@ -3915,6 +3944,11 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  const opener=grid.authoredOpening?.opener;
+  if(enemySide&&opener?.side===side&&battle.tick===0&&battle[opener.target]?.hp&&
+    adjacent8(grid[side],grid[opener.target])&&reserve(battle,side,opener.command,undefined,opener.target)){
+    actor.previousAction=opener.command;actor.decision=1;return;
+  }
   // This tutorial boss alternates its telegraphed punch and a shorter attack
   // when in melee range. Movement/terrain still use the common enemy planner.
   if(cyborgLesson&&side==="enemy"&&adjacent8(grid[side],grid[target])){
@@ -4466,7 +4500,7 @@ function advanceGrid(battle, tick) {
     const impact=nayutaChargeEnd(tick);
     battle.grid.nayutaAim=aim;
     battle.grid.nayutaForecast={start:tick,impact,origin,aim};
-    reportGrid(battle,`那由多：${impact}枠目に大規模火炎。コアショットで中断、または${nayutaSafeLabel(impact)}へ退避！`);
+    reportGrid(battle,`那由多：${impact}枠目に大規模火炎。${explainNayutaCounter()?"コアショットで中断、または":""}${nayutaSafeLabel(impact)}へ退避！`);
   }
   mercyOnEachTick(battle,tick,actions);
   planEnemy(battle);
@@ -5011,11 +5045,13 @@ function bindBattleGrid({
     if(blast)notices.push({impact:blast.impact,fox:true,text:`大規模火炎：${blast.impact}枠目（あと${blast.impact-battle.tick}） ${nayutaPattern(blast.impact)==='corners'?'四隅へ':'後方・側面へ'}`});
     notices.sort((a,b)=>a.impact-b.impact);
     cue.dataset.fireForecast=String(notices.some(n=>n.fox));
-    cue.title=blast?`大規模火炎：${nayutaSafeLabel(blast.impact)}が安全。コアショットで中断可。`:"";
+    cue.title=blast?`大規模火炎：${nayutaSafeLabel(blast.impact)}が安全。${explainNayutaCounter()?"コアショットで中断可。":""}`:"";
     const cyborgOpen=cyborgSeam(battle,battle.tick+1)&&battle.phase==="running";
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
     const cueLabels=[];
+    if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
+    else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
     if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
     if(cyborgOpen)cueLabels.push(`継ぎ目露出 · あと${battle.grid.cyborgOpenThrough-battle.tick}枠`);
     else if(cyborgWindup)cueLabels.push(`${cyborgWindup.impact}枠目★ 装甲拳 · 発動後に隙`);
