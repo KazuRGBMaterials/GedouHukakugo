@@ -3889,7 +3889,7 @@ function bindBattleFullscreen(main, button) {
 ;Object.assign(exports,{bindBattleFullscreen});
 };
 factories["battle/rules.js"]=function(exports,use){
-const { footprint, cellName,
+const { footprint, overlap, cellName,
   MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, PARTY_SIDES, FOE_SIDES,
   clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells
 }=use("battle/grid-rules.js");
