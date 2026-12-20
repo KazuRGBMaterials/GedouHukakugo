@@ -8,6 +8,7 @@
   '四谷': ['mari','四谷真理',64],
   'タトール': ['tatol','タトール',62],
   'バルバラッド': ['balbalad','バルバラッド',63],
+  '須藤煌星': ['kosei-sudo','須藤 煌星',64],
  });
  const source = slug => new URL('story-assets/council/'+slug+'.webp',scriptURL).href;
  const sprites = new Map();
@@ -38,6 +39,7 @@
  function portrait(name){
   const role=Object.hasOwn(cast,name)?name:Object.keys(cast).find(key=>cast[key][1]===name);
   if(!role)return null;
+  if(role==='須藤煌星')return {src:source('kosei-sudo-face'),width:400,height:400,x:0,y:0,w:400,h:400,transparent:true};
   if(role==='社会的責任担当')return {src:source('tachibana-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
   if(!portraitOffsets.has(role))return null;
   return {src:portraitAtlas,width:960,height:960,x:portraitOffsets.get(role),y:role==='ウェイン'?321:1,w:222,h:222};
@@ -62,7 +64,7 @@
   }
   return portraitRequests.get(key);
  }
- for(const who of ['諮問官','議長席','社会的責任担当'])preparePortrait(who);
+ for(const who of ['諮問官','議長席','社会的責任担当','須藤煌星'])preparePortrait(who);
  // The seven seats are fixed. A circular tabletop is seen in perspective;
  // each ballot lamp sits just inside its occupant's edge of the table.
  const seating=[
@@ -74,6 +76,22 @@
   {name:'タトール',x:150,y:188,lx:174,ly:143,kind:'yes',faceRight:true},
   {name:'バルバラッド',x:85,y:137,lx:112,ly:124,kind:'yes',faceRight:true}
  ];
+ // The drafter stands inside the room behind the council, outside
+ // the voting seats. Do not add a ballot lamp or a new dialogue turn.
+ const drafter=Object.freeze({name:'須藤煌星',x:154,y:65,faceRight:true});
+ const legacyPrologue=new URLSearchParams(root.location.search).get('prologue')==='original';
+ function drawDrafter(ctx,speaker){
+  if(legacyPrologue)return;
+  const {name,x,y,faceRight}=drafter;
+  const active=name===speaker;
+  if(!draw(ctx,name,x,y,38,59,active,true,faceRight)){
+   ctx.fillStyle='#373940';ctx.beginPath();ctx.ellipse(x,y-15,8,13,0,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(x,y-31,6,0,Math.PI*2);ctx.fill();
+  }
+  ctx.save();ctx.shadowColor='#07060d';ctx.shadowBlur=3;
+  ctx.fillStyle=active?'#fff0c3':'#e6e3df';ctx.font=(active?'bold ':'')+'8px sans-serif';ctx.textAlign='center';
+  ctx.fillText(label(name),x,y+8,55);ctx.restore();
+ }
  const lampColor=(kind,step)=>step>=10?'#454450':kind==='deciding'?(step>=8?'#8eeac0':'#777888'):kind==='yes'?'#8eeac0':kind==='no'?'#f18978':'#af946a';
  function lamp(ctx,s,step){
   const {lx:x,ly:y}=s,color=lampColor(s.kind,step);
@@ -104,6 +122,7 @@
   for(let i=0;i<5;i++)ctx.strokeRect(7+i*79,5,69,87);
   ctx.fillStyle='#120f1bbb';ctx.fillRect(0,91,400,6);
   ctx.fillStyle='#10101999';ctx.beginPath();ctx.ellipse(196,139,126,49,0,0,Math.PI*2);ctx.fill();
+  drawDrafter(ctx,speaker);
   seating.slice(0,3).forEach(s=>participant(ctx,s,speaker,false));
   const rim=ctx.createLinearGradient(0,73,0,166);
   rim.addColorStop(0,'#655340');rim.addColorStop(1,'#2e221e');

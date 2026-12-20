@@ -1816,7 +1816,19 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=15;
+const TIMELINE_REV=16;
+const koseiPrologueLine='須藤煌星｜我々には義務があります。\n人類という種として選択をする義務が。';
+function restoreRev16(c){
+ if(c.id!==0||new URLSearchParams(location.search).get('prologue')==='original')return;
+ const anchor=c.events.findIndex(e=>e.startsWith('?先に読む資料を選ぶ｜'));
+ if(anchor<0)return;
+ const at=anchor+1,map=i=>i<at?i:i+1;
+ c.rev15Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,map(i)]));
+ c.events.splice(at,0,koseiPrologueLine);c.origin.splice(at,0,null);
+ c.timelineCast=Object.fromEntries(Object.entries(c.timelineCast).map(([i,v])=>[map(+i),v]));
+ c.timelineCast[at]=['須藤煌星'];
+ for(const k of ['priorIndex',...Array.from({length:14},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map(c[k][i]);
+}
 function applyTimeline(data){
  for(const c of data){
   const prev=c.events.slice(),origin=c.origin.slice(),r=rows[c.id]||[];
@@ -1864,15 +1876,16 @@ function applyTimeline(data){
   restoreRev13(c);
   restoreRev14(c);
   restoreRev15(c);
+  restoreRev16(c);
  }
  return data;
 }
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
- if((s.timelineRev===1||s.timelineRev===2||s.timelineRev===3||s.timelineRev===4||s.timelineRev===5||s.timelineRev===6||s.timelineRev===7||s.timelineRev===8||s.timelineRev===9||s.timelineRev===10||s.timelineRev===11||s.timelineRev===12||s.timelineRev===13)&&!prior&&c&&Number.isInteger(s.i)){
+ if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
   return {...s,choice,timelineRev:TIMELINE_REV};
  }
@@ -2888,7 +2901,8 @@ expand(data);applyTimeline(data);
 // Author's prologue revision; preserve original lines and existing save/scene indices.
 if(new URLSearchParams(location.search).get('prologue')!=='original'){
  for(const [index,original,revised] of [[1,"議場｜窓のない部屋。七人が円卓を囲んでいる。それぞれの席のそばに投票灯があり、ひとつだけ、まだ色がついていない。","議場｜窓のない部屋。\nこの円卓にて、人類にとって重大な決断が下されようとしていた。"],[5,"議事録｜ウェイン、四谷。技術を担う二人は否認。軍部のタトールと機械工学のバルバラッドは承認。","議事録｜投票権を持つのは5名。2名否認。2名承認。"],[9,"議場｜三つ目の灯がともった。誰も拍手をしなかった。","議場｜最後の投票灯がともった。"],[10,"議場｜議事録が閉じられた。消えた投票灯のあとに、黒い画面だけが残った。","議場｜この決断が果たして正しかったのか？\nそれは誰にもわからなかった。"]]){
-  if(data[0].events[index]===original)data[0].events[index]=revised;
+  const pos=data[0].rev15Index?.[index]??index;
+  if(data[0].events[pos]===original)data[0].events[pos]=revised;
  }
 }
 for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜……リリ！"],[1,"レイン｜Ｍ‐ＡＧＥ。……メイジ。これから、そう呼ぶわ。","レイン｜発掘した時に表示されていた情報に、Ｍ‐ＡＧＥとあったの。……メイジ。これから、そう呼ぶわ。"],[2,"?何を尋ねる？｜足もとの草｜「雑草という草はない」って。父と歩くと、目の前の草にひとつずつ名前が増えていったの。｜青い髪｜遺伝子を改良したしるし。昔は嫌いだったのよ、この色。……今は、好き。","?何を尋ねる？｜足もとの草｜「雑草という草はない」って。父と歩くと、目の前の草にひとつずつ名前が増えていったの。｜青い髪｜遺伝子を改良したしるし。昔は嫌いだったのよ、この色。……今は、好き。｜ワームとは？｜古代の技術で作られたと考えられている、オーパーツのようなものよ。生体に移植すると、損傷した部分を修復してくれるの。生物なのか、それすら分かっていないわ。"]]){
@@ -3429,7 +3443,9 @@ function cast(t){
   if(step===0&&council.drawEarth){
    openingEarthAge=age;council.drawEarth(ctx,age,reduce);return;
   }
-  if(council.drawMeeting(ctx,step,speaker)){
+  const drafterAt=data[0].events.findIndex(e=>e.startsWith('須藤煌星｜'));
+  const ballotStep=step-(drafterAt>=0&&step>drafterAt?1:0);
+  if(council.drawMeeting(ctx,ballotStep,speaker)){
    if(step===1&&openingEarthAge>=0&&age<750&&!reduce&&council.drawEarth){
     const p=age/750;council.drawEarth(ctx,openingEarthAge,false,1-p*p*(3-2*p));
    }else openingEarthAge=-1;
