@@ -3262,7 +3262,7 @@ function render(processed) {
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
     }
-    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目で力溜め完了。溜めがある間は突撃を予約できます。通常攻撃・強打・突撃の発動で消費します。";
+    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目で力溜め完了。通常の被弾では中断されません。溜めは通常攻撃・強打・突撃の発動で消費します。";
     if(chargedAttack)button.title="威力1.5倍。予約ではなく発動時に溜めを消費。";
     if(id==="guard"&&actorName(controlled)==="メイジ"){
       if(chargedGuard)button.children[1].textContent+= " · 70%軽減";
@@ -4722,6 +4722,15 @@ function recoverStamina(actor,action) {
   applyStaminaRecovery(actor,action);
 }
 
+// Mage's ground charge shares the command slot with jump, not its airborne hit-cancel rule.
+const ordinaryHitCancelsLift=action=>action?.status==="pending"&&!action.spec?.mageCharge&&["jump","climb"].includes(action.commandId);
+function completeMageCharge(battle,side,action,tick) {
+  const actor=battle[side];
+  if(!action?.spec?.mageCharge||action.impact!==tick||action.status!=="resolved"||!actor.hp)return;
+  actor.mageChargeState={guardReady:true};
+  battle.grid?.mageCutins?.push({side,tick,id:"jump"});
+  event(battle,`${fighterName(battle,side)}：力溜め完了。突撃を予約できる。`);
+}
 function finishAction(actor, action, tick) {
   if (action?.status === "pending" && action.impact === tick) action.status = "resolved";
   recoverStamina(actor,action);
@@ -5149,9 +5158,9 @@ function advanceGrid(battle, tick) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
         if(!harvestIndex)event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
-        if (["jump","climb"].includes(action?.commandId) && action.status === "pending") {
+        if (ordinaryHitCancelsLift(action)) {
           action.status = "stopped";
-          event(battle, `${fighterName(battle, side)}の${action.spec?.mageCharge?"力溜め":action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
+          event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
         }
       } else if (evading&&!harvestIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
     }
@@ -5161,11 +5170,7 @@ function advanceGrid(battle, tick) {
       reportGrid(battle,sweep.every(h=>h.evading)?`${fighterName(battle, side)}が${NANASHI_HARVEST}を回避！`:`${NANASHI_HARVEST}：${fighterName(battle, side)}に${sweep.length}連撃、合計${total}ダメージ。`);
     }
     finishAction(actor, action, tick);
-    if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0){
-      actor.mageChargeState={guardReady:true};
-      battle.grid.mageCutins.push({side,tick,id:'jump'});
-      event(battle,`${fighterName(battle,side)}：力溜め完了。突撃を予約できる。`);
-    }
+    completeMageCharge(battle,side,action,tick);
   }
 
   for(const combo of battle.grid.teamCombos)
@@ -5278,8 +5283,15 @@ function advanceBattle(battle) {
   rejectAction(actorName("player"),playerAction);rejectAction(actorName("enemy"),enemyAction);
   resolveDependency(battle, "player", playerAction);
   resolveDependency(battle, "enemy", enemyAction);
-  const playerAttack = attackAt(playerAction, tick);
-  const enemyAttack = attackAt(enemyAction, tick);
+  const chargeAttack=(side,action)=>{
+    const attack=attackAt(action,tick);
+    if(!attack||actorName(side)!=="メイジ"||!mageChargeAttack(action.commandId))return attack;
+    const charge=mageChargeNow(battle,side);
+    if(attack.area==="mageRush"&&!charge){action.status="stopped";return null;}
+    return charge&&action.commandId!=="jumpSlash"?boostedMageAttack(attack):attack;
+  };
+  const playerAttack = chargeAttack("player",playerAction);
+  const enemyAttack = chargeAttack("enemy",enemyAction);
   const playerWon = !!(playerAttack && enemyAttack && winsClash(playerAttack, enemyAttack));
   const enemyWon = !!(playerAttack && enemyAttack && winsClash(enemyAttack, playerAttack));
   if (playerWon || enemyWon) {
@@ -5302,14 +5314,17 @@ function advanceBattle(battle) {
     if (damage) {
       actor.hp = Math.max(0, actor.hp - damage);
       event(battle, `${readableName[side]}に ${damage} ダメージ。`);
-      if (action?.commandId === "jump" && action.status === "pending") {
+      if (ordinaryHitCancelsLift(action)) {
         action.status = "stopped";
-        event(battle, `${readableName[side]}の${action.spec?.mageCharge?"力溜め":"ジャンプ"}が中断された。`);
+        event(battle, `${readableName[side]}のジャンプが中断された。`);
       }
     } else if (hit?.evading) {
       event(battle, `${readableName[side]}が攻撃を回避した。`);
     }
+    if(action?.status==="pending"&&action.impact===tick&&mageChargeAttack(action.commandId)&&mageChargeNow(battle,side))delete actor.mageChargeState;
     finishAction(actor, action, tick);
+    completeMageCharge(battle,side,action,tick);
+    if(!actor.hp)delete actor.mageChargeState;
   }
 
   if (!battle.player.hp || !battle.enemy.hp) {
