@@ -37,6 +37,7 @@ const manifestURL = new URL('../v1.6.52/sprite-art/manifest.json',import.meta.ur
 const frontFrames=Object.freeze({"メイジ":{"file":"redraw-front-v1.webp","x":0,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"レイン":{"file":"redraw-front-v1.webp","x":128,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"ロザ":{"file":"redraw-front-v1.webp","x":256,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"タチバナ":{"file":"redraw-front-v1.webp","x":384,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"ジェシカ":{"file":"redraw-front-v1.webp","x":512,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"CAGE":{"file":"redraw-front-v1.webp","x":640,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112},"空絶のカクリ":{"file":"redraw-front-v1.webp","x":768,"y":0,"w":128,"h":128,"pivotX":64,"pivotY":112}});
 const isFront=f=>f?.file==='redraw-front-v1.webp';
 const deformedPath=new URL('./sprite-art/',import.meta.url);
+const mageFieldFront='mage-field-idle-walk.webp';
 const rainFacingFile='rain-field-body.webp';
 const rainFacingURL=new URL('./rain-field-body.webp',import.meta.url);
 const standManifest={"schemaVersion":1,"aliases":{"ＣＡＧＥ":"CAGE","M-AGE":"メイジ","Ｍ－ＡＧＥ":"メイジ","MAGE":"メイジ","那由他":"那由多","カクリ":"空絶のカクリ"},"actors":{"メイジ":{"facing":{"S":{"file":"mage-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"mage-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"mage-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"mage-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"mage-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"mage-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"mage-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"mage-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"ロザ":{"facing":{"S":{"file":"roza-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"roza-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"roza-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118,"scale":1.0303},"NE":{"file":"roza-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118,"scale":1.02},"N":{"file":"roza-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118,"scale":1.0303},"NW":{"file":"roza-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118,"scale":1.02},"W":{"file":"roza-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118,"scale":1.0303},"SW":{"file":"roza-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"レイン":{"facing":{"S":{"file":"rain-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"rain-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"rain-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"rain-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"rain-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"rain-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"rain-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"rain-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"那由多":{"facing":{"S":{"file":"nayuta-one-tail-stand.webp","x":0,"y":0,"w":96,"h":112,"pivotX":48,"pivotY":94},"SE":{"file":"nayuta-one-tail-stand.webp","x":96,"y":0,"w":96,"h":112,"pivotX":48,"pivotY":94},"E":{"file":"nayuta-one-tail-stand.webp","x":192,"y":0,"w":96,"h":112,"pivotX":48,"pivotY":94},"NE":{"file":"nayuta-one-tail-stand.webp","x":288,"y":0,"w":96,"h":112,"pivotX":48,"pivotY":94},"N":{"file":"nayuta-one-tail-stand.webp","x":0,"y":112,"w":96,"h":112,"pivotX":48,"pivotY":94},"NW":{"file":"nayuta-one-tail-stand.webp","x":96,"y":112,"w":96,"h":112,"pivotX":48,"pivotY":94},"W":{"file":"nayuta-one-tail-stand.webp","x":192,"y":112,"w":96,"h":112,"pivotX":48,"pivotY":94},"SW":{"file":"nayuta-one-tail-stand.webp","x":288,"y":112,"w":96,"h":112,"pivotX":48,"pivotY":94}}},"タチバナ":{"facing":{"S":{"file":"tachibana-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"tachibana-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"tachibana-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"tachibana-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"tachibana-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"tachibana-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"tachibana-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"tachibana-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"ジェシカ":{"facing":{"S":{"file":"jessica-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"jessica-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"jessica-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"jessica-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"jessica-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"jessica-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"jessica-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"jessica-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"ネームレス":{"facing":{"S":{"file":"nameless-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"nameless-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"nameless-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"nameless-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"nameless-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"nameless-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"nameless-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"nameless-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"ナナシ":{"facing":{"S":{"file":"nanashi-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"nanashi-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"nanashi-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"nanashi-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"nanashi-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"nanashi-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"nanashi-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"nanashi-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"CAGE":{"facing":{"S":{"file":"cage-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"cage-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"cage-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"cage-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"cage-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"cage-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"cage-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"cage-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"空絶のカクリ":{"facing":{"S":{"file":"kakuri-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"kakuri-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"kakuri-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"kakuri-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"kakuri-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"kakuri-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"kakuri-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"kakuri-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"アルゲノン":{"facing":{"S":{"file":"algernon-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"algernon-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"algernon-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"algernon-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"algernon-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"algernon-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"algernon-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"algernon-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}},"ヘルオル":{"facing":{"S":{"file":"hellor-redrawn-stand.webp","x":0,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"SE":{"file":"hellor-redrawn-stand.webp","x":128,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"E":{"file":"hellor-redrawn-stand.webp","x":256,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"NE":{"file":"hellor-redrawn-stand.webp","x":384,"y":0,"w":128,"h":144,"pivotX":64,"pivotY":118},"N":{"file":"hellor-redrawn-stand.webp","x":0,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"NW":{"file":"hellor-redrawn-stand.webp","x":128,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"W":{"file":"hellor-redrawn-stand.webp","x":256,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118},"SW":{"file":"hellor-redrawn-stand.webp","x":384,"y":144,"w":128,"h":144,"pivotX":64,"pivotY":118}}}}};
@@ -65,6 +66,25 @@ function poseFor(manifest,name,dir,action,elapsed,reduce){
  if(row.readyRow===1)return atlasFrame(row.file,column,walking&&!reduce&&Math.floor(elapsed/100)%2===1?0:1);
  return atlasFrame(row.file,column,0);
 }
+// Keep the already approved side poses. Use the field Mage's neutral
+// south-facing pose and the fuller active bodies for Roza and Rain at rest.
+const adjustedStandNames=new Set(['メイジ','ロザ','レイン']);
+function adjustedStand(name,dir){
+ if(name==='メイジ'&&dir==='S')return atlasFrame(mageFieldFront,0,0);
+ return adjustedStandNames.has(name)?poseFor(activeIndex,name,dir,'stand',0,true):null;
+}
+function bodyWidthFactor(name,view,frame,logical){
+ if(name==='メイジ'&&frame.file===mageFieldFront)return 1.34;
+ if(name==='メイジ'&&isFront(frame))return 1.16;
+ if(name==='ロザ'&&view==='S'&&frame.file==='active-chibi-roza.webp')return .95;
+ if(name==='ロザ'&&isFront(frame))return 1.16;
+ if(name==='那由多'&&view==='S'&&logical!=='victory')return 1.16;
+ if(name==='レイン'){
+  if(logical==='victory'||frame.file==='rain-active-shot.webp')return 1.29;
+  return {S:1.32,SE:1.35,E:1.46,NE:1.39,N:1.29,NW:1.36,W:1.44,SW:1.34}[view]??1.32;
+ }
+ return 1;
+}
 const modernVictory=Object.freeze({'メイジ':'mage','ロザ':'roza','レイン':'rain'});
 export function battlePresentationClip(name,actor,action,dir){
  const key=modernVictory[name];
@@ -77,7 +97,7 @@ export function battlePresentationClip(name,actor,action,dir){
 const C=160, PX=80, PY=144;
 // Foot-contact offsets measured on standing atlas frames. Effect/action art
 // retains its authored offsets, including deliberate airborne movement.
-const standingFootX={"mage-redrawn-stand.webp":{"0":-3.5,"128":0.0,"256":3.0,"384":1.5,"144000":6.0,"144128":1.0,"144256":-2.0,"144384":2.5},"roza-redrawn-stand.webp":{"0":-2.5,"128":1.5,"256":2.5,"384":-0.5,"144000":3.0,"144128":1.5,"144256":-1.0,"144384":-0.5},"rain-redrawn-stand.webp":{"0":3.5,"128":0.5,"256":2.5,"384":-1.0,"144000":2.5,"144128":-0.5,"144256":-2.0,"144384":1.0},"nayuta-one-tail-stand.webp":{"0":0.0,"96":6.5,"192":15.5,"288":8.0,"112000":-1.0,"112096":-8.0,"112192":-15.0,"112288":-6.5},"tachibana-redrawn-stand.webp":{"0":4.0,"128":-0.5,"256":2.0,"384":0.0,"144000":4.0,"144128":1.0,"144256":-1.0,"144384":2.5},"jessica-redrawn-stand.webp":{"0":4.0,"128":3.5,"256":2.0,"384":-0.5,"144000":4.5,"144128":1.0,"144256":0.0,"144384":-1.5},"nameless-redrawn-stand.webp":{"0":2.0,"128":2.5,"256":5.0,"384":3.0,"144000":-1.0,"144128":-1.5,"144256":-3.0,"144384":-1.5},"nanashi-redrawn-stand.webp":{"0":2.0,"128":4.5,"256":5.5,"384":2.5,"144000":1.0,"144128":-2.0,"144256":-4.5,"144384":-3.5},"cage-redrawn-stand.webp":{"0":1.0,"128":2.5,"256":1.5,"384":4.0,"144000":1.0,"144128":-3.0,"144256":-0.5,"144384":-1.5},"kakuri-redrawn-stand.webp":{"0":4.0,"128":5.0,"256":5.5,"384":0.5,"144000":-3.0,"144128":-1.5,"144256":-7.0,"144384":1.0},"algernon-redrawn-stand.webp":{"0":0.5,"128":3.5,"256":5.5,"384":0.0,"144000":2.5,"144128":-2.5,"144256":-4.5,"144384":0.5},"hellor-redrawn-stand.webp":{"0":7.0,"128":-0.5,"256":3.5,"384":-1.0,"144000":6.0,"144128":2.0,"144256":-3.0,"144384":1.0},"redraw-front-v1.webp":{"0":-4.5,"128":0.0,"256":1.5,"384":0.5,"512":0.5,"640":0.5,"768":-2.5}};
+const standingFootX={"mage-redrawn-stand.webp":{"0":-3.5,"128":0.0,"256":3.0,"384":1.5,"144000":6.0,"144128":1.0,"144256":-2.0,"144384":2.5},"roza-redrawn-stand.webp":{"0":-2.5,"128":1.5,"256":2.5,"384":-0.5,"144000":3.0,"144128":1.5,"144256":-1.0,"144384":-0.5},"rain-redrawn-stand.webp":{"0":3.5,"128":0.5,"256":2.5,"384":-1.0,"144000":2.5,"144128":-0.5,"144256":-2.0,"144384":1.0},"nayuta-one-tail-stand.webp":{"0":0.0,"96":6.5,"192":15.5,"288":8.0,"112000":-1.0,"112096":-8.0,"112192":-15.0,"112288":-6.5},"tachibana-redrawn-stand.webp":{"0":4.0,"128":-0.5,"256":2.0,"384":0.0,"144000":4.0,"144128":1.0,"144256":-1.0,"144384":2.5},"jessica-redrawn-stand.webp":{"0":4.0,"128":3.5,"256":2.0,"384":-0.5,"144000":4.5,"144128":1.0,"144256":0.0,"144384":-1.5},"nameless-redrawn-stand.webp":{"0":2.0,"128":2.5,"256":5.0,"384":3.0,"144000":-1.0,"144128":-1.5,"144256":-3.0,"144384":-1.5},"nanashi-redrawn-stand.webp":{"0":2.0,"128":4.5,"256":5.5,"384":2.5,"144000":1.0,"144128":-2.0,"144256":-4.5,"144384":-3.5},"cage-redrawn-stand.webp":{"0":1.0,"128":2.5,"256":1.5,"384":4.0,"144000":1.0,"144128":-3.0,"144256":-0.5,"144384":-1.5},"kakuri-redrawn-stand.webp":{"0":4.0,"128":5.0,"256":5.5,"384":0.5,"144000":-3.0,"144128":-1.5,"144256":-7.0,"144384":1.0},"algernon-redrawn-stand.webp":{"0":0.5,"128":3.5,"256":5.5,"384":0.0,"144000":2.5,"144128":-2.5,"144256":-4.5,"144384":0.5},"hellor-redrawn-stand.webp":{"0":7.0,"128":-0.5,"256":3.5,"384":-1.0,"144000":6.0,"144128":2.0,"144256":-3.0,"144384":1.0},"redraw-front-v1.webp":{"0":-4.5,"128":0.0,"256":1.5,"384":0.5,"512":0.5,"640":0.5,"768":-2.5},"mage-field-idle-walk.webp":{"0":0.0},"rain-field-body.webp":{"0":1.0,"128":4.5,"256":4.5,"384":3.0,"512":1.5,"640":-1.5,"768":-5.0,"896":-1.5},"active-chibi-roza.webp":{"128000":0.0,"128128":0.5,"128256":0.5,"128384":0.5,"128512":0.5,"128640":0.5,"128768":0.5,"128896":0.5},"active-chibi-mage.webp":{"128000":0.0,"128128":0.5,"128256":0.5,"128384":0.0,"128512":0.5,"128640":0.5,"128768":0.5,"128896":0.5}};
 // Only fighters that actually have a stand atlas wait for it. Legacy-only fighters never wait.
 const authoredNames=new Set(['メイジ','ロザ','レイン','那由多','タチバナ','ジェシカ','ネームレス','ナナシ','CAGE','空絶のカクリ','アルゲノン','ヘルオル','M-AGE','MAGE','那由他','カクリ']);
 const hasAuthoredStand=name=>typeof name==='string'&&authoredNames.has(name.normalize('NFKC'));
@@ -101,14 +121,14 @@ function bodyHeight(measure,img,f,cache){
  cache.set(key,height);
  return height;
 }
-function paint(ctx,img,f,fit=1){
+function paint(ctx,img,f,fit=1,widthFactor=1){
  if(!usableFrame(f)||f.x+f.w>img.naturalWidth||f.y+f.h>img.naturalHeight)return false;
- const scale=.99*fit;
+ const scale=.99*fit, scaleX=scale*widthFactor;
  const footX=standingFootX[f.file]?.[f.y*1000+f.x]??0;
- const x=PX-(bound(f.pivotX,0,f.w,Math.floor(f.w/2))+footX)*scale,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
- if(x<-30||y<-30||x+f.w*scale>C+30||y+f.h*scale>C+30)return false;
+ const x=PX-(bound(f.pivotX,0,f.w,Math.floor(f.w/2))+footX)*scaleX,y=PY-bound(f.pivotY,0,f.h,f.h)*scale;
+ if(x<-30||y<-30||x+f.w*scaleX>C+30||y+f.h*scale>C+30)return false;
  ctx.clearRect(0,0,C,C);ctx.imageSmoothingEnabled=false;
- ctx.drawImage(img,f.x,f.y,f.w,f.h,x,y,f.w*scale,f.h*scale);
+ ctx.drawImage(img,f.x,f.y,f.w,f.h,x,y,f.w*scaleX,f.h*scale);
  return true;
 }
 /** @param {Document} doc @param {Window} win */
@@ -133,7 +153,7 @@ export function createBattleSpriteDeck(doc=document,win=window){
    const finish=ok=>{entry.ready=ok;entry.failed=!ok;const q=[...entry.waiting];entry.waiting.clear();for(const p of q)redraw(p);};
    img.onload=()=>finish(true);img.onerror=()=>finish(false);img.decoding='async';
    if(low)img.fetchPriority='low';
-   images.set(file,entry);img.src=file===rainFacingFile?rainFacingURL.href:(file==='redraw-front-v1.webp'||activeID({file}))?new URL(file,deformedPath).href:new URL(file,manifestURL).href;
+   images.set(file,entry);img.src=file===rainFacingFile?rainFacingURL.href:(file===mageFieldFront||file==='redraw-front-v1.webp'||activeID({file}))?new URL(file,deformedPath).href:new URL(file,manifestURL).href;
   }
   const entry=images.get(file);
   if(entry.ready)return entry.img;
@@ -194,13 +214,14 @@ export function createBattleSpriteDeck(doc=document,win=window){
   // Set size from the canonical body, not the source tile's dimensions. Allow only
   // a small safe adjustment; bigger action graphics keep a bounded canvas crop.
   const fit=target&&actual>=35?bound(target/actual,.88,1.2,1):bound(hit.scale,.95,1.08,1);
-    const paintedKey=key+":"+fit;
+  const widthFactor=bodyWidthFactor(actor?.key,view,hit,logical);
+  const paintedKey=key+":"+fit+":"+widthFactor;
   if(state.painted!==paintedKey){
-   if(!paint(state.ctx,readyImg,hit,fit)&&!paint(state.ctx,readyImg,hit,1))return false;
+   if(!paint(state.ctx,readyImg,hit,fit,widthFactor)&&!paint(state.ctx,readyImg,hit,1,widthFactor))return false;
    state.painted=paintedKey;
   }
   clearPending(state);state.canvas.hidden=false;state.node.dataset.authored='true';state.node.dataset.authoredDir=view;
-  state.node.dataset.authoredAction=logical;state.node.dataset.authoredVariant=isFront(hit)?'new-portrait':activeID(hit)?'deformed-active':'directional';state.node.dataset.authoredFrame=String(frameIndex);state.active=true;return true;
+  state.node.dataset.authoredAction=logical;state.node.dataset.authoredVariant=isFront(hit)?'new-portrait':hit.file===mageFieldFront?'field-front':activeID(hit)?'deformed-active':'directional';state.node.dataset.authoredFrame=String(frameIndex);state.active=true;return true;
  }
  const clock=()=>win.performance?.now?.()??Date.now();
  const schedule=state=>{if(!state.raf)state.raf=win.requestAnimationFrame(()=>{state.raf=0;redraw(state)});};
@@ -233,6 +254,7 @@ export function createBattleSpriteDeck(doc=document,win=window){
   if(!resolved){inactive(state);return false;}
   state.character=resolved;
   const {actor}=resolved, stand=actor.facing?.[state.dir], front=frontFrames[resolved.key];
+  const steady=adjustedStand(resolved.key,state.dir);
   if(!usableFrame(stand)){inactive(state);return false;}
   if(state.scaleActor!==resolved.key){
    state.scaleActor=resolved.key;
@@ -251,8 +273,8 @@ export function createBattleSpriteDeck(doc=document,win=window){
   // instead of switching to a differently cropped small KO or legacy sprite.
   if(down){
    if(state.active){state.node.dataset.authoredAction='down';return true;}
-   const ko=front||stand,img=imageFor(ko.file,state);
-   if(img&&visible(state,ko,front?'S':state.dir,'down',img))return true;
+   const ko=steady||front||stand,img=imageFor(ko.file,state);
+   if(img&&visible(state,ko,ko===front?'S':state.dir,'down',img))return true;
    if(!images.get(ko.file)?.failed){waitForStand(state);return false;}
    if(front){const back=imageFor(stand.file,state);
     if(back&&visible(state,stand,state.dir,'down',back))return true;
@@ -283,29 +305,30 @@ export function createBattleSpriteDeck(doc=document,win=window){
     const direction=state.dir,elapsed=Math.max(0,clock()-(state.from??clock()));
     const frame=poseFor(activeIndex,resolved.key,direction,r.action,elapsed,r.reduced)||front;
     const img=imageFor(frame.file,state);
-    const fallback=frame!==front&&!img?imageFor(front.file,state):null;
+    const resting=steady||front;
+    const fallback=frame!==resting&&!img?imageFor(resting.file,state):null;
     if(!r.reduced&&!r.down&&elapsed<(attackBodyTimes[r.action]??300))schedule(state);
     if(img&&visible(state,frame,frame===front?'S':direction,r.down?'down':r.action,img,Math.floor(elapsed/80)))return true;
-    if(fallback&&visible(state,front,'S',r.down?'down':r.action,fallback))return true;
+    if(fallback&&visible(state,resting,steady?state.dir:'S',r.down?'down':r.action,fallback))return true;
     // Do not flash the thin old artwork while the replacement loads.
     if(!images.get(front.file)?.failed){waitForStand(state);return state.active;}
    }
   }
-  // Idle is the approved front-facing drawing; a queued action retains its authored
-  // direction and frames, including jump, guard, hit, and authored victory poses.
   if(front&&!r.action&&!playing&&!r.down&&logical==='stand'){
-   const img=imageFor(front.file,state);
-   if(img&&visible(state,front,'S','stand',img)){warmActions(resolved,state);return true;}
-   if(!images.get(front.file)?.failed&&!state.active){waitForStand(state);return false;}
+   const idle=steady||front, img=imageFor(idle.file,state);
+   if(img&&visible(state,idle,steady?state.dir:'S','stand',img)){warmActions(resolved,state);return true;}
+   if(!images.get(idle.file)?.failed){if(!state.active)waitForStand(state);return state.active;}
+   const original=imageFor(front.file,state);
+   if(original&&visible(state,front,'S','stand',original)){warmActions(resolved,state);return true;}
   }
   // Never substitute the retired narrow victory sheet while the new one loads.
   if(front&&r.action==='victory'&&modernVictory[resolved.key]){
    const ready=usableFrame(f)&&imageFor(f.file,state);
    if(playing)schedule(state);
    if(logical==='victory'&&ready&&visible(state,f,state.dir,'victory',ready,clip?.frames.indexOf(f)??0))return true;
-   const original=imageFor(front.file,state);
-   if(original&&visible(state,front,'S','victory',original))return true;
-   if(!images.get(front.file)?.failed){waitForStand(state);return state.active;}
+   const resting=steady||front, original=imageFor(resting.file,state);
+   if(original&&visible(state,resting,steady?state.dir:'S','victory',original))return true;
+   if(!images.get(resting.file)?.failed){waitForStand(state);return state.active;}
   }
   // Directional stand remains the action-loading and compatibility fallback.
   const standby=imageFor(stand.file,state);
