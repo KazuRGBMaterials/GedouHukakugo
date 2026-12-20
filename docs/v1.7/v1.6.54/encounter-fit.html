@@ -1567,7 +1567,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=9',location.href);
+   const url=new URL('./battle-deps.js?v=10',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2587,6 +2587,17 @@ document.addEventListener('keydown',e=>{if(cutinActive){
  e.preventDefault();e.stopImmediatePropagation();
 }},true);
 // Author-assigned cut-ins always take precedence, including practice and versus.
+// The cut-in clocks each sound at its matching visual impact, not at damage resolution.
+function harvestSlashSound(index){
+ const final=index===NANASHI_STRIKES,progress=(index-1)/(NANASHI_STRIKES-1);
+ const gain=.105+.28*progress,edge=[2620,1890,1220,2210][(index-1)%4];
+ audio.play((time,{tone,noise})=>{
+  noise(time,final?.26:.073+progress*.034,final?970:edge-progress*180,gain);
+  noise(time+.008,final?.16:.045,final?2920:Math.min(3550,edge+730),gain*.34);
+  tone(time,final?.29:.065+progress*.032,final?205:156+(index%3)*23,final?54:74,gain*(final?.67:.42),"triangle");
+  if(final)noise(time+.055,.23,465,.12);
+ });
+}
 function presentBattleTick(processed,done){
  const entries=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick)entries.unshift({finalMonitor:true});
@@ -2647,23 +2658,23 @@ function presentBattleTick(processed,done){
     const finishing=hitIndex===series.length-1;
     const arc=finishing?{poses:[62,74,80,81],angle:48,height:48}:combos[hitIndex%combos.length];
     const [wind,turn,impact,recoil]=arc.poses;
-    draw(wind,-6);
+    draw(wind,finishing?-16:-6);
     later(()=>{
-      draw(turn,3);
+      draw(turn,finishing?-5:3);
       later(()=>{
-        draw(impact,finishing?18:12);hitIndex++;total+=hit.damage;stage.dataset.swing=String(hitIndex);
+        draw(impact,finishing?29:12);hitIndex++;total+=hit.damage;stage.dataset.swing=String(hitIndex);
         count.textContent=`${hitIndex} / ${NANASHI_STRIKES} HIT`;point.textContent=hit.damage?`−${hit.damage}`:"吸収";
         slash.style.setProperty("--blade-angle",sign*arc.angle+"deg");
         slash.style.setProperty("--blade-y",(arc.height+(hitIndex%3-1)*2)+"%");
         slash.dataset.final=String(finishing);
         if(!reduced){
          slash.getAnimations?.().forEach(fx=>fx.cancel());
-         slash.animate?.([{opacity:.2,scale:".42 .62"},{opacity:.94,scale:"1 1",offset:.29},{opacity:.04,scale:"1.14 1.06"}],{duration:finishing?170:116,easing:"ease-out"});
+         slash.animate?.([{opacity:.2,scale:".42 .62"},{opacity:.94,scale:"1 1",offset:.29},{opacity:.04,scale:"1.14 1.06"}],{duration:finishing?250:116,easing:"ease-out"});
         }
-        if(hitIndex%3===1||finishing)audio.play("red");
-        later(()=>{draw(recoil,2);later(stroke,finishing?112:43);},finishing?57:32);
-      },finishing?38:27);
-    },finishing?38:29);
+        harvestSlashSound(hitIndex);
+        later(()=>{draw(recoil,finishing?12:2);later(stroke,finishing?140:43);},finishing?92:32);
+      },finishing?75:27);
+    },finishing?110:29);
    };
    later(stroke,510);return;
   }
@@ -2952,6 +2963,21 @@ cyborgIntroNext.addEventListener("click",()=>{
   cyborgIntroDialog.close();
   launch();
 });
+function makeJessicaTrainingMonitor(){
+ const canvas=document.createElement('canvas');canvas.className='battle-training-screen';
+ canvas.width=32;canvas.height=32;canvas.setAttribute('aria-hidden','true');
+ const ctx=canvas.getContext('2d');if(!ctx)return canvas;
+ const spec=bridge.tutorialPortrait;
+ function paint(image){
+  ctx.fillStyle='#1d3f50';ctx.fillRect(0,0,32,32);
+  if(image?.naturalWidth&&spec.w>0&&spec.h>0){ctx.drawImage(image,spec.x,spec.y,spec.w,spec.h,0,0,32,32);canvas.dataset.image='ready';}
+  else{ctx.fillStyle='#8beedf';ctx.fillRect(7,13,5,3);ctx.fillRect(20,13,5,3);ctx.fillRect(9,23,14,1);}
+  ctx.fillStyle='#44b6ce35';for(let y=0;y<32;y+=3)ctx.fillRect(0,y,32,1);
+ }
+ paint(null);
+ if(spec?.src){const img=new Image();img.onload=()=>paint(img);img.src=spec.src;}
+ return canvas;
+}
 function renderBattleIntroQuip(){
   const note=el("battle-intro-quip");
   let line=null;
@@ -2974,7 +3000,11 @@ function renderBattleIntroQuip(){
   if(!line){note.hidden=true;return;}
   const [speaker,text]=line;
   const value=`${speaker}「${text}」`;
-  if(note.textContent!==value)note.textContent=value;
+  if(jessicaLesson){
+   let caption=note.querySelector('.battle-training-caption');
+   if(!caption){caption=document.createElement('span');caption.className='battle-training-caption';note.replaceChildren(makeJessicaTrainingMonitor(),caption);}
+   if(caption.textContent!==value)caption.textContent=value;
+  }else if(note.textContent!==value)note.textContent=value;
   note.hidden=false;
 }
 function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
@@ -4715,7 +4745,7 @@ function advanceGrid(battle, tick) {
         for(let i=0;i<NANASHI_STRIKES;i++){
           // The authoritative battle slot resolves 13 individual hits; a deterministic seed keeps replays aligned.
           const seed=(Math.imul(actions[side].id+17*i,0x9e3779b1) >>> (i%7));
-          const baseDamage=3+seed%3;
+          const baseDamage=i===NANASHI_STRIKES-1?8:3+seed%3;
           const hit=assessHit({...command,color:undefined,damage:baseDamage},actions[target],tick,false);
           hits.push({...hit,attack:{...hit.attack,color:command.color},tick,from:side,to:target,harvestIndex:i+1});
         }
@@ -7167,6 +7197,9 @@ body.battle-compact #battle-main>.grid-panel #grid-threat:empty {
  max-height:var(--fit-warning);line-height:12px;font-size:10px;padding:0 2px;overflow:auto;
 }
 #battle-main .battle-intro-lane{display:contents}
+#battle-intro-quip:has(.battle-training-screen):not([hidden]){display:flex;align-items:center;gap:5px;text-align:left}
+.battle-training-screen{width:20px;height:20px;flex:none;border:1px solid #80d1d6;border-radius:3px;background:#1d3f50}
+.battle-training-caption{min-width:0;overflow:hidden;text-overflow:ellipsis}
 body.battle-compact #battle-main[data-fixed-intro] .battle-intro-lane {
  display:block;box-sizing:border-box;flex:0 0 24px;height:24px;min-height:0;
 }
@@ -7391,7 +7424,7 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
  background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 78' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23a75796' stop-opacity='.03'/%3E%3Cstop offset='.6' stop-color='%23ffb8df'/%3E%3Cstop offset='1' stop-color='%23fff1df'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1 74Q55 22 172 12Q125 49 44 58Q98 42 148 22Q67 31 1 74Z' fill='url(%23a)'/%3E%3Cpath d='M31 65Q86 24 176 11' fill='none' stroke='%23fff4e8' stroke-opacity='.5' stroke-width='1.1'/%3E%3C/svg%3E");
  box-shadow:none;filter:drop-shadow(0 0 5px #d590b778);z-index:3;
 }
-#battle-cutin .harvest-slash[data-final="true"]{width:min(43%,430px);filter:drop-shadow(0 0 8px #f3add883)}
+#battle-cutin .harvest-slash[data-final="true"]{width:min(64%,560px);height:clamp(15px,4vw,26px);left:max(5%,calc(var(--blade-x,30%) - 12%));filter:drop-shadow(0 0 11px #f3add8bb)}
 #battle-cutin .harvest-title,#battle-cutin .harvest-number,#battle-cutin .harvest-count{z-index:4}
 #battle-cutin .harvest-number{left:calc(var(--blade-x,30%) + 17%)}
 #battle-cutin .harvest-cutin[data-done] .harvest-number{left:50%}
