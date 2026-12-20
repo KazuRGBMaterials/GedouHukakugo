@@ -10,8 +10,9 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
    so even browser controls covering the bottom cannot hide them. */
 @media (max-width:600px) and (orientation:portrait) and (min-height:336px){
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug){
-  grid-template-rows:24px 30px 14px 54px auto minmax(0,1fr);
-  grid-template-areas:"header" "control" "status" "command" "belt" "field";
+  grid-template-columns:minmax(64px,20%) minmax(0,1fr);
+  grid-template-rows:24px 30px 54px auto minmax(0,1fr);
+  grid-template-areas:"header header" "status control" "command command" "belt belt" "field field";
   gap:2px; padding-block:1px;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.page-header{
@@ -21,13 +22,15 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   height:24px;min-height:24px;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls{
-  height:30px;min-height:30px;margin:0;gap:3px;
+  height:30px;min-height:30px;min-width:0;margin:0;gap:2px;
  }
- html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls :is(#start,#undo-reservation){
-  height:30px;min-height:30px;
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls button{
+  height:30px;min-height:30px;min-width:0;padding:0 1px;
+  font-size:9px;line-height:1.08;overflow-wrap:anywhere;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.battle-status{
-  height:14px;min-height:14px;max-height:14px;margin:0;
+  height:26px;min-height:0;max-height:26px;margin:0;align-self:center;
+  font-size:9px;line-height:11px;overflow-wrap:anywhere;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.commands{
   --fit-command-target:26px; height:54px; margin:0;
@@ -63,7 +66,31 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
  html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt{grid-row:3/4;align-self:start}
  html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-vitals{grid-row:4}
 }`;
+  style.textContent+=`
+/* Put move confirmations in the one-line log, not over the portrait or board. */
+html[data-tutorial-fit] #battle-main .battle-log-bar>.grid-move-feedback:not([hidden]){
+ position:static; grid-area:1 / 1; min-width:0; max-width:100%; margin:0;
+ padding:0 2px; box-sizing:border-box; font-size:10px; line-height:11px;
+ max-height:22px; overflow:auto; overflow-wrap:anywhere; scrollbar-width:none;
+}
+html[data-tutorial-fit] #battle-main .battle-log-bar:has(>.grid-move-feedback:not([hidden]))>#battle-log-latest{
+ display:none;
+}
+html[data-tutorial-fit] #battle-main .battle-log-bar>#battle-log-open{grid-area:1 / 2}
+`;
   inner.head.append(style);inner.documentElement.dataset.tutorialFit='';
+  function dockMoveFeedback(){
+   const feedback=inner.querySelector('.grid-move-feedback');
+   const log=inner.querySelector('.battle-log-bar');
+   if(!feedback||!log)return false;
+   log.prepend(feedback);
+   return true;
+  }
+  if(!dockMoveFeedback()){
+   const observer=new win.MutationObserver(()=>{if(dockMoveFeedback())observer.disconnect();});
+   observer.observe(inner.getElementById('battle-main')??inner.body,{childList:true,subtree:true});
+   win.setTimeout(()=>observer.disconnect(),15000);
+  }
  }
  function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
  function close(result,reason,detail){
