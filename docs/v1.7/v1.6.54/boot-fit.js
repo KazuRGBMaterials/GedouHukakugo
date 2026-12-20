@@ -3518,6 +3518,10 @@ function titleRainMasked(progress){return Boolean(progress?.lost?.includes('レ�
 let titleCharacters=[];
 // A finite beat tied to accepted dialogue navigation; no timer or input state.
 const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let storyWalkingCast=null;
+import('./story-walking-cast.js?v=1').then(({createStoryWalkingCast})=>{
+ storyWalkingCast=createStoryWalkingCast();storyWalkingCast.warm();
+}).catch(e=>console.warn('Conversation walking art unavailable; previous sprites retained.',e));
 const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
 let rozaRetortSheet=null;
 function warmRozaRetort(){
@@ -3602,7 +3606,12 @@ function cast(t){
   const special=n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
   const miniRetort=n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
-  const animated=councilDrawn||special||miniRetort||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
+  const stageFeet=y+h-17,fieldHeight=Math.min((h-17)*.85,w*1.18);
+  const ordinary=mode==='dialogue'&&!council&&!rescueCut&&!councilDrawn&&!special&&!miniRetort&&storyWalkingCast?.draw(ctx,n,{
+   x:x+w/2,feet:stageFeet,boxHeight:fieldHeight,awakening:c===1,
+   facing:count===1||idx===(count-1)/2?'S':idx<(count-1)/2?'SE':'SW'
+  });
+  const animated=councilDrawn||special||miniRetort||ordinary||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
   if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
