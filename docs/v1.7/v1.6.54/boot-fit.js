@@ -1828,7 +1828,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=16;
+const TIMELINE_REV=17;
 const koseiPrologueLine='須藤煌星｜我々には義務があります。\n人類という種として選択をする義務が。';
 function restoreRev16(c){
  if(c.id!==0||new URLSearchParams(location.search).get('prologue')==='original')return;
@@ -1895,7 +1895,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -2969,6 +2969,23 @@ if(awakeningMode!=='original'){
   data[1].directions[i]=window.GedouDirection.normalize({...data[1].directions[i],effect:'dim'});
  }
 }
+const firstScarfLines=["レイン｜これ、首に巻いて。見た目はただのマフラーだけど、それ自体がバリアなの。", "メイジ｜何を動力にしている？", "レイン｜あなたの中のワームよ。膨大な生体エネルギーを変換して、身体の周りに防壁を張るの。", "外縁｜メイジは、差し出された赤いマフラーを首に巻いた。"];
+const scarfPutOn=firstScarfLines[3];
+narration.add('外縁');
+{
+ const c=data[2],i=c.events.findIndex(s=>s.startsWith('@シェルター外縁｜'));
+ if(i<0)throw Error('Red scarf gift: field anchor missing');
+ const length=firstScarfLines.length,remap=j=>j>=i?j+length:j;
+ c.rev16Index=Object.fromEntries(c.events.map((_,j)=>[j,remap(j)]));
+ for(const key of ['priorIndex',...Array.from({length:15},(_,j)=>'rev'+(j+1)+'Index')]){
+  if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([k,v])=>[k,remap(v)]));
+ }
+ c.timelineCast=Object.fromEntries(Object.entries(c.timelineCast).map(([j,v])=>[remap(Number(j)),v]));
+ firstScarfLines.forEach((_,j)=>{c.timelineCast[i+j]=['メイジ','レイン'];});
+ c.events.splice(i,0,...firstScarfLines);
+ c.origin.splice(i,0,...firstScarfLines.map(()=>null));
+ c.directions.splice(i,0,...firstScarfLines.map(()=>window.GedouDirection.normalize()));
+}
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 const authorBundle=window.__GEDOU_AUTHOR_ACTIVE;
 let selectedScenario=authorBundle?.enabled?authorBundle.scenario:null;
@@ -2983,6 +3000,13 @@ if(selectedScenario&&!['preview','original'].includes(awakeningMode)){
  p.chapters.forEach((c,i)=>{const ch=data[i];ch.title=c.title;ch.english=c.english;ch.location=c.location;ch.events=c.rows.map(r=>r.text);ch.battleRules=c.rows.map(r=>r.battleRules??null);ch.directions=c.rows.map(r=>r.direction);ch.origin=c.rows.map(r=>r.origin);ch.timelineCast=Object.fromEntries(c.rows.flatMap((r,j)=>r.cast===null?[]:[[j,r.cast]]));ch.priorIndex=Object.fromEntries(ch.events.map((_,j)=>[j,j]));});
 }
 // The actor retains its internal identity; only player-facing labels follow the reveal.
+function mageBeforeScarf(chapter,i){
+ if(chapter?.id===1)return true;
+ if(chapter?.id!==2)return false;
+ const equipped=chapter.events.indexOf(scarfPutOn);
+ const start=chapter.events.indexOf(firstScarfLines[0]);
+ return equipped>start&&i>=start&&i<equipped;
+}
 function beforeMageNaming(chapter,i){
  if(chapter?.id!==1)return false;
  const namedAt=chapter.events.findIndex(e=>/^レイン｜.*メイジ.*そう呼ぶわ/s.test(e));
@@ -3518,10 +3542,6 @@ function titleRainMasked(progress){return Boolean(progress?.lost?.includes('レ�
 let titleCharacters=[];
 // A finite beat tied to accepted dialogue navigation; no timer or input state.
 const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-let storyWalkingCast=null;
-import('./story-walking-cast.js?v=1').then(({createStoryWalkingCast})=>{
- storyWalkingCast=createStoryWalkingCast();storyWalkingCast.warm();
-}).catch(e=>console.warn('Conversation walking art unavailable; previous sprites retained.',e));
 const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
 let rozaRetortSheet=null;
 function warmRozaRetort(){
@@ -3603,15 +3623,19 @@ function cast(t){
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
-  const special=n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
+  const cue=n==='レイン'&&gunHoldLine()?'rain-drawgun':n==='ロザ'&&rozaRetortLine()?'roza-retort':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
+  const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
+  const anticipation=cue==='rain-drawgun'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;
+  const dedicated=newCast?.draw(ctx,n,x+w/2,y+h-17,w*ratio,spriteH,{
+   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches
+  })===true;
+  const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
-  const miniRetort=n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
-  const stageFeet=y+h-17,fieldHeight=Math.min((h-17)*.85,w*1.18);
-  const ordinary=mode==='dialogue'&&!council&&!rescueCut&&!councilDrawn&&!special&&!miniRetort&&storyWalkingCast?.draw(ctx,n,{
-   x:x+w/2,feet:stageFeet,boxHeight:fieldHeight,awakening:c===1,
-   facing:count===1||idx===(count-1)/2?'S':idx<(count-1)/2?'SE':'SW'
-  });
-  const animated=councilDrawn||special||miniRetort||ordinary||(hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1));
+  const miniRetort=!dedicated&&n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
+  const animated=councilDrawn||special||miniRetort||dedicated||(
+    hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1)
+  );
   if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
