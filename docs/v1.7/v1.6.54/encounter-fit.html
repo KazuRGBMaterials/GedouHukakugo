@@ -1577,7 +1577,25 @@ if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!
 (function(){
 "use strict";
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
-const allowsCommand=allowsCharacterCommand;
+const ANALYZER_SC=3;
+const BARRIER_HP=20, BARRIER_SLOTS=5;
+const barrierFor=(actor,tick)=>actor?.hp>0&&actor.barrier?.through>=tick&&actor.barrier.hp>0?actor.barrier:null;
+const alliesForBarrier=(battle,side,sides,teamOf)=>sides.filter(id=>battle[id]?.hp>0&&
+ (battle.grid.versusMode==="ffa"?id===side:teamOf(id)===teamOf(side)));
+const absorbBarrier=(actor,tick,damage)=>{
+ const shield=barrierFor(actor,tick);
+ if(!shield||damage<=0)return 0;
+ const absorbed=Math.min(shield.hp,damage);
+ shield.hp-=absorbed;
+ if(!shield.hp)delete actor.barrier;
+ return absorbed;
+};
+const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":allowsCharacterCommand(name,id);
+const rejectAction=(name,action)=>{
+ if(action?.commandId!=="barrier")return rejectUnauthorizedAction(name,action);
+ if(allowsCommand(name,"barrier"))return false;
+ action.status="stopped";return true;
+};
 function rozaFinalScene(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);}
 function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.nayutaTrained===true;}
 function originalCharacterCommand(name,id,base){
@@ -2319,11 +2337,12 @@ function playImpact() {
   const received = player?.tick === battle.tick ? player : null;
   const dealt = enemy?.tick === battle.tick ? enemy : null;
   const hit = battle.grid?.roundHits.find(row => row.to === "player") ?? battle.grid?.roundHits[0] ?? received ?? dealt;
+  if(battle.grid?.barrierFlash?.tick===battle.tick)audio.play("guard",.06);
   if (!hit) return false;
 
   audio.play(hit.attack.color);
   if (hit.evading) audio.play("dodge", .05);
-  else if (hit.guardFactor < 1) audio.play("guard", .05);
+  else if (hit.guardFactor < 1 || hit.absorbed>0) audio.play("guard", .05);
   else if (hit.clashWin) audio.play("clash", .05);
   else if (received) audio.play(hit.multiplier > 1 ? "critical" : "damage", .06);
   return true;
@@ -2600,7 +2619,7 @@ function renderImpact(side) {
     const calculation = factors.length ? `（${hit.attack.damage} × ${factors.join(" × ")}）` : "";
     const damage = document.createElement("strong");
     damage.textContent = `${hit.damage}ダメージ`;
-    row.append(damage, `${calculation} · ${reason}`);
+    row.append(damage, `${calculation} · ${reason}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
   }
   panel.replaceChildren(heading, row);
 }
@@ -2669,6 +2688,8 @@ function render(processed) {
   for (const side of sides) {
     const markedBy=Object.keys(battle.grid?.magneticMarks??{}).filter(id=>battle[id]?.hp&&battle.grid.magneticMarks[id]?.[side]);
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
+    const shield=barrierFor(battle[side],battle.tick);
+    if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
@@ -2766,6 +2787,10 @@ function render(processed) {
     if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(id==="barrier"){
+      button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 各HP${BARRIER_HP}`;
+      button.title=`レインと生存中の味方全員にバリアHP${BARRIER_HP}。発動枠を含む${BARRIER_SLOTS}枠。重ね掛けは回復・延長のみ。`;
+    }
     if(id==='magnet'){button.children[1].textContent=`2枠 ★1 · SC2 · ${Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).filter(id=>battle[id]?.hp).length?'最大2マス引寄せ':'打撃命中で解禁'}`;button.title='打撃を当てた敵を最大2マス引き寄せる。攻撃判定より先に移動。';}
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?"直前に力溜めを予約してください":"直前にジャンプを予約してください";
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -3297,7 +3322,8 @@ const COMMANDS = Object.freeze({
   jump: { name: "ジャンプ", tc: 2, impact: 2, sc: 1, level: 0 },
   climb: { name: "跳び乗る", tc:2, impact:2, sc:1, level:0 },
   jumpSlash: { name: "ジャンプ斬り", tc: 3, impact: 2, sc: 3, level: 2, color: "blue", damage: 24, requires: "jump" },
-  analyzer: { name: "アナライザー", tc: 10, impact: 10, sc: 3, level: 0 },
+  analyzer: { name: "アナライザー", tc: 10, impact: 10, sc: ANALYZER_SC, level: 0 },
+  barrier: { name: "高域バリア", tc: 2, impact: 2, sc: ANALYZER_SC, level: 0 },
   magnet: { name: "磁力引き寄せ", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
@@ -3821,7 +3847,18 @@ function planGridActor(battle, side) {
   if(!enemySide||grid.versusMode){const n=actorName(side),from=grid[side],to=grid[target];
    if(n==="レイン"||n==="那由多"||n==="パッツェ"){
     const choices=[];
-    if(n==="レイン"){if(((grid.versusMode?grid.analysisBy?.[grid.versusMode==='ffa'?side:teamOf(side)]?.[target]:grid.analysis?.[target])??-1)<battle.tick+3)choices.push("analyzer");if(footprint(to).some(p=>straight(from,p)))choices.push("heavy","quick");}
+    if(n==="レイン"){
+      const impact=battle.tick+COMMANDS.barrier.impact;
+      const vulnerable=alliesForBarrier(battle,side,gridSides(battle),teamOf).some(id=>
+        !barrierFor(battle[id],impact)&&battle[id].hp<=battle[id].maxHp*.55&&
+        opposingSides(battle,id).some(other=>{
+          const a=activeAction(battle[other],impact);
+          return attackAt(a,impact)?.damage>0&&attackTargets(battle,other,a).includes(id);
+        }));
+      if(vulnerable)choices.push("barrier");
+      if(((grid.versusMode?grid.analysisBy?.[grid.versusMode==='ffa'?side:teamOf(side)]?.[target]:grid.analysis?.[target])??-1)<battle.tick+3)choices.push("analyzer");
+      if(footprint(to).some(p=>straight(from,p)))choices.push("heavy","quick");
+    }
     else if(n==="パッツェ"){if(footprint(to).some(p=>straight(from,p)))choices.push("fire","heavy","quick");}
     else if(footprint(to).some(p=>foxRange(from,p)))choices.push("fire");
     for(const id of choices)if(canChoose(id)&&reserve(battle,side,id,undefined,target))return;
@@ -3955,7 +3992,20 @@ function advanceGrid(battle, tick) {
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
   const pendingEmbers=[];
-  for(const side of sides)if(rejectUnauthorizedAction(actorName(side),actions[side]))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
+  for(const side of sides)if(rejectAction(actorName(side),actions[side]))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
+  // Impact resolves before damage in this slot. Each living teammate owns
+  // a separate pool; recasts refresh instead of adding to that pool.
+  const protectedSides=new Set();
+  for(const side of sides){
+    const cast=actions[side];
+    if(cast?.commandId!=="barrier"||cast.status!=="pending"||cast.impact!==tick)continue;
+    for(const id of alliesForBarrier(battle,side,sides,teamOf)){
+      battle[id].barrier={hp:BARRIER_HP,through:tick+BARRIER_SLOTS-1};
+      protectedSides.add(id);
+    }
+    reportGrid(battle,`${fighterName(battle,side)}の高域バリア！ 味方それぞれにHP${BARRIER_HP}（${BARRIER_SLOTS}枠）。`);
+  }
+  battle.grid.barrierFlash=protectedSides.size?{tick,sides:[...protectedSides]}:null;
   // Emergency movement resolves simultaneously before normal attacks.
   const immediateMoves=Object.fromEntries(sides.filter(side=>actions[side]?.interrupt==="move"&&actions[side].status==="pending").map(side=>[side,actions[side]]));
   if(Object.keys(immediateMoves).length)resolveMovement(battle,immediateMoves,new Map(),message=>reportGrid(battle,message));
@@ -4075,7 +4125,7 @@ function advanceGrid(battle, tick) {
       const last=lastFighters[0];
       const fatal=hits.filter(hit=>teamOf(hit.from)==="enemy" &&
         hit.to===last && hit.damage>0);
-      if(fatal.reduce((sum,hit)=>sum+hit.damage,0)>=battle[last].hp){
+      if(fatal.reduce((sum,hit)=>sum+hit.damage,0)>=battle[last].hp+(barrierFor(battle[last],tick)?.hp??0)){
         beginHellorMercy(battle);
         for(const hit of fatal)hit.damage=0;
       }
@@ -4127,6 +4177,13 @@ function advanceGrid(battle, tick) {
       target.status="stopped";reportGrid(battle,fighterName(battle,hit.from)+"が"+fighterName(battle,hit.to)+"の溜め中の技を中断！");
     }
   }
+  for(const hit of hits){
+    const absorbed=absorbBarrier(battle[hit.to],tick,hit.damage);
+    if(!absorbed)continue;
+    hit.absorbed=absorbed;
+    hit.damage-=absorbed;
+    event(battle,`${fighterName(battle,hit.to)}のバリアが${absorbed}ダメージを吸収。`);
+  }
   const removed=new Set(hits.filter(h=>!h.evading&&h.attack?.damage>0&&fallenAtStart.has(h.to)).map(h=>h.to));
   for(const side of removed){
     battle.grid[side]={...battle.grid[side],retired:true};
@@ -4137,7 +4194,7 @@ function advanceGrid(battle, tick) {
     const actor = battle[side];
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
-    if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage > largest.damage ? hit : largest);
+    if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage+(hit.absorbed??0) > largest.damage+(largest.absorbed??0) ? hit : largest);
     for (const { damage, evading, comboBonus } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
@@ -4173,11 +4230,18 @@ function advanceGrid(battle, tick) {
      for(const side of sides){
        if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
        if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}が緊急回避で残り火を避けた。`);continue;}
-       battle[side].hp=Math.max(0,battle[side].hp-NAYUTA_EMBER_DAMAGE);
-       event(battle,`${fighterName(battle,side)}に残り火で ${NAYUTA_EMBER_DAMAGE} ダメージ。`);
+       const absorbed=absorbBarrier(battle[side],tick,NAYUTA_EMBER_DAMAGE);
+       const damage=NAYUTA_EMBER_DAMAGE-absorbed;
+       battle[side].hp=Math.max(0,battle[side].hp-damage);
+       if(absorbed)event(battle,`${fighterName(battle,side)}のバリアが残り火を${absorbed}吸収。`);
+       if(damage)event(battle,`${fighterName(battle,side)}に残り火で ${damage} ダメージ。`);
      }
      for(const [key,lastTick] of Object.entries(embers))if(lastTick<=tick)delete embers[key];
      if(!Object.keys(embers).length)delete battle.grid.nayutaEmbers;
+   }
+   for(const side of sides){
+     const actor=battle[side];
+     if(actor.barrier&&(actor.barrier.through<=tick||!actor.hp))delete actor.barrier;
    }
    if(pendingEmbers.length){
      const embers=battle.grid.nayutaEmbers??={};
@@ -4220,7 +4284,7 @@ function advanceBattle(battle) {
   if (battle.grid) return advanceGrid(battle, tick);
   const playerAction = activeAction(battle.player, tick);
   const enemyAction = activeAction(battle.enemy, tick);
-  rejectUnauthorizedAction(actorName("player"),playerAction);rejectUnauthorizedAction(actorName("enemy"),enemyAction);
+  rejectAction(actorName("player"),playerAction);rejectAction(actorName("enemy"),enemyAction);
   resolveDependency(battle, "player", playerAction);
   resolveDependency(battle, "enemy", enemyAction);
   const playerAttack = attackAt(playerAction, tick);
@@ -4723,7 +4787,7 @@ function bindBattleGrid({
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : occupant || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -5389,6 +5453,11 @@ function bindGridMotion(layer, {
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
+      const shield=barrierFor(battle[side],battle.tick);
+      if(shield){
+        node.dataset.barrier=String(shield.hp);
+      }else delete node.dataset.barrier;
+      node.dataset.barrierFlash=String(!!processed&&battle.grid.barrierFlash?.tick===battle.tick&&battle.grid.barrierFlash.sides.includes(side));
       if((moved?travel:facing).x)node.dataset.hdFacing=String(Math.sign((moved?travel:facing).x));
       unit.latestGraphics=graphics;
       if(steppedMotion&&(reset||unit.motionTick!==battle.tick||battle[side].hp===0)){stopStepped(unit);if(reset)unit.motionTick=null;}
@@ -5419,7 +5488,8 @@ function bindGridMotion(layer, {
       if(namedActor==="メイジ"){
         if(artAction==="jump")artAction="charge";
         if(artAction==="jumpSlash")artAction="rush";
-      }else if(namedActor==="ロザ"&&artAction==="heavy"&&presentation.rozaFinal)artAction="heavyFinal";
+      }else if(namedActor==="レイン"&&artAction==="barrier")artAction="guard";
+      else if(namedActor==="ロザ"&&artAction==="heavy"&&presentation.rozaFinal)artAction="heavyFinal";
       else if(namedActor==="那由多"&&artAction==="fire"&&presentation.nayutaTrained)artAction="fireTrained";
       else if(namedActor==="レイン"&&artAction==="analyzer"&&presentation.rainBlood)artAction="analyzerBlood";
       else if(namedActor==="アルゲノン"&&artAction==="fire"&&presentation.finalDuel)artAction="fireBoss";
@@ -5444,7 +5514,7 @@ function bindGridMotion(layer, {
           const mageCharge=actorName(side)==="メイジ"&&command.commandId==="jump";
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
-            if(!mageCharge)playAction(unit,command.commandId,facing);else node.dataset.acting="charge";
+            if(!mageCharge)playAction(unit,command.commandId==="barrier"?"guard":command.commandId,facing);else node.dataset.acting="charge";
             if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
           }
         }
@@ -6140,6 +6210,16 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main .grid-unit[data-barrier]::after{
+ content:"盾 " attr(data-barrier);position:absolute;bottom:3%;left:50%;transform:translateX(-50%);
+ z-index:6;pointer-events:none;white-space:nowrap;padding:0 3px;border:1px solid #8ff5ff;border-radius:8px;
+ background:#102e43;color:#ddffff;font:bold clamp(8px,2vw,11px)/1.1 system-ui;box-shadow:0 0 6px #79def9;
+}
+#battle-main .grid-unit[data-barrier]>.grid-unit-sprite{outline:1px solid #91e8fc70;outline-offset:-1px;border-radius:45%}
+@media(prefers-reduced-motion:no-preference){
+ #battle-main .grid-unit[data-barrier][data-barrier-flash="true"]::after{animation:high-band-shield 560ms ease-out}
+ @keyframes high-band-shield{0%{transform:translateX(-50%) scale(.8)}30%{transform:translateX(-50%) scale(1.2);box-shadow:0 0 12px #cffaff}100%{transform:translateX(-50%) scale(1)}}
+}
 #battle-main #emergency-dodge span { overflow-wrap:anywhere; }
 #battle-main .controls #undo-reservation { white-space:nowrap; font-weight:650; }
 #battle-main .controls #undo-reservation[hidden] { display:none!important; }
