@@ -20,15 +20,15 @@ export function createMeiChase(target,world){
  reset();
  return {get carrying(){return target.carried;},get age(){return age;},get left(){return target.carried?Math.max(0,MEI_HOLD_SECONDS-age):0;},get target(){return target;},canCatch,reset,
   capture(player){if(!canCatch(player))return false;age=0;target.carried=true;target.moving=true;target.x=player.x;target.y=player.y;return true;},
-  tick(dt,player){
+  tick(dt,player,personClear=()=>true){
    const delta=Math.max(0,Math.min(.05,Number(dt)||0));
    if(target.carried){age+=delta;target.x=player.x;target.y=player.y;target.moving=true;if(age+1e-8<MEI_HOLD_SECONDS)return;escape(player);return 'escaped';}
    grace=Math.max(0,grace-delta);
-   if(grace>0&&escapeDir){const [dx,dy]=escapeDir,nx=target.x+dx*218*delta,ny=target.y+dy*218*delta;if(safe(nx,ny)){target.x=nx;target.y=ny;target.moving=delta>0;return;}escapeDir=null;}
+   if(grace>0&&escapeDir){const [dx,dy]=escapeDir,nx=target.x+dx*218*delta,ny=target.y+dy*218*delta;if(safe(nx,ny)&&personClear(target.x,target.y,nx,ny)){target.x=nx;target.y=ny;target.moving=delta>0;return;}escapeDir=null;}
    for(let j=0;j<points.length;j++){
     const [x,y]=points[next],dx=x-target.x,dy=y-target.y,len=Math.hypot(dx,dy);
     if(len>1){const near=Math.hypot(player.x-target.x,player.y-target.y)<140,step=Math.min(len,(near?175:145)*delta),nx=target.x+dx/len*step,ny=target.y+dy/len*step;
-     if(safe(nx,ny)){target.x=nx;target.y=ny;target.facing=facing(dx,dy);target.moving=step>0;return;}}
+     if(safe(nx,ny)&&personClear(target.x,target.y,nx,ny)){target.x=nx;target.y=ny;target.facing=facing(dx,dy);target.moving=step>0;return;}}
     next=(next+1)%points.length;
    }
    target.moving=false;

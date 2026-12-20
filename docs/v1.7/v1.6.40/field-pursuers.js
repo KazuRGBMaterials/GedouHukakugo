@@ -1,6 +1,8 @@
 /** Local FIELD enemies. No DOM, database, or renderer dependencies in the AI. */
 import {FieldCombat,attackPacket,stepEnemyFire} from "../next/runtime/field-combat.js?v=12";
 import {canStand,clearRoute,nextWaypoint,patrolPoint,pursuitRadius} from "./pursuit-routes.js?v=2";
+import {actorPathClear,settleActor} from "../v1.6.54/field-actor-collision.js?v=1";
+const postBody=b=>b.dash?{...b,airborne:true}:b;
 export const LASER_CHARGE_SECONDS=1.5;
 export const ENEMY_SPAWNS=Object.freeze([
  {id:"slash1",type:"slash",label:"近接型",x:1220,y:140,hp:55,halfSize:15,speed:165},
@@ -10,15 +12,16 @@ export const ENEMY_SPAWNS=Object.freeze([
  {id:"hellor",type:"boss",label:"ヘルオル",x:1400,y:830,hp:400,halfSize:42,speed:205}
 ].map(Object.freeze));
 const facing=(dx,dy)=>["E","SE","S","SW","W","NW","N","NE"][(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
-function move(e,dx,dy,speed,dt,w,stopAtTarget=false){
+function move(e,dx,dy,speed,dt,w,stopAtTarget=false,bodies=null){
  const len=Math.hypot(dx,dy);if(len<.001)return false;
  const r=pursuitRadius(e),travel=speed*dt,d=stopAtTarget?Math.min(travel,len):travel;
  const n=Math.max(1,Math.ceil(d/4)),sx=dx/len*d/n,sy=dy/len*d/n;
  const x=e.x,y=e.y,tx=e.x+(d===len?dx:dx/len*d),ty=e.y+(d===len?dy:dy/len*d);
- if(clearRoute(x,y,tx,ty,r,w)){e.x=tx;e.y=ty;}
+ const valid=(x0,y0,xx,yy)=>clearRoute(x0,y0,xx,yy,r,w)&&(!bodies||actorPathClear(e,x0,y0,xx,yy,bodies));
+ if(valid(x,y,tx,ty)){e.x=tx;e.y=ty;}
  else for(let i=0;i<n;i++){
-  if(clearRoute(e.x,e.y,e.x+sx,e.y,r,w))e.x+=sx;
-  if(clearRoute(e.x,e.y,e.x,e.y+sy,r,w))e.y+=sy;
+  if(valid(e.x,e.y,e.x+sx,e.y))e.x+=sx;
+  if(valid(e.x,e.y,e.x,e.y+sy))e.y+=sy;
  }
  e.moving=Math.hypot(e.x-x,e.y-y)>.001;if(e.role&&e.moving)e.facing=facing(e.x-x,e.y-y);return e.moving;
 }
@@ -71,7 +74,7 @@ export class FieldEnemies{
   e.windup={index,elapsed:0,duration,aim:{x:player.x,y:player.y}};e.moving=false;
  }
  tick(dt,world,player,playerHp){return this.tickParty(dt,world,[{...player,hp:playerHp}]);}
- tickParty(dt,world,party){
+ tickParty(dt,world,party,sceneBodies=[]){
   if(!this.active)return;
   const alive=party.filter(p=>p.hp>0&&Number.isFinite(p.x)&&Number.isFinite(p.y));
   dt=Math.max(0,Math.min(.05,Number(dt)||0));
@@ -82,7 +85,27 @@ export class FieldEnemies{
    e.combat.tick(dt,world,e);
    if(e.hp<=0)continue;
    if(e.pose){e.pose.life-=dt;if(e.pose.life<=0)e.pose=null;}
-   if(e.combat.applyKnockback(dt,world,e)){e.windup=null;e.dash=null;e.moving=false;e.route=null;continue;}
+   const bodies=[...sceneBodies,...alive,...this.enemies.filter(b=>b!==e).map(postBody)];
+   const former={x:e.x,y:e.y};
+   if(e.combat.applyKnockback(dt,world,e)){
+    if(!actorPathClear(e,former.x,former.y,e.x,e.y,bodies))Object.assign(e,former);
+    settleActor(e,bodies,world,pursuitRadius(e),former);
+    e.windup=null;e.dash=null;e.moving=false;e.route=null;continue;
+   }
+   if(!e.dash)settleActor(e,bodies,world,pursuitRadius(e),former);
+   function walk(dx,dy,speed,stop=true){
+    if(move(e,dx,dy,speed,dt,world,stop,bodies))return;
+    const len=Math.hypot(dx,dy);
+    if(len<.01)return;
+    // Preserve wall waypoints, but try a tangent when another person blocks the step.
+    const travel=Math.min(len,speed*dt),xx=e.x+dx/len*travel,yy=e.y+dy/len*travel;
+    if(actorPathClear(e,e.x,e.y,xx,yy,bodies))return;
+    const side=(e.id.charCodeAt(e.id.length-1)%2)?1:-1;
+    for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2]){
+     const s=Math.sin(angle*side),c=Math.cos(angle),x=dx*c-dy*s,y=dy*c+dx*s;
+     if(move(e,x,y,speed,dt,world,stop,bodies))break;
+    }
+   }
    e.moving=false;e.cooldown=Math.max(0,e.cooldown-dt);
    const player=alive.reduce((best,p)=>!best||Math.hypot(p.x-e.x,p.y-e.y)<Math.hypot(best.x-e.x,best.y-e.y)?p:best,null);
    if(!player){e.windup=null;e.dash=null;continue;}
@@ -93,13 +116,13 @@ export class FieldEnemies{
    if(!e.aggro&&e.role){
     if(!e.patrol||Math.hypot(e.x-e.patrol.x,e.y-e.patrol.y)<9){e.patrolIndex=(e.patrolIndex||0)+1;e.patrol=patrolPoint(e,world);}
     const wp=nextWaypoint(e,e.patrol,world,dt);
-    if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed*.53,dt,world,true);
+    if(wp)walk(wp.x-e.x,wp.y-e.y,e.speed*.53);
     continue;
    }
    if(!e.aggro){
-    const hx=e.homeX-e.x,hy=e.homeY-e.y;if(Math.hypot(hx,hy)>8){e.facing=facing(hx,hy);move(e,hx,hy,e.speed*.65,dt,world);}continue;
+    const hx=e.homeX-e.x,hy=e.homeY-e.y;if(Math.hypot(hx,hy)>8){e.facing=facing(hx,hy);walk(hx,hy,e.speed*.65,false);}continue;
    }
-   if(e.dash){const v=e.dash;move(e,v.dx,v.dy,e.role==="heavy"?321:780,dt,world);v.life-=dt;if(v.life<=0)e.dash=null;continue;}
+   if(e.dash){const v=e.dash;move(e,v.dx,v.dy,e.role==="heavy"?321:780,dt,world);v.life-=dt;if(v.life<=0){e.dash=null;settleActor(e,bodies,world,pursuitRadius(e),former);}continue;}
    if(e.windup){
     const w=e.windup;w.elapsed+=dt;
     // Track until the final 0.25 seconds; players can dodge the committed shot.
@@ -125,10 +148,10 @@ export class FieldEnemies{
     }
    }
    const desired=e.type==="fire"?245:e.role==="heavy"?132:near*.8;
-   if(e.type==="fire"&&d<130&&clear){move(e,-dx,-dy,e.speed,dt,world);continue;}
+   if(e.type==="fire"&&d<130&&clear){walk(-dx,-dy,e.speed,false);continue;}
    if(d>desired||!clear){
     const wp=nextWaypoint(e,player,world,dt);
-    if(wp)move(e,wp.x-e.x,wp.y-e.y,e.speed,dt,world,true);
+    if(wp)walk(wp.x-e.x,wp.y-e.y,e.speed);
    }
   }
   this.enemies=this.enemies.filter(e=>e.hp>0);

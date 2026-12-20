@@ -1,5 +1,5 @@
 import {JoystickInput,KeyboardInput,ActionState,ActionButtons} from './versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-field.js?v=2';
+import {ACTIONS,FACES,facing} from './versus-field.js?v=3';
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
  const state=new ActionState(),joy=new JoystickInput(id('joystick'),id('joystick-knob'),on=>state.setDashSource('touch',on)),keys=new KeyboardInput(window,on=>state.setDashSource('keys',on));

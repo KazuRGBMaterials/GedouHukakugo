@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,WALLS} from './versus-field.js?v=2';
+import {WIDTH,HEIGHT,WALLS} from './versus-field.js?v=3';
 import {createFieldBattleBodies} from './field-battle-bodies.js?v=3';
 import {createRainFieldBody} from './rain-field-body.js?v=3';
 import {createFieldAuthored} from '../v1.6.51/field-authored.js?v=3';

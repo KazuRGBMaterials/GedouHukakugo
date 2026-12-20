@@ -8,8 +8,8 @@
  const scoreMs=catalog?.scoreMs??105100;
  const umiMain='opening-assets/umi-news.webp';
  const geoMeet='opening-assets/08-rita-creature-mound.webp';
- const geoWalk='opening-assets/geo-young-walk.webp';
- const geoStand='opening-assets/geo-young.webp';
+ const geoWalk='opening-assets/geo-young-field-walk.webp';
+ const geoStand='opening-assets/geo-young-field.webp';
  const oldGeoMeet='opening-assets/08.webp';
  const oldGeoWalk='opening-assets/geo-soft-walk.webp';
  const geoLayout={"from":[355,169,145],"to":[269,178,154],"duration":[0.09,0.94],"width":1.04};

@@ -23,13 +23,13 @@ export function createStealth(world){
   for(let i=0;r&&i<16;i++){const a=Math.PI*i/8;if(pointVisible(g,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r))return true;}
   return false;
  }
- function tick(dt,p){if(failed)return null;dt=Math.max(0,Math.min(.05,Number(dt)||0));
+ function tick(dt,p,personClear=()=>true){if(failed)return null;dt=Math.max(0,Math.min(.05,Number(dt)||0));
   if(burst){burst.age+=dt;if(burst.age+1e-8>=end){burst=null;failed=true;return 'failed';}return null;}
   for(const g of guards){
    const dest=g.route[g.goal],dx=dest.x-g.x,dy=dest.y-g.y,len=Math.hypot(dx,dy);
    g.moving=false;if(g.wait>0)g.wait=Math.max(0,g.wait-dt);
    else if(len<1){g.goal=1-g.goal;g.wait=.9;const q=g.route[g.goal];g.angle=Math.atan2(q.y-g.y,q.x-g.x);g.facing=turn(q.x-g.x,q.y-g.y);}
-   else{g.angle=Math.atan2(dy,dx);g.facing=turn(dx,dy);const step=Math.min(len,58*dt),x=g.x+dx/len*step,y=g.y+dy/len*step;if(safe(world,x,y,g.halfSize)){g.x=x;g.y=y;g.moving=step>0;}}
+   else{g.angle=Math.atan2(dy,dx);g.facing=turn(dx,dy);const step=Math.min(len,58*dt),x=g.x+dx/len*step,y=g.y+dy/len*step;if(safe(world,x,y,g.halfSize)&&personClear(g,x,y)){g.x=x;g.y=y;g.moving=step>0;}}
    if(visible(g,p)){
     const aimX=p.x-g.x,aimY=p.y-g.y,a=Math.atan2(aimY,aimX), muzzle=Math.min(14,Math.hypot(aimX,aimY)*.3);
     guards.forEach(v=>{v.moving=false});

@@ -18,9 +18,38 @@ export function makeField(roster,rule){
  }
  return {p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[]};
 }
-function move(ps,side,dx,dy,{air=false}={}){
+const GROUND_GAP=rad*2;
+const grounded=p=>p.hp>0&&!p.air&&!p.rush;
+const blockedByActor=(ps,side,x,y,escaping=false)=>Object.entries(ps).some(([id,e])=>{
+ if(id===side||!grounded(e))return false;
+ const next=Math.hypot(x-e.x,y-e.y);
+ if(next>=GROUND_GAP)return false;
+ // A previously overlapping actor can move out, but cannot move deeper.
+ const from=ps[side];
+ return !escaping||next<=Math.hypot(from.x-e.x,from.y-e.y)+1e-6;
+});
+function clearFromWall(p,x,y){
+ const distance=Math.hypot(x-p.x,y-p.y),n=Math.ceil(distance/4);
+ for(let k=1;k<=n;k++)if(solid(p.x+(x-p.x)*k/n,p.y+(y-p.y)*k/n,rad))return false;
+ return true;
+}
+function settleOnGround(ps,side){
+ const p=ps[side];
+ if(!grounded(p)||!blockedByActor(ps,side,p.x,p.y))return false;
+ const heading=Math.max(0,FACES.indexOf(p.face));
+ for(let distance=3;distance<=GROUND_GAP*2;distance+=3){
+  for(const turn of [0,1,-1,2,-2,3,-3,4]){
+   const [dx,dy]=vec((heading+turn+8)%8),x=p.x+dx*distance,y=p.y+dy*distance;
+   if(x<rad||y<rad||x>WIDTH-rad||y>HEIGHT-rad||solid(x,y,rad)||blockedByActor(ps,side,x,y)||!clearFromWall(p,x,y))continue;
+   p.x=x;p.y=y;return true;
+  }
+ }
+ return false;
+}
+function move(ps,side,dx,dy,{air=false,rush=false}={}){
  const p=ps[side],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
- const ok=(x,y)=> ((air&&!solid(x,y))||!solid(x,y,rad))&&!Object.entries(ps).some(([id,e])=>id!==side&&e.hp>0&&Math.hypot(x-e.x,y-e.y)<rad*2);
+ const ok=(x,y)=>((air&&!solid(x,y))||!solid(x,y,rad))&&
+   (air||rush||!blockedByActor(ps,side,x,y,true));
  for(let k=0;k<n;k++){
   const x=clamp(p.x+dx/n,rad,WIDTH-rad),y=clamp(p.y+dy/n,rad,HEIGHT-rad);
   if(ok(x,p.y))p.x=x;if(ok(p.x,y))p.y=y;
@@ -63,10 +92,10 @@ function cast(f,side,{kind,d}){
  switch(kind){
   case 'punch':
    p.combo=(p.comboUntil>=f.tick?p.combo:0)+1;p.comboUntil=f.tick+7;
-   strike(f,side,kind,d,49,p.combo===3?15:10);
+   strike(f,side,kind,d,[57,60,65][p.combo-1],p.combo===3?15:10,.40);
    p.wait=p.combo===3?6:2;if(p.combo>=3)p.combo=0;break;
-  case 'low':strike(f,side,kind,d,59,14,.32,true);p.wait=4;break;
-  case 'kick':strike(f,side,kind,d,70,17);p.wait=4;break;
+  case 'low':strike(f,side,kind,d,68,14,.24,true);p.wait=4;break;
+  case 'kick':strike(f,side,kind,d,79,17,.40);p.wait=4;break;
   case 'fan':strike(f,side,kind,d,104,17,.70,true);p.wait=5;break;
   case 'ring':strike(f,side,kind,d,67,15,-1,true);p.wait=4;break;
   case 'shot':case 'fire':case 'fox':shoot(f,side,d,kind);p.wait=kind==='shot'?3:5;break;
@@ -90,22 +119,25 @@ export function advanceField(f,roster,input){
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
    if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character;
     const kind=({レイン:'shot',那由多:'fox',メイジ:'punch',ロザ:'dive'})[name]||'slash';
-    const reach=kind==='shot'?110:kind==='fox'?90:kind==='dive'?64:47;
+    const reach=kind==='shot'?110:kind==='fox'?90:kind==='dive'?64:55;
     const detour=solid(p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(p,near);
     v={dx:inRange||detour?0:dx,dy:inRange?0:detour?route-p.y:dy,actions:inRange&&!p.wait?(kind==='dive'&&!p.air?[{kind:'jump',d},{kind,d}]:[{kind,d}]):[]};
    }
   }
+  const landing=p.air===1,rushEnding=p.rush===1;
   if(p.wait)p.wait--;if(p.flash){p.flash--;changed=true;}
   if(p.air>0){
    p.air--;changed=true;
-   if(p.air===0&&p.dive!=null){const d=p.dive,[dx,dy]=vec(d);delete p.dive;move(f.p,side,dx*30,dy*30);strike(f,side,'dive',d,67,25,-.2,true);}
+   if(p.air===0&&p.dive!=null){const d=p.dive,[dx,dy]=vec(d);delete p.dive;move(f.p,side,dx*30,dy*30,{rush:true});strike(f,side,'dive',d,67,25,-.2,true);}
   }
   if(p.rush>0){
-   p.rush--;const d=p.rushDir,[dx,dy]=vec(d);move(f.p,side,dx*37,dy*37,{air:p.air>0});
+   p.rush--;const d=p.rushDir,[dx,dy]=vec(d),before={x:p.x,y:p.y};
+   move(f.p,side,dx*37,dy*37,{air:p.air>0,rush:true});
    effect(f,p,'rush',d,32);changed=true;
-   for(const [id,e] of enemies(f,side))if(!p.hit.includes(id)&&gap(p,e)<=40&&aim(p,e,d)>=-.20&&ray(p,e)){p.hit.push(id);damage(e,23);}
+   const inRush=(a,e)=>gap(a,e)<=40&&aim(a,e,d)>=-.20&&ray(a,e);
+   for(const [id,e] of enemies(f,side))if(!p.hit.includes(id)&&(inRush(before,e)||inRush(p,e))){p.hit.push(id);damage(e,23);}
   }else{
    let dx=Number(v.dx)||0,dy=Number(v.dy)||0;const mag=Math.hypot(dx,dy);
    if(mag>.025&&p.dive==null){
@@ -114,6 +146,7 @@ export function advanceField(f,roster,input){
     move(f.p,side,dx*speed,dy*speed,{air:p.air>0});changed=true;
    }
   }
+  if((landing||rushEnding)&&settleOnGround(f.p,side))changed=true;
   const action=v.actions?.[0];
   // Don't discard a legitimate next punch while the preceding punch recovers.
   if(action&&(!p.wait||action.kind==='jump'||action.kind==='steer')){

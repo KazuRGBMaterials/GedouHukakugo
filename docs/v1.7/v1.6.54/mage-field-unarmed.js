@@ -1,12 +1,14 @@
 import {clearFanDistance} from '../v1.6.52/mage-field-fan.js?v=1';
 const directions=['E','SE','S','SW','W','NW','N','NE'];
+// Broader melee sweep; cast timing, damage and wall tests stay unchanged.
+const facingLimit=.52;
 const punch=[
- {row:1,frames:[0,1,2],times:[45,78,57],hit:75,reach:51,power:8.7},
- {row:1,frames:[1,2,3],times:[48,74,65],hit:76,reach:54,power:9.5},
- {row:1,frames:[2,3,4,5],times:[48,64,58,65],hit:84,reach:58,power:12.2}
+ {row:1,frames:[0,1,2],times:[45,78,57],hit:75,reach:59,power:8.7},
+ {row:1,frames:[1,2,3],times:[48,74,65],hit:76,reach:62,power:9.5},
+ {row:1,frames:[2,3,4,5],times:[48,64,58,65],hit:84,reach:67,power:12.2}
 ];
-const low={row:0,frames:[1,2,3,4,5],times:[52,59,71,58,70],hit:130,reach:72,power:12.2};
-const air={row:0,frames:[1,3,4,5],times:[42,72,55,61],hit:76,reach:63,power:14};
+const low={row:0,frames:[1,2,3,4,5],times:[52,59,71,58,70],hit:130,reach:81,power:12.2};
+const air={row:0,frames:[1,3,4,5],times:[42,72,55,61],hit:76,reach:72,power:14};
 // The approved battle atlas already supplies broad strikes, kick and guard in both side profiles.
 const poseHeights=[102,105,102,97,103,109,102,99];
 export function mageUnarmedArtFrame(kind,west,age,hitAt){
@@ -50,7 +52,7 @@ export function createMageFieldUnarmed({world,targets,allocSeq,onHit,win=window}
   for(const enemy of targets()){
    const x=enemy.x-p.x,y=enemy.y-p.y,d=Math.hypot(x,y);
    if(!(enemy.hp>0)||!enemy.combat?.enabled||d<1||d>reach||
-      Math.cos(a.angle)*x+Math.sin(a.angle)*y<d*.60||clearFanDistance(p.x,p.y,Math.atan2(y,x),world,d+1)<d)continue;
+      Math.cos(a.angle)*x+Math.sin(a.angle)*y<d*facingLimit||clearFanDistance(p.x,p.y,Math.atan2(y,x),world,d+1)<d)continue;
    hitsInRange.push({enemy,d,x,y});
   }
   const hit=hitsInRange.sort((u,v)=>u.d-v.d)[0];
