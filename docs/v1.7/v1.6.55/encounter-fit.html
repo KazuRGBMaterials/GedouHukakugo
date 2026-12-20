@@ -1747,7 +1747,7 @@ function characterCommand(name,id,base,side){
  }
  const damage=custom&&name===custom.base?custom.damage?.[id]:authorCharacters&&authorPartySides.has(side)?authorCharacters[name]?.damage?.[id]:undefined;
  const authored=chapterTenSpecs[chapterTen];
- if(authored&&authored.id===id&&side?.startsWith("enemy"))return {...d,...authored};
+ if(authored&&authored.id===id&&(chapterTen==="pierrot"?side==="enemy":side?.startsWith("enemy")))return {...d,...authored};
  if(guardSquad&&side==="enemy3"&&id==="heavy"){
    return {...d,id,name:"援護射撃",range:6,area:"ray",concentrated:true,damage:18};
  }
@@ -1771,6 +1771,7 @@ const jessicaLesson=parent.shakudo.tutorial===true&&parent.shakudo.c===2&&parent
 const lessonNameHidden=jessicaLesson&&parent.shakudo.playerNameHidden;
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
+ if(isPierrotArm(side))return '道化の腕';
  if(practice&&side==='player'&&practice.character)return practice.character.base;
  if(parent.shakudo.freeVersus&&parent.shakudo.versusRoster?.[side])return parent.shakudo.versusRoster[side];
  if(parent.shakudo.event[4]==='six'&&side.startsWith('enemy'))return side==='enemy'?'武人':'幹部'+(Number(side.slice(5))-1);
@@ -1923,10 +1924,20 @@ const chapterTen=(()=>{
  return "";
 })();
 const chapterTenSpecs={
- pierrot:{id:"fire",name:"道化の一撃",tc:6,impact:4,damage:32},
+ pierrot:{id:"fire",name:"キャンドルエンド",tc:8,impact:6,damage:320,sc:0,level:4,pattern:"candleEnd"},
  secondWave:{id:"heavy",name:"同時強打",tc:3,impact:3,damage:18},
  kakuri:{id:"heavy",name:"盾撃",tc:6,impact:3,damage:24}
 };
+const pierrotSteps=[[-1,0],[1,0],[0,-1],[0,1]];
+const isPierrotArm=side=>chapterTen==="pierrot"&&["enemy2","enemy3","enemy4"].includes(side);
+const candleArt=new Image();
+if(chapterTen==="pierrot")candleArt.src=new URL("./story-assets/candle-end.webp",location.href).href;
+function armGraphics(){
+ const hand='<path fill="#351923" stroke="#efa45c" stroke-width="1.2" d="M14 43 12 34 9 27 7 21Q7 17 11 19L15 24 14 12Q14 8 17 9L20 22 20 7Q21 4 24 6L24 22 27 11Q29 8 31 11L29 25 32 20Q35 17 36 21L32 31 27 38 27 43Z"/><path fill="none" stroke="#c0474b" stroke-width="1.3" d="M17 27l4 5 4-4m-10 8 11 3m-11 2 12 1"/><ellipse cx="21" cy="45" rx="13" ry="3" fill="none" stroke="#d96344" opacity=".85"/>';
+ const atlas=Array.from({length:8},(_,i)=>'<g transform="translate('+i%4*42+' '+Math.floor(i/4)*52+')">'+hand+'</g>').join("");
+ return {mode:"layered",width:42,height:52,columns:4,rows:2,order:["cast"],layers:{cast:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="168" height="104">'+atlas+'</svg>')}};
+}
+const pierrotArmArt=chapterTen==="pierrot"?armGraphics():null;
 const KAKURI_RECOVERY=3;
 const kakuriOpen=(battle,tick)=>chapterTen==="kakuri"&&
  tick>=(battle.grid.kakuriRecoveryFrom??Infinity)&&tick<=(battle.grid.kakuriRecoveryThrough??-1);
@@ -2018,6 +2029,8 @@ const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
   if(lessonNameHidden&&side==='player')return 'あなた';
+  if(isPierrotArm(side))return "道化の腕";
+  if(chapterTen==="pierrot"&&side==="enemy")return "ピエロ";
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(team[PARTY_SIDES.indexOf(side)])return team[PARTY_SIDES.indexOf(side)];
@@ -2044,6 +2057,7 @@ const actorVisual = (side, state) => {
   if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
+  if(isPierrotArm(side))return pierrotArmArt;
   if(visualSelect?.value==="legacy"){
     if(side==="player"&&characterSelect?.value){
       const selected=battleContent.registry.get("characters",characterSelect.value)?.graphics;
@@ -2365,8 +2379,8 @@ function newBattle() {
   if (!profileFields) return createBattle();
   const { risk, waste, style } = profileFields;
   const [players, enemies] = (sizeField.value || "1:1").split(":").map(Number);
-  const columns=encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:hellorRematch?7:5);
-  const rows=encounterMap?encounterMap.height:Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2?7:5);
+  const columns=encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:hellorRematch||chapterTen==="pierrot"?7:5);
+  const rows=encounterMap?encounterMap.height:Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2||chapterTen==="pierrot"?7:5);
   columnsField.value = columns;
   rowsField.value = rows;
   const encounterId = boss==="ヘルオル"&&(!freeVersus||versusMode==='duel')?"hellor":"nameless";
@@ -2567,6 +2581,7 @@ function selectBattleCutins(hits,processed,tick){
  const selected=new Map();
  for(const hit of hits||[]){
   if(!hit||hit.tick!==tick||!(hit.damage>0)||hit.evading||!hit.from||processed?.[hit.from]?.interrupt)continue;
+  if(hit.attack?.pattern==="candleEnd")continue;
   if(hit.harvestIndex){
    const key=hit.from+"|harvest";
    if(!selected.has(key))selected.set(key,{harvest:true,side:hit.from});
@@ -2582,6 +2597,7 @@ function selectBattleCutins(hits,processed,tick){
   if(entry.tick===tick&&actorName(entry.side)==='レイン')selected.set(entry.side+'|analyzer',{side:entry.side,id:'analyzer'});
  }
  for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&actorName(entry.side)==='メイジ')selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
+ if(battle.grid?.candleCutinTick===tick)selected.set("candleEnd",{side:"enemy",candle:true});
  return [...selected.values()];
 }
 const originalImages=new Map(),cutinSheets=new Map();
@@ -2729,6 +2745,19 @@ function presentBattleTick(processed,done){
     },finishing?110:29);
    };
    later(stroke,510);return;
+  }
+  if(entry.candle){
+   const stage=document.createElement("section");
+   stage.style.cssText="position:absolute;inset:0;display:grid;place-items:center;background:#180c18;overflow:hidden";
+   if(readyImage(candleArt)){
+     stage.append(candleArt);
+     candleArt.style.cssText="width:100%;height:100%;object-fit:contain";
+     candleArt.alt="蝋燭を掲げてキャンドルエンドを放つピエロ";
+     if(!matchMedia("(prefers-reduced-motion: reduce)").matches)candleArt.animate?.([{opacity:.35,transform:"scale(1.04)"},{opacity:1,transform:"scale(1)"}],{duration:290,easing:"ease-out"});
+   }
+   const label=document.createElement("strong");label.textContent="キャンドルエンド";
+   label.style.cssText="position:absolute;bottom:7%;color:#fff1bb;text-shadow:0 2px 6px #000,0 2px 25px #b93422;font:800 clamp(20px,5vw,56px) system-ui;text-align:center";
+   stage.append(label);display(stage);later(show,1200);return;
   }
   const name=actorName(entry.side),plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
@@ -3108,6 +3137,7 @@ function render(processed) {
     el(`${side}-belt-label`).hidden = !battle[side];
   }
   el("enemy-belt-label").textContent = battle.enemy2 ? "敵1" : "敵";
+  if(chapterTen==="pierrot")for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=isPierrotArm(side)?"腕":"ピエロ";
   if(guardSquad)for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=guardRoleName(side);
   if(onlineMode)for(const side of sides){el(`${side}-belt-label`).textContent=fighterName(battle,side);el(`${side}-belt`).classList.toggle("party-belt",side===onlineSide);el(`${side}-belt-label`).classList.toggle("party-belt-label",side===onlineSide);}
   el("battle-enemy-name").textContent = fighterName(battle, "enemy");
@@ -3688,6 +3718,15 @@ function patternAxis(origin,target){
   return Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
 }
 function stagePatternCells(grid,origin,spec,axis){
+  if(spec?.pattern==="candleEnd"){
+    if(!origin)return [];
+    const radius=2,cells=[];
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))>radius&&Math.abs(dx)+Math.abs(dy)!==3)continue;
+      const p={x:origin.x+dx,y:origin.y+dy};if(inside(p,grid))cells.push(p);
+    }
+    return cells;
+  }
   if(!origin||!axis||!spec?.pattern)return [];
   if(spec.pattern==="hellorCone"){
     return mageFanCells(origin,{x:origin.x+axis.x,y:origin.y+axis.y},grid,spec.patternRange);
@@ -3710,7 +3749,7 @@ function attackTargets(battle, side, action) {
     return battle[to]?.hp>0&&opposingSides(battle,side).includes(to)&&adjacent8(from,battle.grid[to])?[to]:[];
   }
   if(spec?.pattern){
-    const cells=new Set(stagePatternCells(battle.grid,from,spec,action.patternAxis).map(cellName));
+    const cells=new Set(stagePatternCells(battle.grid,action.patternOrigin||from,spec,action.patternAxis).map(cellName));
     return targetableSides(battle,side).filter(id=>footprint(battle.grid[id]).some(p=>cells.has(cellName(p))));
   }
   if(spec?.area==='mageFan'||spec?.area==='mageRush'){
@@ -3788,7 +3827,7 @@ function enemyThreats(battle, perspective = "player") {
   return opposingSides(battle, perspective).flatMap(side => {
     const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
     if(action?.spec?.area==="nanashiHarvest")return [{side,action,cells:footprint(plannedImpactOrigin(battle,side,action)).flatMap(pos=>cellsAround(pos,nearOffsets,grid))}];
-    if(action?.spec?.pattern)return [{side,action,cells:stagePatternCells(grid,plannedImpactOrigin(battle,side,action),action.spec,action.patternAxis)}];
+    if(action?.spec?.pattern)return [{side,action,cells:stagePatternCells(grid,action.patternOrigin||plannedImpactOrigin(battle,side,action),action.spec,action.patternAxis)}];
     if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
     if(action?.spec?.area==="ray"){
       const from=grid[side],target=targetFor(battle,side,action.targetSide,from,true);
@@ -4074,6 +4113,10 @@ function reserve(battle, side, commandId, destination, targetSide) {
     action.targetSide=targetFor(battle,side,targetSide,origin);
     const target=action.targetSide&&battle.grid[action.targetSide];
     action.patternAxis=target?patternAxis(origin,target):{x:-1,y:0};
+    if(command.pattern==="candleEnd"){
+      const aim=target||origin;
+      action.patternOrigin={x:Math.max(2,Math.min(battle.grid.columns-3,aim.x)),y:Math.max(2,Math.min(battle.grid.rows-3,aim.y))};
+    }
   }
   actor.actions.push(action);
   return true;
@@ -4329,6 +4372,8 @@ function reportGrid(battle, message) {
 
 function fighterName(battle, side) {
   if(lessonNameHidden&&side==='player')return 'あなた';
+  if(isPierrotArm(side))return "道化の腕";
+  if(chapterTen==="pierrot"&&side==="enemy")return "ピエロ";
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
@@ -4433,6 +4478,22 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(chapterTen==="pierrot"&&!enemySide&&actor.automatic){
+    const warning=battle.enemy.actions.find(a=>a.status==="pending"&&a.spec.pattern==="candleEnd"&&a.impact>battle.tick);
+    if(warning){
+      const danger=new Set(stagePatternCells(grid,warning.patternOrigin,warning.spec).map(cellName)),from=grid[side];
+      const safe=[];
+      for(let y=0;y<grid.rows;y++)for(let x=0;x<grid.columns;x++)if(!danger.has(cellName({x,y})))safe.push({x,y});
+      if(danger.has(cellName(from))){
+        const remaining=p=>Math.min(...safe.map(q=>distance(p,q)));
+        const next=pierrotSteps.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
+          .filter(p=>remaining(p)<remaining(from)).sort((a,b)=>remaining(a)-remaining(b))
+          .find(p=>canChoose("move",p)||canChoose("climb",p));
+        if(next&&reserve(battle,side,canChoose("move",next)?"move":"climb",next))return;
+      }
+      if(reserve(battle,side,"wait"))return;
+    }
+  }
   if(jessicaLesson&&side==="enemy"){
     if(grid.jessicaStep>=2&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,"heavy",undefined,"player")){
       const drill=actor.actions.at(-1);
@@ -4481,8 +4542,22 @@ function planGridActor(battle, side) {
       if(next&&reserve(battle,side,canChoose("move",next)?"move":"climb",next))return;
       if(book("wait"))return;
     }
-    if(chapterTen==="pierrot"){
-      if(opposingSides(battle,side).some(id=>fireReaches(from,grid[id],grid))&&book("fire"))return;
+    if(chapterTen==="pierrot"&&side==="enemy"){
+      if(battle.tick>=5&&!grid.candleReleased&&book("fire")){
+        reportGrid(battle,"ピエロがキャンドルエンドを構えた。着弾の前の枠までに、赤い予告マスの外へ！");
+        return;
+      }
+      if(adjacent.length&&book("quick",adjacent.includes(target)?target:adjacent[0]))return;
+      if(book("wait"))return;
+    }
+    if(isPierrotArm(side)){
+      if(adjacent.length&&book("quick",adjacent.includes(target)?target:adjacent[0]))return;
+      const gap=p=>distance(p,grid[target]);
+      const move=pierrotSteps.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
+        .filter(p=>gap(p)<gap(from)).sort((a,b)=>gap(a)-gap(b))
+        .find(p=>canChoose("move",p)||canChoose("climb",p));
+      if(move&&reserve(battle,side,canChoose("move",move)?"move":"climb",move))return;
+      if(book("wait"))return;
     }
     if(chapterTen==="kakuri"&&adjacent.length){
       const aim=adjacent.includes(target)?target:adjacent[0];
@@ -4707,8 +4782,24 @@ function collectTeamCombos(battle, hits, tick, fallenAtStart) {
   }
   return combos;
 }
+function spawnPierrotArm(battle,tick){
+  const grid=battle.grid;if(!battle.enemy.hp||tick<(grid.pierrotSummonAt??2))return;
+  const wave=grid.pierrotWaves??0;
+  grid.pierrotWaves=wave+1;grid.pierrotSummonAt=tick+(wave%2===0?3:2);
+  const side=FOE_SIDES.find(id=>isPierrotArm(id)&&!battle[id]?.hp);
+  if(!side)return;
+  const boss=grid.enemy,cells=[];
+  for(let y=0;y<grid.rows;y++)for(let x=0;x<grid.columns;x++){
+    const p={x,y};if(!gridSides(battle).some(id=>overlap(p,grid[id])))cells.push(p);
+  }
+  cells.sort((a,b)=>distance(a,boss)-distance(b,boss)||((wave%2?b.y-a.y:a.y-b.y))||b.x-a.x);
+  const cell=cells[0];if(!cell)return;
+  battle[side]=participant(24);grid[side]=cell;battle.lastHits[side]=null;
+  reportGrid(battle,`ピエロの腕が${cellName(cell)}に出現！`);
+}
 function advanceGrid(battle, tick) {
   battle.grid.moveFailures={};
+  battle.grid.candleCutinTick=null;
   const sides = gridSides(battle).filter(side => battle[side].hp > 0);
   // Eligibility is frozen before the slot: simultaneous hits that first cause KO
   // leave the body on the map. Only an actual subsequent attack hit removes it.
@@ -4824,7 +4915,7 @@ function advanceGrid(battle, tick) {
     if(command!==base)action.spec=command;
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
-    if (targets.length||foxRelease||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
+    if (targets.length||foxRelease||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
     else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}は相手が範囲におらず外れた。`);
   }
 
@@ -4852,6 +4943,10 @@ function advanceGrid(battle, tick) {
   for (const [side, { command, targets }] of attacks) {
     if (stopped.has(side)) continue;
     actions[side].performedTarget = targets[0];
+    if(command.pattern==="candleEnd"){
+      battle.grid.candleReleased=true;battle.grid.candleCutinTick=tick;
+      reportGrid(battle,targets.length?"ピエロのキャンドルエンド！":"ピエロのキャンドルエンド！ 範囲外へ退避した。");
+    }
     if(actorName(side)==='那由多'&&actions[side].commandId==='fire'&&command.area==='fox'){
       battle.grid.nayutaPalmReady??={};
       if(!nayutaPalmReady(battle,side))reportGrid(battle,`${fighterName(battle,side)}のビンタが紅蓮掌に変わった！`);
@@ -5102,6 +5197,11 @@ function advanceGrid(battle, tick) {
    const refillDummy=()=>{
      if(practice?.unlimited&&battle.enemy.hp<=0){battle.enemy.hp=dummyHP(battle.enemy.hp,battle.enemy.maxHp,true);event(battle,'練習ダミーのHPが全回復。');}
    };
+   if(chapterTen==="pierrot"&&!battle.enemy.hp){
+     for(const id of FOE_SIDES.filter(isPierrotArm))if(battle[id]){
+       battle[id].hp=0;battle[id].actions=[];battle.grid[id].retired=true;
+     }
+   }
    const live=sides.filter(id=>battle[id].hp>0);
    const ffa=battle.grid.versusMode==='ffa';
    const ending=ffa?live.length<=1:!live.some(id=>teamOf(id)==='player')||!live.some(id=>teamOf(id)==='enemy');
@@ -5164,6 +5264,7 @@ function advanceGrid(battle, tick) {
     battle.grid.nayutaForecast={start:tick,impact,origin,aim};
     reportGrid(battle,`那由多：${impact}枠目に大規模火炎。${explainNayutaCounter()?"コアショットで中断、または":""}${nayutaSafeLabel(impact)}へ退避！`);
   }
+  if(chapterTen==="pierrot")spawnPierrotArm(battle,tick);
   mercyOnEachTick(battle,tick,actions);
   planEnemy(battle);
 }
@@ -5613,7 +5714,7 @@ function bindBattleGrid({
       const { button, position, label } = cell;
       const id = occupants.get(label);
       const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
-        ? (battle.grid.enemyName || "見張り") : guardRoleName(id)||shortNames[id];
+        ? (battle.grid.enemyName || "見張り") : isPierrotArm(id)?"腕":chapterTen==="pierrot"&&id==="enemy"?"ピエロ":guardRoleName(id)||shortNames[id];
       const blastWarning=!!blast&&!nayutaSafe(position,battle.grid,blast.impact,blast.origin,blast.aim);
       const foxWarning=foxDanger.has(label);
       button.dataset.fireWarning=foxWarning&&blastWarning?'both':foxWarning?'fox':blastWarning?'blast':'';
@@ -5732,7 +5833,7 @@ function bindBattleGrid({
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
     const cueLabels=patternWarnings.map(({action})=>
-      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="giantSweep"?"正面帯から離れる":"範囲外へ／ロザの青を同じ★へ"}`);
+      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="candleEnd"?"赤い範囲の外へ！":action.spec.pattern==="giantSweep"?"正面帯から離れる":"範囲外へ／ロザの青を同じ★へ"}`);
     const comingHarvest=battle.enemy?.actions.find(a=>a.status==="pending"&&a.commandId==="nanashiHarvest"&&a.impact>battle.tick);
     if(comingHarvest)cueLabels.unshift(`${comingHarvest.impact}枠目★ ${NANASHI_HARVEST}：隣接のみ。離脱・回避・防御！`);
     if(patternWarnings.length||comingHarvest)cue.dataset.fireForecast="true";
@@ -5743,7 +5844,7 @@ function bindBattleGrid({
     if(magnetic.length)cue.dataset.fireForecast="true";
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
     else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
-    if(chapterTen==="pierrot"&&notices.some(n=>n.text.includes("道化の一撃")))cueLabels.push("道化の一撃 · 赤い予告マスから離脱");
+    if(chapterTen==="pierrot"&&battle.phase!=="finished"&&!patternWarnings.some(t=>t.action.spec.pattern==="candleEnd")&&!battle.grid.candleReleased)cueLabels.push("腕が2〜3枠おきに出現");
     if(chapterTen==="secondWave"&&notices.some(n=>n.text.includes("同時強打")))cueLabels.push("同時強打 · 青の★にロザの黄「一閃」を合わせる");
     if(chapterTen==="kakuri"&&battle.phase!=="finished"&&battle.enemy.hp>0){
       const next=battle.tick+1;

@@ -652,7 +652,7 @@ function drawStoryPatze(ctx,facing,pose,x,y,w,h,time){
  return true;
 }
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
- if(name==='パッツェ'&&!combat&&!seated&&drawStoryPatze(ctx,facing,pose,x,y,w,h,time))return true;
+ if(name==='パッツェ'&&!seated&&drawStoryPatze(ctx,facing,combat?0:pose,x,y,w,h,combat?null:time))return true;
  if(name==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h,h*.62,{direction:facing}))return true;
  if(name==='アンジェ'&&drawSistersAnge(ctx,facing,x,y,w,h))return true;
  if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat}))return true;
