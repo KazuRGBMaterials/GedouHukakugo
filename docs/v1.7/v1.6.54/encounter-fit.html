@@ -2374,7 +2374,9 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   const data = document.createElement("small");
   data.textContent = id === "wait" ? "TC 1 · SC 0 · ST+2／HP+2（無被弾）"
     : `${command.tc}枠 ★${command.impact} · SC${command.sc} · Lv${command.level}`;
-  button.append(data);
+  data.className="command-cost-full";
+  const compactCost=document.createElement("small");compactCost.className="command-cost-compact";
+  button.append(data,compactCost);
   if (command.requires) button.title = "直前にジャンプを予約してください";
   button.addEventListener("click", () => queue(id));
   buttons.set(id, button);
@@ -2386,7 +2388,9 @@ const emergencyDodge=document.createElement("button");
 emergencyDodge.id="emergency-dodge";emergencyDodge.type="button";emergencyDodge.className="blue";
 const emergencyName=document.createElement("span");emergencyName.textContent="バリアブレイク";
 const emergencyMeta=document.createElement("small");emergencyMeta.textContent=`割込 · ST${EMERGENCY_DODGE_COST}`;
-emergencyDodge.append(emergencyName,emergencyMeta);
+emergencyMeta.className="command-cost-full";
+const emergencyCompactMeta=document.createElement("small");emergencyCompactMeta.className="command-cost-compact";
+emergencyDodge.append(emergencyName,emergencyMeta,emergencyCompactMeta);
 buttons.get("dodge").after(emergencyDodge);
 emergencyDodge.addEventListener("click",()=>executeInterrupt("dodge"));
 for(const kind of ['guard','counter','disrupt','cover']){
@@ -2420,6 +2424,7 @@ function renderInterruptPanel(manual){
  const remainingDodges=emergencyDodgeRemaining(actor);
  emergencyName.textContent=`バリアブレイク ${remainingDodges}/${EMERGENCY_DODGE_LIMIT}`;
  emergencyMeta.textContent=remainingDodges===0?"使用上限":emergency.reason?.startsWith("スタミナ不足")?`ST不足 · ${EMERGENCY_DODGE_COST}必要`:`割込 · ST${EMERGENCY_DODGE_COST}`;
+ emergencyCompactMeta.textContent=remainingDodges===0?"使用上限":`ST${EMERGENCY_DODGE_COST} · ${remainingDodges}回`;
  emergencyDodge.hidden=battle.phase==="finished";
  emergencyDodge.disabled=!manual||!emergency.ok;
  emergencyDodge.title=emergency.ok?`即時発動：次の枠の攻撃をすべて回避（ST ${EMERGENCY_DODGE_COST}）`:emergency.reason;
@@ -3062,6 +3067,8 @@ function render(processed) {
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
+    button.children[2].textContent=id==="wait"?"1枠 · ST+2":`${c.tc}枠 ★${c.impact} SC${c.sc}`;
+    button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
   }
   if(six)for(const side of ["enemy5","enemy6"]){
@@ -7169,5 +7176,48 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
 @media(max-height:240px){
  #cyborg-intro-dialog[open] {grid-template-columns:60px minmax(0,1fr);gap:4px 10px;padding:7px 10px}
  #cyborg-intro-dialog #cyborg-intro-next {min-height:37px}
+}
+</style>
+
+<style>
+#battle-main #commands>button>.command-cost-compact{display:none}
+@media (max-width:600px), (max-height:530px), (pointer:coarse) {
+ body.battle-compact #battle-main #commands>button>.command-cost-full{display:none}
+ body.battle-compact #battle-main #commands>button>.command-cost-compact {
+  display:block;max-width:100%;margin:0;padding:0;font:500 7px/8px system-ui,sans-serif;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;font-variant-numeric:tabular-nums;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls :is(#shift,#reset) {
+  flex:0 0 auto;align-self:center;box-sizing:border-box;
+  min-height:24px;height:24px;min-width:64px;max-width:100%;padding:1px 6px;font-size:10px;line-height:1;
+  white-space:nowrap;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls:has(#start[hidden]){justify-content:flex-end}
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header {
+  min-height:27px;height:27px;max-height:27px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.page-header button {
+  min-height:25px;height:25px;padding-inline:5px;
+ }
+ @media (max-width:559px),(orientation:portrait) {
+  body.battle-compact #battle-main:not(.battle-snug)>.controls {
+   min-height:34px;height:34px;align-items:center;
+  }
+  body.battle-compact #battle-main:not(.battle-snug)>.controls :is(#start,#undo-reservation) {
+   min-height:34px;height:34px;
+  }
+ }
+}
+</style>
+
+<style>
+@media (orientation:landscape) and (max-height:530px) {
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls .battle-skill-menu {
+  align-self:flex-end;inline-size:min(74px,100%);min-height:26px;height:26px;
+  padding:1px 8px;line-height:1;font-size:11px;
+ }
+ body.battle-compact #battle-main .battle-compact-belt .compact-belt-row[data-kind="枠"] .compact-belt-beat{
+  font-size:6px;letter-spacing:-.4px;
+ }
 }
 </style>
