@@ -3653,9 +3653,8 @@ function cast(t){
  for(let i=0;i<4;i++){let x=37+i*96;rect(x,21,40,122,'#192639');rect(x+4,26,32,106,'#367284');rect(x+8,29,4,101,'#71b8bc');rect(x+16,52,10,60,'#30566b');rect(x+6,136,27,2,'#92e3db')}
  }
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
- const names=castFor(data[c],state?.i||0,speaker,line).filter(n=>!state?.lost?.includes(n));
  const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
- if(afterNayutaFight&&!names.includes('那由多'))names.push('那由多');
+ const names=(afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
  const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
@@ -3666,7 +3665,18 @@ function cast(t){
   const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
   const x=200-(count*w+(count-1)*gap)/2+idx*(w+gap),y=rows===1?17:10+row*(h+10),active=n===speaker;
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
-  if(afterNayutaFight&&n==='那由多'&&window.GedouDedicatedDialogueCast?.drawNayutaDown(ctx,x+w/2,y+h-17,w,h-17))return;
+  if(afterNayutaFight){
+   const cx=x+w/2,feet=y+h-17,age=Math.max(0,t-puppetStart);
+   const beat=state.i-nayutaBattleAt-1;
+   const cast=window.GedouDedicatedDialogueCast;
+   const posed=n==='那由多'?cast?.drawNayutaDown(ctx,cx,feet,w,h-17):
+    n==='レイン'?cast?.draw(ctx,n,cx,feet,w,h-17,{action:'rain-drawgun',age:230,reduced:true}):
+    cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});
+   if(posed){
+    ctx.save();ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(n,cx,y+h-5,w-4);ctx.restore();return;
+   }
+  }
   ctx.save();
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
@@ -4072,6 +4082,7 @@ function play(kind,event){
  hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
  reached(j){state.point=j;save();note(660)},
  done(giftUsed=false){if(window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;window.shakudo=null;setTimeout(forward,0)}}
+ if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();
  action.onclick=run
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))

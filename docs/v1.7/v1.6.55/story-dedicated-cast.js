@@ -72,6 +72,47 @@
   shape('#a4635d',[[76,95],[79,93],[83,95],[82,96],[79,95],[77,96]]);
   ctx.restore();return true;
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
+ const guardSheets=new Map();
+ function aftermathSheet(name){
+  if(!guardSheets.has(name)){
+   const im=new Image();im.decoding='async';
+   im.src=new URL('../../v1.6.54/sprite-art/active-chibi-'+(name==='メイジ'?'mage':'roza')+'.webp',base).href;
+   guardSheets.set(name,im);
+  }
+  return guardSheets.get(name);
+ }
+ function warmAftermath(){aftermathSheet('メイジ');aftermathSheet('ロザ');}
+ function drawAftermathGuard(ctx,name,cx,feet,width,height,{beat=0,age=0,reduced=false}={}){
+  if(name!=='メイジ'&&name!=='ロザ')return false;
+  const mage=name==='メイジ',im=aftermathSheet(name),sheetReady=im.naturalWidth===1024&&im.naturalHeight===384;
+  const p=mage||beat===0?0:beat>1||reduced?1:Math.min(1,age/330);
+  const lift=p*p*(3-2*p),left=!mage&&p>=.82;
+  const k=Math.min(width/96,height*.78/104);
+  ctx.save();
+  try{
+   if(!mage){
+    // A stylized sword arc for the game sprite. The ending pose remains lowered.
+    const side=left?-1:1;
+    const a=-1.16+2.46*lift;
+    ctx.save();
+    ctx.translate(cx+side*18*k,feet-(64-12*lift)*k);ctx.scale(side*k,k);ctx.rotate(a);
+    ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.strokeStyle='#251f2c';ctx.lineWidth=9;
+    ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(38,0);ctx.lineTo(48,-3);ctx.stroke();
+    ctx.strokeStyle='#72798f';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(39,0);ctx.lineTo(47,-3);ctx.stroke();
+    ctx.strokeStyle='#dae3e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,-1);ctx.lineTo(40,-1);ctx.lineTo(47,-3);ctx.stroke();
+    ctx.strokeStyle='#bb9468';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(4,-6);ctx.lineTo(4,6);ctx.stroke();
+    ctx.restore();
+   }
+   if(sheetReady&&(mage||!left)){
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,256,128,128,128,cx-64*k,feet-112*k,128*k,128*k);
+    return true;
+   }
+   if(left){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+   return draw(ctx,name,cx,feet,width,height,{reduced:true});
+  }finally{ctx.restore();}
+ }
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
  window.GedouDedicatedDialogueCast.warm();
 })();
