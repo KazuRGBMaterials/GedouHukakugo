@@ -99,6 +99,14 @@ html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]
  }
 }
 `;
+  style.textContent+=`
+html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] .battle-intro-lane{
+ flex-basis:36px;height:36px;
+}
+html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #battle-intro-quip:not([hidden]){
+ height:100%;padding-block:2px;
+}
+`;
   inner.head.append(style);inner.documentElement.dataset.tutorialFit='';
   const status=inner.getElementById('battle-status');
   if(status){
@@ -176,7 +184,7 @@ html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
   const url=new URL('../v1.6.55/encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'mageChargeReady1220':'mageChargeReadyField1220'});
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaThreeLessons1220':'mageChargeReadyField1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});

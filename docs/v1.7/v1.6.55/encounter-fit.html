@@ -2745,6 +2745,11 @@ function stepBattle() {
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
+  if(jessicaLesson&&battle.grid?.jessicaPauseCue&&battle.phase==="running"){
+    battle.grid.jessicaPauseCue=false;
+    paused=true;visibilityPause=false;remaining=intervalMs;
+    audio.setMusic(false,{rewind:false});
+  }
   updateHearing();
   publishFieldResult();
   if(cage&&battle.outcome==='勝利'){battle.enemy.hp=1;battle.outcome='中枢停止';}
@@ -3008,18 +3013,21 @@ function renderBattleIntroQuip(){
   let line=null;
   if(jessicaLesson){
     const {grid,player,enemy,phase,outcome}=battle;
+    const step=grid.jessicaStep;
+    note.dataset.lessonStep=String(step);
     const pending=player.actions.filter(a=>a.status==="pending");
     const approach=pending.some(a=>a.commandId==="move"||a.commandId==="climb");
     const attack=pending.some(a=>a.spec?.damage>0);
     const adjacent=enabledLessonRange(grid.player,grid.enemy);
-    const threat=enemy.actions.some(a=>a.status==="pending"&&a.spec?.damage>0);
-    const skills=window.matchMedia("(max-height:335px),(max-width:359px) and (max-height:425px)").matches?"「技」カラ":"";
-    const text=phase==="finished"?(outcome==="勝利"?"ヨシ、訓練終了ダ。外縁ニ戻ロウ。":"モウ一度ダ。敵ノ★ガ光ル枠ニ注意シロ。"):
-      phase==="planning"?(attack?"予約デキタナ。★ノ枠デ技ガ出ル。「戦闘開始」ダ。":
-        approach||adjacent?`近ヅイタラ${skills}「通常攻撃」ダ。続ケテ予約デキルゾ。`:"マズ移動ダ。光ッテイルマスヲ押セ。"):
-        threat?"敵ノ★ガ攻撃ノ合図ダ。危ナケレバ「ポーズ」デ考エロ。":
-        !adjacent&&!approach?"攻撃ハ届ク距離カラダ。ダミーノ隣ヘ移動シロ。":
-        `近クデ${skills}「通常攻撃」ダ。実行前ナラ「予約取消」デ戻セルゾ。`;
+    const cue=enemy.actions.find(a=>a.status==="pending"&&a.spec?.jessicaDrill);
+    const skillHint=window.matchMedia("(max-height:335px),(max-width:359px) and (max-height:425px)").matches?"「技」カラ":"";
+    const target=cue?`${cue.impact}枠目ノ★`:"敵ノ★";
+    const text=phase==="finished"?(outcome==="勝利"?"ヨシ、3つトモ合格ダ。外縁ニ戻ロウ。":"モウ一度ダ。「最初カラ」デやり直セルゾ。"):
+      step===1?(phase==="planning"&&attack?"① 予約デキタナ。「戦闘開始」ダ。":
+        approach||adjacent?`① 隣ニ着イタラ${skillHint}「通常攻撃」ダ。`:"① 光ッタマスヲ押シ、ダミーニ近ヅケ。"):
+      step===2?(!adjacent&&!cue?"② 隣ニ戻レ。敵ノ攻撃ニ防御カ回避ヲ合ワセルゾ。":`② ${target}ニ「防御」カ「回避」ヲ合ワセロ。「待機」デ枠ヲ調整ダ。`):
+      !adjacent&&!cue?"③ 隣ニ戻レ。黄ハ青、青ハ赤、赤ハ黄ニ強イ。":
+        `③ 黄ハ青、青ハ赤、赤ハ黄ニ強イ。青ノ${target}ニ黄ノ通常攻撃ヲ合ワセロ。`;
     line=["ジェシカ",text];
   }
   if(!line){note.hidden=true;return;}
@@ -3895,6 +3903,9 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     if(jessicaLesson){
       battle.grid.player={x:1,y:2};
       battle.grid.enemy={x:3,y:2};
+      battle.grid.jessicaStep=1;
+      battle.grid.jessicaMoved=false;
+      battle.grid.jessicaPauseCue=false;
     }
     settleGridSpawnsOrFallback(battle);
     if(chapterTen==="kakuri")battle.grid.kakuriHeading=kakuriHeading(battle.grid.enemy,battle.grid.player);
@@ -4376,7 +4387,12 @@ function planGridActor(battle, side) {
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
   if(jessicaLesson&&side==="enemy"){
-    if(battle.tick>=2&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,"heavy",undefined,"player"))return;
+    if(grid.jessicaStep>=2&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,"heavy",undefined,"player")){
+      const drill=actor.actions.at(-1);
+      drill.spec={...drill.spec,name:"訓練強打",damage:8,level:1,jessicaDrill:true};
+      grid.jessicaPauseCue=true;
+      return;
+    }
     reserve(battle,side,"wait");return;
   }
   // Introduce the readable wind-up once it can actually threaten the party.
@@ -5013,6 +5029,29 @@ function advanceGrid(battle, tick) {
   for(const combo of battle.grid.teamCombos)
     event(battle,`連携技！ ${combo.from.map(id=>fighterName(battle,id)).join(" × ")} → ${fighterName(battle,combo.to)}（+${combo.bonus}）`);
 
+   // Progress from actions that actually resolved, not from button presses.
+   if(jessicaLesson){
+     const lesson=battle.grid;
+     const playerAttack=actions.player, foeAttack=actions.enemy;
+     const moved=playerAttack?.commandId==="move"&&playerAttack.impact===tick&&playerAttack.status==="resolved";
+     // The drill dummy must stay for all three exercises, even after a powerful blow.
+     if(lesson.jessicaStep===1&&hits.some(h=>h.from==="player"&&h.to==="enemy"&&h.damage>0)&&lesson.jessicaMoved){
+       lesson.jessicaStep=2;lesson.jessicaPauseCue=true;
+       battle.enemy.hp=battle.enemy.maxHp;
+       reportGrid(battle,"① 移動と攻撃：合格。次は防御・回避。");
+     }else if(lesson.jessicaStep===2&&foeAttack?.spec?.jessicaDrill&&foeAttack.impact===tick&&
+        hits.some(h=>h.from==="enemy"&&h.to==="player"&&(h.guardFactor<1||h.evading&&playerAttack?.commandId==="dodge"&&!playerAttack.interrupt))){
+       lesson.jessicaStep=3;lesson.jessicaPauseCue=true;
+       battle.enemy.hp=battle.enemy.maxHp;
+       reportGrid(battle,"② 防御・回避：合格。次は黄・青・赤。");
+     }else if(lesson.jessicaStep===3&&playerAttack?.commandId==="quick"&&foeAttack?.spec?.jessicaDrill&&
+        playerAttack.impact===tick&&foeAttack.impact===tick&&wins.get("player")?.has("enemy")&&!stopped.has("player")){
+       lesson.jessicaStep=4;
+       battle.enemy.hp=0;
+       reportGrid(battle,"③ 三すくみ：同じ★枠で黄が青に勝った。訓練終了！");
+     }else if(battle.enemy.hp<=0)battle.enemy.hp=battle.enemy.maxHp;
+     lesson.jessicaMovementTick=moved?tick:0;
+   }
    const refillDummy=()=>{
      if(practice?.unlimited&&battle.enemy.hp<=0){battle.enemy.hp=dummyHP(battle.enemy.hp,battle.enemy.maxHp,true);event(battle,'練習ダミーのHPが全回復。');}
    };
@@ -5024,7 +5063,9 @@ function advanceGrid(battle, tick) {
    // finishes before the floor damage checks the occupied cells.
    const postMoves=Object.fromEntries(Object.entries(actions).filter(([id,a])=>a?.interrupt!=="move"&&!(nayutaBoost&&id==="enemy"&&a?.status==="stopped")));
    const rushLandings=new Map([...landings].filter(([id])=>actions[id]?.spec?.area==='mageRush'));
+   const jessicaOrigin=jessicaLesson?battle.grid.player:null;
    if(!ending||practice?.unlimited)resolveMovement(battle,postMoves,landings,message=>reportGrid(battle,message));
+   if(jessicaLesson&&battle.grid.jessicaMovementTick===tick&&(jessicaOrigin.x!==battle.grid.player.x||jessicaOrigin.y!==battle.grid.player.y))battle.grid.jessicaMoved=true;
    else if(rushLandings.size)resolveMovement(battle,Object.fromEntries([...rushLandings.keys()].map(id=>[id,actions[id]])),rushLandings,message=>reportGrid(battle,message));
    if(battle.grid.nayutaEmbers){
      const embers=battle.grid.nayutaEmbers;
