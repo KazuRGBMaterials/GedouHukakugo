@@ -31,16 +31,23 @@
   ctx.drawImage(im,Math.round(mid-w/2),Math.round(base-h),Math.round(w),Math.round(h));ctx.restore();
   return true;
  }
+ // The scene sprites are deliberately low-resolution. Use the original
+ // dialogue portrait atlas (same crops as the pre-sprite dialogue renderer).
+ const portraitAtlas=new URL('../v1.5/art/npc-sheet.webp',scriptURL).href;
+ const portraitOffsets=new Map([['諮問官',49],['議長席',369],['四谷',689],['ウェイン',49]]);
  function portrait(name){
   const role=Object.hasOwn(cast,name)?name:Object.keys(cast).find(key=>cast[key][1]===name);
   if(!role)return null;
-  return {src:source(cast[role][0]+'-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
+  if(role==='社会的責任担当')return {src:source('tachibana-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
+  if(!portraitOffsets.has(role))return null;
+  return {src:portraitAtlas,width:960,height:960,x:portraitOffsets.get(role),y:role==='ウェイン'?321:1,w:222,h:222};
  }
  // Predecode the three speaking portraits during the title / Earth lead-in.
  const portraitRequests=new Map();
  function preparePortrait(name){
   const spec=portrait(name);if(!spec)return null;
-  if(!portraitRequests.has(spec.src)){
+  const key=spec.src+'#'+spec.x+','+spec.y;
+  if(!portraitRequests.has(key)){
    const im=new Image();im.decoding='async';
    const request={image:im,status:'pending',done:null};
    const loaded=new Promise(resolve=>{
@@ -51,9 +58,9 @@
    request.done=(typeof im.decode==='function'?im.decode().catch(()=>loaded):loaded).then(()=>{
     request.status=im.naturalWidth?'ready':'failed';
    });
-   portraitRequests.set(spec.src,request);
+   portraitRequests.set(key,request);
   }
-  return portraitRequests.get(spec.src);
+  return portraitRequests.get(key);
  }
  for(const who of ['諮問官','議長席','社会的責任担当'])preparePortrait(who);
  // The seven seats are fixed. A circular tabletop is seen in perspective;
