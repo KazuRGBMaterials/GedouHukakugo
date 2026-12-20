@@ -151,7 +151,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
  function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
  function close(result,reason,detail){
   const session=active;if(!session)return;active=null;win.clearTimeout(session.timeout);
-  if(session.payload.tutorial)markTutorial(false);session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;
+  if(session.payload.tutorial)markTutorial(false);session.fitObserver?.disconnect();session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;
   if(reason==='error'){win.console?.warn('近接戦闘の起動に失敗',detail);onFail(session.payload,detail);}
   else onFinish(session.payload,result,reason);
  }
@@ -184,13 +184,24 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
   const url=new URL('../v1.6.55/encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaArtFit1220':'fieldArtFit1220'});
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaViewport1220':'fieldViewport1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
   frame.addEventListener('load',()=>{if(isCurrent()){if(payload.tutorial)fitTrainingFrame(frame);frame.focus();}},{once:true});
   session.timeout=win.setTimeout(()=>fail('戦闘画面の準備がタイムアウトしました。'),attempt?25000:17000);
   if(prior)prior.replaceWith(frame);else overlay.append(frame);
+  // WebKit nested frames can ignore a grid item's percentage height. Size the
+  // actual frame to the remaining overlay height after the toolbar.
+  session.fitObserver?.disconnect();
+  const fit=()=>{
+   if(session.frame!==frame||active!==session)return;
+   const padding=parseFloat(win.getComputedStyle(overlay).paddingBottom)||0;
+   const height=Math.max(1,Math.floor(overlay.clientHeight-overlay.firstElementChild.offsetHeight-padding));
+   if(frame.style.height!==height+'px')frame.style.height=height+'px';
+  };
+  if(win.ResizeObserver){session.fitObserver=new win.ResizeObserver(fit);session.fitObserver.observe(overlay);session.fitObserver.observe(overlay.firstElementChild);}
+  fit();
  }
  return {
   get active(){return !!active;},

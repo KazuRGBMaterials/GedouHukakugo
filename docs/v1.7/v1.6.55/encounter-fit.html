@@ -11,6 +11,27 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
+<script>
+/* WebKit can report the outer viewport inside a nested iframe. Use the actual
+   allocated iframe box so the toolbar and last grid row never share space. */
+(() => {
+ const root=document.documentElement;
+ const frame=window.frameElement;
+ if(!frame)return;
+ let last=0;
+ function fit(){
+  const h=Math.floor(frame.clientHeight||frame.getBoundingClientRect().height);
+  if(h>0&&h!==last){last=h;root.style.setProperty('--trial-battle-height',h+'px');}
+ }
+ const owner=frame.ownerDocument.defaultView;
+ const ro=owner?.ResizeObserver?new owner.ResizeObserver(fit):null;
+ ro?.observe(frame);
+ owner?.addEventListener('resize',fit);
+ addEventListener('resize',fit);
+ addEventListener('pagehide',()=>{ro?.disconnect();owner?.removeEventListener('resize',fit);},{once:true});
+ fit();
+})();
+</script>
 <script src="../../v1.6.19/author-music.js?v=1" data-optional="true"></script>
 
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7546,6 +7567,10 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
 </style>
 
 <style>
+html[style*="--trial-battle-height"] body.battle-compact #battle-main{
+ height:var(--trial-battle-height)!important;
+ max-height:var(--trial-battle-height)!important;
+}
 /* The playfield must use only the space left after the belt, messages and commands. */
 body.battle-compact #battle-main>.grid-panel>.grid-layout{
  flex:1 1 0;min-height:0;overflow:hidden;
