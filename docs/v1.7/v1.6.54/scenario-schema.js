@@ -10,7 +10,7 @@
     function normalizeBattleRules(value) {
         if (value == null)
             return null;
-        const allowed = ['version', 'turnLimit', 'enemyOpeningDelay', 'noInterrupts'];
+        const allowed = ['version', 'turnLimit', 'enemyOpeningDelay', 'noInterrupts', 'terrain'];
         if (!record(value) || value.version !== 1 || Object.keys(value).some(key => !allowed.includes(key)))
             throw Error('戦闘の特別ルールの形式が不正');
         const result = { version: 1 };
@@ -20,6 +20,13 @@
             if (!Number.isInteger(value[key]) || value[key] < 1 || value[key] > max)
                 throw Error('特別ルールの上限は、決着期限が1～120枠、敵の開始待ちが1～12枠です');
             result[key] = value[key];
+        }
+        if (Object.hasOwn(value, 'terrain')) {
+            const terrain = value.terrain;
+            if (!record(terrain) || Object.keys(terrain).length > 225 ||
+                Object.entries(terrain).some(([cell, kind]) => !/^(?:[0-9]|1[0-4]),(?:[0-9]|1[0-4])$/.test(cell) || !['ice','mud'].includes(kind)))
+                throw Error('地形は盤面内の座標と氷／ぬかるみで指定してください。');
+            if (Object.keys(terrain).length) result.terrain = Object.fromEntries(Object.entries(terrain).sort(([a],[b])=>a.localeCompare(b)));
         }
         if (Object.hasOwn(value, 'noInterrupts')) {
             if (value.noInterrupts !== true)

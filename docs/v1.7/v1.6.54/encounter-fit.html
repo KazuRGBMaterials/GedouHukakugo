@@ -941,7 +941,11 @@ document.addEventListener('dblclick',function(e){
 });
 </script>
 <style>.grid-board .grid-cell.v14-aim-range{box-shadow:inset 0 0 0 2px #ffd17b99}.grid-board .grid-cell.v14-analyzed{outline:2px dashed #79f0ff;outline-offset:-4px}.grid-unit[data-actor="レイン"][data-acting="fire"] .grid-unit-effect{width:72px;height:7px;background:linear-gradient(90deg,#fff,#74eaff,transparent);border:0;box-shadow:0 0 9px #8af1ff}.grid-unit[data-acting="analyzer"] .grid-unit-effect{width:54px;height:54px;border:2px dashed #79faff;border-radius:50%;box-shadow:0 0 10px #76eaff;background:transparent}.grid-unit[data-actor="那由多"][data-stance="fire"] .grid-unit-sprite{filter:drop-shadow(0 0 5px #ff893e)}#commands [hidden]{display:none!important}</style><link rel="stylesheet" href="../../v1.6.19/visual.css?v=1"><link rel="stylesheet" href="../../v1.6.19/cinematic.css?v=1"><script defer data-optional="true" src="../../v1.6.19/cinematic.js?v=1"></script>
-<style>.grid-unit[data-actor="メイジ"][data-stance="jump"] .grid-unit-sprite{transform:none!important;filter:drop-shadow(0 0 5px #ffad56)}.grid-unit[data-actor="メイジ"][data-acting="charge"] .grid-unit-sprite{filter:drop-shadow(0 0 8px #ff9a45)}</style><style>#battle-main .grid-topline #grid-threat[data-fire-forecast=true]{white-space:normal;overflow-wrap:anywhere} #battle-main .grid-topline #grid-threat[data-fire-forecast=true]{font-weight:750}</style></head>
+<style>.grid-unit[data-actor="メイジ"][data-stance="jump"] .grid-unit-sprite{transform:none!important;filter:drop-shadow(0 0 5px #ffad56)}.grid-unit[data-actor="メイジ"][data-acting="charge"] .grid-unit-sprite{filter:drop-shadow(0 0 8px #ff9a45)}</style><style>#battle-main .grid-topline #grid-threat[data-fire-forecast=true]{white-space:normal;overflow-wrap:anywhere} #battle-main .grid-topline #grid-threat[data-fire-forecast=true]{font-weight:750}</style><style>
+#grid-playfield .terrain-ice{background-image:linear-gradient(135deg,#b9eaf0a6 4%,#3f839bc9 37%,#9cd0dfd0 43%,#366d86 58%,#a4cfde8c 82%);background-color:#366d86}
+#grid-playfield .terrain-mud{background-image:radial-gradient(ellipse at 40% 38%,#3f2b22 4%,#977356 6%,#624934 26%,#927052 30%,#533f31 44%,#73533e 56%);background-color:#58402f}
+</style>
+</head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -1866,9 +1870,20 @@ const specialRulesFor=(bridge)=>{
  if(!rules||rules.version!==1)return null;
  const within=(v,top)=>Number.isInteger(v)&&v>=1&&v<=top?v:0;
  const turnLimit=within(rules.turnLimit,120),enemyOpeningDelay=within(rules.enemyOpeningDelay,12),noInterrupts=rules.noInterrupts===true;
- return turnLimit||enemyOpeningDelay||noInterrupts?Object.freeze({turnLimit,enemyOpeningDelay,noInterrupts}):null;
+ const terrain=Object.fromEntries(Object.entries(rules.terrain??{}).slice(0,225)
+  .filter(([k,v])=>/^(?:[0-9]|1[0-4]),(?:[0-9]|1[0-4])$/.test(k)&&(v==="ice"||v==="mud")));
+ return turnLimit||enemyOpeningDelay||noInterrupts||Object.keys(terrain).length?Object.freeze({turnLimit,enemyOpeningDelay,noInterrupts,terrain:Object.freeze(terrain)}):null;
 };
 const addedBattleRules=specialRulesFor(parent.shakudo);
+// Terrain is shared across campaign and practice. A story overlay does not replace elevation.
+const terrainKind=(grid,p)=>grid.addedRules?.terrain?.[p.x+','+p.y]??({i:"ice",m:"mud"}[grid.userMap?.tiles?.[p.y]?.[p.x]]??"");
+const MUD_HIT_RATE=1.25;
+const iceNext=(from,to)=>({x:2*to.x-from.x,y:2*to.y-from.y,span:from.span||1});
+function applyMudDamage(hits,mudSides){
+ for(const hit of hits)if(hit.damage>0&&mudSides.has(hit.to)){
+  const before=hit.damage;hit.damage=Math.ceil(before*MUD_HIT_RATE);hit.mudBonus=hit.damage-before;
+ }
+}
 // Authored chapter 10 only; the first four-Nameless wave has Patché, not Roza.
 const chapterTen=(()=>{
  const b=parent.shakudo,[name,,names,n]=b.event;
@@ -3527,11 +3542,20 @@ function jumpLanding(battle, side, target, from = battle.grid[side], preferred =
   return manual ? (requested ?? null) : (requested ?? candidates[0] ?? null);
 }
 
+function stepArrival(battle,id,from,to,slide=true){
+ const entered={x:to.x,y:to.y,span:from.span||1};
+ if(!slide||!footprint(entered).some(p=>terrainKind(battle.grid,p)==="ice"))return entered;
+ const next=iceNext(from,entered);
+ return canStep(battle,id,entered,next)?next:entered;
+}
 function plannedPosition(battle, side = "player") {
   let position = battle.grid[side];
   for (const action of battle[side].actions) {
     if (action.status !== "pending" || action.impact <= battle.tick) continue;
-    if (["move","climb"].includes(action.commandId)) position = {...action.destination,span:position.span||1};
+    if (["move","climb"].includes(action.commandId)){
+      const climb=action.commandId==="climb",legal=climb?canClimb:canStep;
+      if(legal(battle,side,position,action.destination))position=stepArrival(battle,side,position,action.destination,!climb);
+    }
     if (action.commandId === "jumpSlash") {
       if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, position,true);
@@ -3550,7 +3574,7 @@ function plannedImpactOrigin(battle, side, selectedAction) {
   for (const action of prior) {
     if (action.commandId === "move" || action.commandId === "climb") {
       const legal = action.commandId === "climb" ? canClimb : canStep;
-      if (legal(battle, side, from, action.destination)) from = {...action.destination, span: from.span || 1};
+      if (legal(battle, side, from, action.destination)) from=stepArrival(battle,side,from,action.destination,action.commandId==="move");
     } else if (action.commandId === "jumpSlash" && !actions.some(a => a.id === action.requiresId && a.status === "stopped")) {
       if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, from,true);
@@ -3635,7 +3659,7 @@ function attackTargets(battle, side, action) {
 
 function resolveMovement(battle, actions, landings, report) {
   const { grid, tick } = battle;
-  const desired = new Map();
+  const desired = new Map(),walkingFrom=new Map();
   const failMove=(id,destination,reason)=>{
     (grid.moveFailures??={})[id]={key:`${tick}:${id}:${cellName(destination)}`,text:`${cellName(destination)}へ移動できません：${reason}`};
   };
@@ -3649,16 +3673,30 @@ function resolveMovement(battle, actions, landings, report) {
     }
     if (!["move","climb"].includes(action.commandId)||action.status==="stopped") continue;
     const to = action.destination;
-    if ((action.commandId==="climb"?canClimb:canStep)(battle, id, grid[id], to)) desired.set(id, to);
+    if ((action.commandId==="climb"?canClimb:canStep)(battle, id, grid[id], to)){
+      desired.set(id,to);
+      if(action.commandId==="move")walkingFrom.set(id,grid[id]);
+    }
     else if(to){report(`${cellName(to)}へ移動できなかった。`);failMove(id,to,clearCell(battle,id,to)?"起点または段差が変わりました":"移動先がふさがりました");}
   }
 
   const moves=[...desired].map(([id,p])=>[id,{...p,span:grid[id].span||1}]);const conflict=new Set();for(let i=0;i<moves.length;i++)for(let j=i+1;j<moves.length;j++)if(overlap(moves[i][1],moves[j][1])){conflict.add(moves[i][0]);conflict.add(moves[j][0]);}
   if(conflict.size)report('移動先が重なり、その場に残った。');
+  const walked=[];
   for(const [id,cell] of moves){
     if(conflict.has(id))failMove(id,cell,"同じ枠に別のキャラと重なりました");
-    else if(clearCell(battle,id,cell))grid[id]=cell;
+    else if(clearCell(battle,id,cell)){grid[id]=cell;if(walkingFrom.has(id))walked.push(id);}
     else failMove(id,cell,"移動先がふさがりました");
+  }
+  // A separate simultaneous step. Ice is sampled only on entry, never at slide end.
+  const slides=[];
+  for(const id of walked){
+    const at=grid[id],end=stepArrival(battle,id,walkingFrom.get(id),at);
+    if(!sameCell(at,end))slides.push([id,end]);
+  }
+  for(const [id,end] of slides){
+    if(slides.some(([other,dst])=>other!==id&&overlap(dst,end)))continue;
+    grid[id]=end;report(`氷で1マス滑った（${cellName(end)}）。`);
   }
 }
 
@@ -4656,6 +4694,7 @@ function advanceGrid(battle, tick) {
     }
     reportGrid(battle,`${actionTitle(battle,side,a)}：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${duration}ターン）！`);
   }
+  const mudSides=new Set(gridSides(battle).filter(id=>footprint(battle.grid[id]).some(p=>terrainKind(battle.grid,p)==="mud")));
   // Guard's first activation spends only its own bonus, regardless of how
   // many opponents hit in this slot. The offensive charge stays ready.
   for(const side of sides){
@@ -4901,6 +4940,7 @@ function advanceGrid(battle, tick) {
       target.status="stopped";reportGrid(battle,fighterName(battle,hit.from)+"が"+fighterName(battle,hit.to)+"の溜め中の技を中断！");
     }
   }
+  applyMudDamage(hits,mudSides);
   for(const hit of hits){
     const absorbed=absorbBarrier(battle[hit.to],tick,hit.damage);
     if(!absorbed)continue;
@@ -5491,7 +5531,8 @@ function bindBattleGrid({
         !canWalkHeight(battle.grid,from,position)&&!canClimbHeight(battle.grid,from,position)?"段差で移動できません。":
         "予約枠またはスタミナが足りません。";
       button.dataset.moveReady=String(!!cell.move&&!cell.crew&&!cell.target&&!cell.landing);
-      const material=height==="h"?"high":height==="s"?"slope":terrainFor(position.x,position.y,scene);
+      const attribute=terrainKind(battle.grid,position);
+      const material=attribute||(height==="h"?"high":height==="s"?"slope":terrainFor(position.x,position.y,scene));
       button.className = `grid-cell terrain-${material}`;
       // Blend unlike materials subtly; no overlay labels, collision, or controls are changed.
       const tint={grass:"#465d3880",ruins:"#74796b80",rubble:"#89775c80"};
@@ -5547,13 +5588,15 @@ function bindBattleGrid({
       if (id && controlled === id) button.className += " grid-controlled";
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : fanStart&&!occupant ? "砲起点" : occupant || magneticCell || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
-        booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":height==="h"?"高台":height==="s"?"坂":"");
+        booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":attribute==="ice"?"氷":attribute==="mud"?"泥":height==="h"?"高台":height==="s"?"坂":"");
       const details = [label, occupant, magneticCell?`磁力の${magneticCell}`:"",id&&hasLiveMagneticMark(battle,id)?"磁石マークあり":"",id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
         landingOption ? currentLanding ? "空中技の着地点" : "着地点に変更" : "",
         selectable ? controlled === id ? "選択中の味方" : "操作キャラに選ぶ" : ""].filter(Boolean);
+      if(attribute==="ice")details.push("氷：進行方向へ追加で1マスだけ滑る");
+      if(attribute==="mud")details.push("ぬかるみ：受ける攻撃ダメージ25%増加");
       if(button.dataset.kakuriShield)details.push(button.dataset.kakuriShield==="隙"?"盾の隙":"盾の正面 "+button.dataset.kakuriShield);
       if(button.dataset.moveReady==="true")details.push(climbable?"跳び乗りを予約":"移動を予約");
       else if(cell.blocked)details.push(cell.blocked);

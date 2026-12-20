@@ -1,7 +1,7 @@
 // Versioned, data-only user content. No module imports or evaluation from community files.
 export const SCHEMA=1;
 export const BASE_CHARACTERS=Object.freeze(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','ナナシ','ネームレス','ヘルオル','クロイツ','シス','ジェド','モスキ','ヨシト','エマ','キスケ']);
-export const TILE_TYPES=Object.freeze({g:'grass',r:'rubble',u:'ruins',h:'high',s:'slope','#':'wall'});
+export const TILE_TYPES=Object.freeze({g:'grass',r:'rubble',u:'ruins',h:'high',s:'slope',i:'ice',m:'mud','#':'wall'});
 const idPattern=/^[a-z0-9][a-z0-9_-]{0,47}$/;
 const fail=message=>{throw Error(message)};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -23,7 +23,7 @@ export function parseDefinition(raw){
  const common={schema:raw.schema,version:SCHEMA,id:raw.id,name:raw.name.trim()};
  if(raw.schema==='gedou.map'){
   const {width:w,height:h,tiles,spawn}=raw;
-  if(!integer(w,5,15)||!integer(h,5,15)||!Array.isArray(tiles)||tiles.length!==h||tiles.some(r=>typeof r!=='string'||r.length!==w||!/^[gruhs#]+$/.test(r)))fail('マップは5〜15マス、行ごとに g/r/u/h/s/# で定義してください');
+  if(!integer(w,5,15)||!integer(h,5,15)||!Array.isArray(tiles)||tiles.length!==h||tiles.some(r=>typeof r!=='string'||r.length!==w||!/^[gruhsim#]+$/.test(r)))fail('マップは5〜15マス、行ごとに g/r/u/h/s/i/m/# で定義してください');
   if(!obj(spawn)||!point(spawn.player,w,h)||!point(spawn.dummy,w,h)||key(spawn.player)===key(spawn.dummy)||[spawn.player,spawn.dummy].some(p=>tiles[p.y][p.x]==='#'))fail('開始位置2つは別々の通行可能マスに設定してください');
   const {player:a,dummy:b}=spawn;
   if(Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))>1&&!reachableStep(a,b,p=>tiles[p.y][p.x]!=='#',w,h))fail('開始位置の間に通行可能な経路がありません');
@@ -49,4 +49,4 @@ export function makeFieldScene(map){
  const obstacles=[];map.tiles.forEach((row,y)=>[...row].forEach((tile,x)=>{if(tile==='#')obstacles.push({type:'wall',x:x*T,y:y*T,w:T,h:T,solid:true});}));
  return {name:map.name,theme:'ruin',width:w,height:h,objects:obstacles,targets:[],route:[],paths:[],enemies:(map.enemies||[]).map(center),traps:(map.traps||[]).map(t=>({...t,...center(t)})),spawn:center(map.spawn.player),world:{width:w,height:h,obstacles},userTiles:map.tiles,revisit:true};
 }
-export function drawUserField(c,scene){const colors={g:'#415b45',r:'#71675b',u:'#4b5263',h:'#a27d52',s:'#82694c','#':'#20283b'};for(const [y,row] of scene.userTiles.entries())for(const [x,t] of [...row].entries()){c.fillStyle=colors[t];c.fillRect(x*64,y*64,64,64);c.strokeStyle='#ffffff16';c.strokeRect(x*64+.5,y*64+.5,63,63);if(t==='h'||t==='s'){c.fillStyle='#e1ba7155';c.fillRect(x*64+4,y*64+4,56,5);c.fillStyle='#42312577';c.fillRect(x*64+4,y*64+55,56,5);}if(t==='#'){c.fillStyle='#8291a0';c.fillRect(x*64+3,y*64+3,58,6);c.fillStyle='#121a2b';c.fillRect(x*64+3,y*64+56,58,5);}}}
+export function drawUserField(c,scene){const colors={g:'#415b45',r:'#71675b',u:'#4b5263',h:'#a27d52',s:'#82694c',i:'#70a5b7',m:'#624936','#':'#20283b'};for(const [y,row] of scene.userTiles.entries())for(const [x,t] of [...row].entries()){c.fillStyle=colors[t];c.fillRect(x*64,y*64,64,64);c.strokeStyle='#ffffff16';c.strokeRect(x*64+.5,y*64+.5,63,63);if(t==='h'||t==='s'){c.fillStyle='#e1ba7155';c.fillRect(x*64+4,y*64+4,56,5);c.fillStyle='#42312577';c.fillRect(x*64+4,y*64+55,56,5);}if(t==='#'){c.fillStyle='#8291a0';c.fillRect(x*64+3,y*64+3,58,6);c.fillStyle='#121a2b';c.fillRect(x*64+3,y*64+56,58,5);}}}

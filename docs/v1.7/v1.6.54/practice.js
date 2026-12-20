@@ -1,10 +1,11 @@
-import {BASE_CHARACTERS,parseDefinition,validateText} from './content-core.js';
-import {discoverContent,assetURL} from './content-catalog.js';
+import {BASE_CHARACTERS,parseDefinition,validateText} from './content-core.js?v=terrain1';
+import {discoverContent,assetURL} from './content-catalog.js?v=terrain1';
 import {EXTRA_BATTLE_CHARACTERS} from './extra-battle-characters.js?v=1';
 const $=id=>document.getElementById(id);
 const maps=new Map(),characters=new Map(),local=new Map(),images=new Map();
 const KEY='gedou.user-content.schema1';
 const defaultMap=()=>({schema:'gedou.map',version:1,id:'my-map',name:'自作マップ',width:9,height:7,tiles:Array(7).fill('g'.repeat(9)),spawn:{player:{x:1,y:3},dummy:{x:7,y:3}},traps:[],enemies:[]});
+const terrainTraining=()=>parseDefinition({...defaultMap(),id:'terrain-training',name:'氷とぬかるみ・訓練場',tiles:['ggggggggg','ggggggggg','gggiggggg','ggiigmmgg','gggggmmgg','ggggggggg','ggggggggg']});
 let edit=defaultMap(),brush='g',lastSession=null,epoch=0;
 const status=(id,msg,bad=false)=>{$(id).textContent=msg;$(id).classList.toggle('error',bad)};
 function updateSelects(preferred,preferredCharacter){
@@ -19,13 +20,14 @@ function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify([...local.value
 function addLocal(d,replace=false){const target=d.schema==='gedou.map'?maps:characters,k=d.schema+':'+d.id;if(target.has(d.id)&&!replace)throw Error('IDが重複しています: '+d.id);target.set(d.id,d);local.set(k,d);return saveLocal()}
 try{for(const raw of JSON.parse(localStorage.getItem(KEY)||'[]')){const d=parseDefinition(raw);local.set(d.schema+':'+d.id,d);}}catch{}
 async function reload(){
- const current=$('map').value;$('reload').disabled=true;status('catalog-status','公開素材を確認中…');
+ const current=$('map').value||new URLSearchParams(location.search).get('map')||'';$('reload').disabled=true;status('catalog-status','公開素材を確認中…');
  try{const found=await discoverContent();maps.clear();characters.clear();for(const d of found.maps)maps.set(d.id,d);for(const d of found.characters)characters.set(d.id,d);
  for(const d of local.values()){const target=d.schema==='gedou.map'?maps:characters;if(!target.has(d.id))target.set(d.id,d);}
  // Always have one usable fallback if offline or the index is temporarily unavailable.
  if(!maps.size){const d=parseDefinition({...defaultMap(),id:'offline-training',name:'基本訓練場（予備）'});maps.set(d.id,d)}
+ const training=terrainTraining();maps.set(training.id,training);
  updateSelects(current);status('catalog-status','マップ '+maps.size+' 件 ／ 追加キャラクター '+characters.size+' 件'+(found.notes.length?'\n'+found.notes.join('\n'):''));
- }catch(e){const d=parseDefinition(defaultMap());maps.set(d.id,d);updateSelects();status('catalog-status','素材取得エラー：'+e.message,true)}finally{$('reload').disabled=false}
+ }catch(e){const d=parseDefinition(defaultMap()),training=terrainTraining();maps.set(d.id,d);maps.set(training.id,training);updateSelects(current);status('catalog-status','素材取得エラー：'+e.message,true)}finally{$('reload').disabled=false}
 }
 function getConfig(kind){
  const map=maps.get($('map').value);if(!map)throw Error('マップを選んでください');
@@ -50,10 +52,10 @@ async function launch(config){
   const common={c:0,i:0,point:0,slot:'user-content-'+config.map.id,hint:()=>{},done:(...a)=>status('session-status','終了：設定に戻るか、再開できます'),fail:()=>status('session-status','終了：再開できます'),reached:()=>{},giftAvailable:false};
   if(config.kind==='battle'){
    window.shakudo={...common,event:['練習ダミー',config.dummyHP,config.base,1,'versus',1],freeVersus:true,versusMode:'duel',versusRoster:{player:character?.name||config.base,enemy:'練習ダミー'},versusHumans:['player'],practice:{map:config.map,mode:config.mode,dummyHP:config.dummyHP,unlimited:config.unlimited,character}};
-   f.src='./encounter.html?grid=1&rozaFast=1&motion4=1&rev=1631mob&t='+Date.now();
+   f.src='./encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=terrain1220&t='+Date.now();
   }else{
    window.shakudo={...common,event:[config.map.name,config.base,'探索','自由探索'],revisit:true,allowedNPCs:[],userMap:config.map};
-   f.src='./field.html?userContent=1&rev=1631mob&t='+Date.now();
+   f.src='./field.html?userContent=1&rev=terrain1220&t='+Date.now();
   }
   $('host').replaceChildren(f);$('session').hidden=false;$('settings').hidden=$('editor').hidden=$('imports').hidden=true;status('session-status',config.map.name+' ／ '+(character?.name||config.base));$('session').scrollIntoView({block:'start'});
  }catch(e){status('catalog-status',e.message,true);status('session-status',e.message,true)}finally{if(token===epoch)$('start').disabled=$('walk').disabled=false}
@@ -66,7 +68,7 @@ function renderBoard(){
  $('board').style.gridTemplateColumns='repeat('+edit.width+',minmax(0,1fr))';const frag=document.createDocumentFragment();
  for(let y=0;y<edit.height;y++)for(let x=0;x<edit.width;x++){
   const t=edit.tiles[y][x],b=document.createElement('button'),at=p=>p.x===x&&p.y===y;
-  b.className='tile-'+(t==='#'?'wall':t);const trap=(edit.traps||[]).find(at),enemy=(edit.enemies||[]).some(at);b.textContent=at(edit.spawn.player)?'自':at(edit.spawn.dummy)?'敵':trap?({E:'→',W:'←',N:'↑',S:'↓'}[trap.direction]):enemy?'兵':t==='#'?'■':t==='h'?'高':t==='s'?'坂':'';
+  b.className='tile-'+(t==='#'?'wall':t);const trap=(edit.traps||[]).find(at),enemy=(edit.enemies||[]).some(at);b.textContent=at(edit.spawn.player)?'自':at(edit.spawn.dummy)?'敵':trap?({E:'→',W:'←',N:'↑',S:'↓'}[trap.direction]):enemy?'兵':t==='#'?'■':t==='i'?'氷':t==='m'?'泥':t==='h'?'高':t==='s'?'坂':'';
   b.setAttribute('aria-label',(x+1)+'列'+(y+1)+'行 '+(b.textContent||t));b.onclick=()=>{
    const p={x,y};edit.traps??=[];edit.enemies??=[];if(['T','E','X'].includes(brush)){if(brush==='X'){edit.traps=edit.traps.filter(q=>!at(q));edit.enemies=edit.enemies.filter(q=>!at(q));}else if(t!=='#'&&!at(edit.spawn.player)&&!at(edit.spawn.dummy)){if(brush==='T'){edit.traps=edit.traps.filter(q=>!at(q));edit.traps.push({type:'arrow',x,y,direction:$('direction').value,range:4,damage:8,cooldown:2.6});}else if(!edit.enemies.some(at))edit.enemies.push(p)}renderBoard();return;}if(brush==='P'||brush==='D'){const side=brush==='P'?'player':'dummy',other=brush==='P'?'dummy':'player';if(at(edit.spawn[other]))return;edit.spawn[side]=p;edit.enemies=edit.enemies.filter(q=>!at(q));edit.traps=edit.traps.filter(q=>!at(q));if(t==='#')edit.tiles[y]=edit.tiles[y].slice(0,x)+'g'+edit.tiles[y].slice(x+1)}
    else{if(brush==='#'&&(at(edit.spawn.player)||at(edit.spawn.dummy)))return;if(brush==='#'){edit.traps=edit.traps.filter(q=>!at(q));edit.enemies=edit.enemies.filter(q=>!at(q));}edit.tiles[y]=edit.tiles[y].slice(0,x)+brush+edit.tiles[y].slice(x+1)}renderBoard()

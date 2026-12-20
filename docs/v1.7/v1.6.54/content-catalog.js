@@ -1,4 +1,4 @@
-import {validateText} from './content-core.js';
+import {validateText} from './content-core.js?v=terrain1';
 const root=new URL('../user-content/',import.meta.url);
 const api='https://api.github.com/repos/KazuRGBMaterials/GedouHukakugo/contents/docs/v1.7/user-content/';
 const groups=['maps','characters'];

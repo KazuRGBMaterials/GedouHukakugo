@@ -9,6 +9,9 @@
 <label for="rule-delay">敵の行動開始を待たせる（1～12枠、空欄は待ちなし）</label><input id="rule-delay" type="number" min="1" max="12" step="1" inputmode="numeric">
 <p>最初の指定枠では、敵が新しい行動を始めません。</p>
 <label for="rule-no-interrupt"><input id="rule-no-interrupt" type="checkbox" style="width:auto;min-height:0;margin-right:8px">割り込み禁止（味方・敵）</label>
+<label for="rule-ice">氷のマス（列,行）</label><input id="rule-ice" placeholder="例：2,3 3,3">
+<label for="rule-mud">ぬかるみのマス（列,行）</label><input id="rule-mud" placeholder="例：4,3">
+<p>左上が 1,1。空白で複数指定。実際の盤面の外は無視されます。</p>
 </fieldset><button id="apply-battle">戦闘設定と特別ルールを確定</button></div><label for="cast">その場の人物（カンマ区切り、空欄は自動）</label><input id="cast"><fieldset id="direction" style="border:1px solid #64758d;border-radius:8px;margin:14px 0;padding:12px"><legend>演出・間</legend>
 <label for="dir-before">表示前の間（秒、0～10）</label><input id="dir-before" type="number" min="0" max="10" step=".1">
 <label for="dir-after">表示後の間（秒、0～10）</label><input id="dir-after" type="number" min="0" max="10" step=".1">
@@ -29,7 +32,7 @@
 <label for="dir-effect-ms">効果時間（秒）</label><input id="dir-effect-ms" type="number" min="0" max="10" step=".1">
 <p>「自動」は従来の場面設定を使用します。継続中は「自動に戻す」または別の素材を指定してください。継続は同一章内です。</p>
 <label><input id="dir-visual" type="checkbox" style="min-height:20px;width:20px;vertical-align:middle"> 文章を出さず絵だけで見せる（原文は保持）</label>
-<p style="font-size:12px">台詞・地の文用。戦闘、探索、選択肢などには適用しません。既存画像を利用し、未制作の表情は通常素材に戻ります。</p></fieldset><div class="bar"><button id="apply" class="primary">行を確定</button><button id="preview-row" type="button">この行から試遊</button><button id="undo">元に戻す</button></div><p id="warning">行の確定後、端末保存またはJSON書き出しで保存してください。</p><details><summary>イベントの形式</summary><p>台詞：<code>レイン｜こんにちは</code><br>戦闘：<code>!敵名｜HP｜メイジ,レイン｜敵数｜特殊｜占有幅</code><br>探索：<code>@場所｜操作人物｜対象1,対象2</code><br>選択：<code>?質問｜選択1｜結果1｜選択2｜結果2｜選択3｜結果3</code>（最大8択）<br>操作：<code>+名称｜説明</code></p><p>探索の地形は既存フィールド編集で調整。本画面では章内イベントと対象名を編集します。新規地形の本編への統合は未対応です。</p></details></section></div></div></main><script src="./direction.js?v=5"></script><script src="./author-music.js?v=1"></script><script src="./story-music.js?v=5"></script><script src="./scenario-schema.js?v=169ts3"></script><script src="./author-project.js?v=1"></script><script>
+<p style="font-size:12px">台詞・地の文用。戦闘、探索、選択肢などには適用しません。既存画像を利用し、未制作の表情は通常素材に戻ります。</p></fieldset><div class="bar"><button id="apply" class="primary">行を確定</button><button id="preview-row" type="button">この行から試遊</button><button id="undo">元に戻す</button></div><p id="warning">行の確定後、端末保存またはJSON書き出しで保存してください。</p><details><summary>イベントの形式</summary><p>台詞：<code>レイン｜こんにちは</code><br>戦闘：<code>!敵名｜HP｜メイジ,レイン｜敵数｜特殊｜占有幅</code><br>探索：<code>@場所｜操作人物｜対象1,対象2</code><br>選択：<code>?質問｜選択1｜結果1｜選択2｜結果2｜選択3｜結果3</code>（最大8択）<br>操作：<code>+名称｜説明</code></p><p>探索の地形は既存フィールド編集で調整。本画面では章内イベントと対象名を編集します。新規地形の本編への統合は未対応です。</p></details></section></div></div></main><script src="./direction.js?v=5"></script><script src="./author-music.js?v=1"></script><script src="./story-music.js?v=5"></script><script src="./scenario-schema.js?v=terrain1"></script><script src="./author-project.js?v=1"></script><script>
 (async function initialise(){
 'use strict';
 const $=id=>document.getElementById(id),S=window.GedouScenario,clone=S.copy,A=window.GedouAuthorProject;
@@ -70,6 +73,16 @@ function readBattleRules(text=$('text').value){
   if(input.value!=='')rule[key]=Number(input.value);
  }
  if($('rule-no-interrupt').checked)rule.noInterrupts=true;
+ const terrain={};
+ for(const [id,name] of [['rule-ice','ice'],['rule-mud','mud']]){
+  for(const coord of $(id).value.trim().replaceAll('，',',').replaceAll('、',' ').replace(/\s*,\s*/g,',').split(/\s+/).filter(Boolean)){
+   if(!/^(?:[1-9]|1[0-5]),(?:[1-9]|1[0-5])$/.test(coord))throw Error('地形の座標は 2,3 のように指定してください。');
+   const key=coord.split(',').map(v=>Number(v)-1).join(',');
+   if(Object.hasOwn(terrain,key)&&terrain[key]!==name)throw Error('同じマスに氷とぬかるみは置けません。');
+   terrain[key]=name;
+  }
+ }
+ if(Object.keys(terrain).length)rule.terrain=terrain;
  return S.normalizeBattleRules(rule);
 }
 function battleRulesChanged(){
@@ -81,6 +94,9 @@ function battleForm(resetRules=false){const x=$('text').value;$('battle').hidden
  $('rule-limit').value=rules?.turnLimit??'';
  $('rule-delay').value=rules?.enemyOpeningDelay??'';
  $('rule-no-interrupt').checked=rules?.noInterrupts===true;
+ for(const [id,name] of [['rule-ice','ice'],['rule-mud','mud']]){
+  $(id).value=Object.entries(rules?.terrain??{}).filter(([,v])=>v===name).map(([k])=>k.split(',').map(v=>Number(v)+1).join(',')).join(' ');
+ }
 }if(!x.startsWith('!'))return;const [n,h,party,k,m,z]=x.slice(1).split('｜');$('enemy').value=n||'';$('hp').value=h||'';$('party').value=party||'';$('count').value=k||'1';$('special').value=m||'';$('span').value=z||'';}
 function show(){ix=Math.max(0,Math.min(ix,p.chapters[ch].rows.length-1));$('title').value=p.chapters[ch].title;$('position').textContent='第'+ch+'章 / '+(ix+1)+'行';$('text').value=current().text;$('cast').value=current().cast?.join(',')||'';const d=current().direction??window.GedouDirection.defaults;$('dir-before').value=d.before/1000;$('dir-after').value=d.after/1000;$('dir-speed').value=String(d.speed);$('dir-expression').value=d.expression;$('dir-camera').value=d.camera;$('dir-bgm').value=d.bgm;$('dir-bgm-hold').checked=d.bgmHold;$('dir-volume').value=d.volume;$('dir-picture').value=d.picture;$('dir-picture-hold').checked=d.pictureHold;$('dir-picture-position').value=d.picturePosition;$('dir-picture-size').value=d.pictureSize;$('dir-picture-opacity').value=d.pictureOpacity;$('dir-effect').value=d.effect;$('dir-effect-ms').value=d.effectMs/1000;$('dir-se').value=d.se;updatePictureSample();$('dir-visual').checked=d.visualOnly;$('direction').disabled='@!?+%'.includes(current().text[0]);battleForm(true);chapterSelect();list();summary();}
 function commitForm(notify=true){try{const c=p.chapters[ch],row=current(),text=$('text').value,cast=$('cast').value.trim()?$('cast').value.split(',').map(x=>x.trim()).filter(Boolean):row.cast?.length===0?[]:null,title=$('title').value,name=$('project-name').value.trim()||'名称未設定';const direction=readDirection(),battleRules=readBattleRules(text);if(JSON.stringify(battleRules)===JSON.stringify(row.battleRules??null)&&JSON.stringify(direction)===JSON.stringify(row.direction??window.GedouDirection.defaults)&&text===row.text&&JSON.stringify(cast)===JSON.stringify(row.cast)&&title===c.title&&name===p.name){if(notify)status('変更なし');return true;}const next=clone(p);next.name=name;next.chapters[ch].title=title;next.chapters[ch].rows[ix]={...row,text,cast,direction,battleRules};const valid=S.validate(next);snapshot();p=valid;if(notify){show();status('行を確定しました');}return true;}catch(e){status(e.message,true);return false;}}
