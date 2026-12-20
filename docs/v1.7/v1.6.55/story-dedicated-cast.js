@@ -6,6 +6,13 @@
  const showStudy=studyKey==='reference1220'||studyKey==='reference1220b';
  const study={file:studyKey==='reference1220b'?'dialogue-cast-refined-1220b.webp':'dialogue-cast-reference-study.webp',cols:4,rows:2};
  const studySlots=Object.freeze({'メイジ':0,'ロザ':1,'那由多':2,'レイン':3,'ヘルオル':4,'アンジェ':5,'パッツェ':6,'ジェシカ':7});
+ const neutralFaces={file:'trial-neutral-faces-1220.webp'};
+ const faceRegions=Object.freeze({
+ 'メイジ':[0,[[67,68],[75,69],[80,76],[92,65],[99,64],[102,69],[102,83],[98,87],[88,92],[76,91],[69,88],[67,82]]],
+ 'ロザ':[1,[[74,73],[82,74],[87,79],[95,67],[101,68],[105,75],[104,85],[100,92],[91,95],[81,94],[75,90],[74,84]]],
+ 'レイン':[2,[[81,70],[87,69],[92,76],[99,63],[105,66],[110,72],[107,86],[101,90],[94,92],[87,89],[82,86],[80,80]]],
+ 'ヘルオル':[3,[[80,52],[91,50],[102,49],[108,53],[108,61],[106,68],[104,72],[97,77],[90,77],[82,73],[79,67],[77,61]]]
+ });
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
@@ -67,7 +74,18 @@
     ctx.beginPath();outline();ctx.clip();
     ctx.drawImage(im,sourceX,sourceY,W,H,0,0,W,H);
     ctx.restore();
-   }else ctx.drawImage(im,sourceX,sourceY,W,H,cx-W*.5*sx+shift,feet-SOLE*sy,W*sx,H*sy);
+   }else{
+    const dx=cx-W*.5*sx+shift,dy=feet-SOLE*sy;
+    ctx.drawImage(im,sourceX,sourceY,W,H,dx,dy,W*sx,H*sy);
+    const region=!showStudy&&studyKey!=='original1655'&&!pose&&neutralPreview?faceRegions[name]:null;
+    const patch=region?imageFor(neutralFaces):null;
+    if(patch?.naturalWidth===224&&patch.naturalHeight===58){
+     // Paint only the face interior; source body, hair silhouette and baseline remain unchanged.
+     ctx.translate(dx,dy);ctx.scale(sx,sy);
+     ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
+     ctx.drawImage(patch,region[0]*56,0,56,58,63,42,56,58);
+    }
+   }
   }finally{ctx.restore();}
   return true;
  }
@@ -149,6 +167,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
  window.GedouDedicatedDialogueCast.warm();
 })();
