@@ -175,8 +175,8 @@ html[data-tutorial-fit] #battle-main #commands>button>span[data-training-charge]
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.6.54/encounter-fit.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaBelts1220':'fieldEncounter1220'});
+  const url=new URL('../v1.6.55/encounter-fit.html',win.location.href);
+  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'mageRushTutorial1220':'mageRushField1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
