@@ -965,7 +965,7 @@ const {expandEarlyChapters}=modules["docs/v1.7/v1.5/early-chapters.js"];
 // Each insertion is anchored to the previous expanded event, not the mutable raw index.
 const rows={
 0:[
- [0,'before','時系列｜高次世界　／　第六案件　プロジェクト・ノア',[]]
+ [0,'before',new URLSearchParams(location.search).get('prologue')==='original'?'時系列｜高次世界　／　第六案件　プロジェクト・ノア':'時系列｜第六案件 議題: プロジェクト・ノア\n　起案: 須藤　煌星',[]]
 ],
 1:[
  [0,'before','時系列｜長い月日が流れた',[]],
@@ -3692,7 +3692,7 @@ function show(){
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
  if(state.c===0)say.dataset.prologueCopy='';
  say.textContent=state.c===0?prologueCopy(b||''):b||'';faceOf(a);if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
- if(a==='時系列'){name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
+ if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
  const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
