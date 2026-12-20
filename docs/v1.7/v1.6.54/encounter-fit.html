@@ -1779,6 +1779,15 @@ function use(id){
 const cageBoost=parent.shakudo.event[4]==='cage'&&new URLSearchParams(location.search).get('cageBoost')==='1';
 // Current story only: hard CAGE tuning; legacy cageBoost remains unchanged.
 const cageHard=cageBoost&&new URLSearchParams(location.search).get('cageHard')==='1';
+const cageShieldCycle=cageHard&&parent.shakudo.c===7&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const CAGE_FIRST_OPEN=6,CAGE_OPEN_PERIOD=9,CAGE_OPEN_SLOTS=3;
+const CAGE_OPEN_DAMAGE=1.30,CAGE_OPEN_ANALYZED_BONUS=1.25;
+function cageShieldAt(tick){
+ const cycle=Math.max(0,Math.floor((tick-CAGE_FIRST_OPEN)/CAGE_OPEN_PERIOD));
+ let start=CAGE_FIRST_OPEN+cycle*CAGE_OPEN_PERIOD;
+ if(tick>=start+CAGE_OPEN_SLOTS)start+=CAGE_OPEN_PERIOD;
+ return {open:tick>=start,start,end:start+CAGE_OPEN_SLOTS-1};
+}
 // Current story: only the second Hellor encounter, in chapter 11.
 const hellorRematch=parent.shakudo.c===11&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorRematch')==='1';
 const hellorFirst=parent.shakudo.c===9&&parent.shakudo.event[0]==='ヘルオル'&&parent.shakudo.event[4]==='hellor'&&new URLSearchParams(location.search).get('hellorFirst')==='1';
@@ -2657,7 +2666,7 @@ function renderImpact(side) {
     const calculation = factors.length ? `（${hit.attack.damage} × ${factors.join(" × ")}）` : "";
     const damage = document.createElement("strong");
     damage.textContent = `${hit.damage}ダメージ`;
-    row.append(damage, `${calculation} · ${reason}${hit.cyborgSeam?" · 装甲の継ぎ目":""}${hit.rozaRead?` · 見切り斬り＋${hit.rozaRead}`:""}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
+    row.append(damage, `${calculation} · ${reason}${hit.cageOpening?" · 盾開放":""}${hit.cyborgSeam?" · 装甲の継ぎ目":""}${hit.rozaRead?` · 見切り斬り＋${hit.rozaRead}`:""}${hit.absorbed?` · バリア吸収 ${hit.absorbed}`:""}`);
   }
   panel.replaceChildren(heading, row);
 }
@@ -4082,6 +4091,11 @@ function advanceGrid(battle, tick) {
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
   const pendingEmbers=[];
+  if(cageShieldCycle&&battle.enemy.hp>0){
+    const phase=cageShieldAt(tick),previous=cageShieldAt(tick-1);
+    if(phase.open&&!previous.open)event(battle,`ＣＡＧＥの盾が開いた！ ${phase.end}枠目まで集中攻撃の好機。`);
+    else if(!phase.open&&previous.open)event(battle,`ＣＡＧＥの盾が閉じた。次の開放は${phase.start}枠目。`);
+  }
   for(const side of sides)if(rejectAction(actorName(side),actions[side]))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
   // Impact resolves before damage in this slot. Each living teammate owns
   // a separate pool; recasts refresh instead of adding to that pool.
@@ -4255,8 +4269,17 @@ function advanceGrid(battle, tick) {
     if((!battle.grid.versusMode&&teamOf(hit.from)!=="player")||hit.damage<=0)continue;
     const analyzed=(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?hit.from:teamOf(hit.from)]?.[hit.to]:battle.grid.analysis?.[hit.to])>=tick;
     const armoredCyborg=rozaCyborgBoost&&teamOf(hit.to)==="enemy";
-    if(analyzed){const multiplier=armoredCyborg?3:analysisMultiplier;hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;}
-    else if(cageHard&&teamOf(hit.to)==="enemy"){hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");}
+    const cageOpening=cageShieldCycle&&hit.to==="enemy"&&cageShieldAt(tick).open;
+    if(analyzed){
+      const multiplier=armoredCyborg?3:analysisMultiplier*(cageOpening?CAGE_OPEN_ANALYZED_BONUS:1);
+      hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;
+      if(cageOpening)hit.cageOpening=true;
+    }else if(cageOpening){
+      hit.damage=Math.round(hit.damage*CAGE_OPEN_DAMAGE);hit.multiplier*=CAGE_OPEN_DAMAGE;hit.cageOpening=true;
+    }else if(cageHard&&teamOf(hit.to)==="enemy"){
+      hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;
+      reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");
+    }
     else if(armoredCyborg&&hit.to==="enemy"&&cyborgSeam(battle,tick)){
       hit.damage=Math.round(hit.damage*CYBORG_SEAM_MULTIPLIER);
       hit.multiplier*=CYBORG_SEAM_MULTIPLIER;
@@ -4942,6 +4965,7 @@ function bindBattleGrid({
        if(fox||shot)button.animate?.([{filter:"brightness(1)"},{filter:fox?"brightness(2) sepia(.8) saturate(3)":"brightness(2.5) saturate(.5)",offset:.3},{filter:"brightness(1)"}],{duration:600});
       }
       if(id==="enemy"&&cyborgSeam(battle,battle.tick+1))button.className+=" cyborg-seam-open";
+      if(id==="enemy"&&cageShieldCycle&&cageShieldAt(battle.tick+1).open&&battle.phase!=="finished")button.className+=" cage-shield-open";
       if(id&&(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?controlled:teamOf(controlled)]?.[id]:battle.grid.analysis?.[id])>=battle.tick)button.className+=" v14-analyzed";
       const rushStart = rush && label === cellName(landingOrigin);
       if (booked || rushStart) button.className += " grid-booked";
@@ -4985,6 +5009,13 @@ function bindBattleGrid({
     if(cyborgOpen||cyborgWindup)cue.dataset.fireForecast="true";
     if(cyborgOpen)cue.title="今から着弾する攻撃が装甲の継ぎ目を捉えます。";
     cue.textContent=[...cueLabels,...notices.filter(n=>!cyborgWindup||!n.text.includes("装甲拳")).map(n=>n.text)].join(" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
+    if(cageShieldCycle&&battle.phase!=="finished"&&battle.enemy.hp>0){
+      const shield=cageShieldAt(battle.tick+1);
+      const message=shield.open?`盾開放 · ${shield.end}枠目まで`:`盾閉鎖 · ${shield.start}〜${shield.end}枠目に開放`;
+      cue.textContent=message+(notices.length?" ／ "+notices.map(n=>n.text).join(" ／ "):"");
+      cue.title=shield.open?"今なら防御が薄い。攻撃の★を同じ枠へ。":"開放予告の範囲に攻撃の★を合わせる。閉鎖中も弱点解析は有効。";
+      cue.dataset.fireForecast="true";
+    }
     const location = plannedCell === playerCell ? playerCell : `${playerCell} → ${plannedCell}`;
     const name = nameFor(controlled);
     const aiming = previewTarget && manual ? ` · 狙い ${nameFor(previewTarget)}` : "";
@@ -5631,6 +5662,9 @@ function bindGridMotion(layer, {
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
+      if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){
+        node.dataset.cageShield=cageShieldAt(battle.tick+1).open?"open":"closed";
+      }else delete node.dataset.cageShield;
       const charge=mageChargeNow(battle,side);
       unit.chargeBadge.hidden=!charge;
       if(charge){
@@ -6398,6 +6432,10 @@ use("next/battle/entry.js");
  box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:3px 6px;
  border:1px solid #507582;border-radius:5px;background:#162530;color:#eff8fc;
  text-align:center;font:650 clamp(10px,2.8vw,13px)/1.22 system-ui,sans-serif;overflow-wrap:anywhere;
+}
+#battle-main .grid-cell.cage-shield-open{outline:2px solid #ecbd66;outline-offset:-3px}
+#battle-main .grid-unit[data-cage-shield="open"] .grid-unit-effect{
+ width:80%;height:80%;border:2px dashed #ffcd80;border-radius:50%;opacity:.82;box-shadow:0 0 10px #ffb750a1;
 }
 #battle-main .grid-cell.cyborg-seam-open{box-shadow:inset 0 0 0 2px #ffbd68,inset 0 0 12px #ed8d4350}
 #battle-main .mage-charge-indicator:not([hidden]) {
