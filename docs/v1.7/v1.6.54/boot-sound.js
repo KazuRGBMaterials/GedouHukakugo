@@ -3620,7 +3620,19 @@ function show(){
  if(a==='時系列'){name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
+ const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
+ const choiceKey=c.id+'-'+state.i;
+ function presentDocument(k){name.textContent=params[k];say.textContent=params[k+1];}
  for(let k=1;k+1<params.length;k+=2)nav.append(btn(params[k],()=>{
+  if(firstDocument){
+   state.choice[choiceKey]=params[k];presentDocument(k);
+   const remaining=k===1?3:1;
+   const second=btn(params[remaining]+'の資料を読む　›',()=>{
+    presentDocument(remaining);
+    const next=btn('次へ　›',forward,true);nav.replaceChildren(next);next.focus();
+   },true);
+   nav.replaceChildren(second);second.focus();return;
+  }
   state.choice[c.id+'-'+state.i]=params[k];name.textContent=params[k];say.textContent=params[k+1];
   if(params[k]==='ワームとは？'){speaker='レイン';name.textContent='レイン';faceOf('レイン');}
   nav.replaceChildren(...(state.c===2&&params[0]==='何を尋ねる？'?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));

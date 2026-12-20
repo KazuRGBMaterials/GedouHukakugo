@@ -21,12 +21,13 @@
  }
  function label(name){return Object.hasOwn(cast,name)?cast[name][1]:name;}
  function warm(){for(const name of Object.keys(cast))asset(name);}
- function draw(ctx,name,mid,base,boxW,boxH,active=false,closeUp=false){
+ function draw(ctx,name,mid,base,boxW,boxH,active=false,closeUp=false,faceRight=false){
   const im=asset(name);if(!im?.complete||!im.naturalWidth||!im.naturalHeight)return false;
   const scale=Math.min(boxW/im.naturalWidth,boxH/im.naturalHeight,closeUp?Infinity:cast[name][2]/im.naturalHeight);
   const w=im.naturalWidth*scale,h=im.naturalHeight*scale;
   ctx.save();ctx.imageSmoothingEnabled=false;
   if(active){ctx.shadowColor='#d6b17873';ctx.shadowBlur=4;}
+  if(faceRight){ctx.translate(2*Math.round(mid),0);ctx.scale(-1,1);}
   ctx.drawImage(im,Math.round(mid-w/2),Math.round(base-h),Math.round(w),Math.round(h));ctx.restore();
   return true;
  }
@@ -37,13 +38,13 @@
  // The seven seats are fixed. A circular tabletop is seen in perspective;
  // each ballot lamp sits just inside its occupant's edge of the table.
  const seating=[
-  {name:'諮問官',x:122,y:82,lx:137,ly:103,kind:'desk'},
+  {name:'諮問官',x:122,y:82,lx:137,ly:103,kind:'desk',faceRight:true},
   {name:'議長席',x:196,y:71,lx:196,ly:93,kind:'desk'},
   {name:'タチバナ',identity:'社会的責任担当',x:270,y:82,lx:254,ly:103,kind:'deciding'},
   {name:'ウェイン',x:307,y:134,lx:277,ly:121,kind:'no'},
   {name:'四谷',x:244,y:185,lx:217,ly:141,kind:'no'},
-  {name:'タトール',x:150,y:188,lx:174,ly:143,kind:'yes'},
-  {name:'バルバラッド',x:85,y:137,lx:112,ly:124,kind:'yes'}
+  {name:'タトール',x:150,y:188,lx:174,ly:143,kind:'yes',faceRight:true},
+  {name:'バルバラッド',x:85,y:137,lx:112,ly:124,kind:'yes',faceRight:true}
  ];
  const lampColor=(kind,step)=>step>=10?'#454450':kind==='deciding'?(step>=8?'#8eeac0':'#777888'):kind==='yes'?'#8eeac0':kind==='no'?'#f18978':'#af946a';
  function lamp(ctx,s,step){
@@ -56,7 +57,7 @@
  }
  function participant(ctx,s,speaker,depth){
   const key=s.identity||s.name,active=key===speaker,H=depth?77:68;
-  if(!draw(ctx,key,s.x,s.y,62,H,active,true)){
+  if(!draw(ctx,key,s.x,s.y,62,H,active,true,s.faceRight)){
    ctx.fillStyle='#242734';ctx.beginPath();ctx.ellipse(s.x,s.y-13,9,13,0,0,Math.PI*2);ctx.fill();
    ctx.beginPath();ctx.arc(s.x,s.y-30,6,0,Math.PI*2);ctx.fill();
   }
