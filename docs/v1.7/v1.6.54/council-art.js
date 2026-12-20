@@ -32,9 +32,30 @@
   return true;
  }
  function portrait(name){
-  if(name!=='社会的責任担当')return null;
-  return {src:source('tachibana-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
+  const role=Object.hasOwn(cast,name)?name:Object.keys(cast).find(key=>cast[key][1]===name);
+  if(!role)return null;
+  return {src:source(cast[role][0]+'-face'),width:216,height:216,x:0,y:0,w:216,h:216,transparent:true};
  }
+ // Predecode the three speaking portraits during the title / Earth lead-in.
+ const portraitRequests=new Map();
+ function preparePortrait(name){
+  const spec=portrait(name);if(!spec)return null;
+  if(!portraitRequests.has(spec.src)){
+   const im=new Image();im.decoding='async';
+   const request={image:im,status:'pending',done:null};
+   const loaded=new Promise(resolve=>{
+    im.addEventListener('load',resolve,{once:true});
+    im.addEventListener('error',resolve,{once:true});
+   });
+   im.src=spec.src;
+   request.done=(typeof im.decode==='function'?im.decode().catch(()=>loaded):loaded).then(()=>{
+    request.status=im.naturalWidth?'ready':'failed';
+   });
+   portraitRequests.set(spec.src,request);
+  }
+  return portraitRequests.get(spec.src);
+ }
+ for(const who of ['諮問官','議長席','社会的責任担当'])preparePortrait(who);
  // The seven seats are fixed. A circular tabletop is seen in perspective;
  // each ballot lamp sits just inside its occupant's edge of the table.
  const seating=[
@@ -125,5 +146,5 @@
   }
   ctx.restore();return true;
  }
- root.GedouCouncilArt=Object.freeze({draw,label,warm,portrait,drawMeeting,drawEarth});
+ root.GedouCouncilArt=Object.freeze({draw,label,warm,portrait,preparePortrait,drawMeeting,drawEarth});
 })(window,document.currentScript.src);

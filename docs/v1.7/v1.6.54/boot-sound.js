@@ -722,8 +722,8 @@ function paintArtwork(ctx,spec,x,y,w,h){
  ctx.imageSmoothingEnabled=true;ctx.drawImage(im,spec.x*sx,spec.y*sy,cropW,cropH,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();
  return true;
 }
-function makeFaceImage(spec,who){
- const pic=document.createElement('img');pic.alt=who;pic.src=spec.src;pic.draggable=false;
+function makeFaceImage(spec,who,prepared=null){
+ const pic=prepared??document.createElement('img');pic.alt=who;if(!prepared)pic.src=spec.src;pic.draggable=false;
  pic.style.cssText='position:absolute;max-width:none;height:auto;width:'+spec.width/spec.w*100+'%;left:'+(-spec.x/spec.w*100)+'%;top:'+(-spec.y/spec.h*100)+'%;';
  return pic;
 }
@@ -3141,14 +3141,20 @@ function faceOf(who){
  if(!who||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
- const identity=identityFor(who),expression=expressionForScene(identity,line),spec=(state.c===0?window.GedouCouncilArt?.portrait(who):null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const council=state.c===0?window.GedouCouncilArt:null;
+ const councilFace=council?.portrait(who);
+ // Chapter zero portraits are only for actual people seated at the council.
+ if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
+ const identity=identityFor(who),expression=expressionForScene(identity,line),spec=councilFace??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
- const label=speakerLabel(data[state.c],state.i,who);
+ const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
  const key=JSON.stringify([who,label,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
  if(view.request?.key===key)return;
  const request={key};view.request=request;
- const pic=spec?makeFaceImage(spec,label):document.createElement('img');
+ if(council&&box.firstElementChild?.alt!==label)box.hidden=true;
+ const prepared=council?.preparePortrait(who);
+ const pic=spec?makeFaceImage(spec,label,prepared?.status==='ready'?prepared.image:null):document.createElement('img');
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
   if(view.request!==request||!box.isConnected)return;
@@ -3199,6 +3205,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ cancelCouncilFaceGate();
  if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;delete ctx.canvas.dataset.openingStatus;}
  document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
  $('travel-field').textContent='再訪';
@@ -3582,8 +3589,48 @@ function applyDirection(l,say,name,nav){
  let i=0;const tick=()=>{say.textContent=chars.slice(0,++i).join('');if(i<chars.length)later(tick,1000/d.speed);else after();};tick();}
  if(d.before)later(reveal,d.before);else reveal();
 }
+const councilFaceWaited=new Set();
+let councilFaceGate=null;
+function cancelCouncilFaceGate(){
+ const gate=councilFaceGate;
+ if(!gate)return;
+ councilFaceGate=null;
+ gate.cleanup?.();
+}
+function waitForCouncilFace(name){
+ const council=window.GedouCouncilArt,face=council?.portrait(name);
+ if(!face)return false;
+ const request=council.preparePortrait(name);
+ if(councilFaceGate)return true;
+ if(request.status!=='pending'||councilFaceWaited.has(face.src))return false;
+ const gate={chapter:state.c,index:state.i,epoch:directionEpoch};
+ councilFaceGate=gate;
+ const nav=$('nav');
+ if(nav)nav.inert=true;
+ let status;
+ const hint=setTimeout(()=>{
+  if(councilFaceGate!==gate||state.c!==gate.chapter||state.i!==gate.index||directionEpoch!==gate.epoch)return;
+  status=document.createElement('small');
+  status.id='council-face-loading';status.setAttribute('role','status');
+  status.textContent='顔グラフィックを読み込み中…';
+  (nav?.parentNode??ui.firstElementChild)?.append(status);
+ },150);
+ gate.cleanup=()=>{
+  clearTimeout(hint);status?.remove();
+  if(nav)nav.inert=false;
+ };
+ Promise.race([request.done,new Promise(resolve=>setTimeout(resolve,1200))]).then(()=>{
+  if(councilFaceGate!==gate)return;
+  councilFaceWaited.add(face.src);
+  cancelCouncilFaceGate();
+  if(state.c===gate.chapter&&state.i===gate.index&&directionEpoch===gate.epoch)show();
+ });
+ return true;
+}
 function show(){
  const c=data[state.c],l=c.events[state.i]
+ if(councilFaceGate&&(state.c!==councilFaceGate.chapter||state.i!==councilFaceGate.index||directionEpoch!==councilFaceGate.epoch))cancelCouncilFaceGate();
+ if(state.c===0&&l&&waitForCouncilFace(l.split('｜',1)[0]))return;
  clearTimeout(councilOpeningTimer);
  if(!l&&state.c===0&&silentOpening&&!draftMode&&c.events.length){
   state.i=c.events.length-1;show();return;

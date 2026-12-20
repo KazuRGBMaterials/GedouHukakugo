@@ -4,7 +4,7 @@
  const W=400,H=204;
  const catalog=global.GedouAuthorOpening;
  // Generated from the same stock plan; retain playback if the editor catalog does not load.
- const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading",2150],["jessica-ange-workbench","jessica-ange-workbench",2750],["10","10",2550],["crash","crash",3082.551641],["11","11",2775.549329],["12","12",2647.631699],["12a","12a",2673.215225],["12b","12b",2673.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1828.958868],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["16","16",1568.006903],["17a","17a",2494.130544],["17b","17b",3210.469271],["18","18-field-survey",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
+ const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04-boxing-extras",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading",2150],["jessica-ange-workbench","jessica-ange-workbench",2750],["10","10",2550],["crash","crash",2895.702079],["11","11",2623.836939],["12","12",2510.559797],["12a","12a",2533.215225],["12b","12b",2533.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1785.586091],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["riri-shields-rain","riri-shields-rain",1120],["16","16",1568.006903],["17a","17a",2374.627227],["17b","17b",3008.97922],["18","18-field-survey",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
  const scoreMs=catalog?.scoreMs??105100;
  const umiMain='opening-assets/umi-news.webp';
  const geoMeet='opening-assets/08-rita-creature-mound.webp';
@@ -126,12 +126,42 @@
    track.preload='auto';track.loop=false;track.volume=.63;track.playsInline=true;
   }
  }
+ // The soundtrack and opening clock start together. While the first image
+ // loads, audio can buffer, but it must not run ahead of the first cut.
+ function readyImage(run){
+  const im=get(run.plan[0].asset);
+  return run.decoded&&im.complete&&im.naturalWidth>0;
+ }
+ function requestOpeningAudio(run){
+  if(run!==active||!run.audible||document.hidden||!track||run.audioAttempt||run.audioReady||run.audioError)return;
+  const attempt={};run.audioAttempt=attempt;
+  const done=failed=>{
+   if(run!==active||run.audioAttempt!==attempt)return;
+   run.audioAttempt=null;
+   if(failed){run.audioError=true;return;}
+   run.audioReady=!track.paused&&track.readyState>=2;
+  };
+  try{Promise.resolve(track.play()).then(()=>done(false),()=>done(true));}
+  catch{done(true);}
+ }
  function sound(enabled){
-  if(active)active.audible=!!enabled;
-  if(!track)return;
-  if(!active||active.at===null||!enabled||document.hidden){track.pause();return;}
+  const run=active;
+  if(!track||!run)return;
+  if(document.hidden){
+   if(run.at===null){run.audioReady=false;run.audioAttempt=null;}
+   track.pause();return;
+  }
+  const wasAudible=run.audible;run.audible=!!enabled;
+  if(!enabled){
+   run.audioAttempt=null;run.audioReady=false;run.audioError=false;track.pause();return;
+  }
+  if(run.at===null){
+   if(!wasAudible||run.audioError)run.audioError=false;
+   if(readyImage(run))requestOpeningAudio(run);
+   return;
+  }
   if(track.paused&&!track.ended){
-   const at=Math.max(0,((active.hiddenAt??performance.now())-active.at)/1000);
+   const at=Math.max(0,((run.hiddenAt??performance.now())-run.at)/1000);
    if(at>=scoreMs/1000)return;
    if(Math.abs(track.currentTime-at)>.35){
     try{track.currentTime=at;}catch{}
@@ -142,25 +172,25 @@
  function stop(){
   active=null;closeFull();if(track){track.pause();try{track.currentTime=0;}catch{}}
  }
+ function unlockTrack(){
+  try{track.play().catch(()=>{});track.pause();}catch{}
+ }
  function arm(enabled){
   warm(true);
-  if(track&&enabled&&!active&&!document.hidden){
-   try{track.play().catch(()=>{});track.pause();}catch{}
-  }
+  if(track&&enabled&&!active&&!document.hidden)unlockTrack();
  }
  function play(onEnd,enabled){
   stop();const plan=selectedPlan();warm(true,plan);
-  const now=performance.now(), img=get(plan[0].asset);
+  const now=performance.now(),img=get(plan[0].asset);
   const run=active={at:null,onEnd,shot:-1,hiddenAt:document.hidden?now:null,
-    gateAt:now,shownAt:null,decoded:false,failed:false,audible:!!enabled,plan};
-  // Claim the user's media gesture without allowing playback during the first-image gate.
-  if(track&&enabled&&!document.hidden){
-   try{track.play().catch(()=>{});track.pause();}catch{}
-  }
+    gateAt:now,decoded:false,failed:false,audible:!!enabled,plan,
+    audioAttempt:null,audioReady:false,audioError:false};
+  // Claim a mobile user gesture even when the image isn't decoded yet;
+  // this prime call pauses before any playback time can pass.
+  if(track&&enabled&&!document.hidden)unlockTrack();
   if(typeof img.decode==='function'){
    img.decode().then(()=>{run.decoded=true;},()=>{run.decoded=!!img.naturalWidth;run.failed=!img.naturalWidth;});
   }else run.decoded=true;
-  sound(enabled);
  }
  function finish(){
   const done=active?.onEnd;stop();done?.();
@@ -187,7 +217,7 @@
   const image=get(shot.asset);
   const key=shot.asset===geoMeet?'08':shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
-  if([geoMeet,'opening-assets/calamity-council.webp','opening-assets/18-field-survey.webp',umiMain].includes(shot.asset))return contain(ctx,image);
+  if([geoMeet,'opening-assets/riri-shields-rain.webp','opening-assets/calamity-council.webp','opening-assets/18-field-survey.webp',umiMain].includes(shot.asset))return contain(ctx,image);
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
   const pair=eyePairs[shot.asset];
@@ -272,7 +302,6 @@
    const hiddenMs=now-active.hiddenAt;
    if(active.at===null){
     active.gateAt+=hiddenMs;
-    if(active.shownAt!==null)active.shownAt+=hiddenMs;
    }else active.at+=hiddenMs;
    active.hiddenAt=null;
   }
@@ -281,26 +310,27 @@
   if(!active)return false;
   const plan=active.plan;
   if(active.at===null){
-   const first=get(plan[0].asset), ready=active.decoded&&first.complete&&first.naturalWidth>0;
-   ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
-   if(!ready){
-    const slow=(active.hiddenAt??now)-active.gateAt>9000;
-    ctx.canvas.dataset.openingStatus=active.failed?'error':slow?'waiting-slow':'loading';
+   const run=active,imgReady=readyImage(run);
+   if(imgReady&&run.audible&&!document.hidden)requestOpeningAudio(run);
+   const waitAudio=run.audible&&track&&!run.audioReady;
+   if(!imgReady||waitAudio||document.hidden){
+    const slow=(run.hiddenAt??now)-run.gateAt>9000;
+    const failed=run.failed||(waitAudio&&(run.audioError||track.error));
+    ctx.save();ctx.fillStyle='#080b13';ctx.fillRect(0,0,W,H);
+    ctx.canvas.dataset.openingStatus=failed?'error':slow?'waiting-slow':'loading';
     ctx.fillStyle='#ecdfcb';ctx.font='12px system-ui, sans-serif';ctx.textAlign='center';
-    ctx.fillText(active.failed?'最初の画像を読み込めませんでした。':
-      slow?'画像の読み込みに時間がかかっています…':'最初の画像を読み込み中…',W/2,H/2);
-    if(active.failed||slow)ctx.fillText('再読み込み、または下のスキップをお試しください。',W/2,H/2+19);
+    const waitingFor=imgReady?'音楽':run.audible?'画像と音楽':'最初の画像';
+    ctx.fillText(failed
+      ?run.failed?'最初の画像を読み込めませんでした。':'音楽を再生できませんでした。'
+      :waitingFor+(slow?'の読み込みに時間がかかっています…':'を読み込み中…'),W/2,H/2);
+    if(failed||slow)ctx.fillText(imgReady?'「音 OFF」で見るか、スキップできます。':
+      '再読み込み、または下のスキップをお試しください。',W/2,H/2+19);
     ctx.restore();return true;
    }
-   const paint=active.hiddenAt??now;
-   if(active.shownAt===null)active.shownAt=paint;
-   pano(ctx,plan[0],reduced.matches?.6:0);
-   ctx.canvas.dataset.openingShot=plan[0].id;
-   ctx.canvas.dataset.openingStatus='ready';
-   if(!document.hidden&&paint-active.shownAt>=220){
-    active.at=now;sound(active.audible);
-   }
-   ctx.restore();return true;
+   // play() resolves after the media has started rather than after the
+   // request to play. Draw the first shot in this very frame, on its clock.
+   const time=run.audible&&track?Math.max(0,track.currentTime||0)*1000:0;
+   run.at=now-time;
   }
   ctx.canvas.dataset.openingStatus='playing';
   const t=Math.max(0,(active.hiddenAt??now)-active.at);

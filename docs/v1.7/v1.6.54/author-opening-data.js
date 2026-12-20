@@ -13,11 +13,11 @@
  '06':'被検体のリタ', '07':'取り残されたリタ', '08':'ジオがリタに近づく', '09':'ジオとリタの暮らし',
  protect:'リタを守るジオ', 'protect-scar':'リタを守り、頬に傷を負うジオ', 'rita-geo-reading':'並んで読書するリタとジオ', 'jessica-ange-workbench':'ジオはジェシカを制作し、リタはアンジェを設計', '10':'レインの誕生', crash:'トラックの場面',
  '11':'アルゲノンとヘルオル', '12':'バラード一家が吏理を見つける', '12a':'レインが吏理に飲み物を渡す', '12b':'レインと吏理が外を歩く',
- '13':'シェルターへ迫る影', 'rita-secret':'レインとニナの写真を前に、転移先を選ぶリタ', 'rita-secret-nina':'ニナの写真に印を付けるリタ（旧構図）', 'rita-secret-nina-facing':'リタの側へ向けた写真（旧構図）', 'rita-secret-nina-quarterturn':'写真を約90度回して見るリタ', 'rita-eye-frontal':'ネームレスを正面から見据えるリタ', 'rita-eye':'リタの瞳に映るネームレス', 'ambush-charge':'レインに迫る車とネームレス', 'riri-intervenes':'吏理がレインの危機に気づく', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
+ '13':'シェルターへ迫る影', 'rita-secret':'レインとニナの写真を前に、転移先を選ぶリタ', 'rita-secret-nina':'ニナの写真に印を付けるリタ（旧構図）', 'rita-secret-nina-facing':'リタの側へ向けた写真（旧構図）', 'rita-secret-nina-quarterturn':'写真を約90度回して見るリタ', 'rita-eye-frontal':'ネームレスを正面から見据えるリタ', 'rita-eye':'リタの瞳に映るネームレス', 'ambush-charge':'レインに迫る車とネームレス', 'riri-intervenes':'吏理がレインの危機に気づく','riri-shields-rain':'吏理がレインを押しのけて車からかばう', '14':'リタの葬儀', 'nameless-shadows':'暗躍するネームレス', '15':'ネームレスの顔', '16':'レインをかばって倒れた吏理', '17a':'吏理のコールドスリープ',
  '17b':'那由多とアルゲノン', '18':'現地調査中のレインとジオがワームを発見', 'calamity-council':'因果無き災厄の幹部会議', 'umi-news':'失踪報道を見て拳を握る須藤宇海', '19':'レインとM-AGEの保存装置'
  };
  const added=[{id:'calamity-council',ms:3100},{id:'umi-news',ms:5600}];
- const assetName=id=>id==='03'?'03-academy-extras':id==='08'?'08-rita-creature-mound':id==='18'?'18-field-survey':id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-quarterturn':id==='rita-eye'?'rita-eye-frontal':id;
+ const assetName=id=>id==='04'?'04-boxing-extras':id==='03'?'03-academy-extras':id==='08'?'08-rita-creature-mound':id==='18'?'18-field-survey':id==='protect'?'protect-scar':id==='rita-secret'?'rita-secret-nina-quarterturn':id==='rita-eye'?'rita-eye-frontal':id;
  const stock=movements.flatMap((movement,section)=>{
    const weight=movement.reduce((sum,[,ms])=>sum+ms,0);
    const base=movement.map(([id,ms])=>({id,ms:ms*scoreMs/weight}));
@@ -28,10 +28,18 @@
      const last=base.pop();
      for(const s of base)s.ms-=room(s)*extra/available;
      base.push(...added,last);
+     // Add the protection beat immediately before the aftermath without moving
+     // the music start, M-AGE discovery, or the final lab cut.
+     const rescue={id:'riri-shields-rain',ms:1120};
+     const donor=new Set(['crash','11','12','12a','12b','14','17a','17b']);
+     const availableForRescue=base.reduce((t,s)=>t+(donor.has(s.id)?Math.max(0,s.ms-1450):0),0);
+     for(const s of base)if(donor.has(s.id))s.ms-=Math.max(0,s.ms-1450)*rescue.ms/availableForRescue;
+     base.splice(base.findIndex(s=>s.id==='16'),0,rescue);
+
    }
    return base.map(({id,ms})=>Object.freeze({id,asset:'opening-assets/'+assetName(id)+'.webp',ms,label:labels[id]}));
  });
- const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp','opening-assets/rita-secret.webp','opening-assets/rita-secret-nina.webp','opening-assets/rita-eye.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/rita-eye-close.webp','opening-assets/18.webp','opening-assets/03.webp','opening-assets/08.webp']);
+ const assetSet=Object.freeze([...stock.map(s=>s.asset),'opening-assets/protect.webp','opening-assets/rita-secret.webp','opening-assets/rita-secret-nina.webp','opening-assets/rita-eye.webp','opening-assets/rita-secret-nina-facing.webp','opening-assets/rita-eye-close.webp','opening-assets/18.webp','opening-assets/03.webp','opening-assets/04.webp','opening-assets/08.webp']);
  const pathRE=/^opening-assets\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\.webp$/;
  const idRE=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
  const keys=(x,allowed)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null)&&Object.keys(x).length===allowed.length&&allowed.every(k=>Object.prototype.hasOwnProperty.call(x,k));
