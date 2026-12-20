@@ -997,7 +997,7 @@ document.addEventListener('dblclick',function(e){
     <p id="battle-status" class="battle-status" role="status">コマンドを選んで予約してください。</p>
     <section id="grid-panel" class="grid-panel" aria-label="マス目の戦場" hidden>
       <p id="grid-threat" class="grid-threat"></p>
-      <p id="battle-intro-quip" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+      <div class="battle-intro-lane"><p id="battle-intro-quip" role="status" aria-live="polite" aria-atomic="true" hidden></p></div>
       <div class="grid-layout">
         <div id="grid-viewport" class="grid-viewport" tabindex="0" aria-label="戦場。広い盤面は縦横にスクロールできます">
           <div id="grid-playfield" class="grid-playfield">
@@ -1011,6 +1011,10 @@ document.addEventListener('dblclick',function(e){
         </div>
       </div>
       <p id="grid-result" class="grid-result"></p>
+      <div class="battle-log-bar" aria-label="最新の戦闘ログ">
+        <p id="battle-log-latest" role="status" aria-live="polite">戦闘ログなし</p>
+        <button id="battle-log-open" type="button" aria-controls="battle-log-dialog" aria-haspopup="dialog">履歴</button>
+      </div>
       <aside id="grid-defeat" class="grid-defeat" aria-label="次の一戦へのアドバイス" hidden>
         <b>次の一戦へのアドバイス</b>
         <p id="grid-defeat-tip"></p>
@@ -1132,14 +1136,17 @@ document.addEventListener('dblclick',function(e){
     </div>
     <div id="input-status" class="input-status" role="status"></div>
     <details class="battle-notes">
-      <summary>ログ・操作ガイド</summary>
+      <summary>操作ガイド</summary>
       <div class="note-content">
         <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。バリアブレイクは1戦につき各キャラ1回まで。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
         <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
-        <section class="battle-log" aria-label="直近の戦闘ログ" id="battle-log"></section>
       </div>
     </details>
+    <dialog class="battle-log-dialog" id="battle-log-dialog" aria-labelledby="battle-log-title">
+      <header><strong id="battle-log-title">戦闘ログの履歴</strong><button id="battle-log-close" type="button">閉じる</button></header>
+      <section class="battle-log" id="battle-log" aria-label="過去の戦闘ログ"></section>
+    </dialog>
   </main>
   <audio id="battle-bgm" src="../../battle/battle-loop.wav" preload="metadata" playsinline loop></audio>
   <style>
@@ -1887,6 +1894,7 @@ const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
   (parent.shakudo.c===3&&parent.shakudo.event[0]==="侵入体"?{delayBySide:{enemy2:2}}:
    parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"?
     {delayBySide:{enemy2:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
+const BATTLE_LOG_LIMIT=96;
 const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
 const intersticeLane=stagedStory&&parent.shakudo.c===12&&parent.shakudo.event[0]==="狭間の敵"&&
   parent.shakudo.event[2]==="メイジ"&&Number(parent.shakudo.event[3])===4;
@@ -1928,6 +1936,23 @@ const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱
 const bridge=parent.shakudo;
 if(bridge?.networkView&&new URL(location.href).searchParams.get("networkView")!==bridge.networkView)return;
 const [boss,enemyHP,lineup,total,special]=bridge.event;
+el("battle-main").toggleAttribute("data-fixed-intro",cyborgLesson||jessicaLesson);
+const battleLogDialog=el("battle-log-dialog"),latestBattleLog=el("battle-log-latest");
+function renderBattleLog(){
+  const latest=battle.events[0]||"戦闘ログなし";
+  if(latestBattleLog.textContent!==latest)latestBattleLog.textContent=latest;
+  el("battle-log-open").disabled=battle.events.length<2;
+  if(!battleLogDialog.open)return;
+  const list=el("battle-log"),older=battle.events.slice(1);
+  const key=JSON.stringify(older);
+  if(list.dataset.key===key)return;
+  list.dataset.key=key;
+  const rows=older.map(text=>{const p=document.createElement("p");p.textContent=text;return p;});
+  list.replaceChildren(...rows);
+}
+el("battle-log-open").onclick=()=>{if(battleLogDialog.open)return;battleLogDialog.showModal();renderBattleLog();};
+el("battle-log-close").onclick=()=>battleLogDialog.close();
+battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.replaceChildren();delete list.dataset.key;});
 const finalDuel=isFinalDuel(bridge);
 const team=lineup.split(',');
 const six=special==='six';
@@ -3030,11 +3055,7 @@ function render(processed) {
   undo.title=last?`最後の予約「${actionTitle(battle,controlled,last)}」を取り消す`:"予備動作が始まっていない予約だけ取り消せます";
   undo.setAttribute("aria-label",last?undo.title:"最後の予約を取り消す");
   el("shift").disabled = !manual || !canShiftImpact(battle, controlled);
-  el("battle-log").replaceChildren(...battle.events.map(text => {
-    const entry = document.createElement("p");
-    entry.textContent = text;
-    return entry;
-  }));
+  renderBattleLog();
 }
 
 el("start").addEventListener("click", () => {
@@ -4006,7 +4027,7 @@ function assessHit(attack, targetAction, tick, clashWin) {
 
 function event(battle, message) {
   battle.events.unshift(message);
-  battle.events.length = Math.min(battle.events.length, 9);
+  battle.events.length = Math.min(battle.events.length, BATTLE_LOG_LIMIT);
 }
 
 function reportGrid(battle, message) {
@@ -4918,7 +4939,7 @@ function withWaitHealthRecovery(advanceCore, {
       const label=side==="player"?"MAGE":side.startsWith("ally")?"味方":side.startsWith("enemy")?"敵":"戦闘者";
       if (Array.isArray(battle.events)){
         battle.events.unshift(`${label}は待機でHPを${recovered}回復。`);
-        battle.events.length=Math.min(9,battle.events.length);
+        battle.events.length=Math.min(BATTLE_LOG_LIMIT,battle.events.length);
       }
     }
   };
@@ -6797,7 +6818,20 @@ class FieldDialogue {
 use("next/battle/entry.js");
 })();
   // The controller and its planning UI are both present before fitting the screen.
-  try{installCompactBattle();}catch(e){console.warn('Optional compact battle layout',e);}
+  try{
+    installCompactBattle();
+    const sound=document.getElementById('battle-sound');
+    const slot=document.querySelector('#battle-compact-sheet>header');
+    if(sound&&slot){
+      const marker=document.createComment('full-size sound position');
+      sound.before(marker);
+      const dock=()=>{
+        const target=document.body.classList.contains('battle-compact')?slot:marker.parentNode;
+        if(sound.parentNode!==target){if(target===slot)slot.insertBefore(sound,slot.lastElementChild);else marker.after(sound);}
+      };
+      new MutationObserver(dock).observe(document.body,{attributes:true,attributeFilter:['class']});dock();
+    }
+  }catch(e){console.warn('Optional compact battle layout',e);}
  }
  const start=()=>startBattle().catch(e=>startupFailure(e?.message||'戦闘の初期化に失敗しました'));
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
@@ -6914,3 +6948,124 @@ use("next/battle/entry.js");
 </style>
 </body>
 </html>
+
+<style>
+#battle-main .battle-log-bar {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;
+ padding:2px 4px;border-top:1px solid #405465;color:#e1eff6;min-inline-size:0;
+}
+#battle-main #battle-log-latest {font-size:12px;margin:0;line-height:1.15;overflow-wrap:anywhere;color:#e1eff6;}
+#battle-main #battle-log-open {white-space:nowrap;font-weight:650;padding:2px 7px;}
+#battle-main .battle-log-dialog {
+ box-sizing:border-box;width:min(94%,580px);max-height:80dvh;overflow:auto;overscroll-behavior:contain;
+ border:1px solid #637d91;border-radius:9px;background:#14232e;color:#e8f2f9;padding:0 9px 9px;
+}
+#battle-main .battle-log-dialog::backdrop{background:#090e16ae}
+#battle-main .battle-log-dialog>header {
+ position:sticky;inset-block-start:0;display:flex;align-items:center;justify-content:space-between;
+ gap:6px;background:#14232e;color:#e8f2f9;padding:5px 0;border-bottom:1px solid #637d91;
+}
+#battle-main .battle-log-dialog #battle-log {max-height:none;overflow:visible;margin:0}
+#battle-main .battle-log-dialog #battle-log p{margin:0;padding:5px 1px;border-bottom:1px solid #3b5062}
+body.battle-compact #battle-main {
+ --fit-command-target:28px;--fit-warning:24px;--fit-log:27px;--fit-belt-row:9px;
+}
+body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header {
+ box-sizing:border-box;min-height:29px;height:29px;max-height:29px;
+ padding:0 1px;gap:3px;overflow:hidden;
+}
+body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header button {
+ box-sizing:border-box;min-height:27px;height:27px;padding:1px 6px;font-size:10px;
+}
+body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header h1 {font-size:12px;}
+body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header .battle-compact-tools{gap:2px}
+body.battle-compact #battle-main>.grid-panel {position:relative;gap:1px}
+body.battle-compact #battle-main>.grid-panel #grid-threat,
+body.battle-compact #battle-main>.grid-panel #grid-threat:empty {
+ display:block;box-sizing:border-box;flex:0 0 var(--fit-warning);height:var(--fit-warning);min-height:0;
+ max-height:var(--fit-warning);line-height:12px;font-size:10px;padding:0 2px;overflow:auto;
+}
+#battle-main .battle-intro-lane{display:contents}
+body.battle-compact #battle-main[data-fixed-intro] .battle-intro-lane {
+ display:block;box-sizing:border-box;flex:0 0 24px;height:24px;min-height:0;
+}
+body.battle-compact #battle-main[data-fixed-intro] #battle-intro-quip:not([hidden]) {
+ box-sizing:border-box;height:100%;min-height:0;font-size:10px;line-height:11px;overflow:auto;margin:0;padding:0 5px;
+}
+body.battle-compact #battle-main>.grid-panel .battle-log-bar {
+ box-sizing:border-box;flex:0 0 var(--fit-log);height:var(--fit-log);padding:0 2px;
+}
+body.battle-compact #battle-main #battle-log-latest {
+ font-size:10px;line-height:11px;max-height:22px;overflow:auto;scrollbar-width:none;
+}
+body.battle-compact #battle-main #battle-log-open {
+ box-sizing:border-box;min-height:24px;height:24px;padding:0 7px;line-height:1;font-size:10px;
+}
+body.battle-compact #battle-main>.grid-panel #grid-result{display:none}
+body.battle-compact #battle-main:not(.battle-snug) .grid-layout{gap:1px}
+body.battle-compact #battle-main:not(.battle-snug) .grid-layout>.grid-info,
+body.battle-compact #battle-main:not(.battle-snug) .grid-layout>.grid-info:has(> :empty):not(:has(> :not(:empty):not([hidden]))) {
+ display:block;box-sizing:border-box;flex:0 0 13px;height:13px;max-height:13px;
+ margin:0;line-height:12px;font-size:9px;overflow:auto;
+}
+body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .battle-compact-inline-feedback,
+body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .battle-compact-inline-feedback:empty{
+ display:block;box-sizing:border-box;flex:0 0 12px;height:12px;min-height:0;max-height:12px;
+ line-height:12px;font-size:9px;overflow:auto;
+}
+body.battle-compact #battle-main>.grid-panel .grid-move-feedback:not([hidden]){
+ position:absolute;bottom:calc(var(--fit-log) + 3px);inset-inline:3px;z-index:8;
+ background:#172e40f2;border-radius:4px;color:#fff6db;font-size:10px;line-height:1.2;padding:2px 4px;
+ max-height:26px;overflow:auto;
+}
+body.battle-compact #battle-main>.grid-panel .compact-vitals-card{
+ height:13px;box-sizing:border-box;flex-wrap:nowrap;overflow:hidden;
+}
+body.battle-compact #battle-main>.grid-panel .compact-vitals-name{
+ min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body.battle-compact #battle-main>.grid-panel .compact-vitals-hp{flex:none}
+body.battle-compact #battle-main .battle-compact-belt .compact-belt-row,
+body.battle-compact #battle-main .battle-compact-belt .compact-belt-beat {
+ height:var(--fit-belt-row);min-height:var(--fit-belt-row);line-height:var(--fit-belt-row);
+}
+body.battle-compact #battle-main:not(.battle-snug)>.battle-status {
+ box-sizing:border-box;min-height:22px;height:22px;max-height:22px;
+ line-height:11px;padding-block:0;
+}
+body.battle-compact #battle-main:not(.battle-snug)>.commands,
+body.battle-compact #battle-main .battle-skill-sheet #commands {
+ grid-auto-rows:var(--fit-command-target);gap:2px;align-content:start;
+}
+body.battle-compact #battle-main:not(.battle-snug)>.commands>button,
+body.battle-compact #battle-main .battle-skill-sheet #commands>button {
+ min-height:var(--fit-command-target);height:var(--fit-command-target);box-sizing:border-box;
+ padding:1px 3px;gap:1px;font-size:10px;line-height:9px;overflow:hidden;
+}
+body.battle-compact #battle-main #commands>button>span {
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+body.battle-compact #battle-main #commands>button small {font-size:7px;line-height:8px;}
+@media (max-width:559px),(orientation:portrait) {
+ body.battle-compact #battle-main:not(.battle-snug)>.commands {
+  grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,var(--fit-command-target));
+  height:calc(2 * var(--fit-command-target) + 2px);min-height:0;overflow:auto;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls {min-height:37px}
+}
+@media (orientation:landscape) and (min-width:560px) {
+ body.battle-compact #battle-main:not(.battle-snug) {
+  grid-template-rows:29px 62px minmax(0,1fr);
+ }
+}
+@media (max-height:335px),(max-width:359px) and (max-height:425px) {
+ body.battle-compact #battle-main {--fit-warning:12px;--fit-log:25px;}
+ body.battle-compact #battle-main:not(.battle-snug) .grid-layout>.grid-info,
+ body.battle-compact #battle-main:not(.battle-snug)>.grid-panel .battle-compact-inline-feedback {display:none;}
+}
+@media (max-height:200px){
+ body.battle-compact #battle-main {--fit-belt-row:7px}
+ body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header {height:25px;min-height:25px;max-height:25px;}
+ body.battle-compact :is(#battle-main:not(.battle-snug),#battle-main.battle-snug)>.page-header button {height:23px;min-height:23px;}
+}
+</style>
