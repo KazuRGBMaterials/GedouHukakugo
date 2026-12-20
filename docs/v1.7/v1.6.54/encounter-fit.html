@@ -1685,6 +1685,13 @@ function mageChargeBefore(battle,side,impact=Infinity){
  }
  return charge;
 }
+// Completion unlocks Rush for this battle; the offensive boost is a separate resource.
+function mageRushAvailableBefore(battle,side,impact=Infinity){
+ const actor=battle[side];
+ if(actorName(side)!=="メイジ"||!actor?.hp)return false;
+ return actor.mageRushUnlocked===true||actor.actions.some(a=>
+  !a.interrupt&&a.spec?.mageCharge&&a.status==="pending"&&a.impact>battle.tick&&a.impact<impact);
+}
 const boostedMageAttack=command=>({...command,damage:Math.round(command.damage*MAGE_CHARGE_DAMAGE),mageCharged:true});
 const NAYUTA_PALM_POWER=18;
 const NAYUTA_EMBER_TURNS=5;
@@ -3177,7 +3184,7 @@ function render(processed) {
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
     }
-    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目に完了。移動・待機・被弾では解除せず、通常攻撃・強打・突撃の発動まで保持。";
+    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目で力溜め完了。この戦闘中は突撃を繰り返し使用可。攻撃用の溜めは通常攻撃・強打・突撃の発動で消費。";
     if(chargedAttack)button.title="威力1.5倍。予約ではなく発動時に溜めを消費。";
     if(id==="guard"&&actorName(controlled)==="メイジ"){
       if(chargedGuard)button.children[1].textContent+= " · 70%軽減";
@@ -3195,7 +3202,7 @@ function render(processed) {
       if(force)button.children[1].textContent+=` · 威力${force}`;
       button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
-    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
+    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageRushAvailableBefore(battle,controlled)?"1枠目に突撃。力溜めを消費しても、この戦闘中は繰り返し使用可能。":"力溜め完了でこの戦闘中の突撃を解禁。力溜めの後に続けて予約できます。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     button.children[2].textContent=id==="wait"?"1枠 · ST+2":`${c.tc}枠 ★${c.impact} SC${c.sc}`;
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
@@ -3568,7 +3575,7 @@ function plannedPosition(battle, side = "player") {
       if(legal(battle,side,position,action.destination))position=stepArrival(battle,side,position,action.destination,!climb);
     }
     if (action.commandId === "jumpSlash") {
-      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
+      if(action.spec?.area==="mageRush"&&!mageRushAvailableBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, position,true);
       if (target) position = jumpLanding(battle, side, target, position, action.landing, action.manualLanding) ?? position;
     }
@@ -3587,7 +3594,7 @@ function plannedImpactOrigin(battle, side, selectedAction) {
       const legal = action.commandId === "climb" ? canClimb : canStep;
       if (legal(battle, side, from, action.destination)) from=stepArrival(battle,side,from,action.destination,action.commandId==="move");
     } else if (action.commandId === "jumpSlash" && !actions.some(a => a.id === action.requiresId && a.status === "stopped")) {
-      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
+      if(action.spec?.area==="mageRush"&&!mageRushAvailableBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, from,true);
       from = jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ?? from;
     }
@@ -3966,7 +3973,7 @@ function canReserve(battle, side, commandId, destination) {
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
   }
   if (start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
-  if(command.area==="mageRush"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
+  if(command.area==="mageRush"&&!mageRushAvailableBefore(battle,side,start+command.impact-1))return false;
   return !command.requires || (battle.grid&&highShortcut(battle,side,commandId)) || (previous?.commandId === command.requires && previous.end === start - 1 && previous.status !== "stopped");
 }
 
@@ -4730,9 +4737,10 @@ function advanceGrid(battle, tick) {
       const charge=mageChargeNow(battle,side);
       if(command.area==="mageRush"){
         const target=targetFor(battle,side,action.targetSide,battle.grid[side],true);
-        if(!charge||!jumpLanding(battle,side,target,battle.grid[side],action.landing,action.manualLanding)){
+        const unlocked=battle[side].mageRushUnlocked===true;
+        if(!unlocked||!jumpLanding(battle,side,target,battle.grid[side],action.landing,action.manualLanding)){
           action.status="stopped";
-          reportGrid(battle,charge?"突撃の到達地点がふさがった。力溜めは保持。":"力溜めが完了していないため、突撃は発動できなかった。");
+          reportGrid(battle,unlocked?"突撃できる到達地点がない。":"力溜めが完了していないため、突撃は発動できなかった。");
           continue;
         }
       }
@@ -4977,7 +4985,7 @@ function advanceGrid(battle, tick) {
         if(!harvestIndex)event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
         if (["jump","climb"].includes(action?.commandId) && action.status === "pending") {
           action.status = "stopped";
-          event(battle, `${fighterName(battle, side)}のジャンプが中断された。`);
+          event(battle, `${fighterName(battle, side)}の${action.spec?.mageCharge?"力溜め":action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
         }
       } else if (evading&&!harvestIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
     }
@@ -4988,9 +4996,11 @@ function advanceGrid(battle, tick) {
     }
     finishAction(actor, action, tick);
     if(action?.spec?.mageCharge&&action.impact===tick&&action.status==='resolved'&&actor.hp>0){
+      const first=!actor.mageRushUnlocked;
+      actor.mageRushUnlocked=true;
       actor.mageChargeState={guardReady:true};
       battle.grid.mageCutins.push({side,tick,id:'jump'});
-      event(battle,`${fighterName(battle,side)}：力溜め完了。攻撃・突撃の発動まで保持。`);
+      event(battle,`${fighterName(battle,side)}：力溜め完了。${first?"この戦闘中、突撃が使用可能。":"攻撃用の溜めを補充。"}`);
     }
   }
 
@@ -5099,7 +5109,7 @@ function advanceBattle(battle) {
       event(battle, `${readableName[side]}に ${damage} ダメージ。`);
       if (action?.commandId === "jump" && action.status === "pending") {
         action.status = "stopped";
-        event(battle, `${readableName[side]}のジャンプが中断された。`);
+        event(battle, `${readableName[side]}の${action.spec?.mageCharge?"力溜め":"ジャンプ"}が中断された。`);
       }
     } else if (hit?.evading) {
       event(battle, `${readableName[side]}が攻撃を回避した。`);
@@ -5605,7 +5615,7 @@ function bindBattleGrid({
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
-        landingOption ? currentLanding ? "空中技の着地点" : "着地点に変更" : "",
+        landingOption ? currentLanding ? (rush?"突撃の到達地点":"空中技の着地点") : (rush?"到達地点に変更":"着地点に変更") : "",
         selectable ? controlled === id ? "選択中の味方" : "操作キャラに選ぶ" : ""].filter(Boolean);
       if(attribute==="ice")details.push("氷：進行方向へ追加で1マスだけ滑る");
       if(attribute==="mud")details.push("ぬかるみ：受ける攻撃ダメージ25%増加");
