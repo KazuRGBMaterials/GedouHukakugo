@@ -1542,7 +1542,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=7',location.href);
+   const url=new URL('./battle-deps.js?v=8',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2051,7 +2051,7 @@ if (gridMode) {
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
     spriteContext: side => ({
-      enabled: visualSelect?.value!=="legacy"&&!(practice&&(side==="enemy"||side==="player"&&practice.character?.graphics)),
+      enabled: visualSelect?.value!=="legacy"&&!(practice&&(side==="enemy"&&!["練習ダミー","テストダミー"].includes(actorName(side))||side==="player"&&practice.character?.graphics)),
       target: targets[side], cage, finalDuel, ...cutinFlags()
     }),
     terrainFor: (x,y,scene)=>encounterMap?terrainAtMap(encounterMap,x,y):battleContent.terrainFor(x,y,scene),
