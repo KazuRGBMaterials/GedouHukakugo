@@ -1577,7 +1577,7 @@ if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!
 (function(){
 "use strict";
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
-const ANALYZER_SC=3;
+const ANALYZER_SC=3, BLOOD_ANALYSIS_DURATION=30;
 const BARRIER_HP=20, BARRIER_SLOTS=5;
 const barrierFor=(actor,tick)=>actor?.hp>0&&actor.barrier?.through>=tick&&actor.barrier.hp>0?actor.barrier:null;
 const alliesForBarrier=(battle,side,sides,teamOf)=>sides.filter(id=>battle[id]?.hp>0&&
@@ -1596,6 +1596,10 @@ const rejectAction=(name,action)=>{
  if(allowsCommand(name,"barrier"))return false;
  action.status="stopped";return true;
 };
+function rainBloodScene(){
+ const b=parent.shakudo;
+ return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);
+}
 function rozaFinalScene(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);}
 function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.nayutaTrained===true;}
 function originalCharacterCommand(name,id,base){
@@ -1620,7 +1624,11 @@ function originalCharacterCommand(name,id,base){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
   if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
  }
- return name==='レイン'&&id==='analyzer'?{...command,tc:10,impact:10}:command;
+ if(name==='レイン'&&id==='analyzer'){
+  const blood=rainBloodScene();
+  return {...command,tc:10,impact:10,name:blood?'血涙アナライザー':'アナライザー',analysisTurns:blood?BLOOD_ANALYSIS_DURATION:analysisDuration};
+ }
+ return command;
 }
 const NAYUTA_PALM_POWER=18;
 const NAYUTA_EMBER_TURNS=5;
@@ -1681,7 +1689,7 @@ function mageRushPath(from,to){
  while(x!==to.x||y!==to.y){const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}path.push({x,y});}return path;
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
-function skill(side,id,fallback){const name=actorName(side);if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return 'ブーンサテライツ';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return 'ブーンサテライツ';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -2367,7 +2375,7 @@ function selectBattleCutins(hits,processed,tick){
 }
 const originalImages=new Map(),cutinSheets=new Map();
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
-const cutinFlags=()=>({rainBlood:!freeVersus&&!bridge.revisit&&bridge.c===11&&['私たちの世界','わたしたちの世界'].includes(bridge.scenarioTitle),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
+const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
 function preloadCutinArt(){
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
@@ -2787,6 +2795,10 @@ function render(processed) {
     if(id==='heavy')button.title=c.nayutaEmbers?'周囲2マスに残り火。次の5ターン、炎の上にいる敵・味方・自分に毎ターン2ダメージ。':'';
     if(button.children[0].textContent!==title)button.children[0].textContent=title;
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
+    if(id==="analyzer"){
+      button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
+      button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
+    }
     if(id==="barrier"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 各HP${BARRIER_HP}`;
       button.title=`レインと生存中の味方全員にバリアHP${BARRIER_HP}。発動枠を含む${BARRIER_SLOTS}枠。重ね掛けは回復・延長のみ。`;
@@ -4020,7 +4032,25 @@ function advanceGrid(battle, tick) {
    battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick});
    reportGrid(battle,`${fighterName(battle,side)}が磁力で${fighterName(battle,target)}を引き寄せた！`);
   }
-  for(const side of sides){const a=actions[side];if(a?.commandId!=="analyzer"||actorName(side)!=="レイン"||a.status!=="pending"||a.impact!==tick)continue;const target=targetFor(battle,side,a.targetSide);if(!target)continue;if(emergencyDodging(actions[target],tick)){reportGrid(battle,"バリアブレイクで弱点解析を回避！");continue;}if(actorName(side)==='レイン')battle.grid.rainAnalyzerCutins.push({side,tick});if(battle.grid.versusMode){const group=battle.grid.versusMode==='ffa'?side:teamOf(side);battle.grid.analysisBy??={};battle.grid.analysisBy[group]??={};battle.grid.analysisBy[group][target]=tick+analysisDuration;}else{battle.grid.analysis??={};battle.grid.analysis[target]=tick+analysisDuration;}reportGrid(battle,`アナライザー：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${analysisDuration}枠）！`);}
+  for(const side of sides){
+    const a=actions[side];
+    if(a?.commandId!=="analyzer"||actorName(side)!=="レイン"||a.status!=="pending"||a.impact!==tick)continue;
+    const target=targetFor(battle,side,a.targetSide);
+    if(!target)continue;
+    if(emergencyDodging(actions[target],tick)){reportGrid(battle,"バリアブレイクで弱点解析を回避！");continue;}
+    const duration=a.spec?.analysisTurns??(rainBloodScene()?BLOOD_ANALYSIS_DURATION:analysisDuration);
+    battle.grid.rainAnalyzerCutins.push({side,tick});
+    if(battle.grid.versusMode){
+      const group=battle.grid.versusMode==='ffa'?side:teamOf(side);
+      battle.grid.analysisBy??={};
+      battle.grid.analysisBy[group]??={};
+      battle.grid.analysisBy[group][target]=tick+duration;
+    }else{
+      battle.grid.analysis??={};
+      battle.grid.analysis[target]=tick+duration;
+    }
+    reportGrid(battle,`${actionTitle(battle,side,a)}：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${duration}ターン）！`);
+  }
   for (const side of sides) {
     const action = actions[side];
     resolveDependency(battle, side, action);
