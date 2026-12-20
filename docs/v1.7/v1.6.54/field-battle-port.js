@@ -24,8 +24,8 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls{
   height:30px;min-height:30px;min-width:0;margin:0;gap:2px;
  }
- html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls button{
-  height:30px;min-height:30px;min-width:0;padding:0 1px;
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.controls :is(button,#start,#undo-reservation){
+  box-sizing:border-box;height:30px;min-height:30px;min-width:0;padding:0 1px;
   font-size:9px;line-height:1.08;overflow-wrap:anywhere;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.battle-status{
@@ -69,7 +69,8 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   style.textContent+=`
 /* Put move confirmations in the one-line log, not over the portrait or board. */
 html[data-tutorial-fit] #battle-main .battle-log-bar>.grid-move-feedback:not([hidden]){
- position:static; grid-area:1 / 1; min-width:0; max-width:100%; margin:0;
+ position:static!important; inset:auto!important; transform:none!important; z-index:auto;
+ grid-area:1 / 1; width:100%; min-width:0; max-width:100%; margin:0; text-align:left; border:0;
  padding:0 2px; box-sizing:border-box; font-size:10px; line-height:11px;
  max-height:22px; overflow:auto; overflow-wrap:anywhere; scrollbar-width:none;
 }
