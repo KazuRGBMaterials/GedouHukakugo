@@ -1,3 +1,4 @@
+import '../v1.6.54/rain-sidearm.js?v=1';
 // レインのフィールド速射。ゲーム用の独立した飛び道具。ネット対戦とは別仕様。
 const directions=Object.freeze({N:[0,-1],NE:[Math.SQRT1_2,-Math.SQRT1_2],E:[1,0],SE:[Math.SQRT1_2,Math.SQRT1_2],S:[0,1],SW:[-Math.SQRT1_2,Math.SQRT1_2],W:[-1,0],NW:[-Math.SQRT1_2,-Math.SQRT1_2]});
 export const RAIN_FIELD_SHOT=Object.freeze({speed:2010,range:330,cooldown:.20,damageRadius:11,collisionRadius:1.75,flashTime:.065,afterglow:.085});
@@ -80,8 +81,8 @@ export function createRainFieldShot({world,targets=()=>[],onLaunch=()=>{}}){
     const flash=Math.max(0,1-p.age/C.flashTime),reach=p.blocked?Math.min(16,p.distance):16;
     const x=p.sx+p.dx*reach,y=p.sy-13+p.dy*reach;
     c.save();c.translate(x,y);c.rotate(Math.atan2(p.dy,p.dx));
-    // Stylized short arcade prop appears only on the firing beat.
-    if(reach>2){c.globalAlpha=1;c.fillStyle='#30263e';c.fillRect(-11,-2,11,4);c.fillStyle='#a8a8c8';c.fillRect(-9,-2,7,1);}
+    // Match Rain's story sidearm; geometry of the projectile is unchanged.
+    if(reach>2){c.globalAlpha=1;globalThis.GedouRainSidearm?.draw(c,0,0,.57);}
     c.globalAlpha=.55+.45*flash;c.fillStyle='#ffd77b';c.beginPath();
     c.moveTo(0,-6);c.lineTo(3,-2);c.lineTo(11,0);c.lineTo(3,2);c.lineTo(0,6);c.lineTo(-1,2);c.lineTo(-5,0);c.lineTo(-1,-2);c.closePath();c.fill();
     c.fillStyle='#fffdeb';c.fillRect(-1,-1,5,2);c.restore();

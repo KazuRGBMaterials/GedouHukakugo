@@ -1143,6 +1143,14 @@ document.addEventListener('dblclick',function(e){
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
       </div>
     </details>
+    <dialog id="cyborg-intro-dialog" aria-label="戦闘前の会話">
+      <div class="cyborg-intro-portrait" aria-hidden="true"></div>
+      <div class="cyborg-intro-copy" aria-live="polite" aria-atomic="true">
+        <h2 id="cyborg-intro-name"></h2>
+        <p id="cyborg-intro-line"></p>
+      </div>
+      <button id="cyborg-intro-next" class="primary" type="button" autofocus>次へ</button>
+    </dialog>
     <dialog class="battle-log-dialog" id="battle-log-dialog" aria-labelledby="battle-log-title">
       <header><strong id="battle-log-title">戦闘ログの履歴</strong><button id="battle-log-close" type="button">閉じる</button></header>
       <section class="battle-log" id="battle-log" aria-label="過去の戦闘ログ"></section>
@@ -1936,7 +1944,7 @@ const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱
 const bridge=parent.shakudo;
 if(bridge?.networkView&&new URL(location.href).searchParams.get("networkView")!==bridge.networkView)return;
 const [boss,enemyHP,lineup,total,special]=bridge.event;
-el("battle-main").toggleAttribute("data-fixed-intro",cyborgLesson||jessicaLesson);
+el("battle-main").toggleAttribute("data-fixed-intro",jessicaLesson);
 const battleLogDialog=el("battle-log-dialog"),latestBattleLog=el("battle-log-latest");
 function renderBattleLog(){
   const latest=battle.events[0]||"戦闘ログなし";
@@ -2462,6 +2470,7 @@ function launch() {
   if (battle.phase !== "planning") return;
   clearInterval(planningTimer);
   planningTimer = null;
+  if(cyborgLesson&&!cyborgIntroSeen){openCyborgIntro();return;}
   startBattle(battle);
   audio.setMusic(true);
   audio.play("start");
@@ -2824,14 +2833,50 @@ function renderParty() {
 }
 
 const enabledLessonRange=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
-const cyborgIntroQuips=[
-  ["メイジ","先ほどまでのやつらと出力が段違いだ"],
-  ["レイン","解析するわ。時間を稼いで"]
-];
+const cyborgIntroDialog=el("cyborg-intro-dialog");
+const cyborgIntroNext=el("cyborg-intro-next");
+let cyborgIntroSeen=false,cyborgIntroPage=0;
+const cyborgIntroPages=[
+  // Same neutral portrait crop as the dialogue chapter, not the combat sprite.
+  {speaker:"メイジ",text:"先ほどまでのやつらと出力が段違いだ",file:"../v1.3/art/birth.webp",crop:[768,960,112,98,235]},
+  {speaker:"レイン",text:"解析するわ。時間を稼いで",file:"story-assets/rain-cool-face.webp?v=awakeFaces1219",crop:[352,352,0,0,352]}
+].map(page=>{
+  if(!cyborgLesson)return page;
+  const picture=new Image();
+  picture.alt="";
+  picture.decoding="async";
+  const [w,h,x,y,size]=page.crop;
+  picture.style.cssText=`width:${w/size*100}%;height:${h/size*100}%;left:${-x/size*100}%;top:${-y/size*100}%`;
+  picture.addEventListener("error",()=>{picture.hidden=true;picture.parentElement?.classList.add("portrait-unavailable");});
+  picture.src=new URL(page.file,location.href).href;
+  return {...page,picture};
+});
+function showCyborgIntroPage(){
+  const {speaker,text,picture}=cyborgIntroPages[cyborgIntroPage];
+  el("cyborg-intro-name").textContent=speaker;
+  el("cyborg-intro-line").textContent=text;
+  const frame=cyborgIntroDialog.querySelector(".cyborg-intro-portrait");
+  frame.classList.toggle("portrait-unavailable",picture.complete&&!picture.naturalWidth);
+  frame.replaceChildren(picture);
+  cyborgIntroNext.textContent=cyborgIntroPage===0?"次へ":"戦闘開始";
+}
+function openCyborgIntro(){
+  if(cyborgIntroDialog.open)return;
+  cyborgIntroPage=0;
+  showCyborgIntroPage();
+  cyborgIntroDialog.showModal();
+}
+cyborgIntroDialog.addEventListener("cancel",event=>event.preventDefault());
+cyborgIntroNext.addEventListener("click",()=>{
+  if(!cyborgIntroDialog.open)return;
+  if(cyborgIntroPage===0){cyborgIntroPage=1;showCyborgIntroPage();return;}
+  cyborgIntroSeen=true;
+  cyborgIntroDialog.close();
+  launch();
+});
 function renderBattleIntroQuip(){
   const note=el("battle-intro-quip");
-  const index=Math.floor(battle.tick/2);
-  let line=cyborgLesson&&battle.phase==="running"?cyborgIntroQuips[index]:null;
+  let line=null;
   if(jessicaLesson){
     const {grid,player,enemy,phase,outcome}=battle;
     const pending=player.actions.filter(a=>a.status==="pending");
@@ -3097,6 +3142,8 @@ el("shift").addEventListener("click", () => {
 });
 el("reset").addEventListener("click", () => {
   if(onlineMode)return;
+  cyborgIntroSeen=false;
+  if(cyborgIntroDialog.open)cyborgIntroDialog.close();
   clearBattleCutin();
   clearInterval(planningTimer);
   clearTimeout(battleTimer);
@@ -7086,5 +7133,41 @@ body.battle-compact #battle-main #commands>button small {font-size:7px;line-heig
   flex:1;min-width:0;height:25px;box-sizing:border-box;padding:0 2px;border-top:0;
  }
  body.battle-compact #battle-main>.page-header #battle-log-latest{line-height:11px}
+}
+</style>
+
+<style>
+#cyborg-intro-dialog {
+ box-sizing:border-box;width:min(calc(100% - 16px),620px);max-height:calc(100dvh - 14px);
+ max-width:none;overflow:auto;overscroll-behavior:contain;margin:auto;
+ border:1px solid #536777;border-top:2px solid #da794d;border-radius:9px;
+ padding:clamp(10px,3.5vw,20px);background:#151d29;color:#fff1d9;
+ box-shadow:0 12px 36px #03070c88;
+}
+#cyborg-intro-dialog[open] {
+ display:grid;grid-template-columns:clamp(70px,23vw,124px) minmax(0,1fr);
+ align-items:start;gap:8px 13px;
+}
+#cyborg-intro-dialog::backdrop {background:#0a101abb}
+#cyborg-intro-dialog .cyborg-intro-portrait {
+ position:relative;width:100%;aspect-ratio:1;overflow:hidden;
+ border:1px solid #536777;border-radius:6px;background:#232f42;
+}
+#cyborg-intro-dialog .cyborg-intro-portrait.portrait-unavailable {visibility:hidden}
+#cyborg-intro-dialog .cyborg-intro-portrait img {position:absolute;max-width:none}
+#cyborg-intro-dialog #cyborg-intro-name {
+ margin:0 0 6px;color:#ffcc8b;font-size:1.13rem;line-height:1.3;
+ font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+}
+#cyborg-intro-dialog #cyborg-intro-line {
+ margin:0;font:normal clamp(14px,3.4vw,16px)/1.72 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+ line-break:strict;overflow-wrap:anywhere;
+}
+#cyborg-intro-dialog #cyborg-intro-next {
+ grid-column:2;justify-self:end;min-height:42px;min-width:86px;padding:4px 10px;
+}
+@media(max-height:240px){
+ #cyborg-intro-dialog[open] {grid-template-columns:60px minmax(0,1fr);gap:4px 10px;padding:7px 10px}
+ #cyborg-intro-dialog #cyborg-intro-next {min-height:37px}
 }
 </style>

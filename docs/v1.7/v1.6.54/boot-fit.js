@@ -626,7 +626,19 @@ const DRAW_GUN_MS=560;
 let image;
 function warmDrawGun(){if(!image){const src=window.__gedouMotionAssets?.['docs/v1.7/v1.5/event-rain-drawgun.js'];if(!src)return;image=new Image();image.src=src;}}
 function drawGunFrame(elapsed){return Math.min(3,Math.max(0,Math.floor(elapsed/140)));}
-function paintDrawGun(ctx,x,y,w,h,frame){if(!image?.complete||image.naturalWidth!==640||image.naturalHeight!==184)return false;const k=Math.min(w/160,h/184),dw=160*k,dh=184*k;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(image,160*frame,0,160,184,x+(w-dw)/2,y+h-dh,dw,dh);ctx.restore();return true;}
+function paintDrawGun(ctx,x,y,w,h,frame){
+ if(!image?.complete||image.naturalWidth!==640||image.naturalHeight!==184)return false;
+ const k=Math.min(w/160,h/184),left=x+(w-160*k)/2,top=y+h-184*k;
+ const art=window.GedouRainSidearm;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ if(art&&frame===3){
+  // Keep her authored pose; replace the old outline of the prop only.
+  ctx.drawImage(image,160*frame+33,0,127,184,left+33*k,top,127*k,184*k);
+  art.draw(ctx,left+5*k,top+55*k,1.02*k,Math.PI);
+  ctx.fillStyle='#444b61';ctx.fillRect(left+28*k,top+58*k,6*k,5*k);
+ }else ctx.drawImage(image,160*frame,0,160,184,left,top,160*k,184*k);
+ ctx.restore();return true;
+}
 
 return {DRAW_GUN_MS,warmDrawGun,drawGunFrame,paintDrawGun};
 })();
@@ -3333,8 +3345,8 @@ function dogSprite(actor,x,y,t){
   return paintDogActor('mage',x,y,1.02,frame);
  }
  if(actor==='レイン'){
-  const moving=t<2.11,row=moving?1+Math.floor((t-1.65)/.103)%4:0;
-  return paintDogActor('rain',x,y,1.01,[6*128,row*144,128,144,64,118]);
+  const moving=t<2.09,row=moving?1+Math.floor(Math.max(0,t-1.67)/.103)%4:0;
+  return paintDogActor('rain',x,y,1.01,[2*128,row*144,128,144,64,118]);
  }
  if(actor==='サイボーグ')return paintDogActor('cyborg',x,y,.42,[2*192,288,192,288,96,274]);
  return false;
@@ -3360,6 +3372,61 @@ function cutSpark(x,y,p,color='#fbe0a1'){if(p<0||p>1)return;ctx.save();ctx.globa
 function cutBarrier(x,y,ry,p){if(p<0)return;const a=smooth(p*9);ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.fillStyle='#4dd7ff24';ctx.strokeStyle='#a3f0ff';ctx.lineWidth=2;ctx.shadowBlur=10;ctx.shadowColor='#66d9ff';ctx.beginPath();ctx.ellipse(0,0,ry*.37*a,ry*a,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#90e7ff88';ctx.lineWidth=.8;for(let j=-2;j<=2;j++){const yy=j*ry/3;const xx=Math.sqrt(Math.max(0,1-(yy/ry)**2))*ry*.36*a;cutLine(-xx,yy*a,xx,yy*a,'#8fe8ff88',.8);}ctx.restore();}
 function cutBullet(x,y,r,dx){ctx.save();ctx.shadowColor='#ffd38b';ctx.shadowBlur=9;cutLine(x-dx*27,y,x,y,'#ffc46b',Math.max(1,r*.45));ctx.fillStyle='#fff5ce';ctx.beginPath();ctx.ellipse(x,y,r*1.5,r*.58,0,0,Math.PI*2);ctx.fill();ctx.restore();}
 function cutSound(c,t,key,at,f,d){if(t>=at&&!c.sounds.has(key)){c.sounds.add(key);note(f,d);}}
+function cutPolygon(points,color,stroke=null){
+ ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.closePath();
+ ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke();}
+}
+function cyborgFist(sx,sy,ex,ey,fx,fy,weight=1){
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ // Dark joints and broad, beveled plates matching the cyborg's armored sprite.
+ ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.atan2(ey-sy,ex-sx));ctx.scale(1,weight);
+ const arm=Math.max(8,Math.hypot(ex-sx,ey-sy)),plate=ctx.createLinearGradient(0,-12,0,12);
+ plate.addColorStop(0,'#393d48');plate.addColorStop(.22,'#9ba0ac');plate.addColorStop(.51,'#626877');plate.addColorStop(1,'#22262e');
+ cutPolygon([[-10,-2],[-6,-8],[1,-11],[arm*.35,-10],[arm-3,-8],[arm+4,-4],[arm+4,5],[arm-3,8],[arm*.28,9],[-5,8]],plate,'#191e26');
+ const im=dogAtlas('cyborg');
+ if(im.complete&&im.naturalWidth){
+  ctx.save();ctx.clip();ctx.globalAlpha=.58;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,472,327,38,50,-9,-11,arm+14,21);
+  ctx.restore();
+ }
+ cutLine(-3,-6,arm*.38,-7,'#a4aab9',1.4);cutLine(arm*.34,6,arm-5,5,'#262b35',2.8);
+ ctx.restore();
+ ctx.beginPath();ctx.ellipse(ex,ey,8*weight,7*weight,0,0,Math.PI*2);ctx.fillStyle='#353a45';ctx.fill();
+ cutLine(ex-4,ey-4,ex+3,ey-5,'#6c7482',1.5);
+ ctx.translate(ex,ey);ctx.rotate(Math.atan2(fy-ey,fx-ex));ctx.scale(1,weight);
+ const L=Math.max(12,Math.hypot(fx-ex,fy-ey)),steel=ctx.createLinearGradient(0,-11,0,12);
+ steel.addColorStop(0,'#b8c0cd');steel.addColorStop(.26,'#888c96');steel.addColorStop(.63,'#555b67');steel.addColorStop(1,'#292d36');
+ cutPolygon([[-6,-6],[4,-10],[L-8,-9],[L-5,-5],[L-6,8],[8,11],[-4,5]],steel,'#151921');
+ if(im.complete&&im.naturalWidth){
+  ctx.save();ctx.clip();ctx.globalAlpha=.55;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,463,377,37,63,-6,-11,L+3,23);
+  ctx.restore();
+ }
+ cutPolygon([[4,-8],[L-9,-7],[L-11,-5],[9,-4]],'#9298a4');
+ cutLine(1,4,L-11,6,'#383e49',2);
+ cutPolygon([[L-10,-7],[L-6,-10],[L-1,-9],[L+1,-5],[L,5],[L-5,9],[L-11,5]],'#626976','#1b202a');
+ for(let y=-5;y<=4;y+=3)cutLine(L-6,y,L-1,y+1,'#a7acb7',1.4);
+ ctx.restore();
+}
+function rainAim(x,y,p=1,flash=0){
+ const lift=smooth(p),hx=x+mix(11,32,lift)-flash*3,hy=y-mix(49,63,lift);
+ ctx.save();ctx.lineCap='round';
+ const shoulderX=x+4,shoulderY=y-68,elbowX=x+13,elbowY=y-57;
+ const sleeve=ctx.createLinearGradient(x,y-72,x+12,y-54);
+ sleeve.addColorStop(0,'#e2def1');sleeve.addColorStop(.36,'#a8a9cd');sleeve.addColorStop(1,'#454b74');
+ cutPolygon([[shoulderX-4,shoulderY-4],[shoulderX+3,shoulderY-5],[elbowX+3,elbowY-2],[elbowX,elbowY+6],[elbowX-5,elbowY+4],[shoulderX-5,shoulderY+3]],sleeve,'#242538');
+ cutLine(shoulderX-2,shoulderY-2,shoulderX+5,shoulderY-3,'#b79758',1.6);
+ cutPolygon([[elbowX-3,elbowY-1],[elbowX+1,elbowY-3],[hx+1,hy-3],[hx+2,hy+3],[elbowX+1,elbowY+5]],'#414969','#24283f');
+ cutLine(elbowX,elbowY-1,hx+1,hy-2,'#8291b2',1.5);
+ ctx.fillStyle='#282c41';ctx.fillRect(hx-1,hy-4,6,7);
+ cutLine(hx,hy-2,hx+3,hy-2,'#777b91',1);
+ const muzzle=hx+19;
+ window.GedouRainSidearm?.draw(ctx,muzzle,hy-5,.84);
+ if(flash>0){cutSpark(muzzle+1,hy-5,1-flash,'#ffcf8e');ctx.fillStyle='#fff5d9';ctx.fillRect(muzzle,hy-6,5,2);}
+ ctx.restore();
+}
 function paintRescueCut(now){
  const c=rescueCut;if(!c||mode!=='dialogue')return false;
  const t=Math.min(c.duration,Math.max(0,(now-c.start)/1000));
@@ -3373,17 +3440,37 @@ function paintRescueCut(now){
   let rx=143-12*hurt,ry=163+9*hurt,cy=280-63*p+37*smooth((t-1.35)/.45)-20*smooth((t-1.82)/.35)+58*smooth((t-intervene)/.3);
   rescueDogSprite('コロ',96,167-3*hurt,30,2,t);rescueDogSprite('ロザ',rx,ry,100-22*hurt,2,t);
   rescueDogSprite('サイボーグ',cy,166,118,6,t);
-  // Punch reaches Roza, then the raised arm comes down for the second strike.
-  if(t>.36&&t<1.1){const q=Math.sin(Math.PI*clamp01((t-.36)/.74));cutLine(cy-15,96,mix(cy-20,rx+12,q),mix(96,104,q),'#9ba9bf',12);}
-  if(t>threat&&t<2.45){const q=smooth((t-threat)/.45);cutLine(cy-10,80,mix(cy-20,170,q),mix(45,99,q),'#b5bdcb',13);}
-  if(t>=hit){cutSpark(rx+12,103,(t-hit)/.32);cutSound(c,t,'hit',hit,84,.19);}
+  // Load up the heavy arm, then land the knuckles at the same instant as Roza's damaged frame.
+  if(t>.34&&t<1.22){
+   const drive=smooth((t-.57)/(hit-.57)),release=smooth((t-hit-.062)/.28),reach=drive*(1-release);
+   const fx=mix(cy-23,rx+15,reach),fy=mix(111,102,reach);
+   cyborgFist(cy-5,87,mix(cy-16,fx+29,reach),mix(110,101,reach),fx,fy,1.04);
+  }
+  if(t>threat&&t<2.45){
+   const rise=smooth((t-threat)/.24),fall=smooth((t-(threat+.22))/.25);
+   cyborgFist(cy-5,86,mix(cy-12,cy-31,rise),mix(87,62,rise),mix(cy-18,175,fall),mix(43,99,fall),1);
+  }
+  if(t>=hit){
+   cutSpark(rx+16,104,(t-hit)/.26,'#ffe1ac');cutSound(c,t,'hit',hit,62,.22);
+   const j=clamp01((t-hit)/.14);if(j<1){ctx.save();ctx.globalAlpha=(1-j)*.8;for(let i=0;i<3;i++)cutLine(rx+9+i*3,96+i*6,rx-4-i*2,92+i*8,'#e8c7a7',1.1);ctx.restore();}
+  }
   if(t>=1.65){
-   const q=smooth((t-1.65)/.46);
-   rescueDogSprite('メイジ',mix(20,178,q),166,110,2,t,Math.floor(t*10)%4);
-   rescueDogSprite('レイン',mix(382,235,q),165,101,6,t);
+   const q=smooth((t-1.65)/.46),r=smooth((t-1.70)/.39),px=mix(-25,59,r);
+   rescueDogSprite('メイジ',mix(12,178,q),166,110,2,t,Math.floor(t*10)%4);
+   rescueDogSprite('レイン',px,173,101,2,t);
+   if(t>=1.96)rainAim(px,173,(t-1.96)/.18);
   }
   if(t>=intervene){cutBarrier(193,110,55,(t-intervene));cutSpark(196,98,(t-intervene)/.55,'#b5edff');cutSound(c,t,'block',intervene,650,.28);}
   cutCaption(t<hit?'コロをかばうロザ':t<intervene?'被弾しても、コロを離さない。':'追撃寸前、メイジとレインが割って入る。');
+ }else if(c.kind==='rain-shot'){
+  const shot=.62,fireAge=t-shot,flash=fireAge>=0&&fireAge<.12?1-fireAge/.12:0;
+  const x=97,y=168;
+  // A short close angle follows the gun and muzzle flash, not a replacement for the wider dialogue staging.
+  ctx.save();ctx.translate(-35,-24);ctx.scale(1.21,1.21);
+  rescueDogSprite('レイン',x,y,101,2,2.18);rainAim(x,y,(t-.15)/.28,flash);
+  if(fireAge>=0&&fireAge<.18)cutBullet(mix(x+51,350,fireAge/.18),100,1.8,1);
+  ctx.restore();
+  cutSound(c,t,'rain-shot',shot,101,.13);
  }else{
   // Shot from the side, then Nayuta's perspective. The barrier does not exist before contact.
   const shot=.42,pov=.82,block=1.48;
@@ -3406,7 +3493,7 @@ function paintRescueCut(now){
  ctx.restore();return true;
 }
 function startRescueCut(kind,advance,replay){
- const c={kind,start:performance.now(),duration:kind==='dog'?3.1:2.5,sounds:new Set()};
+ const c={kind,start:performance.now(),duration:kind==='dog'?3.1:kind==='rain-shot'?1.24:2.5,sounds:new Set()};
  rescueCut=c;advance.disabled=true;replay.disabled=true;
  setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
@@ -3814,7 +3901,7 @@ function show(){
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
- const cut=state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':null;
+ const cut=state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){illustrationGeneration++;stage.replaceChildren();const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay));nav.append(replay);startRescueCut(cut,advance,replay);}
  }
  applyDirection(l,say,name,nav);

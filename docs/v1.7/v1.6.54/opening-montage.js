@@ -216,7 +216,7 @@
   ctx.canvas.dataset.openingBeat=ix<0?'news':['fist-open','fist-curl','fist-fold','fist-closed'][ix];
   return choices.some(asset=>contain(ctx,get(asset)));
  }
- function pano(ctx,shot,p,iris=0){
+ function pano(ctx,shot,p,iris=0,paint=null){
   const image=get(shot.asset);
   const key=shot.asset===geoMeet?'08':shot.asset==='opening-assets/16-rain-outfit-continuity.webp'?'16':shot.asset==='opening-assets/jessica-ange-workbench-coveralls.webp'?'jessica-ange-workbench':shot.asset==='opening-assets/rita-geo-reading-scar.webp'?'rita-geo-reading':(shot.asset==='opening-assets/10-rain-birth-jessica.webp'||shot.asset==='opening-assets/10-rain-birth-jessica-rattle.webp'||shot.asset==='opening-assets/10-rain-birth-jessica-peek.webp')?'10':shot.asset==='opening-assets/11-algenon-light-black.webp'?'11':shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
@@ -240,6 +240,7 @@
     ctx.restore();
    }
   }
+  paint?.({iw,ih,sx,sy,w,h});
   return true;
  }
  function ritaPupilApproach(ctx,frame,p,still){
@@ -284,16 +285,87 @@
   ctx.canvas.dataset.openingEyePhase=red>.6?'red':appear>.25?'hand':'zoom';
   return true;
  }
- function placeArtifacts(ctx,p){
-  if(p>=.52)return;
-  // Wide descending light clears from the chamber floor as each shape settles.
-  const q=ease(p/.51),x=225+q*72;
-  const glow=ctx.createLinearGradient(x-40,0,x+46,0);
-  glow.addColorStop(0,'transparent');glow.addColorStop(.54,'rgba(212,235,252,'+(.36*(1-q))+')');glow.addColorStop(1,'transparent');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-  const cover=ctx.createLinearGradient(x-40,0,x+115,0);
-  cover.addColorStop(0,'transparent');cover.addColorStop(.54,'rgba(11,17,29,'+(.71*(1-q))+')');cover.addColorStop(1,'rgba(11,17,29,'+(.97*(1-q))+')');
-  ctx.fillStyle=cover;ctx.fillRect(x-40,0,W-(x-40),H);
+ // Only the stock chamber plate has this image-anchored blocking.
+ const births=[
+  [.525,.685,.107,.135, 1,1],
+  [.414,.734,.133,.325,-1,0],
+  [.302,.764,.142,.510, 1,2],
+  [.194,.810,.164,.680,-1,1]
+ ];
+ let chamberShapes;
+ function chamberPath(){
+  // Three ordinary silhouettes, with varied stances and distinct clothing.
+  return [
+   'M-1-99C6-101 13-94 12-86L11-78 6-73 7-69Q20-68 22-55L24-32 20-20 14-20 15-37 12-50 11-28 12-4 18-1 17 2H5L1-24-3-4-4 2H-18L-17-2-13-5-11-30-11-49-14-38-16-22-21-21-23-25-21-45Q-20-66-9-69L-5-72-5-77-10-81-10-90Q-8-96-1-99Z',
+   'M-2-99Q11-103 13-90L12-81 7-74 7-70Q17-69 19-59L27-35 23-23 18-24 19-35 12-52 13-35 18-18 12-15 10-3 15 0 15 2H4L2-13-3-13-8-2-7 2H-20L-19-2-15-6-12-16-16-18-12-34-11-51-17-45-23-33-28-35-21-54Q-17-67-7-70L-6-75-11-80Q-13-96-2-99Z',
+   'M-2-99C8-102 14-94 13-87L10-76 5-71 5-67 17-65 22-57 19-42 14-34 12-14 12-5 18-1 18 2H5L1-16-3-31-7-11-9-1-5 1-5 3H-19L-19-1-16-5-15-25-13-40-15-56-19-45-19-26-25-25-26-42-23-58-17-65-7-68-6-73-11-80-12-87Q-10-97-2-99Z'
+  ].map(d=>new Path2D(d));
+ }
+ function chamberBirths(ctx,p,still,view){
+  const {iw,ih,sx,sy,w,h}=view;
+  let formed=0,forming=0;
+  chamberShapes??=chamberPath();
+  for(const [bx,by,size,start,face,shape] of births){
+   const phase=still?1:(p-start)/.205;
+   if(phase<0)continue;
+   const q=clamp(phase),settled=ease((q-.52)/.48),intro=ease(q/.23);
+   if(phase>=1)formed++;else forming++;
+   const x=(iw*bx-sx)*W/w,y=(ih*by-sy)*H/h,k=ih*size*H/h/100,path=chamberShapes[shape];
+   ctx.save();ctx.translate(x,y);ctx.scale(k*face,k);
+   // Light falls on the same wet floor as the ancestor and worm.
+   ctx.globalAlpha=.36*intro;
+   const pool=ctx.createRadialGradient(0,0,1,0,0,28);
+   pool.addColorStop(0,'#9bd8ec');pool.addColorStop(.32,'#448cab');pool.addColorStop(1,'#448cab00');
+   ctx.save();ctx.scale(1,.17);ctx.fillStyle=pool;ctx.fillRect(-28,-28,56,56);ctx.restore();
+   ctx.globalAlpha=.42*intro;ctx.fillStyle='#091725';
+   ctx.beginPath();ctx.ellipse(1,2,20,2.4,0,0,2*Math.PI);ctx.fill();
+   // Loose glyphs flow inward without flashing; the moving edge bonds them into clothing and limbs.
+   const f=still?0:Math.sin(q*Math.PI);
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   if(f>.02)for(let i=0;i<33;i++){
+    const u=((i*37)%97)/97,v=((i*23)%71)/71;
+    const gx=(u-.5)*(130-94*q),gy=-107*v+(1-q)*(23+13*Math.sin(i*2));
+    ctx.font=(7.6+v*5.0)+'px monospace';ctx.fillStyle=i%4?'#72c8e7':'#d5f5ff';
+    ctx.globalAlpha=f*(.30+.48*v);
+    ctx.fillText(i%2?'1':'0',gx,gy);
+   }
+   const edge=6-112*ease((q-.09)/.66);
+   ctx.save();ctx.clip(path);
+   const material=ctx.createLinearGradient(-20,0,18,-76);
+   material.addColorStop(0,'#152533');material.addColorStop(.51,['#343f50','#374851','#343c4c'][shape]);material.addColorStop(1,['#8799a4','#798c98','#8192a3'][shape]);
+   ctx.globalAlpha=.24*intro;ctx.fillStyle='#4e889f';ctx.fillRect(-29,-104,58,110);
+   ctx.globalAlpha=.96*intro;ctx.fillStyle=material;ctx.fillRect(-30,edge,60,110-edge);
+   // Uneven garment tones and hair/neck shading avoid a flat neon sticker look.
+   ctx.globalAlpha=.41*settled;ctx.fillStyle='#101e2c';ctx.beginPath();
+   ctx.moveTo(-10,-72);ctx.lineTo(6,-66);ctx.lineTo(10,-4);ctx.lineTo(1,1);ctx.lineTo(-5,-27);ctx.lineTo(-17,-13);ctx.closePath();ctx.fill();
+   const skin=ctx.createLinearGradient(-8,-84,12,-86);
+   skin.addColorStop(0,'#293946');skin.addColorStop(1,['#b0aaa1','#8a817c','#a6a9aa'][shape]);
+   ctx.globalAlpha=.76*settled;ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(4,-84,8.5,9.2,.1,0,2*Math.PI);ctx.fill();
+   ctx.globalAlpha=.81*settled;ctx.fillStyle=['#273340','#382f38','#25364a'][shape];ctx.beginPath();
+   ctx.moveTo(-14,-98);ctx.quadraticCurveTo(2,-105,14,-99);ctx.lineTo(13,-91);
+   ctx.quadraticCurveTo(4,-89,-2,-92);ctx.quadraticCurveTo(-5,-85,-11,-83);ctx.closePath();ctx.fill();
+   ctx.globalAlpha=.46*settled;ctx.fillStyle='#243745';ctx.fillRect(6,-86,3.8,1.5);
+   ctx.strokeStyle='#a4c4d0';ctx.lineWidth=.92;ctx.globalAlpha=.48*settled;
+   ctx.beginPath();ctx.moveTo(-9,-67);ctx.lineTo(-1,-58);ctx.lineTo(4,-32);ctx.moveTo(9,-64);ctx.lineTo(13,-58);ctx.moveTo(-10,-32);ctx.lineTo(3,-29);ctx.stroke();
+   if(!still&&q<1){
+    const fill=ease(q/.22)*(1-settled);
+    for(let row=0;row<13;row++)for(let col=0;col<7;col++){
+     const n=row*7+col,gx=col*8.3-25+(row%2)*1.9,gy=-97+row*8.5;
+     const hot=Math.max(0,1-Math.abs(gy-edge)/29);
+     ctx.fillStyle=hot>.65?'#d2f5ff':'#83cce6';ctx.font=(hot>.65?'bold ':'')+'9.25px monospace';
+     ctx.globalAlpha=fill*(.52+hot*.31)*(.55+(n*7%9)/29);
+     ctx.fillText((n*3+row)%5<2?'0':'1',gx,gy);
+    }
+    const beam=ctx.createLinearGradient(0,edge-6,0,edge+6);
+    beam.addColorStop(0,'#c8f6ff00');beam.addColorStop(.50,'#cdf6ff');beam.addColorStop(1,'#c8f6ff00');
+    ctx.fillStyle=beam;ctx.globalAlpha=f*.78;ctx.fillRect(-30,edge-6,60,12);
+   }
+   ctx.restore();
+   ctx.globalAlpha=intro*(.24+.31*f);ctx.strokeStyle='#a9def1';ctx.lineWidth=.86;ctx.stroke(path);
+   ctx.restore();
+  }
+  ctx.canvas.dataset.openingBinaryFormed=String(formed);
+  ctx.canvas.dataset.openingBinaryForming=String(forming);
  }
  // Geo is completely formed. Old and new plates remain selectable separately.
  function geoPosition(p,fresh){
@@ -425,8 +497,11 @@
   let drew;
   if(s.asset!==umiMain)delete ctx.canvas.dataset.openingBeat;
   if(s.asset!==ritaEyeReach)delete ctx.canvas.dataset.openingEyePhase;
+  const binaryScene=s.id==='02'&&s.asset==='opening-assets/02.webp';
+  if(!binaryScene){delete ctx.canvas.dataset.openingBinaryFormed;delete ctx.canvas.dataset.openingBinaryForming;}
   if(s.asset===umiMain){drew=umi(ctx,p,still);}
   else if(s.asset===ritaEyeReach){drew=ritaPupilApproach(ctx,s,p,still);}
+  else if(binaryScene){drew=pano(ctx,s,camera,0,view=>chamberBirths(ctx,p,still,view));}
   else if(encounter){
    // Establish the hall first, then push in on both figures. The trail shares their camera.
    const close=still?1:ease((p-.28)/.59);
@@ -438,7 +513,6 @@
    ctx.restore();
   }else drew=pano(ctx,s,camera,!still&&eyePairs[s.asset]?ease((p-.44)/.18):0);
   if(!drew)for(let j=index-1;j>=0;j--)if(pano(ctx,plan[j],1))break;
-  if(drew&&s.id==='02'&&s.asset==='opening-assets/02.webp'&&!still)placeArtifacts(ctx,p);
   if(!still){
    const fade=index===0?0:.64*(1-ease(p/.105));
    if(fade>.01){ctx.fillStyle='rgba(6,8,15,'+fade+')';ctx.fillRect(0,0,W,H);}
