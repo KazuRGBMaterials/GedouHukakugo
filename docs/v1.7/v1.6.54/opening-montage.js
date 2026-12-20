@@ -4,7 +4,7 @@
  const W=400,H=204;
  const catalog=global.GedouAuthorOpening;
  // Generated from the same stock plan; retain playback if the editor catalog does not load.
- const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04-boxing-extras",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading-scar",2150],["jessica-ange-workbench","jessica-ange-workbench-coveralls",2750],["10","10-rain-birth-jessica",2550],["crash","crash",2895.702079],["11","11-algenon-light-black",2623.836939],["12","12",2510.559797],["12a","12a",2533.215225],["12b","12b",2533.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1785.586091],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["riri-shields-rain","riri-shields-rain",1120],["16","16",1568.006903],["17a","17a",2374.627227],["17b","17b",3008.97922],["18","18-field-survey-hats",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
+ const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04-boxing-extras",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading-scar",2150],["jessica-ange-workbench","jessica-ange-workbench-coveralls",2750],["10","10-rain-birth-jessica",2550],["crash","crash",2895.702079],["11","11-algenon-light-black",2623.836939],["12","12",2510.559797],["12a","12a",2533.215225],["12b","12b",2533.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal-reach",1547.540082],["14","14",1785.586091],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["riri-shields-rain","riri-shields-rain",1120],["16","16",1568.006903],["17a","17a",2374.627227],["17b","17b",3008.97922],["18","18-field-survey-hats",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
  const scoreMs=catalog?.scoreMs??105100;
  const umiMain='opening-assets/umi-news.webp';
  const geoMeet='opening-assets/08-rita-creature-mound.webp';
@@ -12,6 +12,8 @@
  const geoStand='opening-assets/geo-young-field.webp';
  const oldGeoMeet='opening-assets/08.webp';
  const oldGeoWalk='opening-assets/geo-soft-walk.webp';
+ const ritaEyeReach='opening-assets/rita-eye-frontal-reach.webp';
+ const ritaReachHand='opening-assets/rita-eye-hand.webp';
  const geoLayout={"from":[355,169,145],"to":[269,178,154],"duration":[0.09,0.94],"width":1.04};
 
  const umiFrames=[
@@ -112,6 +114,7 @@
   while(warmIndex<next){
    const art=plan[warmIndex++].asset;get(art);
    if(eyePairs[art])get(eyePairs[art].alt);
+   if(art===ritaEyeReach)get(ritaReachHand);
    if(art===umiMain)for(const [,asset] of umiFrames)get(asset);
    if(art===geoMeet){get(geoWalk);get(geoStand);}
    if(art===oldGeoMeet){get(oldGeoWalk);get('opening-assets/geo.webp');}
@@ -237,6 +240,48 @@
     ctx.restore();
    }
   }
+  return true;
+ }
+ function ritaPupilApproach(ctx,frame,p,still){
+  const image=get(frame.asset);
+  if(!image.complete||!image.naturalWidth)return false;
+  const hand=get(ritaReachHand),iw=image.naturalWidth,ih=image.naturalHeight;
+  const px=iw*.280,py=ih*.527;
+  function camera(q,fade=1){
+   const sw=iw*(1-.738*q),sh=Math.min(ih,sw*H/W);
+   const x=Math.max(0,Math.min(iw-sw,(iw-sw)*.5*(1-q)+(px-sw*.49)*q));
+   const y=Math.max(0,Math.min(ih-sh,(ih-sh)*.5*(1-q)+(py-sh*.52)*q));
+   ctx.save();
+   ctx.globalAlpha=fade;
+   ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(image,x,y,sw,sh,0,0,W,H);
+   ctx.restore();
+   return {x:(px-x)*W/sw,y:(py-y)*H/sh,sx:W/sw,sy:H/sh};
+  }
+  // Reveal a single moving camera through the opening fade, with no ghosted eyes.
+  const zoom=still?.96:ease((p-.02)/.64);
+  const eye=camera(zoom);
+  if(!still&&p<.24){ctx.fillStyle='rgba(6,8,15,'+(.41*(1-ease(p/.24)))+')';ctx.fillRect(0,0,W,H);}
+  const advance=still?.65:ease((p-.39)/.49);
+  const appear=still?0:ease((p-.39)/.16);
+  if(appear>0&&hand.complete&&hand.naturalWidth){
+   const rx=iw*.064*eye.sx,ry=ih*.080*eye.sy;
+   const width=rx*(.54+2.95*advance),height=width*hand.naturalHeight/hand.naturalWidth;
+   ctx.save();
+   ctx.beginPath();
+   ctx.ellipse(eye.x,eye.y+.05*ry,rx,ry,-.06,0,Math.PI*2);
+   ctx.clip();
+   ctx.globalAlpha=appear*(.69+.29*advance);
+   ctx.drawImage(hand,eye.x-width*.5+rx*(-.54+.57*advance),
+     eye.y-height*.48+ry*(.02+.15*advance),width,height);
+   ctx.restore();
+  }
+  const red=ease((p-.70)/.29);
+  if(red>0){
+   ctx.fillStyle='rgba(157,12,28,'+(red*(still?.60:.99))+')';
+   ctx.fillRect(0,0,W,H);
+  }
+  ctx.canvas.dataset.openingEyePhase=red>.6?'red':appear>.25?'hand':'zoom';
   return true;
  }
  function placeArtifacts(ctx,p){
@@ -379,7 +424,9 @@
   const encounter=s.id==='08'&&(freshGeo||s.asset===oldGeoMeet);
   let drew;
   if(s.asset!==umiMain)delete ctx.canvas.dataset.openingBeat;
+  if(s.asset!==ritaEyeReach)delete ctx.canvas.dataset.openingEyePhase;
   if(s.asset===umiMain){drew=umi(ctx,p,still);}
+  else if(s.asset===ritaEyeReach){drew=ritaPupilApproach(ctx,s,p,still);}
   else if(encounter){
    // Establish the hall first, then push in on both figures. The trail shares their camera.
    const close=still?1:ease((p-.28)/.59);
