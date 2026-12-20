@@ -1614,6 +1614,7 @@ const absorbBarrier=(actor,tick,damage)=>{
  return absorbed;
 };
 const isMagneticAction=id=>id==="magnet"||id==="repel";
+const nanashiMagnetDamage=name=>name==="ナナシ"?12:0;
 const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.grid?.magneticMarks??{}).some(source=>
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
 const allowsCommand=(name,id)=>id==="barrier"?name==="レイン":id==="repel"?name==="ナナシ":allowsCharacterCommand(name,id);
@@ -3063,7 +3064,9 @@ function render(processed) {
       const mode=id==="repel"?"押し離す":"引き寄せる";
       const marked=Object.keys(battle.grid?.magneticMarks?.[controlled]??{}).some(id=>battle[id]?.hp);
       button.children[1].textContent=`2枠 ★1 · SC2 · ${marked?`最大2マス${mode}`:"打撃命中で解禁"}`;
-      button.title=`磁力を付けた敵を最大2マス${mode}。攻撃判定より先に移動し、紫が移動先。`;
+      const force=nanashiMagnetDamage(actorName(controlled));
+      if(force)button.children[1].textContent+=` · 威力${force}`;
+      button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"溜めを使って突撃。1枠目に発動。":"力溜めを完了すると予約できます。先に力溜めを予約することもできます。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
@@ -3780,7 +3783,8 @@ function magneticForecasts(battle){
   if(!a||!markedTargets(battle,side).includes(a.targetSide))continue;
   const caster=plannedImpactOrigin(battle,side,a),from=plannedImpactOrigin(battle,a.targetSide,a);
   const to=magneticDestination(battle,side,a.targetSide,a.commandId,caster,from);
-  if(to)forecasts.push({side,target:a.targetSide,to,kind:a.commandId,impact:a.impact});
+  const damage=nanashiMagnetDamage(actorName(side));
+  if(to||damage)forecasts.push({side,target:a.targetSide,to:to||from,blocked:!to,damage,kind:a.commandId,impact:a.impact});
  }
  return forecasts;
 }
@@ -4497,6 +4501,7 @@ function advanceGrid(battle, tick) {
   if(Object.keys(immediateMoves).length)resolveMovement(battle,immediateMoves,new Map(),message=>reportGrid(battle,message));
   // Magnetic pull resolves before attack range is evaluated. A landed hit from a previous slot is required.
   battle.grid.magneticPulls=[];
+  const magneticHits=[];
   battle.grid.rainAnalyzerCutins=[];
   battle.grid.mageCutins=[];
   for(const side of sides){
@@ -4505,8 +4510,13 @@ function advanceGrid(battle, tick) {
    const label=kind==="repel"?"磁力排斥":"磁力引き寄せ",target=a.targetSide;
    if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリアブレイクで${label}を回避！`);continue;}
    if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`);continue;}
+   const damage=nanashiMagnetDamage(actorName(side)),response=actions[target];
+   if(damage&&response?.commandId==="dodge"&&!response.interrupt&&response.impact===tick){
+    reportGrid(battle,`${fighterName(battle,target)}が${label}を回避！`);continue;
+   }
    const from={...battle.grid[target]},to=magneticDestination(battle,side,target,kind);
-   if(!to){reportGrid(battle,`${label}：移動先がふさがっている。`);continue;}
+   if(damage)magneticHits.push({side,target,command:{...a.spec,name:label,area:"magnetic",damage}});
+   if(!to){reportGrid(battle,damage?`${fighterName(battle,side)}の${label}！ その場で磁力を受けた。`:`${label}：移動先がふさがっている。`);continue;}
    battle.grid[target]=to;battle.grid.magneticPulls.push({side,target,from,to,tick,kind});
    reportGrid(battle,`${fighterName(battle,side)}の${label}！ ${fighterName(battle,target)}が${cellName(to)}へ移動。`);
   }
@@ -4589,7 +4599,8 @@ function advanceGrid(battle, tick) {
     battle.grid.cyborgOpenThrough=tick+CYBORG_SEAM_TURNS;
     reportGrid(battle,`装甲拳の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`);
   }
-  const hits = [];
+  // Displacement is already resolved; apply damage through the standard guard/barrier/HP pass.
+  const hits = magneticHits.map(({side,target,command})=>({...assessHit(command,actions[target],tick,false),tick,from:side,to:target}));
   const landings = new Map();
   for (const [side, { command, targets }] of attacks) {
     if (stopped.has(side)) continue;
@@ -5281,7 +5292,7 @@ function bindBattleGrid({
     const occupants=new Map(gridSides(battle).flatMap(id=>footprint(battle.grid[id]).map(p=>[cellName(p),id])));
     const magnetic=magneticForecasts(battle),magneticCells=new Map();
     for(const move of [...magnetic,...(battle.grid.magneticPulls??[]).filter(x=>x.tick===battle.tick)]){
-      for(const p of footprint(move.to))magneticCells.set(cellName(p),move.kind==="repel"?"排斥先":"引寄先");
+      for(const p of footprint(move.to))magneticCells.set(cellName(p),move.blocked?"磁力着弾":move.kind==="repel"?"排斥先":"引寄先");
     }
     const playerCell = cellName(battle.grid[controlled]);
     const plannedCell = cellName(plannedPosition(battle, controlled));
@@ -5436,7 +5447,7 @@ function bindBattleGrid({
     if(patternWarnings.length)cue.dataset.fireForecast="true";
     for(const move of magnetic){
       const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";
-      cueLabels.push(`${move.impact}枠目 ${name}：${nameFor(move.target)} → ${cellName(move.to)}`);
+      cueLabels.push(`${move.impact}枠目★ ${name}：${nameFor(move.target)} → ${move.blocked?"その場":cellName(move.to)}${move.damage?` · 威力${move.damage}`:""}`);
     }
     if(magnetic.length)cue.dataset.fireForecast="true";
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
