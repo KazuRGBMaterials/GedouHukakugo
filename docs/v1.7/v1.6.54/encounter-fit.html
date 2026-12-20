@@ -2814,12 +2814,13 @@ function renderBattleIntroQuip(){
     const attack=pending.some(a=>a.spec?.damage>0);
     const adjacent=enabledLessonRange(grid.player,grid.enemy);
     const threat=enemy.actions.some(a=>a.status==="pending"&&a.spec?.damage>0);
+    const skills=window.matchMedia("(max-height:335px),(max-width:359px) and (max-height:425px)").matches?"「技」カラ":"";
     const text=phase==="finished"?(outcome==="勝利"?"ヨシ、訓練終了ダ。ラボニ戻ロウ。":"モウ一度ダ。敵ノ★ガ光ル枠ニ注意シロ。"):
       phase==="planning"?(attack?"予約デキタナ。★ノ枠デ技ガ出ル。「戦闘開始」ダ。":
-        approach||adjacent?"近ヅイタラ「通常攻撃」ダ。移動ノ後ニ続ケテ予約デキルゾ。":"マズ移動ダ。光ッテイルマスヲ押セ。"):
+        approach||adjacent?`近ヅイタラ${skills}「通常攻撃」ダ。続ケテ予約デキルゾ。`:"マズ移動ダ。光ッテイルマスヲ押セ。"):
         threat?"敵ノ★ガ攻撃ノ合図ダ。危ナケレバ「ポーズ」デ考エロ。":
         !adjacent&&!approach?"攻撃ハ届ク距離カラダ。ダミーノ隣ヘ移動シロ。":
-        "近クデ「通常攻撃」ダ。実行前ノ予約ハ「予約取消」デ戻セルゾ。";
+        `近クデ${skills}「通常攻撃」ダ。実行前ナラ「予約取消」デ戻セルゾ。`;
     line=["ジェシカ",text];
   }
   if(!line){note.hidden=true;return;}
