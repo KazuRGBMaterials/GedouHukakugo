@@ -997,6 +997,7 @@ document.addEventListener('dblclick',function(e){
     <p id="battle-status" class="battle-status" role="status">コマンドを選んで予約してください。</p>
     <section id="grid-panel" class="grid-panel" aria-label="マス目の戦場" hidden>
       <p id="grid-threat" class="grid-threat"></p>
+      <p id="battle-intro-quip" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       <div class="grid-layout">
         <div id="grid-viewport" class="grid-viewport" tabindex="0" aria-label="戦場。広い盤面は縦横にスクロールできます">
           <div id="grid-playfield" class="grid-playfield">
@@ -2713,10 +2714,25 @@ function renderParty() {
   }
 }
 
+const cyborgIntroQuips=[
+  ["メイジ","先ほどまでのやつらと出力が段違いだ"],
+  ["レイン","解析するわ。時間を稼いで"]
+];
+function renderBattleIntroQuip(){
+  const note=el("battle-intro-quip");
+  const index=Math.floor(battle.tick/2);
+  const line=cyborgLesson&&battle.phase==="running"?cyborgIntroQuips[index]:null;
+  if(!line){note.hidden=true;return;}
+  const [speaker,text]=line;
+  const value=`${speaker}「${text}」`;
+  if(note.textContent!==value)note.textContent=value;
+  note.hidden=false;
+}
 function publishFieldResult(){if(fieldEncounter)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
 function render(processed) {
   publishFieldResult();
   if(cutinActive)return;
+  renderBattleIntroQuip();
   if(onlineMode){controlled=onlineActive&&battle[onlineActive]?onlineActive:onlineSide||"player";}
   else if (!battle[controlled]?.hp) {
     controlled = (freeVersus?battle.grid.versusHumans:PARTY_SIDES).find(side => battle[side]?.hp) ?? controlled;
@@ -6378,6 +6394,11 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main #battle-intro-quip:not([hidden]){
+ box-sizing:border-box;min-width:0;max-width:100%;margin:0;padding:3px 6px;
+ border:1px solid #507582;border-radius:5px;background:#162530;color:#eff8fc;
+ text-align:center;font:650 clamp(10px,2.8vw,13px)/1.22 system-ui,sans-serif;overflow-wrap:anywhere;
+}
 #battle-main .grid-cell.cyborg-seam-open{box-shadow:inset 0 0 0 2px #ffbd68,inset 0 0 12px #ed8d4350}
 #battle-main .mage-charge-indicator:not([hidden]) {
  position:absolute;top:2%;right:2%;z-index:6;pointer-events:none;white-space:nowrap;padding:0 3px;
