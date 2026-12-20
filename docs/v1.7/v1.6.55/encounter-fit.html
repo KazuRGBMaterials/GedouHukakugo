@@ -2767,11 +2767,26 @@ function emitBattleEffects(){
  const hits=(battle.grid?.roundHits||[]).filter(h=>h.tick===battle.tick).map(h=>({from:h.from,to:h.to,damage:h.damage,evading:h.evading,color:h.attack?.color,actor:actorName(h.from)}));
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
+const lastDuelNarration=new WeakMap();
+function finalDuelStoryBeat(){
+  if(!finalDuel||!stagedStory||!battle.enemy)return;
+  const max=Number(enemyHP);
+  if(!Number.isFinite(max)||max<=0)return;
+  const beats=[
+    [0.74,"メイジ｜関節の補正を切る。……もう、踏み込んだ足がどこにあるか、目で追うしかない。"],
+    [0.39,"メイジ｜次に残っていた声を火にくべた。何を言っていたのかは、もう分からない。"]
+  ];
+  let shown=lastDuelNarration.get(battle)??0;
+  while(shown<beats.length&&battle.enemy.hp<=max*beats[shown][0])battle.events.unshift(beats[shown++][1]);
+  if(shown)lastDuelNarration.set(battle,shown);
+  if(battle.events.length>BATTLE_LOG_LIMIT)battle.events.length=BATTLE_LOG_LIMIT;
+}
 function stepBattle() {
   prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
+  finalDuelStoryBeat();
   if(jessicaLesson&&battle.grid?.jessicaPauseCue&&battle.phase==="running"){
     battle.grid.jessicaPauseCue=false;
     paused=true;visibilityPause=false;remaining=intervalMs;

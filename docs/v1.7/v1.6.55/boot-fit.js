@@ -1835,7 +1835,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=18;
+const TIMELINE_REV=19;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1933,7 +1933,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3043,6 +3043,28 @@ if(new URLSearchParams(location.search).get('faceArt')!=='original1655'&&reviewP
   }
  }
 }
+
+// Restore author-approved lines and preserve all existing save coordinates.
+narration.add('バベル外縁');
+const recoveredStoryRows={"7":[{"at":"バベル出口｜外へと続く道が開いた。四人は乾いた風の中へ足を踏み出した。","add":[["時系列｜一方、バベルの外縁",[]],["バベル外縁｜荒野の向こうに、巨塔の輪郭がそびえている。ヘルオルが足を止め、見上げた。",["ヘルオル"]],["ヘルオル｜こいつはバベル。人の切望と欲望の渦巻く、天に届かぬ巨塔よ。",["ヘルオル"]]]}],"11":[{"at":"メイジ｜ロザ、お前は守りの要となる。頼んだぞ。","add":[["メイジ｜ついに、あの感情は理解できなかったな……",["メイジ"],"mage-base-1"]]}],"13":[{"at":"!六幹部｜32｜メイジ｜6｜six","add":[["狭間｜何度も塗り直した絵の色を思い出そうとした。色の名前から先に、ひとつずつ消えていった。",["メイジ"]]]},{"at":"狭間｜十二の球体がひとつずつ光を失っていく。","add":[["狭間｜声の主を思い出せなくなった。顔も、もう浮かばない。それでも、帰らなくてはならないと思った。",["メイジ"]]]}]};
+for(const chapter of data){
+ const additions=(recoveredStoryRows[chapter.id]??[]).map(row=>({...row,insert:chapter.events.indexOf(row.at)+1})).filter(row=>row.insert>0);
+ const remap=i=>i+additions.reduce((n,row)=>n+(row.insert<=i?row.add.length:0),0);
+ chapter.rev18Index=Object.fromEntries(Array.from({length:chapter.events.length+1},(_,i)=>[i,remap(i)]));
+ if(!additions.length)continue;
+ for(const key of ['priorIndex',...Array.from({length:17},(_,i)=>'rev'+(i+1)+'Index')]){
+  if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([k,v])=>[k,remap(v)]));
+ }
+ chapter.timelineCast=Object.fromEntries(Object.entries(chapter.timelineCast).map(([i,cast])=>[remap(+i),cast]));
+ for(const {insert,add} of additions.sort((a,b)=>b.insert-a.insert)){
+  chapter.events.splice(insert,0,...add.map(row=>row[0]));
+  chapter.origin.splice(insert,0,...add.map(()=>null));
+  chapter.directions.splice(insert,0,...add.map(row=>window.GedouDirection.normalize(row[2]?{facePortrait:row[2]}:{})));
+  if(Array.isArray(chapter.battleRules))chapter.battleRules.splice(insert,0,...add.map(()=>null));
+  const start=remap(insert)-add.length;
+  add.forEach((row,index)=>{chapter.timelineCast[start+index]=row[1];});
+ }
+}
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 const studioPreview=new URLSearchParams(location.search).get('studioPreview');
 const authorBundle=window.__GEDOU_AUTHOR_ACTIVE;
@@ -3160,7 +3182,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=rozaShoulderScale1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=logNotice1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=rozaShoulderScale1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=storyRecovery1220&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
