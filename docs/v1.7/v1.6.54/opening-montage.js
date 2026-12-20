@@ -4,7 +4,7 @@
  const W=400,H=204;
  const catalog=global.GedouAuthorOpening;
  // Generated from the same stock plan; retain playback if the editor catalog does not load.
- const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04-boxing-extras",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading",2150],["jessica-ange-workbench","jessica-ange-workbench",2750],["10","10",2550],["crash","crash",2895.702079],["11","11",2623.836939],["12","12",2510.559797],["12a","12a",2533.215225],["12b","12b",2533.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1785.586091],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["riri-shields-rain","riri-shields-rain",1120],["16","16",1568.006903],["17a","17a",2374.627227],["17b","17b",3008.97922],["18","18-field-survey",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
+ const stockPlan=catalog?.stockPlan??[["01","01",4850],["02","02",5100],["03","03-academy-extras",5150],["04","04-boxing-extras",4450],["05","05",3950],["06","06",4750],["07","07",4300],["08","08-rita-creature-mound",7700],["09","09",2350],["protect","protect-scar",2500],["rita-geo-reading","rita-geo-reading",2150],["jessica-ange-workbench","jessica-ange-workbench",2750],["10","10",2550],["crash","crash",2895.702079],["11","11",2623.836939],["12","12",2510.559797],["12a","12a",2533.215225],["12b","12b",2533.215225],["13","13",1300.504125],["rita-secret","rita-secret-nina-quarterturn",1854.542394],["15","15",655.068744],["rita-eye","rita-eye-frontal",1547.540082],["14","14",1785.586091],["nameless-shadows","nameless-shadows",722.502291],["ambush-charge","ambush-charge",1396.837764],["riri-intervenes","riri-intervenes",1425.737855],["riri-shields-rain","riri-shields-rain",1120],["16","16",1568.006903],["17a","17a",2374.627227],["17b","17b",3008.97922],["18","18-field-survey-hats",4527.681027],["calamity-council","calamity-council",3100],["umi-news","umi-news",5600],["19","19",7465.857012]].map(([id,file,ms])=>({id,asset:'opening-assets/'+file+'.webp',ms}));
  const scoreMs=catalog?.scoreMs??105100;
  const umiMain='opening-assets/umi-news.webp';
  const geoMeet='opening-assets/08-rita-creature-mound.webp';
@@ -217,7 +217,7 @@
   const image=get(shot.asset);
   const key=shot.asset===geoMeet?'08':shot.asset==='opening-assets/'+shot.id+'.webp'?shot.id:'';
   if(!image.complete||!image.naturalWidth)return false;
-  if([geoMeet,'opening-assets/riri-shields-rain.webp','opening-assets/calamity-council.webp','opening-assets/18-field-survey.webp',umiMain].includes(shot.asset))return contain(ctx,image);
+  if([geoMeet,'opening-assets/riri-shields-rain.webp','opening-assets/calamity-council.webp','opening-assets/18-field-survey-hats.webp','opening-assets/18-field-survey.webp',umiMain].includes(shot.asset))return contain(ctx,image);
   const iw=image.naturalWidth,ih=image.naturalHeight;
   const wide=['08','crash','17a','19','rita-geo-reading','jessica-ange-workbench'].includes(key)||shot.asset==='opening-assets/protect-scar.webp';
   const pair=eyePairs[shot.asset];
@@ -258,6 +258,39 @@
   const coord=i=>a[i]+(b[i]-a[i])*move;
   return {cx:coord(0),foot:coord(1),h:coord(2),stage};
  }
+ // Geo's field hat is a costume layer in the 320 × 624 sprite coordinate space.
+ // Follow the head on all four poses, including the low-motion standing fallback.
+ const geoHatAnchors=[[0,0],[0,1],[.5,0],[1,1]];
+ function paintGeoFieldHat(ctx,x,y,w,h,step){
+  const [dx,dy]=geoHatAnchors[step];
+  ctx.save();ctx.translate(x,y);ctx.scale(w/320,h/624);ctx.translate(dx,dy-7);
+  const crown=ctx.createLinearGradient(132,13,169,60);
+  crown.addColorStop(0,'#958b6d');crown.addColorStop(.51,'#766d52');crown.addColorStop(1,'#4c4737');
+  const brim=ctx.createLinearGradient(103,52,196,68);
+  brim.addColorStop(0,'#94886c');brim.addColorStop(.5,'#766b50');brim.addColorStop(1,'#625744');
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1.65;ctx.strokeStyle='#363126';
+  ctx.beginPath();ctx.moveTo(106,51);ctx.bezierCurveTo(118,47,123,45,130,45);
+  ctx.bezierCurveTo(154,45,181,48,196,57);ctx.bezierCurveTo(202,60,195,66,182,68);
+  ctx.bezierCurveTo(163,68,141,64,126,62);ctx.bezierCurveTo(111,61,94,60,93,56);
+  ctx.bezierCurveTo(92,54,99,52,106,51);ctx.fillStyle=brim;ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(117,52);ctx.bezierCurveTo(119,43,121,32,125,24);
+  ctx.bezierCurveTo(128,16,141,16,151,18);ctx.bezierCurveTo(159,13,171,20,177,27);
+  ctx.bezierCurveTo(181,33,184,44,187,53);ctx.bezierCurveTo(174,61,153,61,135,57);
+  ctx.quadraticCurveTo(123,57,117,52);ctx.fillStyle=crown;ctx.fill();ctx.stroke();
+  ctx.save();ctx.clip();ctx.globalAlpha=.14;
+  for(let i=0;i<88;i++){
+   const grainX=117+(i*47%73),grainY=17+(i*29%44);
+   ctx.fillStyle=i%3?'#c5b48d':'#30281d';ctx.fillRect(grainX,grainY,1+i%4*.55,.7);
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.moveTo(119,45);ctx.bezierCurveTo(138,53,166,57,184,48);ctx.lineTo(187,53);
+  ctx.bezierCurveTo(173,60,140,61,117,52);ctx.closePath();ctx.fillStyle='#514638';ctx.fill();
+  ctx.strokeStyle='#aaa184';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(130,23);
+  ctx.quadraticCurveTo(142,19,151,23);ctx.moveTo(97,55);ctx.quadraticCurveTo(108,57,120,57);
+  ctx.moveTo(169,63);ctx.quadraticCurveTo(188,65,195,60);ctx.stroke();
+  ctx.strokeStyle='#665d45';ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(125,51);
+  ctx.quadraticCurveTo(150,60,178,53);ctx.stroke();ctx.restore();
+ }
  function paintGeo(ctx,p,fresh){
   const still=reduced.matches,phase=still?.98:p,pos=geoPosition(phase,fresh);
   const start=fresh?geoLayout.duration[0]:.10,end=fresh?geoLayout.duration[1]:.87;
@@ -288,9 +321,11 @@
   if(sprite.complete&&sprite.naturalWidth&&sprite.naturalWidth%4===0){
    const size=sprite.naturalWidth/4,w=h*size/sprite.naturalHeight*(fresh?geoLayout.width:1.14);
    ctx.drawImage(sprite,step*size,0,size,sprite.naturalHeight,pos.cx-w/2,y,w,h);
+   if(fresh)paintGeoFieldHat(ctx,pos.cx-w/2,y,w,h,step);
   }else if(fallback?.complete&&fallback.naturalWidth){
    const w=h*fallback.naturalWidth/fallback.naturalHeight*(fresh?geoLayout.width:1.14);
    ctx.drawImage(fallback,pos.cx-w/2,y,w,h);
+   if(fresh)paintGeoFieldHat(ctx,pos.cx-w/2,y,w,h,3);
   }
   ctx.restore();
  }
