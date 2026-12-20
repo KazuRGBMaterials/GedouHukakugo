@@ -1133,7 +1133,7 @@ document.addEventListener('dblclick',function(e){
     <details class="battle-notes">
       <summary>ログ・操作ガイド</summary>
       <div class="note-content">
-        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。緊急回避は最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
+        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。緊急回避は1戦につき各キャラ2回まで。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
         <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
         <section class="battle-log" aria-label="直近の戦闘ログ" id="battle-log"></section>
@@ -1557,6 +1557,8 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 
 // Emergency dodge is an immediate interrupt, not a normal Dodge reservation.
 const EMERGENCY_DODGE_COST=Number((MAX_STAMINA*.8).toFixed(2));
+const EMERGENCY_DODGE_LIMIT=2;
+const emergencyDodgeRemaining=actor=>Math.max(0,EMERGENCY_DODGE_LIMIT-(actor?.emergencyDodgesUsed??0));
 const interruptLabel=kind=>kind==="dodge"?"緊急回避":INTERRUPTS[kind].label;
 const emergencyDodging=(action,tick)=>action?.interrupt==="dodge"&&action.impact===tick&&action.status!=="stopped";
 const launchParams=new URLSearchParams(location.search);
@@ -2244,10 +2246,13 @@ function renderInterruptPanel(manual){
  panel.hidden=!battle.grid;
  if(!battle.grid)return;
  const emergency=interruptOption(battle,controlled,"dodge");
+ const remainingDodges=emergencyDodgeRemaining(actor);
+ emergencyName.textContent=`緊急回避 ${remainingDodges}/${EMERGENCY_DODGE_LIMIT}`;
+ emergencyMeta.textContent=remainingDodges===0?"使用上限":emergency.reason?.startsWith("スタミナ不足")?`ST不足 · ${EMERGENCY_DODGE_COST}必要`:`割込 · ST${EMERGENCY_DODGE_COST}`;
  emergencyDodge.hidden=battle.phase==="finished";
  emergencyDodge.disabled=!manual||!emergency.ok;
  emergencyDodge.title=emergency.ok?`即時発動：次の枠の攻撃をすべて回避（ST ${EMERGENCY_DODGE_COST}）`:emergency.reason;
- emergencyDodge.setAttribute("aria-label",`緊急回避 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
+ emergencyDodge.setAttribute("aria-label",`緊急回避 · 残り${remainingDodges}回 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
  const left=Math.max(0,(actor?.interruptReadyAt??0)-tick);
  let count=0;
  for(const row of interruptButtons){
@@ -3307,7 +3312,7 @@ const readableName = { player: "MAGE", enemy: "訓練用の見張り" };
 const maxStamina = MAX_STAMINA;
 
 function participant(hp) {
-  return { hp, maxHp: hp, stamina: maxStamina, recoveryReserved: 0, actions: [] };
+  return { hp, maxHp: hp, stamina: maxStamina, recoveryReserved: 0, emergencyDodgesUsed: 0, actions: [] };
 }
 
 function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
@@ -3566,6 +3571,7 @@ function interruptOption(battle,side,kind,destination,requested){
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
  const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
+ if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:"緊急回避はこの戦闘で2回使用済み"};
  const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
  if(!canPayInterrupt(payer,tick,cost))return {ok:false,reason:payer.stamina<cost||actor.recoveryReserved>0?`スタミナ不足（必要ST ${cost}）`:"再使用待ち"};
  if(!allowsCommand(actorName(side),meta.commandId))return {ok:false,reason:"使用権限なし"};
@@ -3599,7 +3605,10 @@ function reserveInterrupt(battle,side,kind,destination,requested){
  const actor=battle[side];
  if(kind==="dodge")actor.stamina=Number(actor.stamina.toFixed(2));
  if(!insertInterrupt(actor,action))return false;
- if(kind==="dodge")actor.stamina=Number(actor.stamina.toFixed(2));
+ if(kind==="dodge"){
+   actor.stamina=Number(actor.stamina.toFixed(2));
+   actor.emergencyDodgesUsed=(actor.emergencyDodgesUsed??0)+1;
+ }
  battle.nextId++;
  event(battle,fighterName(battle,side)+"："+interruptLabel(kind)+"（割り込み ST"+opt.spec.sc+"）");
  return true;
@@ -6131,6 +6140,7 @@ use("next/battle/entry.js");
 </style>
 <link rel="stylesheet" href="../../v1.6.54/battle-ground.css?v=6">
 <style>
+#battle-main #emergency-dodge span { overflow-wrap:anywhere; }
 #battle-main .controls #undo-reservation { white-space:nowrap; font-weight:650; }
 #battle-main .controls #undo-reservation[hidden] { display:none!important; }
 #battle-main .controls #undo-reservation:disabled { opacity:.45; }
