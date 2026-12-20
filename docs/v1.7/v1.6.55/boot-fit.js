@@ -3106,6 +3106,16 @@ function awakeningCaption(chapter,i,label){
  return beforeMageNaming(chapter,i)&&label==='医療ベッドで目覚めるメイジと傍らのレイン'
   ?'医療ベッドでの目覚めと、傍らのレイン':label;
 }
+const stageApi=window.GedouStage, stageEdition=new URLSearchParams(location.search).get('stage');
+let stageCfg=null, stageError='';
+if(draftMode&&stageApi&&['verify','release','published'].includes(stageEdition)){
+ try{
+  stageCfg=stageEdition==='published'?window.__GEDOU_STAGE_PUBLISHED:stageEdition==='verify'?stageApi.draft():stageApi.released()?.data;
+  if(!stageCfg)throw Error(window.__GEDOU_STAGE_PUBLISH_ERROR||'承認版はこのブラウザーにまだありません。');
+  if(stageApi.missing(stageCfg,data).length)throw Error('本編の接続先が変更されました。制作画面で選び直してください。');
+ }catch(e){stageCfg=null;stageError=e.message;}
+}
+const stageReceipt=key=>{if(stageEdition==='verify'&&stageCfg){try{stageApi.receipt(stageCfg,key);}catch(e){console.warn('Verification receipt not saved',e);}}};
 const $=id=>document.getElementById(id),ui=$('ui'),art=$('art'),cover=$('cover'),stage=$('stage'),ctx=document.querySelector('canvas').getContext('2d')
 ctx.canvas.width=1200;ctx.canvas.height=612;ctx.scale(3,3);
 const audioPreference='gedo-field-sound-enabled-v1';
@@ -3182,7 +3192,7 @@ function selectedMusic(){if(mode==='opening-montage')return {cue:null,volume:0};
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=patzePose1220&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=mageRecharge1221&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.55/field-sound-fit.html?'+(runway?'runway=2&':'')+'rev=connectedMap1221&t='+t+draft}return '../v1.6.55/encounter-fit.html?grid=1&rev=mageRecharge1221&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3803,6 +3813,10 @@ function title(){
  travelReturn=null;revisitMode=false;preview=draftMode;state=draftMode?null:read();titleCharacters=resolveTitleCast(data,state,castFor);clear('title')
  cover.innerHTML='<strong>外道不覚悟　／　STORY</strong><h1>灼道</h1><span>赤銅色の地平線</span>'
  panel('<label>V1.7 / 全画面版　・　全15章　／　一人用試作</label><h2>いま、誰のために戦うのか。</h2><div id="menu"></div><p class="muted">場面ごとにこの端末へ自動保存。章別試遊では本編の記録を上書きしません。<br>台詞の補完・戦闘設定・マップ・人物の絵は仮のものです。</p>')
+ if(['verify','release','published'].includes(stageEdition)){
+ const p=document.createElement('p');p.textContent=stageError|| (stageEdition==='verify'?'検証版・公開データに反映しません。':stageEdition==='published'?'公開用の承認データ。':'承認版プレビュー・この端末の承認データのみ。');$('menu').before(p);
+ if(!stageError)$('menu').append(btn('章を選んで試す',chapters,true));$('menu').append(btn('本編接続エディター',()=>{location.href='../v1.6.55/author-stage.html'}));return;
+ }
  if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v1.6.55/practice.html'}),btn('対戦モード',()=>{location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
  $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v1.6.55/versus-fit.html?rev=chargeBadge1220'}))
@@ -3900,7 +3914,11 @@ function startWordlessOpening(){
   state.c=1;state.i=0;state.point=0;show();
  },audible);
 }
-function forward(){
+function forward(afterConnectedMap=false){
+ if(stageCfg&&!afterConnectedMap){
+  const link=stageApi.find(stageCfg,state.c,state.i,data[state.c]?.events[state.i]);
+  if(link){const map=stageApi.userMap(stageCfg,link);play('@',[map.name,link.actor,'出口','制作マップ'],{map,link});return;}
+ }
  if(state.c===0&&state.i===data[0].events.length-1&&silentOpening){startWordlessOpening();return;}
  if(state.c===0&&state.i===data[0].events.length-2&&silentOpening&&!draftMode&&!preview){
   councilOpeningArmed=true;silentOpening.arm?.(audible);
@@ -4126,7 +4144,7 @@ function nayutaTrainingComplete(chapters,progress){
  const returned=chapter?.events?.findIndex(row=>row==='地上｜修行へ出ていた那由多が、戦線に戻った。')??-1;
  return returned>=0&&!!progress&&(progress.c>11||(progress.c===11&&progress.i>returned));
 }
-function play(kind,event){
+function play(kind,event,linkedMap=null){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!revisitPlaces().length
@@ -4139,16 +4157,18 @@ function play(kind,event){
   h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
   if(field)f.remove()
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
-  action.onclick=()=>play(kind,event)
+  action.onclick=()=>play(kind,event,linkedMap)
  }
- const bridge={fail,event,battleRules:field?null:(data[state.c].battleRules?.[state.i]??null),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:state.point,slot:state.slot,storyPreview:preview,objectDialogue(name){
+ const normalRules=data[state.c].battleRules?.[state.i]??null;
+ const bridge={fail,event,userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules,c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:data[state.c]?.title,i:state.i,origin:data[state.c].origin[state.i],priorIndex:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,objectDialogue(name){
+  if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);
  },
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),
- hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
- reached(j){state.point=j;save();note(660)},
- done(giftUsed=false){if(window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;window.shakudo=null;setTimeout(forward,0)}}
+ hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;if(!ready&&!field&&stageCfg)stageReceipt('battle');ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
+ reached(j){if(!linkedMap){state.point=j;save();}note(660)},
+ done(giftUsed=false){if(window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>forward(!!linkedMap),0)}}
  if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();
  action.onclick=run
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
@@ -4163,7 +4183,8 @@ document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='d
  if(['Enter','Space','KeyX'].includes(e.code)&&!$('nav')?.inert&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 const draftParams=new URLSearchParams(location.search);
 const dc=Number(draftParams.get('c')),di=Number(draftParams.get('i'));
-if(draftParams.get('opening')==='1'&&silentOpening)begin(0,true,data[0].events.length-1);
+if(stageError)title();
+else if(draftParams.get('opening')==='1'&&silentOpening)begin(0,true,data[0].events.length-1);
 else if(['preview','original'].includes(draftParams.get('prologue')))begin(0,true);
 else if(['preview','original'].includes(awakeningMode))begin(1,true);
 else if(draftMode&&draftParams.has('c')&&draftParams.has('i')&&Number.isInteger(dc)&&Number.isInteger(di)&&data[dc]&&di>=0&&di<data[dc].events.length)begin(dc,true,di);else title();

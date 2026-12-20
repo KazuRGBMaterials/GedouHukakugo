@@ -458,6 +458,11 @@ if(!parent.shakudo?.userMap&&window.GedouAuthorProject){
 }
 window.shakudoMap=(name,goals)=>{
  let scene=parent.shakudo?.userMap?makeFieldScene(parent.shakudo.userMap):campaignMap(name,goals);
+ if(parent.shakudo?.linkedCampaign){
+  const exit=parent.shakudo.userMap.exit;
+  scene.route=[[(exit.x+.5)*64,(exit.y+.5)*64]];
+  scene.revisit=false;
+ }
  let applied=false;
  if(!parent.shakudo?.userMap&&Object.hasOwn(editedCampaignFields,name)){
   try{scene=window.GedouAuthorFields.apply(scene,editedCampaignFields[name]);applied=true;}
