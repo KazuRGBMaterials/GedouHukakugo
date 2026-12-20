@@ -3026,6 +3026,19 @@ narration.add('外縁');
  c.origin.splice(i,0,...firstScarfLines.map(()=>null));
  c.directions.splice(i,0,...firstScarfLines.map(()=>window.GedouDirection.normalize()));
 }
+// Author-reviewed portraits. Manual edits in the studio still override this baseline.
+const reviewPortraits=window.GedouStoryPortraitPlan;
+if(new URLSearchParams(location.search).get('faceArt')!=='original1655'&&reviewPortraits){
+ for(const chapter of data){
+  if(chapter.events.length!==reviewPortraits.sizes[chapter.id])continue;
+  for(const [i,id] of (reviewPortraits.byChapter[chapter.id]??[])){
+   const who=chapter.events[i]?.split('｜',1)[0];
+   if(who&&!chapter.directions[i]?.visualOnly&&window.GedouPortraitStudio?.entry(id,who)){
+    chapter.directions[i]=window.GedouDirection.normalize({...chapter.directions[i],facePortrait:id});
+   }
+  }
+ }
+}
 const draftMode=new URLSearchParams(window.location.search||'').get('draft')==='1';
 const studioPreview=new URLSearchParams(location.search).get('studioPreview');
 const authorBundle=window.__GEDOU_AUTHOR_ACTIVE;
