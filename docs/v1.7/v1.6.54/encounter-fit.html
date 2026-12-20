@@ -1465,7 +1465,14 @@ body.clock-paused #battle-main>.controls #start {background:#ffd781; color:#241a
 #battle-main .grid-board .grid-cell .grid-cell-main {background:#11201565; text-shadow:0 1px 2px #08130e;}
 /* Selectable terrain remains visible, but not as bright as selected actors and attack targets. */
 #battle-main .grid-board .grid-cell:not(:disabled) {outline:1px solid #b0e8d787;outline-offset:-2px;}
-#battle-main .grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-player):not(.grid-enemy):not(.grid-landing-option):not(.grid-impact-target):not(.grid-climb)::after {background:rgba(109,228,185,.10);}
+
+.grid-board .grid-cell .kakuri-shield-badge{
+ position:absolute;left:2px;bottom:2px;z-index:4;pointer-events:none;
+ font:bold 14px/1.2 sans-serif;color:#fff;background:#234968;border:1px solid #7dd6ff;border-radius:3px;padding:1px 3px;
+}
+.grid-board .grid-cell[data-kakuri-shield="隙"] .kakuri-shield-badge{background:#64391c;border-color:#ffc971;}
+#battle-main .grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-player):not(.grid-enemy):not(.grid-landing-option):not(.grid-impact-target):not(.grid-climb)::after
+ {background:rgba(109,228,185,.10);}
 #battle-main .grid-board .grid-cell.grid-booked {border:2px dashed #7edbcf;outline-offset:-3px;}
 #battle-main .grid-board .grid-cell.grid-booked::after {background:#2a9caa39;}
 #battle-main .grid-board .grid-cell[data-embers] .nayuta-embers{display:block;position:absolute;pointer-events:none;inset:8% 9%;z-index:1;border-radius:24%;background:radial-gradient(ellipse at 50% 85%,#ffe8a3a8 4%,#ff952fee 14%,#e53c2575 42%,transparent 72%);box-shadow:inset 0 -1px 0 #ffba62b0;}
@@ -1682,7 +1689,15 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  const d=originalCharacterCommand(name,id,base),custom=practice?.character;
+ if(side==="enemy"&&id==="fire"&&hellorPattern){
+   return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3};
+ }
+ if(side==="enemy"&&id==="fire"&&giantPattern){
+   return {...d,id,name:"正面薙ぎ払い",pattern:"giantSweep",patternRange:3,impact:4};
+ }
  const damage=custom&&name===custom.base?custom.damage?.[id]:authorCharacters&&authorPartySides.has(side)?authorCharacters[name]?.damage?.[id]:undefined;
+ const authored=chapterTenSpecs[chapterTen];
+ if(authored&&authored.id===id&&side?.startsWith("enemy"))return {...d,...authored};
  if(guardSquad&&side==="enemy3"&&id==="heavy"){
    return {...d,id,name:"援護射撃",range:6,area:"ray",concentrated:true,damage:18};
  }
@@ -1835,6 +1850,33 @@ const specialRulesFor=(bridge)=>{
  return turnLimit||enemyOpeningDelay||noInterrupts?Object.freeze({turnLimit,enemyOpeningDelay,noInterrupts}):null;
 };
 const addedBattleRules=specialRulesFor(parent.shakudo);
+// Authored chapter 10 only; the first four-Nameless wave has Patché, not Roza.
+const chapterTen=(()=>{
+ const b=parent.shakudo,[name,,names,n]=b.event;
+ if(b.c!==10||freeVersus||practice||fieldEncounter||b.networkVersus||b.revisit)return "";
+ if(name==="ピエロ"&&Number(n)===1)return "pierrot";
+ if(name==="ネームレス"&&Number(n)===4&&names==="メイジ,レイン,ロザ")return "secondWave";
+ if(name==="空絶のカクリ"&&Number(n)===1&&names==="メイジ")return "kakuri";
+ return "";
+})();
+const chapterTenSpecs={
+ pierrot:{id:"fire",name:"道化の一撃",tc:6,impact:4,damage:32},
+ secondWave:{id:"heavy",name:"同時強打",tc:3,impact:3,damage:18},
+ kakuri:{id:"heavy",name:"盾撃",tc:6,impact:3,damage:24}
+};
+const KAKURI_RECOVERY=3;
+const kakuriOpen=(battle,tick)=>chapterTen==="kakuri"&&
+ tick>=(battle.grid.kakuriRecoveryFrom??Infinity)&&tick<=(battle.grid.kakuriRecoveryThrough??-1);
+const kakuriHeading=(from,to)=>{
+ const theta=Math.round(Math.atan2(to.y-from.y,to.x-from.x)/(Math.PI/4))*Math.PI/4;
+ return {x:Math.round(Math.cos(theta)),y:Math.round(Math.sin(theta))};
+};
+const kakuriArrow=({x,y})=>[["↖","↑","↗"],["←","·","→"],["↙","↓","↘"]][y+1][x+1];
+
+const authoredLateBattle=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
+const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
+const advancePair=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="先遣隊";
 const guardSquad=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit&&parent.shakudo.c===8&&
  parent.shakudo.event[0]==="監視兵"&&Number(parent.shakudo.event[3])===3;
 const guardRoleName=side=>guardSquad?({"enemy":"接近1","enemy2":"接近2","enemy3":"射撃"}[side]??""):"";
@@ -1843,8 +1885,16 @@ const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
   (parent.shakudo.c===3&&parent.shakudo.event[0]==="侵入体"?{delayBySide:{enemy2:2}}:
    parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"?
     {delayBySide:{enemy2:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
+const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
+const intersticeLane=stagedStory&&parent.shakudo.c===12&&parent.shakudo.event[0]==="狭間の敵"&&
+  parent.shakudo.event[2]==="メイジ"&&Number(parent.shakudo.event[3])===4;
+const executiveWaves=stagedStory&&parent.shakudo.c===13&&parent.shakudo.event[0]==="六幹部"&&
+  parent.shakudo.event[2]==="メイジ"&&Number(parent.shakudo.event[3])===6&&parent.shakudo.event[4]==="six";
+const executiveDelays={enemy2:2,enemy3:2,enemy4:4,enemy5:4,enemy6:4};
 const enemyOpeningDelay=(battle,side)=>Math.max(battle.grid?.addedRules?.enemyOpeningDelay??0,
-  battle.grid?.authoredOpening?.delayBySide?.[side]??0);
+  battle.grid?.authoredOpening?.delayBySide?.[side]??0,
+  intersticeLane&&(side==="enemy"||side==="enemy2")?3:0,
+  executiveWaves&&Object.hasOwn(executiveDelays,side)?executiveDelays[side]+(battle.gift?3:0):0);
 
 factories["next/battle/entry.js"]=function(exports,use){
 
@@ -2232,7 +2282,7 @@ function newBattle() {
   if (!profileFields) return createBattle();
   const { risk, waste, style } = profileFields;
   const [players, enemies] = (sizeField.value || "1:1").split(":").map(Number);
-  const columns=encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:5);
+  const columns=encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:hellorRematch?7:5);
   const rows=encounterMap?encounterMap.height:Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2?7:5);
   columnsField.value = columns;
   rowsField.value = rows;
@@ -2827,6 +2877,12 @@ function render(processed) {
     el("battle-status").textContent=nayutaAttempt===2?"再戦：レインを外側に配置。射線が通ったら、溜め中にコアショット。":
       "再戦：レインは射線上。溜め中にコアショットで中断できる。";
   }
+  if(advancePair&&battle.phase==="planning")el("battle-status").textContent="先遣隊が一直線。レインの貫通射撃にロザの一閃を合わせられる。";
+  if(stagedStory&&battle.phase==="planning"){
+    if(intersticeLane)el("battle-status").textContent="正面に2体。力溜めから、その奥の空きマスへ突撃するとまとめて当たる。";
+    if(executiveWaves)el("battle-status").textContent="まず武人、次いで幹部が二手に分かれて動く。攻める相手を選べる。";
+    if(finalDuel)el("battle-status").textContent="ブーンサテライツの赤い★に、灼紅砲の★を合わせる。";
+  }
   if(guardSquad&&battle.phase==="planning")el("battle-status").textContent="前に接近役が2体、奥に射撃役が1体。狙う相手を選ぶ。";
   if(cyborgLesson&&battle.phase==="planning"){
     el("battle-status").textContent="レインのアナライザーで装甲を見抜く。装甲拳の後も、継ぎ目を狙える。";
@@ -3314,9 +3370,36 @@ function mageFanArea(battle,side,action,origin=battle.grid[side]){
   return {origin,target,cells:mageFanCells(origin,target&&battle.grid[target],battle.grid)};
 }
 
+// Cardinal heading is committed when the wind-up is booked. Movement may
+// carry the caster, but does not rotate the warned footprint to follow targets.
+function patternAxis(origin,target){
+  const dx=target.x+(target.span-1||0)/2-origin.x-(origin.span-1||0)/2;
+  const dy=target.y+(target.span-1||0)/2-origin.y-(origin.span-1||0)/2;
+  if(!dx&&!dy)return {x:-1,y:0};
+  return Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
+}
+function stagePatternCells(grid,origin,spec,axis){
+  if(!origin||!axis||!spec?.pattern)return [];
+  if(spec.pattern==="hellorCone"){
+    return mageFanCells(origin,{x:origin.x+axis.x,y:origin.y+axis.y},grid,spec.patternRange);
+  }
+  if(spec.pattern!=="giantSweep")return [];
+  const span=origin.span||1;
+  const edge={x:origin.x+(axis.x===1?span-1:0),y:origin.y+(axis.y===1?span-1:0)};
+  const cells=[];
+  for(let d=1;d<=spec.patternRange;d++)for(let lane=0;lane<span;lane++){
+    const p={x:edge.x+axis.x*d+Math.abs(axis.y)*lane,y:edge.y+axis.y*d+Math.abs(axis.x)*lane};
+    if(inside(p,grid))cells.push(p);
+  }
+  return cells;
+}
 function attackTargets(battle, side, action) {
   const from = battle.grid[side];
   const spec=action.spec;
+  if(spec?.pattern){
+    const cells=new Set(stagePatternCells(battle.grid,from,spec,action.patternAxis).map(cellName));
+    return targetableSides(battle,side).filter(id=>footprint(battle.grid[id]).some(p=>cells.has(cellName(p))));
+  }
   if(spec?.area==='mageFan'||spec?.area==='mageRush'){
    const cells=spec.area==='mageFan'?mageFanArea(battle,side,action,from).cells:
      mageRushPath(from,jumpLanding(battle,side,targetFor(battle,side,action.targetSide,from,true),from,action.landing,action.manualLanding));
@@ -3377,6 +3460,7 @@ function enemyThreats(battle, perspective = "player") {
   const { grid, tick } = battle;
   return opposingSides(battle, perspective).flatMap(side => {
     const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
+    if(action?.spec?.pattern)return [{side,action,cells:stagePatternCells(grid,plannedImpactOrigin(battle,side,action),action.spec,action.patternAxis)}];
     if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
     if(action?.spec?.area==="ray"){
       const from=grid[side],target=targetFor(battle,side,action.targetSide,from,true);
@@ -3395,7 +3479,7 @@ function enemyThreats(battle, perspective = "player") {
   });
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,mageFanArea,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,mageFanArea,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats,patternAxis,stagePatternCells});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -3440,7 +3524,7 @@ function bindBattleFullscreen(main, button) {
 factories["battle/rules.js"]=function(exports,use){
 const { footprint, cellName,
   MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, PARTY_SIDES, FOE_SIDES,
-  clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides
+  clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
 const { chooseHellorAction }=use("battle/hellor-ai.js");
@@ -3509,6 +3593,20 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       const span=name==="CAGE"?2:name==="巨大魔法機械"?3:id==="enemy"&&bossSpan>1?bossSpan:battle.grid[id].span||1;
       if(span>1)battle.grid[id]={...battle.grid[id],span};
     }
+    if(advancePair&&players===2&&enemies===2){
+      const mid=Math.floor(battle.grid.rows/2),right=battle.grid.columns-1;
+      battle.grid.player={x:1,y:mid};
+      battle.grid.ally={x:right-1,y:mid-1};
+      battle.grid.enemy={x:right-1,y:mid};
+      battle.grid.enemy2={x:right,y:mid};
+    }
+    if(intersticeLane&&!encounterMap&&battle.enemy4){
+      // Force neither damage nor movement. The first pair initially lines
+      // up along a traversable rush path; the two flankers act normally.
+      const y=Math.floor(battle.grid.rows/2);
+      Object.assign(battle.grid,{player:{x:0,y},enemy:{x:1,y},enemy2:{x:2,y},
+        enemy3:{x:battle.grid.columns-2,y:y-2},enemy4:{x:battle.grid.columns-2,y:y+2}});
+    }
     if(guardSquad&&battle.enemy3){
       battle.grid.enemy3={x:battle.grid.columns-1,y:Math.floor(battle.grid.rows/2)};
     }
@@ -3521,6 +3619,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       battle.grid.ally2={x:0,y:nayutaAttempt===2?Math.max(0,middle-2):middle};
     }
     settleGridSpawnsOrFallback(battle);
+    if(chapterTen==="kakuri")battle.grid.kakuriHeading=kakuriHeading(battle.grid.enemy,battle.grid.player);
     battle.player.automatic = gridOptions.automatic?.player === true;
     for (const side of PARTY_SIDES.slice(1, players)) {
       battle[side].automatic = gridOptions.automatic?.[side] !== false;
@@ -3629,6 +3728,12 @@ function reserve(battle, side, commandId, destination, targetSide) {
       action.landing = jumpLanding(battle, side, action.targetSide, plannedPosition(battle, side));
       action.manualLanding = false;
     }
+  }
+  if(command.pattern&&battle.grid){
+    const origin=plannedImpactOrigin(battle,side,action);
+    action.targetSide=targetFor(battle,side,targetSide,origin);
+    const target=action.targetSide&&battle.grid[action.targetSide];
+    action.patternAxis=target?patternAxis(origin,target):{x:-1,y:0};
   }
   actor.actions.push(action);
   return true;
@@ -3986,10 +4091,55 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  // Introduce the readable wind-up once it can actually threaten the party.
+  // After that Hellor and the machine still use their established planner.
+  if(side==="enemy"&&(hellorPattern||giantPattern)&&!actor.stagePatternIntroduced&&canChoose("fire")){
+    const spec=characterCommand(actorName(side),"fire",COMMANDS.fire,side),origin=grid[side];
+    const candidate=opposingSides(battle,side).find(id=>{
+      const cells=stagePatternCells(grid,origin,spec,patternAxis(origin,grid[id]));
+      return cells.some(p=>footprint(grid[id]).some(q=>p.x===q.x&&p.y===q.y));
+    });
+    if(candidate&&reserve(battle,side,"fire",undefined,candidate)){
+      actor.stagePatternIntroduced=true;actor.previousAction="fire";actor.decision=(actor.decision??0)+1;return;
+    }
+  }
   const opener=grid.authoredOpening?.opener;
   if(enemySide&&opener?.side===side&&battle.tick===0&&battle[opener.target]?.hp&&
     adjacent8(grid[side],grid[opener.target])&&reserve(battle,side,opener.command,undefined,opener.target)){
     actor.previousAction=opener.command;actor.decision=1;return;
+  }
+  if(enemySide&&chapterTen){
+    const from=grid[side];
+    const adjacent=opposingSides(battle,side).filter(id=>adjacent8(from,grid[id]));
+    const book=(id,aim=target)=>{
+      if(!reserve(battle,side,id,undefined,aim))return false;
+      actor.previousAction=id;actor.decision=(actor.decision??0)+1;return true;
+    };
+    if(chapterTen==="secondWave"){
+      // Commitment windows begin together (1, 7, 13, …); each eligible
+      // enemy shows a blue ★ three slots later. Out-of-range enemies still move.
+      if(battle.tick%6===0&&adjacent.length){
+        const aim=adjacent.includes(target)?target:adjacent[0];
+        if(book("heavy",aim))return;
+      }
+      if(adjacent.length&&book("wait"))return;
+      const moves=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}));
+      const metric=p=>Math.min(...opposingSides(battle,side).map(id=>distance(p,grid[id])));
+      const next=moves.filter(p=>metric(p)<metric(from)).sort((a,b)=>metric(a)-metric(b))
+       .find(p=>canChoose("move",p)||canChoose("climb",p));
+      if(next&&reserve(battle,side,canChoose("move",next)?"move":"climb",next))return;
+      if(book("wait"))return;
+    }
+    if(chapterTen==="pierrot"){
+      if(opposingSides(battle,side).some(id=>fireReaches(from,grid[id],grid))&&book("fire"))return;
+    }
+    if(chapterTen==="kakuri"&&adjacent.length){
+      const aim=adjacent.includes(target)?target:adjacent[0];
+      if(book("heavy",aim)){
+        grid.kakuriHeading=kakuriHeading(from,grid[aim]);return;
+      }
+      if(book("wait"))return;
+    }
   }
   // A role changes priorities without replacing the common movement/timing rules.
   if(guardRoleName(side)){
@@ -4026,10 +4176,20 @@ function planGridActor(battle, side) {
     }
     if(reserve(battle,side,"wait"))return;
   }
-  // Give players one plainly telegraphed chance to match the boss's red impact.
-  if(side==='enemy'&&battle.tick===0&&isFinalDuel(parent.shakudo)&&fireReaches(grid[side],grid[target],grid)
-      &&reserve(battle,side,'fire',undefined,target)){
-    actor.previousAction='fire';actor.decision=1;return;
+  // The original opener is still the earliest/clearest red clash. If it
+  // missed, telegraph one additional cast using ordinary timing and costs.
+  if(side==='enemy'&&isFinalDuel(parent.shakudo)){
+    const opener=battle.tick===0;
+    const repeat=stagedStory&&battle.tick>=7&&!grid.finalMonitorTick&&!grid.finalClashRetry;
+    if((opener||repeat)&&fireReaches(grid[side],grid[target],grid)&&reserve(battle,side,'fire',undefined,target)){
+      actor.previousAction='fire';
+      actor.decision=(actor.decision??0)+1;
+      if(repeat){
+        grid.finalClashRetry=lastAction(actor).id;
+        reportGrid(battle,`ブーンサテライツ再装填：${lastAction(actor).impact}枠目に発動。赤い★を合わせる好機！`);
+      }
+      return;
+    }
   }
   if(practice&&enemySide){const choice=chooseDummy(practice.mode,grid[side],grid[target],canChoose,practice.map);if(choice)reserve(battle,side,choice.id,choice.destination,target);return;}
   if(isMagnetic(actorName(side))){
@@ -4309,6 +4469,11 @@ function advanceGrid(battle, tick) {
   }
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
   const punch=actions.enemy;
+  if(chapterTen==="kakuri"&&punch?.spec?.name==="盾撃"&&punch.impact===tick&&punch.status==="pending"&&!stopped.has("enemy")){
+    battle.grid.kakuriRecoveryFrom=tick+1;
+    battle.grid.kakuriRecoveryThrough=tick+KAKURI_RECOVERY;
+    reportGrid(battle,`盾撃の戻りが遅れた！ 次の${KAKURI_RECOVERY}枠は正面から反撃できる。`);
+  }
   // Even a dodge or a whiff gives the attacker a recovery window. Stopping the
   // punch before it releases is different: no spent motion, so no opening.
   if(cyborgLesson&&punch?.spec?.cyborgHeavy&&punch.status==="pending"&&punch.impact===tick&&!stopped.has("enemy")){
@@ -4388,6 +4553,17 @@ function advanceGrid(battle, tick) {
     const analyzed=(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?hit.from:teamOf(hit.from)]?.[hit.to]:battle.grid.analysis?.[hit.to])>=tick;
     const armoredCyborg=rozaCyborgBoost&&teamOf(hit.to)==="enemy";
     const cageOpening=cageShieldCycle&&hit.to==="enemy"&&cageShieldAt(tick).open;
+    if(chapterTen==="kakuri"&&hit.to==="enemy"){
+      const from=battle.grid[hit.from],bossAt=battle.grid.enemy,heading=battle.grid.kakuriHeading;
+      const front=(from.x-bossAt.x)*heading.x+(from.y-bossAt.y)*heading.y>0;
+      if(kakuriOpen(battle,tick)){
+        hit.damage=Math.round(hit.damage*1.35);hit.multiplier*=1.35;
+        event(battle,"盾の戻り際に命中！");
+      }else if(front){
+        hit.damage=Math.max(1,Math.round(hit.damage*.55));hit.multiplier*=.55;
+        event(battle,"正面の盾で軽減。側面か盾撃後の隙を狙おう。");
+      }
+    }
     if(analyzed){
       const multiplier=armoredCyborg?3:analysisMultiplier*(cageOpening?CAGE_OPEN_ANALYZED_BONUS:1);
       hit.damage=Math.round(hit.damage*multiplier);hit.multiplier*=multiplier;hit.analyzed=true;
@@ -5095,6 +5271,17 @@ function bindBattleGrid({
        if(fox||shot)button.animate?.([{filter:"brightness(1)"},{filter:fox?"brightness(2) sepia(.8) saturate(3)":"brightness(2.5) saturate(.5)",offset:.3},{filter:"brightness(1)"}],{duration:600});
       }
       if(id==="enemy"&&cyborgSeam(battle,battle.tick+1))button.className+=" cyborg-seam-open";
+      if(chapterTen==="kakuri"){
+        let badge=button.querySelector(".kakuri-shield-badge");
+        if(id==="enemy"&&battle.enemy.hp>0&&battle.phase!=="finished"){
+          button.dataset.kakuriShield=kakuriOpen(battle,battle.tick+1)?"隙":kakuriArrow(battle.grid.kakuriHeading);
+          if(!badge){badge=document.createElement("span");badge.className="kakuri-shield-badge";badge.setAttribute("aria-hidden","true");button.append(badge);}
+          badge.textContent=button.dataset.kakuriShield;
+        }else{
+          delete button.dataset.kakuriShield;
+          badge?.remove();
+        }
+      }
       if(id==="enemy"&&cageShieldCycle&&cageShieldAt(battle.tick+1).open&&battle.phase!=="finished")button.className+=" cage-shield-open";
       if(id&&(battle.grid.versusMode?battle.grid.analysisBy?.[battle.grid.versusMode==='ffa'?controlled:teamOf(controlled)]?.[id]:battle.grid.analysis?.[id])>=battle.tick)button.className+=" v14-analyzed";
       const rushStart = rush && label === cellName(landingOrigin);
@@ -5116,12 +5303,14 @@ function bindBattleGrid({
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
         landingOption ? currentLanding ? "空中技の着地点" : "着地点に変更" : "",
         selectable ? controlled === id ? "選択中の味方" : "操作キャラに選ぶ" : ""].filter(Boolean);
+      if(button.dataset.kakuriShield)details.push(button.dataset.kakuriShield==="隙"?"盾の隙":"盾の正面 "+button.dataset.kakuriShield);
       if(button.dataset.moveReady==="true")details.push(climbable?"跳び乗りを予約":"移動を予約");
       else if(cell.blocked)details.push(cell.blocked);
       button.setAttribute("aria-label", details.join("、"));
     }
 
-    const notices=threats.map(({side,action})=>{
+    const patternWarnings=threats.filter(t=>t.action.spec?.pattern);
+    const notices=threats.filter(t=>!t.action.spec?.pattern).map(({side,action})=>{
       const fox=actorName(side)==='那由多'&&action.spec?.area==='fox';
       const who=online?nameFor(side)+" ":battle.enemy2?shortNames[side]+" ":"";
       const title=actionTitle(battle,side,action);
@@ -5134,7 +5323,9 @@ function bindBattleGrid({
     const cyborgOpen=cyborgSeam(battle,battle.tick+1)&&battle.phase==="running";
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
-    const cueLabels=[];
+    const cueLabels=patternWarnings.map(({action})=>
+      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="giantSweep"?"正面帯から離れる":"範囲外へ／ロザの青を同じ★へ"}`);
+    if(patternWarnings.length)cue.dataset.fireForecast="true";
     for(const move of magnetic){
       const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";
       cueLabels.push(`${move.impact}枠目 ${name}：${nameFor(move.target)} → ${cellName(move.to)}`);
@@ -5142,10 +5333,24 @@ function bindBattleGrid({
     if(magnetic.length)cue.dataset.fireForecast="true";
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
     else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
+    if(chapterTen==="pierrot"&&notices.some(n=>n.text.includes("道化の一撃")))cueLabels.push("道化の一撃 · 赤い予告マスから離脱");
+    if(chapterTen==="secondWave"&&notices.some(n=>n.text.includes("同時強打")))cueLabels.push("同時強打 · 青の★にロザの黄「一閃」を合わせる");
+    if(chapterTen==="kakuri"&&battle.phase!=="finished"&&battle.enemy.hp>0){
+      const next=battle.tick+1;
+      const swing=battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.name==="盾撃");
+      cueLabels.push(kakuriOpen(battle,next)?`盾の隙 · ${battle.grid.kakuriRecoveryThrough}枠目まで`:
+        `盾の正面 ${kakuriArrow(battle.grid.kakuriHeading)} · 側面が有効${swing?`／${swing.impact+1}〜${swing.impact+KAKURI_RECOVERY}枠目に隙`:""}`);
+    }
     if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
     if(cyborgOpen)cueLabels.push(`継ぎ目露出 · あと${battle.grid.cyborgOpenThrough-battle.tick}枠`);
     else if(cyborgWindup)cueLabels.push(`${cyborgWindup.impact}枠目★ 装甲拳 · 発動後に隙`);
     if(cyborgOpen||cyborgWindup)cue.dataset.fireForecast="true";
+    const retryId=battle.grid.finalClashRetry;
+    const retryCast=retryId&&battle.enemy.actions.find(a=>a.id===retryId&&a.status==="pending"&&a.impact>battle.tick);
+    if(retryCast&&!battle.grid.finalMonitorTick){
+      cueLabels.push(`${retryCast.impact}枠目★ ブーンサテライツ再装填 · 赤い★を合わせる`);
+      cue.dataset.fireForecast="true";
+    }
     if(cyborgOpen)cue.title="今から着弾する攻撃が装甲の継ぎ目を捉えます。";
     cue.textContent=[...cueLabels,...notices.filter(n=>!cyborgWindup||!n.text.includes("装甲拳")).map(n=>n.text)].join(" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
     if(cageShieldCycle&&battle.phase!=="finished"&&battle.enemy.hp>0){
