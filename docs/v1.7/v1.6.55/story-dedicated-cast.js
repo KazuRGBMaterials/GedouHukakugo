@@ -101,32 +101,46 @@
  function drawAftermathGuard(ctx,name,cx,feet,width,height,{beat=0,age=0,reduced=false}={}){
   if(name!=='メイジ'&&name!=='ロザ')return false;
   const mage=name==='メイジ',im=aftermathSheet(name),sheetReady=im.naturalWidth===1024&&im.naturalHeight===384;
-  const p=mage||beat===0?0:beat>1||reduced?1:Math.min(1,age/330);
-  const lift=p*p*(3-2*p),left=!mage&&p>=.82;
+  const p=beat===0?0:beat>1||reduced?1:Math.min(1,age/540);
+  const left=!mage&&p>=.87;
   const k=Math.min(width/96,height*.78/104);
   ctx.save();
   try{
-   if(!mage){
-    // A stylized sword arc for the game sprite. The ending pose remains lowered.
-    const side=left?-1:1;
-    const a=-1.16+2.46*lift;
-    ctx.save();
-    ctx.translate(cx+side*18*k,feet-(64-12*lift)*k);ctx.scale(side*k,k);ctx.rotate(a);
-    ctx.lineJoin='round';ctx.lineCap='round';
-    ctx.strokeStyle='#251f2c';ctx.lineWidth=9;
-    ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(38,0);ctx.lineTo(48,-3);ctx.stroke();
-    ctx.strokeStyle='#72798f';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(39,0);ctx.lineTo(47,-3);ctx.stroke();
-    ctx.strokeStyle='#dae3e9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,-1);ctx.lineTo(40,-1);ctx.lineTo(47,-3);ctx.stroke();
-    ctx.strokeStyle='#bb9468';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(4,-6);ctx.lineTo(4,6);ctx.stroke();
-    ctx.restore();
-   }
-   if(sheetReady&&(mage||!left)){
+   if(left){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+   let drawn;
+   if(sheetReady&&!left){
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(im,256,128,128,128,cx-64*k,feet-112*k,128*k,128*k);
-    return true;
+    drawn=true;
+   }else drawn=draw(ctx,name,cx,feet,width,height,{reduced:true});
+   if(!drawn||mage)return drawn;
+   // Keep the edge aligned with the sheath. Only insertion depth changes.
+   const hipX=left?cx+5*k:cx+10*k,hipY=feet-(left?48:42)*k;
+   ctx.translate(hipX,hipY);ctx.scale(k,k);ctx.rotate(-.97);
+   ctx.lineJoin='round';ctx.lineCap='round';
+   const stroke=(color,size,x1,y1,x2,y2)=>{
+    ctx.strokeStyle=color;ctx.lineWidth=size;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+   };
+   stroke('#211a24',9,-40,0,0,0);
+   stroke('#493746',5,-38,0,-1,0);
+   stroke('#9e795e',2,-37,-2,-2,-2);
+   stroke('#c4a17b',3,-1,-3,-1,3);
+   const insert=Math.min(1,p/.76),exposed=41*(1-insert*insert*(3-2*insert));
+   if(exposed>0.5){
+    stroke('#272333',6,1,0,exposed,0);
+    stroke('#aebacd',3,.8,0,exposed-.35,0);
+    stroke('#e8e9e9',1,1,-1.1,exposed-.4,-1.1);
    }
-   if(left){ctx.translate(cx*2,0);ctx.scale(-1,1);}
-   return draw(ctx,name,cx,feet,width,height,{reduced:true});
+   stroke('#291e28',6,exposed+2,0,exposed+13,0);
+   stroke('#aa8059',2,exposed+4,-.6,exposed+12,-.6);
+   stroke('#c6a076',3,exposed+1,-5,exposed+1,5);
+   if(beat===1&&p<.87){
+    // A small gloved hand follows the grip and releases once it seats.
+    const grip=exposed+8;
+    ctx.fillStyle='#201923';ctx.beginPath();ctx.ellipse(grip,0,5,4,0,0,Math.PI*2);ctx.fill();
+    stroke('#86645c',1.6,grip-2,-2,grip+2,-2);
+   }
+   return true;
   }finally{ctx.restore();}
  }
  window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){imageFor(primary);imageFor(support);imageFor(others);imageFor(adjustment);}});
