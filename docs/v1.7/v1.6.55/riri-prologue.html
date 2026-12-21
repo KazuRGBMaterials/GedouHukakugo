@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>外道不覚悟｜灼道・別導入試遊</title>
+<style>
+*{box-sizing:border-box}html{background:#10141b;color:#fbecd8;color-scheme:dark}body{margin:0;font:16px/1.6 system-ui,sans-serif}main{margin:auto;max-width:900px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}header,nav{display:flex;justify-content:space-between;align-items:center;gap:10px}header{padding:2px 0 10px}small{color:#c4bcb2}h1{font-size:18px;letter-spacing:.11em;margin:0}figure{position:relative;background:#08090d;margin:0;overflow:hidden;border-radius:9px 9px 0 0;height:min(53svh,470px);min-height:200px;isolation:isolate}figure img{width:100%;height:100%;object-fit:contain;display:block;transition:opacity .25s;opacity:1}figure.black img{opacity:0}figure.black{background:#020305}section{padding:12px 16px 14px;background:#1b2431;border:1px solid #435163;border-radius:0 0 9px 9px}#who{font-size:14px;color:#ffd0a0;margin:0;min-height:1.6em}#line{white-space:pre-line;margin:5px 0 10px;min-height:3.15em;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(16px,3.4vw,22px)}button,a{font:inherit}button,.go{display:inline-grid;place-items:center;min-height:44px;padding:6px 14px;border-radius:7px;cursor:pointer;border:1px solid #d69c69;background:#ffc68e;color:#23180f;font-weight:700;text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}a:not(.go){color:#d8c1aa;text-underline-offset:4px;font-size:13px}footer{margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}button:disabled{opacity:.55;cursor:wait}
+@media(orientation:landscape) and (max-height:490px){main{display:grid;grid-template-columns:60% 40%;gap:0}header,footer{grid-column:1/-1}figure{height:calc(100svh - 98px);min-height:0;border-radius:9px 0 0 9px}section{display:flex;flex-direction:column;justify-content:center;padding:8px 12px;border-radius:0 9px 9px 0}#line{font-size:16px}h1{font-size:16px}}
+@media(prefers-reduced-motion:reduce){figure img{transition:none}}
+</style>
+<main><header><h1>外道不覚悟｜灼道</h1><small>別導入・試遊</small></header>
+<figure id="frame"><img id="art" width="1280" height="720" alt="シェルターの外で、リリと幼いレインがボールで遊んでいる" src="riri-playing.webp"></figure>
+<section aria-live="polite"><p id="who"></p><p id="line">読み込み中…</p><nav><small id="step"></small><button id="next" type="button" disabled>次へ</button></nav></section>
+<footer><a href="./riri-awakening.html">導入を飛ばして覚醒へ</a><a href="./?opening=1">旧オープニングを見る</a></footer></main>
+<script>
+const scenes=[
+ {who:'レイン',line:'今の、わざとでしょ。リリ、もう一回！',pic:'play'},
+ {who:'リリ',line:'わかった。今度はちゃんと投げるよ。',pic:'play'},
+ {who:'',line:'ボールが二人の間を抜けて、門の方へ転がっていく。',pic:'play'},
+ {who:'リリ',line:'……待って。',pic:'play'},
+ {who:'',line:'門のそばに、フードをかぶった人影が立っていた。',pic:'shadow'},
+ {who:'',line:'',pic:'black'}
+];
+const frame=document.querySelector('#frame'),art=document.querySelector('#art'),who=document.querySelector('#who'),line=document.querySelector('#line'),step=document.querySelector('#step'),next=document.querySelector('#next');
+const silhouette='../v1.6.54/opening-assets/13.webp';
+const shadow=new Image();shadow.src=silhouette;
+let i=0,ready=false;
+function show(){const s=scenes[i];who.textContent=s.who;line.textContent=s.line;step.textContent=(i+1)+' / '+scenes.length;frame.classList.toggle('black',s.pic==='black');art.setAttribute('aria-hidden',String(s.pic==='black'));
+ if(s.pic==='shadow'){art.src=silhouette;art.alt='シェルターに近づく、フードをかぶった人影';}
+ next.textContent=i===scenes.length-1?'覚醒へ':'次へ';}
+function start(){if(ready)return;ready=true;next.disabled=false;show();}
+function advance(){if(!ready)return;if(i===scenes.length-1){location.assign('./riri-awakening.html');return;}i++;show();}
+if(art.complete)start();else{art.addEventListener('load',start,{once:true});art.addEventListener('error',start,{once:true});setTimeout(start,4500);}
+next.addEventListener('click',advance);
+document.addEventListener('keydown',e=>{if(!e.repeat&&e.key==='Enter'&&e.target===document.body){e.preventDefault();advance();}});
+</script></html>
