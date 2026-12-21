@@ -1587,6 +1587,19 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <link rel="stylesheet" href="../../v1.6.38/battle-visual-hd.css?v=1">
 <script src="../../v1.6.54/author-battle-data.js?v=1" data-optional="true"></script>
 <script src="../../v1.6.54/author-project.js?v=1" data-optional="true"></script>
+<style>
+#battle-cutin .final-supply{box-sizing:border-box;display:grid;gap:clamp(4px,1.2vh,12px);justify-items:center;align-content:center;width:min(530px,94%);max-height:96%;overflow:auto;padding:clamp(8px,2vh,24px);color:#e7f5f3;background:radial-gradient(ellipse at 50% 43%,#3f706a 0%,#1b393c 47%,#101a22 95%);border:1px solid #85b8ad;border-radius:14px;text-align:center}
+.final-supply-title{color:#b5ffdf;font:800 clamp(16px,5vw,31px) system-ui;letter-spacing:.15em}
+.final-supply-cast{display:flex;align-items:end;justify-content:center;gap:clamp(10px,3vw,30px);height:clamp(54px,24vh,160px)}
+.final-supply-cast canvas{width:auto;height:100%;object-fit:contain}
+.final-supply-cast canvas:last-child{height:63%}
+.final-supply-lines{font:600 clamp(14px,4vw,19px) system-ui;line-height:1.45}
+.final-supply-lines b{color:#b5ffdf;margin-inline-end:.5em}
+.final-supply-recovery{font:800 clamp(13px,4vw,19px) system-ui;color:#c6ffe0;margin:0}
+.final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
+</style>
+<script src="battle-final-supply.js?v=1" data-optional="true"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2020,6 +2033,8 @@ el("battle-log-open").onclick=()=>{if(battleLogDialog.open)return;battleLogDialo
 el("battle-log-close").onclick=()=>battleLogDialog.close();
 battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.replaceChildren();delete list.dataset.key;});
 const finalDuel=isFinalDuel(bridge);
+const supplyRules=window.GedouFinalSupply;
+const finalSupplyEnabled=supplyRules?.enabled(bridge,launchParams.get("finalSupply")==="1");
 const team=lineup.split(',');
 const six=special==='six';
 const cage=special==='cage';
@@ -2649,7 +2664,7 @@ function clearBattleCutin(){
  cutinActive=false;cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');cutinOverlay.replaceChildren();
 }
 document.addEventListener('keydown',e=>{if(cutinActive){
- const skip=cutinOverlay.querySelector('[data-finale-monitor] button');
+ const skip=cutinOverlay.querySelector('[data-finale-monitor] button, [data-cutin-continue]');
  if(skip&&e.key==='Escape'){e.preventDefault();skip.click();return;}
  if(skip&&e.target===skip&&['Tab','Enter',' '].includes(e.key))return;
  e.preventDefault();e.stopImmediatePropagation();
@@ -2669,6 +2684,7 @@ function harvestSlashSound(index){
 function presentBattleTick(processed,done){
  const entries=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick)entries.unshift({finalMonitor:true});
+ if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
  clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0;
  const valid=()=>owner===cutinEpoch&&battle===current&&battle.tick===tick;
@@ -2681,7 +2697,17 @@ function presentBattleTick(processed,done){
   if(!valid()){discard();return;}
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
-  if(entry.finalMonitor){
+  if(entry.finalSupply){
+    const stage=supplyRules.make(entry.finalSupply);const priorFocus=document.activeElement;
+    stage.next.addEventListener('click',()=>{
+     if(!valid())return;
+     if(document.activeElement===stage.next)priorFocus?.focus?.({preventScroll:true});
+     cutinOverlay.setAttribute('aria-hidden','true');
+     show().catch(fail);
+    },{once:true});
+    display(stage.node);cutinOverlay.setAttribute('aria-hidden','false');stage.next.focus({preventScroll:true});return;
+   }
+   if(entry.finalMonitor){
    const monitor=makeMonitor();let frame=0;const priorFocus=document.activeElement;
    const leave=()=>{clearTimeout(cutinTimer);cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===monitor.skip)priorFocus?.focus?.({preventScroll:true});return show();};
    const next=()=>{if(frame>=memories.length)return leave();monitor.show(frame++);later(next,1650);};
@@ -2816,6 +2842,12 @@ function stepBattle() {
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
   finalDuelStoryBeat();
+  const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
+  if(supply){
+    battle.events.unshift("アンジェ「みんな避難させたよ！」 メイと補給到着。"+
+      (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
+    battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
+  }
   if(jessicaLesson&&battle.grid?.jessicaPauseCue&&battle.phase==="running"){
     battle.grid.jessicaPauseCue=false;
     paused=true;visibilityPause=false;remaining=intervalMs;
