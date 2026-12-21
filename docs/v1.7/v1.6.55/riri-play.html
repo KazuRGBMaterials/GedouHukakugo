@@ -17,6 +17,21 @@
 .field.omen .field-pad,.field.black .field-pad{z-index:8}
 .actor{width:clamp(52px,14vw,116px)}
 @media(orientation:landscape) and (max-height:480px){.field{height:calc(100svh - 83px);min-height:155px}.field-pad{bottom:7px}.stick{width:68px}#act{width:43px}.actor{width:clamp(50px,10vw,91px)}}
+
+.field .actor .pixel-sheet{display:none}
+.field .actor.has-art .pixel-sheet{display:block}
+.field .actor.has-art .body{display:none}
+.field .actor.has-art.moving{animation:none}
+.actor#rain{width:clamp(57px,15.1vw,118px)}
+.actor#riri{width:clamp(65px,17vw,135px)}
+.actor#nina{width:clamp(43px,10.5vw,80px)}
+.actor#rita{width:clamp(57px,13vw,105px)}
+.actor#geo{width:clamp(67px,15vw,121px)}
+@media(orientation:landscape) and (max-height:480px){
+.actor#rain{width:clamp(49px,9vw,92px)}
+.actor#riri,.actor#geo{width:clamp(56px,10vw,102px)}
+.actor#nina{width:clamp(39px,6.5vw,65px)}
+.actor#rita{width:clamp(48px,8.5vw,88px)}}
 </style>
 <main>
 <header><h1>外道不覚悟｜灼道</h1><small>ある日の中庭</small></header>
@@ -27,7 +42,7 @@
 </div>
 <section class="dialog"><div role="status" aria-live="polite"><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
-<footer><a href="./riri-awakening.html">導入を飛ばして覚醒へ</a><a href="./riri-prologue.html">一枚絵版を見る</a></footer></main>
+<footer><a href="./riri-awakening.html">導入を飛ばして覚醒へ</a><a href="./riri-prologue.html">一枚絵版を見る</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -138,6 +153,29 @@ const styles={
  rita:{name:'リタ',hair:'#534370',shine:'#76638f',top:'#a18393',bottom:'#43364d',age:'woman'},
  geo:{name:'ジオ',hair:'#788c9c',shine:'#afc9d2',top:'#b2ab90',bottom:'#535751',age:'man'}
 };
+const classicArt=new URLSearchParams(location.search).get('art')==='classic';
+if(classicArt){$('alternate-art').href='./riri-play.html';$('alternate-art').textContent='フィールド風の絵柄で遊ぶ';}
+const artCfg=Object.create(null);
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+function paintActor(el,row,col,flip){
+ const art=artCfg[el.id];if(!art)return;
+ const key=row+':'+col+':'+flip;if(art.key===key)return;
+ art.key=key;art.bitmap.setAttribute('x',String(-112*col));art.bitmap.setAttribute('y',String(-144*row));
+ art.flip.setAttribute('transform',flip?'translate(96 0) scale(-1 1)':'');
+}
+function mountAtlas(el){
+ if(classicArt)return;
+ const outer=document.createElementNS(NS,'g');outer.setAttribute('class','pixel-sheet');outer.setAttribute('aria-hidden','true');
+ const sight=document.createElementNS(NS,'svg');
+ sight.setAttribute('x','0');sight.setAttribute('y','-16');sight.setAttribute('width','96');sight.setAttribute('height','124');sight.setAttribute('viewBox','0 0 112 144');sight.setAttribute('overflow','hidden');
+ const bitmap=document.createElementNS(NS,'image');
+ bitmap.setAttribute('width','336');bitmap.setAttribute('height','432');bitmap.setAttribute('preserveAspectRatio','none');
+ sight.append(bitmap);outer.append(sight);el.insertBefore(outer,el.lastElementChild);
+ artCfg[el.id]={bitmap,flip:outer,key:''};
+ bitmap.addEventListener('load',()=>el.classList.add('has-art'),{once:true});
+ bitmap.setAttribute('href','./courtyard-sprites/'+el.id+'.webp');
+ paintActor(el,el.id==='riri'?1:0,0,el.id==='riri');
+}
 function sprite(id,x,y,fam){
  const s=styles[id],g=document.createElementNS(NS,'svg');g.id=id;g.classList.add('actor');if(fam)g.classList.add('fam');g.setAttribute('viewBox','0 0 96 126');g.setAttribute('role','img');g.setAttribute('aria-label',s.name);g.style.setProperty('--x',x+'%');g.style.setProperty('--y',y+'%');
  const long=s.age==='girl'||s.age==='woman',skirt=s.age==='girl';
@@ -153,11 +191,12 @@ function sprite(id,x,y,fam){
  (id==='rain'?'<path d="m65 27 2-4 2 4 5 1-4 3 1 4-4-2-4 2 1-4-4-3Z" fill="#ffcf61" stroke-width="1"/>':'')+
 
  '</g><text class="tag" x="48" y="123">'+s.name+'</text>';
- $('field').insertBefore(g,$('ball'));return g;
+ $('field').insertBefore(g,$('ball'));mountAtlas(g);return g;
 }
 sprite('rita',15,36,true);sprite('geo',29,38,true);const nina=sprite('nina',46,29,true);
 const rain=sprite('rain',18,14,false),riri=sprite('riri',57,14,false);riri.classList.add('facing-left');
 const stick=new JoystickInput($('stick'),$('knob')),keys=new Set();
+let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
@@ -209,6 +248,14 @@ function loop(t){
   if(phase==='chase'&&x>=74&&y>=19){x=Math.min(x,78);target=null;phase='shadow';releaseMoves();$('field').classList.add('omen');say('リリ','レイン。……待って。');}
  }
  const moving=Math.hypot(x-px,y-py)>.03;if(Math.abs(x-px)>.015)face=x<px?-1:1;else if(phase==='shadow')face=1;
+ if(moving){
+  if(!wasMoving)walkAt=t;
+  const dx=x-px,dy=y-py;
+  if(Math.abs(dy)>Math.abs(dx)*.8){atlasRow=dy>0?2:0;atlasFlip=false;}
+  else if(Math.abs(dx)>.012){atlasRow=1;atlasFlip=dx<0;}
+ }else if(phase==='shadow'||t<until){atlasRow=1;atlasFlip=false;}
+ const step=moving&&!motionPreference.matches?([1,0,2,0][Math.floor((t-walkAt)/115)%4]):0;
+ paintActor(rain,atlasRow,step,atlasFlip);wasMoving=moving;
  rain.style.setProperty('--x',x+'%');rain.style.setProperty('--y',y+'%');rain.classList.toggle('moving',moving);rain.classList.toggle('facing-left',face<0);rain.classList.toggle('reaching',t<until);
  if(flight){
   const f=flight,q=limit((t-f.start)/(f.end-f.start),0,1);
