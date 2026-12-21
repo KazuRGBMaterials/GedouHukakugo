@@ -32,13 +32,31 @@
 .actor#riri,.actor#geo{width:clamp(56px,10vw,102px)}
 .actor#nina{width:clamp(39px,6.5vw,65px)}
 .actor#rita{width:clamp(48px,8.5vw,88px)}}
+
+.yard-actions{--key-size:clamp(41px,11vw,53px);position:relative;width:calc(var(--key-size)*2.38);height:calc(var(--key-size)*2.36 + 17px);display:block;}
+.yard-actions button{position:absolute;box-sizing:border-box;min-width:0;width:var(--key-size);height:var(--key-size);border-radius:50%;border:1.5px solid #c5cbd5;background:#293038;color:#ecedee;box-shadow:0 2px 7px #15192199;font:bold clamp(15px,4vw,20px) system-ui;line-height:1;padding:0;touch-action:manipulation;}
+.yard-actions button small{display:block;margin-top:2px;font:9px system-ui;color:inherit;}
+.yard-actions button:disabled{opacity:1;border-color:#919aa7;background:#424952;color:#e2e5e8;cursor:default;}
+.yard-actions .key-x,.yard-actions .key-b{left:calc((100% - var(--key-size))/2)}
+.yard-actions .key-x{top:0}.yard-actions .key-b{top:calc(var(--key-size)*1.36)}
+.yard-actions .key-y,.yard-actions #act{top:calc(var(--key-size)*.68)}
+.yard-actions .key-y{left:0}
+.yard-actions #act{right:0;width:var(--key-size);height:var(--key-size);border-color:#ffe9c2;background:#f7c88c;color:#2b1c18;}
+.yard-actions #act:disabled{background:#424952;color:#e2e5e8;border-color:#919aa7;opacity:1}
+.yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;}
+@media(orientation:landscape) and (max-height:480px){.yard-actions{--key-size:40px;}}
 </style>
 <main>
 <header><h1>外道不覚悟｜灼道</h1><small>ある日の中庭</small></header>
 <div class="field" id="field" role="group" aria-label="レインがリリと遊ぶ、シェルターの中庭">
 <svg class="shadow" viewBox="0 0 80 145" aria-label="門のそばの人影"><path fill="#211a30" stroke="#483c53" stroke-width="2" d="M14 130 22 64Q13 35 39 7 65 29 58 64L70 133 51 139 40 130 28 140Z"/><path fill="#0e0d16" d="M25 47 40 21 53 48 48 64 31 62Z"/></svg>
 <div class="ball" id="ball" aria-hidden="true"></div>
-<div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action"><button type="button" id="act" aria-labelledby="act-text">A</button><span id="act-text">リリに近づく</span></div></div>
+<div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
+<button class="key-x" type="button" disabled aria-label="X：スキル（まだ使えません）">X<small>スキル</small></button>
+<button class="key-y" type="button" disabled aria-label="Y：スキル（まだ使えません）">Y<small>スキル</small></button>
+<button type="button" id="act" aria-labelledby="act-text">A</button>
+<button class="key-b" type="button" disabled aria-label="B：ジャンプ（この場面では使いません）">B<small>ジャンプ</small></button>
+<span id="act-text">リリに近づく</span></div></div>
 </div>
 <section class="dialog"><div role="status" aria-live="polite"><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
