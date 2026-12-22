@@ -1835,7 +1835,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=19;
+const TIMELINE_REV=20;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1933,7 +1933,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3065,6 +3065,42 @@ for(const chapter of data){
   add.forEach((row,index)=>{chapter.timelineCast[start+index]=row[1];});
  }
 }
+
+// Author correction 2026-12-23: separate discrimination from Nayuta's account of her past.
+// Reorder the confession before the everyday-life scenes, preserving all existing save indices.
+{
+ const chapter=data[5],old=chapter.events,exact=text=>{
+  const i=old.indexOf(text);if(i<0||old.lastIndexOf(text)!==i)throw Error('那由多の修正位置が見つかりません: '+text);return i;
+ };
+ const at=exact('レイン｜那由多。あなたなんで私たちを襲ってきたの？')+1;
+ const from=exact('時系列｜ある日の食事　／　那由多の過去');
+ const end=exact('レイン｜そんな危なっかしい子、放っとけないじゃない……')+1;
+ const skip=new Set([exact('那由多｜いいの、慣れてるから'),exact('ロザ｜そんなもん、慣れる必要ねえ')]);
+ const range=(a,b)=>Array.from({length:b-a},(_,i)=>a+i);
+ const order=[...range(0,at),...range(from,end).filter(i=>!skip.has(i)),...range(at,from),...range(end,old.length)];
+ const map=Object.fromEntries(order.map((i,j)=>[i,j]));map[old.length]=order.length;
+ for(const i of skip)map[i]=map[end-1];
+ chapter.rev19Index=map;
+ const remapObj=obj=>Object.fromEntries(Object.entries(obj).filter(([i])=>!skip.has(+i)&&map[i]!==undefined).map(([i,v])=>[map[i],v]));
+ for(const k of ['timelineCast',...Object.keys(chapter).filter(k=>k.endsWith('Sources'))])if(chapter[k])chapter[k]=remapObj(chapter[k]);
+ for(const k of ['priorIndex',...Array.from({length:18},(_,i)=>'rev'+(i+1)+'Index')])if(chapter[k])chapter[k]=Object.fromEntries(Object.entries(chapter[k]).map(([i,v])=>[i,map[v]??v]));
+ for(const k of ['events','origin','directions','battleRules'])if(Array.isArray(chapter[k]))chapter[k]=order.map(i=>chapter[k][i]);
+ chapter.events[map[from]]='時系列｜その日のうちに　／　那由多の過去';
+}
+{
+ const chapter=data[7],at=chapter.events.indexOf('時系列｜那由多が戻った後　／　夏祭り');
+ if(at!==0)throw Error('夏祭り前の挿入位置が見つかりません');
+ const rows=[["時系列｜夏祭りの前　／　街路",[]],["街路｜街中を歩くロザと那由多。すれ違う男たちが、那由多の耳に気づく。",["ロザ","那由多"]],["男A｜見ろよ、妖狐だぜ",["ロザ","那由多"]],["男B｜人間ヅラすんなよ",["ロザ","那由多"]],["街路｜ロザが男たちの方を振り返る。那由多はロザの袖を引いた。",["ロザ","那由多"]],["那由多｜大丈夫。慣れてるから",["ロザ","那由多"],"sad"],["ロザ｜……そんなもん慣れなくていい",["ロザ","那由多"],"neutral"],["街路｜二人は再び歩き出した。",["ロザ","那由多"]],["子ども｜何あの子、耳がわんちゃんだよ",["ロザ","那由多"]],["母親｜シッ……",["ロザ","那由多"]],["街路｜那由多はうつむき、耳を伏せる。",["ロザ","那由多"]],["子ども｜かわいー！",["ロザ","那由多"]],["那由多｜……えっ",["ロザ","那由多"],"surprise"],["街路｜思わず顔を上げた那由多に、子どもが笑顔で手を振る。那由多は戸惑いながら、小さく手を振り返した。",["ロザ","那由多"]],["ロザ｜これから先、ああいう子が増えてくるさ。",["ロザ","那由多"],"smile"]];
+ const map=i=>i+rows.length;
+ chapter.rev19Index=Object.fromEntries(Array.from({length:chapter.events.length+1},(_,i)=>[i,i===0?0:map(i)]));
+ for(const k of ['priorIndex',...Array.from({length:18},(_,i)=>'rev'+(i+1)+'Index')])if(chapter[k])chapter[k]=Object.fromEntries(Object.entries(chapter[k]).map(([i,v])=>[i,map(v)]));
+ for(const k of ['timelineCast',...Object.keys(chapter).filter(k=>k.endsWith('Sources'))])if(chapter[k])chapter[k]=Object.fromEntries(Object.entries(chapter[k]).map(([i,v])=>[map(+i),v]));
+ chapter.events.unshift(...rows.map(r=>r[0]));chapter.origin.unshift(...rows.map(()=>null));chapter.directions.unshift(...rows.map(r=>window.GedouDirection.normalize(r[2]?{expression:r[2]}:{})));
+ if(Array.isArray(chapter.battleRules))chapter.battleRules.unshift(...rows.map(()=>null));
+ rows.forEach((r,i)=>{chapter.timelineCast[i]=r[1];});
+}
+const streetVoices=new Set(['男A','男B','子ども','母親']);
+
 const reordered=location.pathname.endsWith('/rain-finale-story.html');
 const ririOpening=reordered;
  const finaleParams=new URLSearchParams(location.search),gate=window.GedouRainGate;
@@ -3305,7 +3341,7 @@ const rainApologyFace={src:new URL('../v1.6.54/story-assets/rain-awake-tearful.w
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{return gate.read(localStorage)}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&saved.timelineRev===19?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(preview||draftMode||rainRoute||!fullRun){$('save').textContent='本編の記録は変わりません';return;}
  state.timelineRev=TIMELINE_REV;
@@ -3427,7 +3463,7 @@ function faceOf(who){
  const box=$('speaker-picture');
  let view=portraitRenders.get(box);
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
- if(!who||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
+ if(!who||streetVoices.has(who)||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
  const council=state.c===0?window.GedouCouncilArt:null;
