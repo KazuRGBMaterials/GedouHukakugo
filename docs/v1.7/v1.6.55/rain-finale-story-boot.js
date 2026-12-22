@@ -3069,13 +3069,13 @@ const reordered=location.pathname.endsWith('/rain-finale-story.html');
 const ririOpening=reordered;
  const finaleParams=new URLSearchParams(location.search),gate=window.GedouRainGate;
  let fullRun=false,rainRoute=false,rainMusic=null,rainMusicStarted=false,rainCueSeen=new Set(),groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false;
- const LOOP_START=115.1570068,LOOP_END=191.8470181;
+ const LOOP_START=116.47832199546485,LOOP_END=193.3746485260771;
  const rainTitle=()=>location.assign(new URL('./rain-finale.html',location.href).href);
  const startGround=()=>data[11].events.findIndex(e=>e.startsWith('時系列｜一方、地上'));
  const groundOnly=row=>/^[!+](先遣隊|ヘルオル|巨大魔法機械|九煉宝燈|命を燃やす一撃)｜/.test(row||'');
  const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
  function prepareRainTrack(){
-  if(rainBytes)return;const url=new URL('./rain-finale-theme.mp3',location.href);
+  if(rainBytes)return;const url=new URL('./rain-finale-theme-v3.mp3',location.href);
   rainMusic=new Audio(url.href);rainMusic.preload='auto';rainMusic.volume=.62;
   rainMusic.addEventListener('ended',()=>{if(rainMusicStarted&&rainFallback){rainMusic.currentTime=LOOP_START;updateRainMusic()}});
   rainBytes=fetch(url).then(r=>{if(!r.ok)throw Error('BGM '+r.status);return r.arrayBuffer()}).catch(()=>null);
