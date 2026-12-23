@@ -61,7 +61,7 @@
 <section class="dialog"><div role="status" aria-live="polite"><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
 <footer><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
-<script>const finalStoryURL='./two-part-story.html?run='+encodeURIComponent(new URLSearchParams(location.search).get('run')||'');addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href='?run='+encodeURIComponent(new URLSearchParams(location.search).get('run')||'')+'&art=classic';});</script><script>
+<script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const finalStoryURL=yardTrial?'./two-part-story.html?view=trial#awakening':'./two-part-story.html?run='+encodeURIComponent(yardParams.get('run')||'');addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic';});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -172,7 +172,7 @@ const styles={
  geo:{name:'ジオ',hair:'#788c9c',shine:'#afc9d2',top:'#b2ab90',bottom:'#535751',age:'man'}
 };
 const classicArt=new URLSearchParams(location.search).get('art')==='classic';
-if(classicArt){$('alternate-art').href='./riri-play.html';$('alternate-art').textContent='フィールド風の絵柄で遊ぶ';}
+if(classicArt){$('alternate-art').href=yardTrial?'?view=trial':'./two-part-yard.html?run='+encodeURIComponent(yardParams.get('run')||'');$('alternate-art').textContent='フィールド風の絵柄で遊ぶ';}
 const artCfg=Object.create(null);
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 function paintActor(el,row,col,flip){

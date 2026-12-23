@@ -3105,8 +3105,9 @@ const streetVoices=new Set(['男A','男B','子ども','母親']);
 const reordered=true;
 const ririOpening=reordered;
  const finaleParams=new URLSearchParams(location.search),gate=window.GedouRainGate;
+ const trialMode=finaleParams.get('view')==='trial';
  let fullRun=false,rainRoute=false,rainMusic=null,rainMusicStarted=false,rainCueSeen=new Set(),groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false;
- const LOOP_START=116.47832199546485,LOOP_END=193.3746485260771;
+ const LOOP_START=39.58199546485261,LOOP_END=186.556462585034;
  const rainTitle=()=>location.assign(new URL('./two-part-index.html',location.href).href);
  const startGround=()=>data[11].events.findIndex(e=>e.startsWith('時系列｜一方、地上'));
  // Keep all legacy coordinates unchanged for portraits, maps, rules, and saved indices.
@@ -3136,9 +3137,10 @@ const ririOpening=reordered;
  if (data[11].events.length!==108||data[14].events.length!==39||startGround()!==83||!data[14].events[25].includes('時空の狭間からの帰還'))throw Error('二部構成の境界が変更されています。');
  const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
  function prepareRainTrack(){
-  if(rainBytes)return;const url=new URL('./rain-finale-theme-v3.mp3',location.href);
+  if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);
   rainMusic=new Audio(url.href);rainMusic.preload='auto';rainMusic.volume=.62;
   rainMusic.addEventListener('ended',()=>{if(rainMusicStarted&&rainFallback){rainMusic.currentTime=LOOP_START;updateRainMusic()}});
+  rainMusic.addEventListener('timeupdate',()=>{if(rainMusicStarted&&rainFallback&&rainMusic.currentTime>=LOOP_END)rainMusic.currentTime=LOOP_START;});
   rainBytes=fetch(url).then(r=>{if(!r.ok)throw Error('BGM '+r.status);return r.arrayBuffer()}).catch(()=>null);
  }
  function pauseRainTrack(){
@@ -3368,6 +3370,7 @@ const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
 function read(){try{const saved=gate.read(localStorage);return saved&&saved.timelineRev===19?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
+ if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
  if(preview||draftMode||!fullRun){$('save').textContent='本編の記録は変わりません';return;}
  state.timelineRev=TIMELINE_REV;
@@ -3569,11 +3572,12 @@ function clear(m,{keepStage=false}={}){
  cancelCouncilFaceGate();cancelAwakeBedGate();
  if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;delete ctx.canvas.dataset.openingStatus;}
  document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
- $('travel-field').textContent='再訪';
+ document.querySelector('main').classList.toggle('world-navigation',['world-map','trial-list','trial-pick','travel'].includes(m));
+ $('travel-field').textContent='ワールドマップ';
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=preview?'章選択':'表題へ';mode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=trialMode?'試遊一覧':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':preview?'章選択':'表題へ';mode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -4008,7 +4012,68 @@ function otherMenu(){
  for(const [label,path] of archives)$('archive-list').append(btn(label,()=>{if(confirm(label+' を開きますか？'))window.location.href=path}));
  $('tools-back').onclick=title;
 }
+
+const trialGroups=[
+ ...Array.from({length:10},(_,i)=>({part:'mage',chapters:[i+1],title:data[i+1].title})),
+ {part:'mage',chapters:[11,12],title:'あのあかりを横切って'},
+ {part:'mage',chapters:[13,14],title:'炎のさだめ'},
+ {part:'rain',chapters:[11],title:'私たちの世界'},
+ {part:'rain',chapters:[14],title:'日はまた昇る'}
+];
+const trialGroupFor=(part,c)=>trialGroups.find(g=>g.part===part&&g.chapters.includes(c));
+const trialFirst=(group)=>{const c=group.chapters[0];return [c,routeNext(group.part,c,0)];};
+function trialStart(part,c,i){
+ if(!trialMode||!trialGroupFor(part,c)||!Number.isInteger(i)||i<0||i>=data[c].events.length||!finaleVisible(part,c,i)){trialMenu();return;}
+ finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=part==='rain';
+ shortOPPlayed=false;accidentPlayed=false;rainCueSeen.clear();
+ if(rainRoute)prepareRainTrack();
+ state={c,i,point:0,lost:part==='mage'&&c===14?['レイン']:[],slot:'trial-'+Date.now().toString(36),choice:{},complete:false};
+ show();
+}
+function trialFinalBattle(){
+ const i=data[11].events.findIndex(e=>e.startsWith('!巨大魔法機械｜'));
+ if(i>=0)trialStart('rain',11,i);else trialMenu();
+}
+function trialMenu(){
+ ensureWorldStyle();finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=false;
+ clear('trial-list');art.hidden=true;
+ panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
+ $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
+ const intro=btn('プロローグ　ある日の中庭',()=>location.assign(new URL('./two-part-yard.html?view=trial',location.href).href));intro.className='chapter';$('trial-chapters').append(intro);
+ trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
+ $('trial-nav').append(btn('正式版の表題へ',rainTitle));
+}
+function trialPick(g){
+ ensureWorldStyle();preview=true;clear('trial-pick');art.hidden=true;
+ const [startC,startI]=trialFirst(g);
+ panel('<label>SCENE SELECT / NO SAVE</label><h2 id="trial-current-title"></h2><div class="row" id="trial-pick-nav"></div><p class="muted">章の冒頭、各フィールド、各戦闘、代表的な会話から開始できます。</p><div id="trial-scenes" class="shelf"></div>');
+ $('trial-current-title').textContent=g.title;
+ $('trial-pick-nav').append(btn('章の冒頭から',()=>trialStart(g.part,startC,startI),true),btn('章選択へ',trialMenu));
+ for(const c of g.chapters){
+  data[c].events.forEach((l,i)=>{
+   if(!finaleVisible(g.part,c,i))return;
+   const image=scenes[c+'.'+i],previous=scenes[c+'.'+(i-1)];
+   const kind={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]];
+   if(!kind&&(!image||image===previous)&&i%5!==0)return;
+   const [speaker,body='']=l.split('｜');
+   const item=btn('',()=>trialStart(g.part,c,i));item.className='chapter';const label=document.createElement('small');label.textContent=num(c)+'-'+num(i+1)+'　'+(kind||'会話');
+   item.append(label,document.createTextNode(kind?speaker.slice(1):speakerLabel(data[c],i,speaker)+(body?'「'+Array.from(body).slice(0,16).join('')+'…」':'')));
+   $('trial-scenes').append(item);
+  });
+ }
+}
+function trialEnd(){
+ finishRainMusic();const g=trialGroupFor(routePart(),state.c),i=trialGroups.indexOf(g),next=trialGroups[i+1];
+ const reflection=routePart()==='mage'?mageReflections[state.c]:null;
+ clear('end');cover.innerHTML='<strong>PLAYTEST / NO SAVE</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+(g?.title||'試遊')+'</h1>';
+ panel('<label>試遊終了・記録変更なし</label><h2>'+((g?.part==='mage'&&state.c===14)?'青い髪の……':'章の終わり')+'</h2>'+(reflection?'<div class="chapter-reflection"><small>回想</small><p id="reflection-memory"></p><h3>メイジ</h3><article id="reflection-thought"></article></div>':'')+'<div class="row" id="nav"></div>');
+ if(reflection){$('reflection-memory').textContent=reflection[0];$('reflection-thought').textContent=reflection[1];}
+ if(next){const [c,k]=trialFirst(next);$('nav').append(btn('次の章へ',()=>trialStart(next.part,c,k),true));}
+ $('nav').append(btn('試遊一覧へ',trialMenu));
+}
+
 function chapters(){
+  if(trialMode){trialMenu();return;}
   if(fullRun||rainRoute){finishRainMusic();rainTitle();return;}
   preview=false;clear('list');art.hidden=true
  panel('<label>CHAPTER SELECT</label><h2>章別試遊</h2><p class="muted">好きな章を本編と別に試せます。終盤の章には結末が含まれます。</p><div class="shelf" id="shelf"></div>')
@@ -4212,7 +4277,7 @@ function waitForCouncilFace(name){
  return true;
 }
 function show(){
-  if(fullRun||rainRoute){
+  if(fullRun||rainRoute||trialMode){
  const part=routePart(),next=routeNext(part,state.c,state.i);
  if(next!==state.i){state.i=next;state.point=0;}
  if(part==='mage'&&state.c===11&&state.i===data[11].events.length){state.c=12;state.i=0;state.point=0;return show();}
@@ -4231,6 +4296,7 @@ function show(){
  if(state.c===0&&state.i>=6)silentOpening?.warm(true);
  save()
  if(!l){
+  if(trialMode){trialEnd();return;}
   if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';panel('<label>第二部　決戦を終えて</label><h2>日はまた昇る</h2><div id="nav" class="row"></div>');$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
  if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));return;}
   clear('end');cover.innerHTML='<strong>CHAPTER '+num(shown.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+shown.title+'</h1><span>'+shown.english+'</span>'
@@ -4343,9 +4409,81 @@ function show(){
  }
 }
 function revisitPlaces(){return preview||draftMode?[]:window.GedouTravel.allowed(state,data);}
-function updateTravelButtons(){const can=revisitPlaces().length>0;$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
+function updateTravelButtons(){const can=trialMode||revisitPlaces().length>0;$('travel').textContent='ワールドマップ';$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
 function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitMode=false;dest==='title'?title():show();}
+
+const worldAreas=[
+ {id:'lab',title:'山上ラボ',x:20,y:21,match:/ラボ|居住区|中庭/},
+ {id:'wild',title:'荒野',x:50,y:21,match:/シェルター外縁|荒野|帰路|岩場/},
+ {id:'town',title:'州境の街',x:80,y:21,match:/ロザの家|アジト|収容区/},
+ {id:'ruins',title:'遺跡',x:22,y:53,match:/遺跡/},
+ {id:'babel',title:'シェルター・バベル',x:55,y:53,match:/シェルター深部|バベル/},
+ {id:'front',title:'地上の戦線',x:80,y:77,match:/前線|退路|盾の前|増援|滑走路|地上|赤銅色/},
+ {id:'between',title:'時空の狭間',x:22,y:85,match:/次元城|百の影|係留区/}
+];
+const worldLinks=[['lab','wild'],['wild','town'],['wild','ruins'],['wild','babel'],['town','babel'],['ruins','babel'],['babel','front'],['front','between'],['ruins','between']];
+const areaFor=name=>worldAreas.find(a=>a.match.test(name))?.id||'front';
+const worldMapEntries=()=>{
+ const entries=[];
+ for(const chapter of data)for(const [i,text] of chapter.events.entries()){
+   if(!text.startsWith('@'))continue;
+   const event=text.slice(1).split('｜');
+   for(const part of ['mage','rain']){
+    if(!trialGroupFor(part,chapter.id)||!finaleVisible(part,chapter.id,i))continue;
+    entries.push({name:event[0],label:event[0],c:chapter.id,i,event,part});
+   }
+ }
+ return entries;
+};
+function ensureWorldStyle(){
+ if(document.getElementById('world-map-style'))return;
+ const style=document.createElement('style');style.id='world-map-style';style.textContent=`
+ main.world-navigation{display:block!important;max-width:760px;margin:auto;padding:max(8px,env(safe-area-inset-top)) 12px 20px;min-height:100dvh}
+ main.world-navigation #art{display:none!important}
+ .world-board{position:relative;height:clamp(245px,55vw,430px);isolation:isolate;overflow:hidden;border-radius:10px;border:1px solid #6f6858;background:radial-gradient(ellipse at 23% 24%,#506659b8 0%,transparent 24%),radial-gradient(ellipse at 76% 24%,#8a74605e 0%,transparent 26%),radial-gradient(ellipse at 21% 74%,#67645582 0%,transparent 29%),radial-gradient(ellipse at 74% 74%,#89665975 0%,transparent 25%),linear-gradient(155deg,#333d44,#242d36 66%,#35334d)}
+ .world-board:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(ellipse at 35% 42%,transparent 0 25px,#9cb2ad12 27px 28px);z-index:-1}
+ .world-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+ .world-board .world-node{position:absolute;transform:translate(-50%,-50%);width:27%;max-width:178px;min-height:42px;padding:5px 4px;border:1px solid #bfb08d;background:#172b32ed;color:#fff0d8;text-align:center;font:700 clamp(10px,2.6vw,15px)/1.15 system-ui;border-radius:8px;box-shadow:0 2px 10px #1119}
+ .world-node small{display:block;font-size:10px;color:#cad4dc;padding-top:3px}
+ .world-node[aria-pressed="true"]{border-color:#ffda91;background:#674e36;box-shadow:0 0 13px #ffc57588}
+ .world-node:disabled{opacity:.65;background:#141b25;border-color:#596572}
+ .world-legend{font-size:12px;color:#b8c7d1}
+ .world-selection{margin:12px 0 7px;font-size:16px;font-weight:bold;color:#f7dba9}
+ `;document.head.append(style);
+}
+function worldMap(isTrial=false){
+ ensureWorldStyle();
+ const places=isTrial?worldMapEntries():revisitPlaces();
+ if(!isTrial&&!places.length)return;
+ if(!isTrial&&travelReturn===null)travelReturn=mode==='title'?'title':'story';
+ if(isTrial)finishRainMusic();
+ revisitMode=false;clear('world-map');art.hidden=true;
+ panel('<label>WORLD MAP</label><h2>ワールドマップ</h2><p class="world-legend">'+(isTrial?'試遊：各地域・マップから直接開始できます。セーブなし。':'探索済みの地域へ移動できます。過去の任務は再発生しません。')+'　※地理的な位置関係は暫定の概略図。</p><div class="world-board" id="world-board"></div><div class="world-selection" id="world-selection"></div><div class="shelf" id="world-destinations"></div><div class="row" id="world-nav"></div>');
+ const board=$('world-board'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+ const ns='http://www.w3.org/2000/svg',nodes=new Map();
+ for(const [from,to] of worldLinks){const a=worldAreas.find(v=>v.id===from),b=worldAreas.find(v=>v.id===to),line=document.createElementNS(ns,'line');line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);line.setAttribute('stroke',places.some(p=>areaFor(p.name)===from)&&places.some(p=>areaFor(p.name)===to)?'#d9b982':'#7b7c80');line.setAttribute('stroke-width','.65');line.setAttribute('stroke-dasharray','2 1.5');svg.append(line);}
+ board.append(svg);
+ const select=area=>{
+  const subset=places.filter(p=>areaFor(p.name)===area.id);
+  $('world-selection').textContent=area.title+'　'+subset.length+'マップ';
+  $('world-destinations').replaceChildren();for(const [key,node] of nodes)node.setAttribute('aria-pressed',String(key===area.id));
+  for(const place of subset){const item=btn('',()=>isTrial?trialStart(place.part,place.c,place.i):visitField(place));item.className='chapter';
+   const tag=document.createElement('small');tag.textContent=(isTrial?(place.part==='rain'?'第二部':'第一部')+'　':'')+num(place.c)+'-'+num(place.i+1);item.append(tag,document.createTextNode(place.label));$('world-destinations').append(item);}
+ };
+ for(const area of worldAreas){
+  const count=places.filter(p=>areaFor(p.name)===area.id).length;
+  const node=btn('',()=>select(area));node.className='world-node';node.style.left=area.x+'%';node.style.top=area.y+'%';node.disabled=!count;
+  node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=count?count+' マップ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
+ }
+ const first=worldAreas.find(a=>places.some(p=>areaFor(p.name)===a.id));if(first)select(first);
+ $('world-nav').append(btn(isTrial?'試遊一覧へ':'元の場面へ戻る',isTrial?trialMenu:leaveTravel,true));
+ if(isTrial)$('world-nav').append(btn('正式版の表題へ',rainTitle));
+}
+
 function travelMenu(){
+ if(trialMode){worldMap(true);return;}
+ worldMap(false);return;
  const places=revisitPlaces();if(!places.length)return;
  if(travelReturn===null)travelReturn=mode==='title'?'title':'story';
  revisitMode=false;clear('travel');art.hidden=true;
@@ -4356,7 +4494,7 @@ function travelMenu(){
 function visitField(place){
  if(!revisitPlaces().some(p=>p.name===place.name))return;
  revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
- $('exit').textContent='元の場面へ';$('travel-field').textContent='移動先';$('travel-field').hidden=false;
+ $('exit').textContent='元の場面へ';$('travel-field').textContent='ワールドマップ';$('travel-field').hidden=false;
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
  const bridge={revisit:true,event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
@@ -4372,7 +4510,7 @@ function nayutaTrainingComplete(chapters,progress){
 function play(kind,event,linkedMap=null){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
- f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!revisitPlaces().length
+ f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!(trialMode||revisitPlaces().length)
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
  let ready=false,failed=false,watch
  function run(){bridge.act?.();f.focus()}
@@ -4403,12 +4541,17 @@ function play(kind,event,linkedMap=null){
  f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
 }
 $('travel').onclick=$('travel-field').onclick=travelMenu;
-$('exit').onclick=()=>{if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};
+$('exit').onclick=()=>{if(trialMode){trialMenu();return;}if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(trialMode){trialMenu();return;}if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};
 document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='dialogue'||e.target.tagName==='BUTTON')return
  if(['Enter','Space','KeyX'].includes(e.code)&&!$('nav')?.inert&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 const draftParams=new URLSearchParams(location.search);
 const dc=Number(draftParams.get('c')),di=Number(draftParams.get('i'));
-if(finaleParams.get('side')==='rain'){
+if(trialMode){
+  if(location.hash==='#world'){preview=true;worldMap(true);}
+  else if(location.hash==='#rain-finale')trialFinalBattle();
+  else if(location.hash==='#awakening')trialStart('mage',1,0);
+  else trialMenu();
+ }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
   rainRoute=true;preview=true;prepareRainTrack();const oldRain=gate.readRain(localStorage);
  state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
