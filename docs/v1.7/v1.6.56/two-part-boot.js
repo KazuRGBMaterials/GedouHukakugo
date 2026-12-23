@@ -4444,6 +4444,7 @@ function ensureWorldStyle(){
  .world-board:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(ellipse at 35% 42%,transparent 0 25px,#9cb2ad12 27px 28px);z-index:-1}
  .world-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
  .world-board .world-node{position:absolute;transform:translate(-50%,-50%);width:27%;max-width:178px;min-height:42px;padding:5px 4px;border:1px solid #bfb08d;background:#172b32ed;color:#fff0d8;text-align:center;font:700 clamp(10px,2.6vw,15px)/1.15 system-ui;border-radius:8px;box-shadow:0 2px 10px #1119}
+ .world-board .world-node:active:enabled{transform:translate(-50%,-50%) scale(.98);touch-action:manipulation;}
  .world-node small{display:block;font-size:10px;color:#cad4dc;padding-top:3px}
  .world-node[aria-pressed="true"]{border-color:#ffda91;background:#674e36;box-shadow:0 0 13px #ffc57588}
  .world-node:disabled{opacity:.65;background:#141b25;border-color:#596572}
