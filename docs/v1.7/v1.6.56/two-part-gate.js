@@ -1,0 +1,38 @@
+/* Production 1.6.56. Separate from v1.6.54 and the non-saving trial. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
+ const OLD='gedou.shakudo.production.v1.6.56.record.v1',SAVE='gedou.shakudo.production.v1.6.56.two-part.record.v1',RUN='gedou.shakudo.production.v1.6.56.two-part.run.v1',SCHEMA='gedou.shakudo.production.v1.6.56';
+ const bounds=[12,39,44,41,56,76,73,66,136,54,44,108,18,35,39];
+ const memories=new Set(['レイン','ロザ','那由多','パッツェ']);
+ function progress(s){
+  if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>bounds[s.c]||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
+  if(!s.choice||typeof s.choice!=='object'||Array.isArray(s.choice))return null;
+  const choice={};for(const [k,v] of Object.entries(s.choice)){if(!/^\d{1,2}-\d{1,3}$/.test(k)||typeof v!=='string'||v.length>300)return null;choice[k]=v;}
+  const clean={c:s.c,i:s.i,point:s.point,lost:[...new Set(s.lost)],slot:s.slot,choice,complete:s.complete};
+  if(s.giftConsumed===true)clean.giftConsumed=true;
+  if(['number','string'].includes(typeof s.timelineRev))clean.timelineRev=s.timelineRev;
+  return clean;
+ }
+ function empty(){return {schema:SCHEMA,cleared:false,progress:null,rainProgress:null,rainCleared:false,savedAt:null}}
+ function validateRecord(r){
+  if(!r||r.schema!==SCHEMA||typeof r.cleared!=='boolean')return null;
+  const p=r.progress===null?null:progress(r.progress);
+  if(r.progress!==null&&!p)return null;
+  const rain=r.rainProgress==null?null:progress(r.rainProgress);
+  if(r.rainProgress!=null&&(!rain||![11,14].includes(rain.c)))return null;
+  return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null};
+ }
+ function record(storage){try{const txt=storage.getItem(SAVE),old=txt===null?storage.getItem(OLD):null;return txt?validateRecord(JSON.parse(txt))||empty():old?validateRecord(JSON.parse(old))||empty():empty()}catch{return empty()}}
+ function write(storage,r){const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
+ function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
+ function read(storage){return record(storage).progress}
+ function cleared(storage){return record(storage).cleared}
+ function start(session,token){try{session.setItem(RUN,token);return true}catch{return false}}
+ function claim(session,token,c,i){if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
+ function finish(storage,live,s,end){const p=progress(s);if(!live||!p||p.c!==14||p.i!==end||!p.complete)return false;return write(storage,{...record(storage),schema:SCHEMA,cleared:true,progress:p,savedAt:new Date().toISOString()})}
+ function readRain(storage){return record(storage).rainProgress}
+ function saveRain(storage,s){const p=progress(s),r=record(storage);if(!r.cleared||!p||![11,14].includes(p.c))return false;r.rainProgress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
+ function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==14||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
+ function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
+ function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
+ return Object.freeze({SCHEMA,SAVE,RUN,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain});
+});
