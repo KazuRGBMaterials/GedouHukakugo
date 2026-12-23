@@ -2844,7 +2844,7 @@ function presentBattleTick(processed,done){
    const cards=rainMemoryCards();let memory=0,shotArt=null;
    const finalHit=()=>{
      if(ended)return;paint('shot','コアショット',shotArt||cutinArt('レイン'));audio.play('blue');
-     later(()=>{if(ended)return;paint('critical','CRITICAL HIT　−'+entry.rainFinish.damage,null);audio.play('critical');
+     later(()=>{if(ended)return;paint('critical','CRITICAL HIT ×2　−'+entry.rainFinish.damage,null);audio.play('critical');
        later(()=>{paint('critical','TARGET DESTROYED',null);later(finish,850);},900);
      },reduced?250:600);
    };
@@ -4128,14 +4128,31 @@ function rainFinalDefense(b,hits,actions,tick){
  const open=f.shield===0&&f.barrier===0;
  if(open&&(beforeShield>0||beforeBarrier>0))reportGrid(b,'両防御を突破！ レイン、血涙アナライザーで解析しコアショットを！');
  const core=open&&outgoing.find(h=>actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.analyzed);
- const other=outgoing.filter(h=>h!==core),otherDamage=other.reduce((n,h)=>n+h.damage,0);
- // A clean shot can finish once the machine reaches its final phase. The
- // actual impact, range, evasion and analysis are already checked above.
- if(core&&(b.enemy.hp<=Math.ceil(b.enemy.maxHp*.35)||otherDamage+core.damage>=b.enemy.hp)){
-   let remaining=Math.max(0,b.enemy.hp-1);
-   for(const h of other){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
-   core.damage=Math.max(core.damage,remaining+1);core.analyzed=true;core.rainFinalCritical=true;
-   f.finished={tick,side:core.from,damage:core.damage};return;
+ // Strict threshold: the remaining HP at this slot's impact must be within
+ // twice this landed analyzed Core Shot's own resolved damage. A teammate's
+ // simultaneous hit or combo bonus must not unlock the special sequence.
+ if(core){
+   const shieldReduced=beforeShield>0||beforeBarrier>0;
+   let normal=core.rainCoreOwnDamage??core.damage;
+   if(core.rainCoreOwnDamage!=null){
+     if(core.mudBonus!=null)normal=Math.ceil(normal*MUD_HIT_RATE);
+     normal=Math.max(0,normal-(core.absorbed??0));
+     if(shieldReduced&&normal>0)normal=Math.max(1,Math.round(normal*.5));
+   }
+   const doubled=normal*2;
+   if(normal>0&&b.enemy.hp<=doubled){
+     let remaining=Math.max(0,b.enemy.hp-1);
+     for(const h of outgoing.filter(h=>h!==core)){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
+     // Replace this one hit's combo increment with the exact special 2x hit.
+     if(core.comboBonus){
+       b.grid.teamCombos=(b.grid.teamCombos??[]).filter(c=>!(c.tick===tick&&c.to===core.to&&c.from.includes(core.from)));
+       delete core.comboBonus;
+     }
+     core.damage=doubled;core.analyzed=true;core.rainFinalCritical=true;
+     f.finished={tick,side:core.from,damage:doubled,normalDamage:normal};
+     reportGrid(b,'血涙アナライザー：コアショットのクリティカル威力×2。最後の一撃！');
+     return;
+   }
  }
  // Do not let a simultaneous ordinary hit steal the intended last strike.
  // On this floor the player gets a finite opportunity; KO or elapsed window
@@ -5383,6 +5400,11 @@ function advanceGrid(battle, tick) {
     }
   }
   // Boss-specific automatic hazards are not participants in a combo.
+  if(battle.grid.rainFinalDefense){
+    for(const hit of hits){
+      if(hit.to==='enemy'&&hit.analyzed&&hit.damage>0&&!hit.evading&&actorName(hit.from)==='レイン'&&actions[hit.from]?.commandId==='heavy')hit.rainCoreOwnDamage=hit.damage;
+    }
+  }
   battle.grid.teamCombos=collectTeamCombos(battle,hits,tick,fallenAtStart);
   const blastForecast=nayutaForecast(battle,tick);
   if(nayutaLive(battle)&&blastForecast?.impact===tick){
