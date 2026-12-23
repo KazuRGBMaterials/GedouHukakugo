@@ -2093,6 +2093,7 @@ const supplyRules=(()=>{
   return Object.freeze({enabled,resolve,make});
 })();
 const finalSupplyEnabled=supplyRules.enabled(bridge,launchParams.get("rainFinale")==="1");
+
 if(finalSupplyEnabled)el("battle-main").dataset.finalSupply="ready";
 const team=lineup.split(',');
 const six=special==='six';
@@ -2485,6 +2486,10 @@ function newBattle() {
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
+  if(finalSupplyEnabled&&rainBloodScene()){
+    state.grid.rainFinalDefense={shield:20,barrier:20,disabled:false};
+    state.events.unshift("巨大魔法機械：シールド／ニナのバリア。ロザと那由多で防御を破り、レインの血涙アナライザーとコアショットで決着を狙え！");
+  }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
   return state;
 }
@@ -2687,7 +2692,7 @@ function warmHarvestArt(){
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
 const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
 function preloadCutinArt(){
- warmHarvestArt();
+ warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
  // Keep independent original references for characters not covered by the four new sets.
@@ -2699,6 +2704,52 @@ function preloadCutinArt(){
   }
  }
 }
+
+const rainMemoryPath=(folder,file)=>new URL(folder+file,location.href).href;
+const rainMemoryScene=(file,rect=null)=>({src:rainMemoryPath('../v1.3/art/',file+'.webp'),rect});
+const rainMemoryOpen=file=>({src:rainMemoryPath('../v1.6.54/opening-assets/',file+'.webp')});
+function rainMemoryPortrait(id,fallback){
+ const spec=parent.GedouPortraitStudio?.spec(id);
+ return spec?{src:spec.src,rect:[spec.x,spec.y,spec.w,spec.h,spec.width,spec.height]}:fallback;
+}
+function rainMemoryCards(){return [
+ ['吏理',rainMemoryOpen('riri-shields-rain')],
+ ['家族',rainMemoryOpen('12')],
+ ['ジェシカ',rainMemoryScene('awakening',[307,0,155,155,768,960])],
+ ['パッツェ',rainMemoryScene('patze',[215,0,310,310,960,600])],
+ ['タチバナ',{src:rainMemoryPath('../v1.5/art/','tachibana.webp')}],
+ ['アンジェ',{src:rainMemoryPath('../v1.6.54/sprite-art/','recast-ange-redraw-battle.webp'),rect:[32,22,62,101,128,144]}],
+ ['メイ',rainMemoryScene('awakening',[596,405,135,135,768,960])],
+ ['ロザ',rainMemoryPortrait('roza-early-3',rainMemoryScene('table',[620,164,186,186,960,640]))],
+ ['コロ',{src:rainMemoryPath('../v1.6.54/','rescue-koro.webp'),rect:[125,10,40,40,384,80]}],
+ ['那由多',rainMemoryPortrait('nayuta-early-3',rainMemoryScene('table',[731,290,220,220,960,640]))],
+ ['仲間たち',rainMemoryScene('party')],
+ ['メイジ',rainMemoryPortrait('mage-early-2',rainMemoryScene('table',[90,118,220,220,960,640]))]
+];}
+const finaleMemoryImages=new Map();
+function warmRainMemory(){
+ if(!finalSupplyEnabled)return;
+ for(const [,spec] of [...rainMemoryCards(),['ロザ',rainMemoryPortrait('roza-more-4',rainMemoryScene('farewell',[312,160,160,160,768,960]))],['那由多',rainMemoryPortrait('nayuta-base-1',rainMemoryScene('party',[102,255,185,185,960,720]))]]){
+   if(!spec?.src||finaleMemoryImages.has(spec.src))continue;
+   const im=new Image();im.decoding='async';im.src=spec.src;finaleMemoryImages.set(spec.src,im);
+ }
+}
+function rainMemoryImage(spec,name){
+ const im=finaleMemoryImages.get(spec?.src);
+ if(!readyImage(im))return null;
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');if(!ctx)return null;
+ const r=spec.rect;
+ if(r){
+  const [x,y,w,h,W,H]=r;
+  c.width=Math.min(960,w);c.height=Math.round(c.width*h/w);
+  ctx.drawImage(im,x*im.naturalWidth/W,y*im.naturalHeight/H,w*im.naturalWidth/W,h*im.naturalHeight/H,0,0,c.width,c.height);
+ }else{
+  c.width=Math.min(im.naturalWidth,1280);c.height=Math.round(c.width*im.naturalHeight/im.naturalWidth);
+  ctx.drawImage(im,0,0,c.width,c.height);
+ }
+ c.setAttribute('role','img');c.setAttribute('aria-label',name);return c;
+}
+
 const cutinPortraits=new Map();
 function cutinArt(name){
  const sheet=cutinSheets.get(name);
@@ -2717,6 +2768,21 @@ cutinStyle.textContent=`
 #battle-cutin{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#100b18;isolation:isolate;touch-action:none}
 #battle-cutin[hidden]{display:none!important}
 #battle-cutin>img,#battle-cutin>canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+
+#battle-main[data-final-shield="true"] .grid-unit[data-actor="巨大魔法機械"]{outline:2px solid #e9c283;outline-offset:2px;border-radius:12px}
+#battle-main[data-final-barrier="true"] .grid-unit[data-actor="巨大魔法機械"]{box-shadow:0 0 8px 3px #a88bfa,inset 0 0 12px #a88bfa55;border-radius:12px}
+.rain-finish-stage{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#3b2431 0%,#090b18 82%);overflow:hidden;padding:0;isolation:isolate}
+.rain-finish-stage .rain-finish-art{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.rain-finish-art canvas,.rain-finish-art img{height:100%;width:100%;object-fit:contain;min-width:0;min-height:0;display:block}
+.rain-finish-stage[data-moment="memory"] .rain-finish-art{background:#121324}
+.rain-finish-stage strong{position:absolute;bottom:10%;left:5%;right:5%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff9e1;text-shadow:0 2px 10px #080710,0 0 16px #e67832}
+.rain-finish-stage small{position:absolute;top:6%;color:#fff2cd;font:700 clamp(10px,2.8vw,15px) system-ui;letter-spacing:.14em;text-shadow:0 1px 5px #030304}
+.rain-finish-stage button{position:absolute;z-index:3;top:3%;right:3%;padding:8px 13px;font-size:12px;background:#0e1528ca;color:#eee;border:1px solid #aaa;border-radius:6px}
+.rain-finish-stage[data-moment="shot"]:after{content:"";position:absolute;inset:46% auto auto -50%;height:6%;width:70%;background:linear-gradient(90deg,transparent,#f6a63b,#fff7d6);box-shadow:0 0 25px #ffcd5e;border-radius:100%;animation:rain-final-shot .52s cubic-bezier(.2,.6,.35,1) forwards}
+@keyframes rain-final-shot{to{transform:translateX(245%)}}
+.rain-finish-stage[data-moment="critical"]{background:radial-gradient(ellipse at center,#ffefbd 0%,#d99042 14%,#291f34 45%,#090b18 85%);}
+.rain-finish-stage[data-moment="critical"] strong{bottom:40%;font-size:clamp(29px,8vw,78px);letter-spacing:.04em;color:#fff7d2}
+@media(prefers-reduced-motion:reduce){.rain-finish-stage[data-moment="shot"]:after{animation:none;left:20%;width:60%;opacity:.6}}
 `;
 document.head.append(cutinStyle);
 const cutinOverlay=document.createElement('div');cutinOverlay.id='battle-cutin';cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');document.body.append(cutinOverlay);
@@ -2744,7 +2810,9 @@ function harvestSlashSound(index){
  });
 }
 function presentBattleTick(processed,done){
- const entries=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
+ const f=battle.grid?.rainFinalDefense?.finished;
+ const finisher=finalSupplyEnabled&&battle.outcome==='勝利'&&f?.tick===battle.tick?f:null;
+ const entries=finisher?[{rainFinish:finisher}]:selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash)entries.unshift(cut);else entries.push(cut);}
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
@@ -2759,6 +2827,49 @@ function presentBattleTick(processed,done){
   if(!valid()){discard();return;}
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
+  if(entry.rainFinish){
+   const stage=document.createElement('section');stage.className='rain-finish-stage';
+   stage.setAttribute('role','dialog');stage.setAttribute('aria-label','最後のコアショット');
+   const top=document.createElement('small'),art=document.createElement('div'),label=document.createElement('strong'),skip=document.createElement('button');
+   art.className='rain-finish-art';top.textContent='LAST IMPACT';skip.textContent='演出をスキップ';skip.dataset.cutinContinue='';skip.type='button';
+   stage.append(art,top,label,skip);display(stage);cutinOverlay.setAttribute('aria-hidden','false');
+   warmRainMemory();
+   let ended=false;const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);show().catch(fail);};
+   skip.addEventListener('click',finish,{once:true});
+   const paint=(moment,title,asset)=>{
+    if(ended||!valid())return;stage.dataset.moment=moment;label.textContent=title;art.replaceChildren();
+    if(asset)art.append(asset);
+   };
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const cards=rainMemoryCards();let memory=0,shotArt=null;
+   const finalHit=()=>{
+     if(ended)return;paint('shot','コアショット',shotArt||cutinArt('レイン'));audio.play('blue');
+     later(()=>{if(ended)return;paint('critical','CRITICAL HIT　−'+entry.rainFinish.damage,null);audio.play('critical');
+       later(()=>{paint('critical','TARGET DESTROYED',null);later(finish,850);},900);
+     },reduced?250:600);
+   };
+   const runMemories=()=>{
+     if(ended)return;
+     if(memory>=cards.length){
+       finalHit();return;
+     }
+     const [who,spec]=cards[memory++];
+     paint('memory',who,rainMemoryImage(spec,who));
+     if(!reduced)art.animate?.([{opacity:.55,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:200,easing:'ease-out'});
+     later(runMemories,memory===cards.length?850:525);
+   };
+   const stageRain=()=>{
+     if(ended)return;
+     const plan=cutinPlan('レイン','heavy',cutinFlags());
+     paint('aim','血涙アナライザー　―　コアショット',cutinArt('レイン'));
+     if(plan?.skill)loadCutinAsset('レイン',plan.skill).then(node=>{shotArt=node;}).catch(()=>{});
+     if(plan?.standing)loadCutinAsset('レイン',plan.standing).then(node=>{if(valid()&&!ended&&stage.dataset.moment==='aim'&&node)art.replaceChildren(node);}).catch(()=>{});
+     later(runMemories,950);
+   };
+   paint('shield','ロザ　シールド破壊',rainMemoryImage(rainMemoryPortrait('roza-more-4',rainMemoryScene('farewell',[312,160,160,160,768,960])),'ロザ')||cutinArt('ロザ'));
+   later(()=>{paint('shield','那由多　バリア破壊',rainMemoryImage(rainMemoryPortrait('nayuta-base-1',rainMemoryScene('party',[102,255,185,185,960,720])),'那由多')||cutinArt('那由多'));later(stageRain,700);},700);
+   return;
+  }
   if(entry.finalSupply){
     const stage=supplyRules.make(entry.finalSupply);const priorFocus=document.activeElement;
      if(entry.finalSupply.rain){audio.play("red");audio.play("red",.26);}
@@ -3226,6 +3337,8 @@ function render(processed) {
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
     const shield=barrierFor(battle[side],battle.tick);
     if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
+    const finale=battle.grid?.rainFinalDefense;
+    if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/20 ／ ニナのバリア '+finale.barrier+'/20';}
     const charge=mageChargeNow(battle,side);
     if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
     renderFighter(side);
@@ -3294,6 +3407,7 @@ function render(processed) {
   if (renderGrid) {
     targets[controlled] = targetFor(battle, controlled, targets[controlled],undefined,true);
     renderGrid(battle, processed, controlled, targets[controlled]);
+    const f=battle.grid?.rainFinalDefense;const main=el('battle-main');main.dataset.finalShield=String(!!(f&&!f.disabled&&f.shield>0));main.dataset.finalBarrier=String(!!(f&&!f.disabled&&f.barrier>0));
     if(jessicaLesson&&battle.phase==="planning"&&!battle.player.actions.length){
       [...el("grid-board").querySelectorAll(".grid-cell")].find(cell=>cell.querySelector(".grid-cell-coord")?.textContent==="C3")?.classList.add("jessica-start-cell");
     }
@@ -3990,6 +4104,56 @@ function bindBattleFullscreen(main, button) {
 ;Object.assign(exports,{bindBattleFullscreen});
 };
 factories["battle/rules.js"]=function(exports,use){
+
+// The ground finale alone uses this cooperative finish. All three must be
+// present, and the decisive shot is a real landed, analyzed Core Shot.
+function rainFinalPartyAlive(b){return ['レイン','ロザ','那由多'].every(name=>PARTY_SIDES.some(id=>b[id]?.hp>0&&actorName(id)===name));}
+function rainFinalDefense(b,hits,actions,tick){
+ const f=b.grid?.rainFinalDefense;
+ if(!f||f.disabled||f.finished||!b.enemy?.hp)return;
+ if(!rainFinalPartyAlive(b)){f.disabled=true;reportGrid(b,'仲間の援護が途切れた。通常の戦闘で勝利を目指そう。');return;}
+ if(f.deadline&&tick>f.deadline){f.disabled=true;reportGrid(b,'決着の好機を逃した。通常攻撃でも撃破可能。');return;}
+ const outgoing=hits.filter(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&h.damage>0&&!h.evading);
+ const beforeShield=f.shield,beforeBarrier=f.barrier;
+ for(const h of outgoing){
+   const name=actorName(h.from);
+   if(name==='ロザ'&&f.shield>0)f.shield=Math.max(0,f.shield-h.damage);
+   if(name==='那由多'&&f.barrier>0)f.barrier=Math.max(0,f.barrier-h.damage);
+ }
+ if(beforeShield>0&&f.shield===0)reportGrid(b,'ロザの斬撃！ 巨大魔法機械のシールドを破壊した！');
+ if(beforeBarrier>0&&f.barrier===0)reportGrid(b,'那由多の攻撃！ ニナが供給したバリアを破壊した！');
+ if(beforeShield>0||beforeBarrier>0){
+   for(const h of outgoing)h.damage=Math.max(1,Math.round(h.damage*.5));
+ }
+ const open=f.shield===0&&f.barrier===0;
+ if(open&&(beforeShield>0||beforeBarrier>0))reportGrid(b,'両防御を突破！ レイン、血涙アナライザーで解析しコアショットを！');
+ const core=open&&outgoing.find(h=>actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.analyzed);
+ const other=outgoing.filter(h=>h!==core),otherDamage=other.reduce((n,h)=>n+h.damage,0);
+ // A clean shot can finish once the machine reaches its final phase. The
+ // actual impact, range, evasion and analysis are already checked above.
+ if(core&&(b.enemy.hp<=Math.ceil(b.enemy.maxHp*.35)||otherDamage+core.damage>=b.enemy.hp)){
+   let remaining=Math.max(0,b.enemy.hp-1);
+   for(const h of other){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
+   core.damage=Math.max(core.damage,remaining+1);core.analyzed=true;core.rainFinalCritical=true;
+   f.finished={tick,side:core.from,damage:core.damage};return;
+ }
+ // Do not let a simultaneous ordinary hit steal the intended last strike.
+ // On this floor the player gets a finite opportunity; KO or elapsed window
+ // lets an alternate victory remain possible.
+ let remaining=Math.max(0,b.enemy.hp-1);
+ for(const h of outgoing){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
+ if(remaining===0&&outgoing.length&&!f.deadline){
+   f.deadline=tick+30;
+   reportGrid(b,open?'決着の好機だ。血涙アナライザー状態でレインのコアショットを当てよう！':'最後の防御を破れ！ ロザと那由多の攻撃が必要だ。');
+ }
+}
+function rainFinalProtectFromEmbers(b,tick){
+ const f=b.grid?.rainFinalDefense;
+ if(f&&!f.disabled&&!f.finished&&rainFinalPartyAlive(b)&&!b.enemy.hp){
+   b.enemy.hp=1;f.deadline??=tick+30;
+ }
+}
+
 const { footprint, overlap, cellName,
   MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, PARTY_SIDES, FOE_SIDES,
   clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells
@@ -4754,6 +4918,13 @@ function planGridActor(battle, side) {
           const a=activeAction(battle[other],impact);
           return attackAt(a,impact)?.damage>0&&attackTargets(battle,other,a).includes(id);
         }));
+      const final=battle.grid.rainFinalDefense;
+      const finalOpen=final&&!final.disabled&&!final.shield&&!final.barrier;
+      if(finalOpen){
+        const active=grid.analysis?.[target]??-1;
+        if(active< battle.tick+COMMANDS.heavy.impact && canChoose('analyzer')&&reserve(battle,side,'analyzer',undefined,target))return;
+        if(active>=battle.tick+COMMANDS.heavy.impact&&footprint(to).some(p=>straight(from,p))&&canChoose('heavy')&&reserve(battle,side,'heavy',undefined,target))return;
+      }
       if(vulnerable)choices.push("barrier");
       if(((grid.versusMode?grid.analysisBy?.[grid.versusMode==='ffa'?side:teamOf(side)]?.[target]:grid.analysis?.[target])??-1)<battle.tick+3)choices.push("analyzer");
       if(footprint(to).some(p=>straight(from,p)))choices.push("heavy","quick");
@@ -5246,6 +5417,7 @@ function advanceGrid(battle, tick) {
     hit.damage-=absorbed;
     event(battle,`${fighterName(battle,hit.to)}のバリアが${absorbed}ダメージを吸収。`);
   }
+  rainFinalDefense(battle,hits,actions,tick);
   const removed=new Set(hits.filter(h=>!h.evading&&h.attack?.damage>0&&fallenAtStart.has(h.to)).map(h=>h.to));
   for(const side of removed){
     battle.grid[side]={...battle.grid[side],retired:true};
@@ -5345,6 +5517,7 @@ function advanceGrid(battle, tick) {
      const embers=battle.grid.nayutaEmbers??={};
      for(const cell of pendingEmbers)embers[cellName(cell)]=tick+NAYUTA_EMBER_TURNS;
    }
+   rainFinalProtectFromEmbers(battle,tick);
    refillDummy();
    if(ffa){
      const alive=sides.filter(id=>battle[id].hp>0);
