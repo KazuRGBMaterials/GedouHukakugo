@@ -3108,7 +3108,7 @@ for(const chapter of data){
 // 2026-12-25: play the civilian rescue, rather than narrating the whole event.
 const evacuationRows=[
  ['追手A｜民間人に被害が出ています','report',['母親','子ども','ロザ','メイジ','追手A','追手B']],
- ['追手B｜何の問題がある？そらっ　邪魔だ　どけい！','threat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
+ ['追手B｜何の問題がある？くだらない事を報告するな。\nそらっ　邪魔だ　どけい！\nファハハハ！','threat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母子｜うわあっ！','fright',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['ロザ｜こっちだ！　早く逃げろ！','shield',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母親｜こっちよ！　手を離さないで！','retreat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
@@ -4423,7 +4423,7 @@ function show(){
  if(state.c===0)say.dataset.prologueCopy='';
  say.textContent=state.c===0?prologueCopy(b||''):b||'';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
- if(state.c===5&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
+ if((state.c===5||state.c===4&&evacBeats.has(l))&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
  faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&evacBeats.has(l)){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
