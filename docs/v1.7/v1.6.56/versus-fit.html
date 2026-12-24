@@ -4,7 +4,7 @@
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,input,a{font:inherit}button,select,input{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden],[hidden]{display:none!important}#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 12px}#counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}#network-room{border:1px solid #546272;border-radius:9px;padding:10px;margin:12px 0}#network-room input{width:100%}.netrow{display:flex;gap:8px;flex-wrap:wrap}#net-status,#net-members{font-size:.9rem;overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
-<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script></head><body>
+<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v1.6.56/versus-picker.css?v=1"><script src="../v1.6.56/portrait-studio.js?v=bun1224"></script><script src="../v1.6.56/battle-deps.js?v=bun1224"></script></head><body>
 <main id="setup"><a href="../v1.6.56/index.html">‹ 表題へ</a><h1>自由対戦・キャラクター選択</h1><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
@@ -20,7 +20,7 @@
  <div id="net-seat-list"></div>
 </section>
 
-<div id="fighters"></div><p id="rule-help"></p>
+<div id="fighters" class="vp-native"></div><section id="versus-picker" hidden aria-label="対戦キャラクター選択"></section><p id="rule-help"></p>
 <button id="launch">対戦開始</button><p><small>ナナシ・ネームレスは打撃命中後に磁力引き寄せを使えます。本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は2人で接続すると開始できます。設定は参加者全員で変更でき、開始はホストが行います。</small></p></main>
 <section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button type="button" id="net-play-leave" hidden>退出</button><button id="swap" hidden disabled>操作切替</button><button id="net-pause" type="button" aria-pressed="false" hidden>Ⅱ 停止</button><button id="team-setup" type="button" aria-expanded="false" hidden>操作設定</button><span id="status" aria-live="polite"></span><button type="button" data-full-fit aria-label="全画面" aria-pressed="false" title="全画面">⛶<span> 全画面</span></button></div><aside id="team-panel" aria-label="チームの操作設定" hidden><div id="team-heading"><strong>チームの操作設定</strong><button id="team-close" type="button">閉じる</button></div><div id="team-rows"></div></aside><iframe id="frame" title="自由対戦"></iframe><section id="net-field" hidden aria-label="通信フィールド対戦">
  <canvas id="duel-canvas" width="680" height="400" aria-label="対戦フィールド"></canvas>
@@ -46,6 +46,7 @@ import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamContr
 import {makeFieldControls} from "./versus-field-controls.js?v=3";
 import {makeFieldView} from "./versus-field-view.js?v=5";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
+import {createVersusPicker} from "../v1.6.56/versus-picker.js?v=1";
 'use strict';
 const $=id=>document.getElementById(id);
 const groups=[
@@ -57,6 +58,7 @@ const groups=[
  ['追加キャラクター（基本性能）',EXTRA_BATTLE_CHARACTERS]
 ];
 const remembered={player:'ロザ',enemy:'ヘルオル'};
+const picker=createVersusPicker($('versus-picker'),groups);
 function fillNumbers(el,min,max,value){el.replaceChildren();for(let i=min;i<=max;i++){const o=document.createElement('option');o.value=o.textContent=i;el.append(o)}el.value=value}
 function selection(){
  const rule=$('rule').value;
@@ -72,6 +74,7 @@ function redraw(){
   const label=document.createElement('label'),select=document.createElement('select');select.id='fighter-'+id;
   label.textContent=(rule==='ffa'?(i+1)+'P':rule==='duel'?(i+1)+'P':(a.includes(id)?'A'+(a.indexOf(id)+1):'B'+(b.indexOf(id)+1)))+'（'+(network?'通信枠':local||id==='player'||rule==='team'&&a.includes(id)?'手動':'CPU')+'）';
   for(const [name,names] of groups){const g=document.createElement('optgroup');g.label=name;for(const who of names){const o=document.createElement('option');o.value=who;o.textContent=who; if(['ヴィクトール','テイマー','キスケ','狭間の敵'].includes(who))o.title='見た目は暫定';g.append(o)}select.append(g)}
+  select.dataset.pickId=id;select.dataset.pickLabel=label.textContent;
   select.value=remembered[id]||defaults[[...A,...B].indexOf(id)];select.onchange=()=>remembered[id]=select.value;label.append(select);$('fighters').append(label);
  }
  $('rule-help').textContent=rule==='ffa'?'最後の1人が優勝。全員が敵で、同じ色の表示でも味方ではありません。CPU戦では1Pが手動、残りはCPU。':rule==='team'?'最後まで生き残ったチームが勝利。味方にダメージ・技潰し・磁力は発生しません。CPU戦ではA側を切り替えて操作します。':'1対1。相手を倒せば勝利。';
@@ -166,7 +169,7 @@ function renderLobby(s){
  const key=JSON.stringify([latest?.round,s,people.map(id=>[id,members[id].label]),me]);
  refreshLobbyEnabled(editable,me);
  // Settings updates must not invalidate the mounted battle iframe's round key.
- if(key===lobbyRenderKey)return;lobbyRenderKey=key;
+ if(key===lobbyRenderKey){syncPicker();return;}lobbyRenderKey=key;
  const choices=(vals)=>vals.map(v=>[v,v+'人']);
  const {a,b,slots}=sides;
  setNetSelect($('net-rule'),[['duel','1対1'],['team','チーム戦'],['ffa','バトルロイヤル']],s.rule,v=>sendNetwork(envelope(20,rules.indexOf(v))));
@@ -189,6 +192,7 @@ function renderLobby(s){
   const [name,pick,hp]=row.children;
   const label=side+' ｜ '+(uid?members[uid]?.label+(mine?'（自分）':''):'CPU');
   if(name.textContent!==label)name.textContent=label;
+  pick.classList.add('vp-native');pick.dataset.pickId=id;pick.dataset.pickLabel=label;
   pick.setAttribute('aria-label',side+' キャラクター');hp.setAttribute('aria-label',side+' ハンデ');
   const chosen=opts?.character||defaults[slotIds.indexOf(id)];
   charSelect(pick,chosen,v=>{const input=rosterPacket(posIndex[v],uid?'':id);if(input)void sendNetwork(input);});
@@ -196,13 +200,18 @@ function renderLobby(s){
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  }
  for(const row of prior.values())row.remove();
- refreshLobbyEnabled(editable,me);
+ refreshLobbyEnabled(editable,me);syncPicker();
 }
 function refreshLobbyEnabled(editable,me){
  for(const select of $('net-config').querySelectorAll('select')){
   const owner=select.closest('.net-seat')?.dataset.owner;
   select.disabled=!editable||!!owner&&owner!==me;
  }
+}
+function syncPicker(){
+ const net=$('mode').value==='network';
+ const sels=net?(!$('net-config').hidden?[...$('net-seat-list').querySelectorAll('select[data-pick-id]')]:[]):[...$('fighters').querySelectorAll('select[data-pick-id]')];
+ picker.sync(sels.map(select=>({id:select.dataset.pickId,label:select.dataset.pickLabel,select})),net?'net':'local');
 }
 function updateNetworkUI(){
  const net=$('mode').value==='network',active=!!session,host=!!session?.host;
@@ -221,6 +230,7 @@ function updateNetworkUI(){
   const u=new URL(location.href);u.searchParams.set('room',session.code);$('net-url').value=u.href;$('net-code').value=session.code;
   if(latest?.settings)renderLobby(latest.settings);
  }
+ syncPicker();
 }
 function closeFrame(){
  generation++;cancelFrameWait?.();cancelFrameWait=null;viewKey='';netPort=null;loading=false;

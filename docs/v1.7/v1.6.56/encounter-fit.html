@@ -1987,7 +1987,7 @@ const guardRoleName=side=>guardSquad?({"enemy":"接近1","enemy2":"接近2","ene
 const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
   (parent.shakudo.c===3&&parent.shakudo.event[0]==="侵入体"?{delayBySide:{enemy2:2}}:
    parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"?
-    {delayBySide:{enemy2:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
+    {delayBySide:{enemy2:centaurEncounter?0:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
 const BATTLE_LOG_LIMIT=96;
 const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
 const intersticeLane=stagedStory&&parent.shakudo.c===12&&parent.shakudo.event[0]==="狭間の敵"&&
@@ -4084,7 +4084,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     if(centaurEncounter&&players===2&&enemies===2&&!encounterMap){
       const y=Math.floor(battle.grid.rows/2);
       battle.grid.player={x:1,y};battle.grid.enemy2={x:Math.min(3,battle.grid.columns-2),y};
-      battle.grid.ally={x:1,y:y+1};battle.grid.enemy={x:Math.min(3,battle.grid.columns-2),y:y+1};
+      battle.grid.ally={x:1,y:y+1};battle.grid.enemy={x:2,y:y+1};
     }
     if(advancePair&&players===2&&enemies===2){
       const mid=Math.floor(battle.grid.rows/2),right=battle.grid.columns-1;
