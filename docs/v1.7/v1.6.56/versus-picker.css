@@ -16,9 +16,9 @@
 .vp-current{font-size:clamp(1rem,3vw,1.4rem);margin:12px 4px 0;color:#fff7d8;overflow-wrap:anywhere}
 .vp-art{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden}
 .vp-art-sprite{position:absolute;inset:0}
-.vp-art-sprite .vp-fallback,.vp-art-sprite canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+.vp-art-sprite .vp-fallback,.vp-art-sprite .vp-standing,.vp-art-sprite canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto}
 .vp-art-sprite canvas{transform:scale(1.15);transform-origin:50% 70%}
-.vp-art-sprite[data-authored=true] .vp-fallback,.vp-sprite-face[data-authored=true] .vp-fallback{visibility:hidden}
+.vp-art-sprite[data-cropped=true] .vp-fallback,.vp-sprite-face[data-cropped=true] .vp-fallback,.vp-art-sprite[data-authored=true] .vp-fallback{visibility:hidden}
 .vp-note{font-size:.68rem;margin:6px 5px 9px;line-height:1.4;color:#e3e9ef}
 .vp-group{margin:0 0 12px}
 .vp-group h3{font-size:.75rem;color:#d4e4ef;margin:0 0 5px;line-height:1.2}
@@ -32,3 +32,12 @@
 .vp-caption{font-size:.66rem;line-height:1.15;overflow-wrap:anywhere;min-height:2.3em;display:grid;align-content:center}
 @media(max-width:470px){.vp-layout{grid-template-columns:minmax(108px,31%) minmax(0,1fr);gap:6px}.vp-grid{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px}.vp-preview{border-radius:8px}.vp-current{margin:7px 3px 0}.vp-caption{font-size:.62rem}.vp-seats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
 @media(max-width:330px){.vp-layout{grid-template-columns:1fr}.vp-preview{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center}.vp-art{grid-row:span 2;max-height:160px}}
+
+/* Alpha-bound crops share no fixed head pixel. Original canvas is retained as a source. */
+.vp-art-sprite canvas.vp-crop,.vp-sprite-face canvas.vp-crop{position:absolute;inset:0;width:100%;height:100%;transform:none;object-fit:contain;left:0;top:0}
+.vp-art-sprite[data-cropped=true] canvas.authored-battle-sprite,.vp-sprite-face canvas.authored-battle-sprite{visibility:hidden}
+.vp-art-sprite .vp-standing{background:transparent}
+.vp-art-sprite .vp-loading{visibility:hidden}
+/* The existing button remains reachable even after scrolling a long roster. */
+#setup{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+#setup #launch{position:fixed;z-index:10;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(580px,calc(100% - 32px));box-shadow:0 3px 18px #000b}
