@@ -1840,7 +1840,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=20;
+const TIMELINE_REV=21;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1938,7 +1938,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===20?(data[ch]?.rev20Index||null):s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3105,6 +3105,43 @@ for(const chapter of data){
  if(Array.isArray(chapter.battleRules))chapter.battleRules.unshift(...rows.map(()=>null));
  rows.forEach((r,i)=>{chapter.timelineCast[i]=r[1];});
 }
+// 2026-12-25: play the civilian rescue, rather than narrating the whole event.
+const evacuationRows=[
+ ['子ども｜お母さん……！','approach',['母親','子ども','ロザ','メイジ','追手']],
+ ['ロザ｜こっちだ！　早く逃げろ！','shield',['母親','子ども','ロザ','メイジ','追手']],
+ ['母親｜こっちよ！　手を離さないで！','retreat',['母親','子ども','ロザ','メイジ','追手']],
+ ['母親｜ありがとうございます……！','thanks',['母親','子ども','ロザ','メイジ']],
+ ['ロザ｜怪我がなくてよかった。さあ、早く行ってくれ。','leave',['母親','子ども','ロザ','メイジ','レイン']]
+];
+const evacBeats=new Map(evacuationRows.map(([text,beat])=>[text,beat]));
+const rozaCourage='ロザ｜怖いさ。でも、ここで逃げ出してこいつらを失うのはもっと怖いんだ。';
+for(const chapter of data){
+ const old=chapter.events,edits=[];
+ if(chapter.id===4){
+  const a=old.findIndex(e=>e.startsWith('街路｜追手が迫ると、通りは悲鳴に包まれた。'));
+  const b=old.findIndex(e=>e.startsWith('街路｜追手を退け、逃げ遅れていた親子も無事に避難できた。'));
+  if(a<0||b<=a)throw Error('親子避難の場面が見つかりません');
+  edits.push({at:a,remove:1,rows:evacuationRows.slice(0,3)},{at:b,remove:1,rows:evacuationRows.slice(3)});
+ }
+ if(chapter.id===11){
+  const a=old.indexOf('ロザ｜……当たり前だろうがッ！');
+  if(a>=0)edits.push({at:a+1,remove:0,rows:[[rozaCourage,'',['ロザ','レイン','那由多']]]});
+ }
+ const remap=i=>i+edits.reduce((n,e)=>n+(e.at<i||e.remove===0&&e.at===i?e.rows.length-e.remove:0),0);
+ chapter.rev20Index=Object.fromEntries(Array.from({length:old.length+1},(_,i)=>[i,remap(i)]));
+ if(!edits.length)continue;
+ for(const key of ['priorIndex',...Array.from({length:19},(_,i)=>'rev'+(i+1)+'Index')])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(chapter).filter(k=>k.endsWith('Sources'))])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[remap(+i),v]));
+ for(const {at,remove,rows} of edits.slice().sort((a,b)=>b.at-a.at)){
+  const origin=remove?chapter.origin[at]:null;
+  chapter.events.splice(at,remove,...rows.map(r=>r[0]));
+  chapter.origin.splice(at,remove,...rows.map((_,i)=>i===0?origin:null));
+  chapter.directions.splice(at,remove,...rows.map(()=>window.GedouDirection.normalize({})));
+  if(Array.isArray(chapter.battleRules))chapter.battleRules.splice(at,remove,...rows.map(()=>null));
+  const start=remap(at)-(remove===0?rows.length:0);
+  rows.forEach((row,i)=>{chapter.timelineCast[start+i]=row[2];});
+ }
+}
 const streetVoices=new Set(['男A','男B','子ども','母親']);
 
 const reordered=true;
@@ -3373,7 +3410,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&saved.timelineRev===19?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&[19,20].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
@@ -3859,8 +3896,41 @@ const nayutaBattleAt=data[5].events.findIndex(e=>e.startsWith('!那由多｜'));
 const nayutaTimeskipAt=data[5].events.findIndex((e,i)=>i>nayutaBattleAt&&(e.startsWith('時系列｜')||e.startsWith('@')));
 const nayutaHeadLine='メイジを見た那由多は、ロザの肩に飛び乗った。';
 const rozaNeckLine='那由多お前……首が……';
+const evacuationSheet=new Image();
+evacuationSheet.src=new URL('../v1.6.56/evacuation-family.webp',document.baseURI).href;
+function drawEvacuation(t){
+ if(mode!=='dialogue'||state?.c!==4)return false;
+ const beat=evacBeats.get(data[4].events[state.i]);if(!beat)return false;
+ const reduced=puppetMotion.matches,age=Math.max(0,t-puppetStart),progress=reduced?1:smooth(age/950);
+ const familyX=beat==='approach'?145:beat==='shield'?mix(145,103,progress):beat==='retreat'?mix(103,49,progress):beat==='thanks'?58:mix(58,-100,progress);
+ const running=['shield','retreat','leave'].includes(beat)&&progress<1;
+ const frame=running&&Math.floor(age/125)%2===1?1:0;
+ const family=(row,x,y,h)=>{
+  if(evacuationSheet.naturalWidth===384&&evacuationSheet.naturalHeight===440){
+   const k=h/190,w=192*k,dy=y-209*k;
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(evacuationSheet,frame*192,row*220,192,220,x-w/2,dy,w,220*k);ctx.restore();
+  }else{
+   cutSprite(row?'子ども':'母親',x,y,h,6,t,running?1+frame:0);
+  }
+ };
+ // A street tableau: the civilians stay on the protected side of Roza.
+ const threatened=['approach','shield','retreat'].includes(beat);
+ const adult=(n,x,y,h,shake=false)=>{
+  const a=shake&&!reduced?Math.sin(t/48)*1.8:0;
+  ctx.save();ctx.translate(a,0);
+  if(!window.GedouDedicatedDialogueCast?.draw(ctx,n,x,y,110,h,{chapter:4,time:t,age,reduced}))sceneSprite(n,x,y,h/116,1,t);
+  ctx.restore();
+ };
+ family(0,familyX,167,104);family(1,familyX+35,169,67);
+ adult('ロザ',beat==='approach'?mix(205,194,progress):194,170,135,threatened);
+ adult('メイジ',270,170,138);
+ if(threatened)adult('追手',355,170,126);
+ if(beat==='leave')adult('レイン',mix(420,341,progress),170,124);
+ return true;
+}
 function cast(t){
  const c=state?.c||0
+ if(drawEvacuation(t))return;
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
   const still=shelterPanSkipped||puppetMotion.matches;
   window.GedouWasteland.draw(ctx,still?window.GedouWasteland.duration:Math.max(0,t-puppetStart),still);
@@ -4339,7 +4409,7 @@ function show(){
  say.textContent=state.c===0?prologueCopy(b||''):b||'';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
  if(state.c===5&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
- faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&evacBeats.has(l)){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
@@ -4404,6 +4474,7 @@ function show(){
   nav.insertBefore(skipPan,advance);
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
+ if(state.c===4&&evacBeats.has(l)&&['shield','retreat','leave'].includes(evacBeats.get(l))&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},970);}
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
  const cut=state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){illustrationGeneration++;stage.replaceChildren();const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay));nav.append(replay);startRescueCut(cut,advance,replay);}
@@ -4559,7 +4630,7 @@ if(trialMode){
   else trialMenu();
  }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
-  rainRoute=true;preview=true;prepareRainTrack();const oldRain=gate.readRain(localStorage);
+  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
  state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
  clear('rain-intro');cover.innerHTML='<strong>第二部</strong><h1>私たちの世界</h1>';
  panel('<label>同じ夜　レインの戦い</label><h2>生きて帰って来い。</h2><div class="row" id="nav"></div>');

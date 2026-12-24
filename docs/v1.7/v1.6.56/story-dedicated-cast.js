@@ -18,12 +18,13 @@
  });
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
+ const angeApproved={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
  const adjustment={file:'dialogue-cast-adjustments-1655.webp',cols:3,rows:1};
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
-  'パッツェ':[support,0],'アンジェ':[support,1],
+  'パッツェ':[support,0],'アンジェ':[angeApproved,5],
   '追手':[others,0],'監視兵':[others,0],'追撃隊':[others,0],'先遣隊':[others,0],
   'サイボーグ':[others,1],'ネームレス':[others,2],'ナナシ':[others,3],
   'アルゲノン':[others,4],'ヘルオル':[others,5],'タチバナ':[others,6],'空絶のカクリ':[others,7],
