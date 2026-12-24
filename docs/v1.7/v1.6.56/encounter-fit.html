@@ -10,6 +10,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 </script><script>if(self===parent)location.replace(new URL('./index.html',location.href).href)</script>
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
+  <script src="./centaur-rush.js?v=1225" data-optional="true"></script>
   <base href="../next/battle/">
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
@@ -970,6 +971,7 @@ document.addEventListener('dblclick',function(e){
 body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込み行動"]{display:none}
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
+<style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
 </head>
 <body>
   <main id="battle-main">
@@ -1683,8 +1685,13 @@ function rainBloodScene(){
 }
 function rozaFinalScene(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);}
 function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.nayutaTrained===true;}
+const centaurRules=window.GedouCentaurRush;
+const CENTAUR='ケンタウロス型サイボーグ';
+const centaurEncounter=!!centaurRules?.encounter(parent.shakudo);
+const rushActor=name=>name==='メイジ'||name===CENTAUR;
 function originalCharacterCommand(name,id,base){
  let command=baseCharacterCommand(name,id,base);
+ if(name===CENTAUR&&id==="jumpSlash"&&centaurRules)return centaurRules.command(command,id);
  if(name==='那由多'&&id==='quick')command={...command,name:'ビンタ'};
  if(name==='那由多'&&id==='heavy')command={...command,nayutaEmbers:true};
  if(name==='那由多'&&id==='fire'&&nayutaTrained())command={...command,name:'九煉宝燈'};
@@ -1791,6 +1798,7 @@ const jessicaLesson=parent.shakudo.tutorial===true&&parent.shakudo.c===2&&parent
 const lessonNameHidden=jessicaLesson&&parent.shakudo.playerNameHidden;
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
+ if(centaurEncounter&&side==="enemy2")return CENTAUR;
  if(isPierrotArm(side))return '道化の腕';
  if(practice&&side==='player'&&practice.character)return practice.character.base;
  if(parent.shakudo.freeVersus&&parent.shakudo.versusRoster?.[side])return parent.shakudo.versusRoster[side];
@@ -1809,7 +1817,7 @@ function mageRushPath(from,to){
  while(x!==to.x||y!==to.y){const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}path.push({x,y});}return path;
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
-function skill(side,id,fallback){const name=actorName(side);if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return 'ブーンサテライツ';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return 'ブーンサテライツ';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -1862,7 +1870,7 @@ const versusRoster=freeVersus?(parent.shakudo.versusRoster||{player:roster[0],en
 const versusHumans=freeVersus?(parent.shakudo.versusHumans||['player',...(localVersus?['enemy']:[])]):[];
 // Visual identity is per actor + actual footprint, never per party slot or entry mode.
 const bossSpan=footprintFor(parent.shakudo.event);
-const encounterArtNames=freeVersus?Object.values(versusRoster):parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
+const encounterArtNames=centaurEncounter?[parent.shakudo.event[0],CENTAUR]:freeVersus?Object.values(versusRoster):parent.shakudo.event[4]==='six'?['武人','幹部1','幹部2','幹部3','幹部4','幹部5']:[parent.shakudo.event[0]];
 
 const factories=Object.create(null),cache=Object.create(null);
 function use(id){
@@ -2106,6 +2114,7 @@ const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
   if(lessonNameHidden&&side==='player')return 'あなた';
+  if(actorName(side)===CENTAUR)return CENTAUR;
   if(isPierrotArm(side))return "道化の腕";
   if(chapterTen==="pierrot"&&side==="enemy")return "ピエロ";
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
@@ -2134,6 +2143,7 @@ const actorVisual = (side, state) => {
   if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
+  if(who===CENTAUR&&centaurRules)return centaurRules.graphics;
   if(isPierrotArm(side))return pierrotArmArt;
   if(visualSelect?.value==="legacy"){
     if(side==="player"&&characterSelect?.value){
@@ -2656,7 +2666,11 @@ function playImpact() {
 // Presentation-only cut-in: use final positive-damage hits, never reservations.
 function selectBattleCutins(hits,processed,tick){
  const selected=new Map();
+ const clashes=(hits||[]).filter(h=>h?.centaurClash&&h.clashWin&&h.tick===tick&&(h.damage>0||h.absorbed>0)&&!h.evading);
+ const clashSides=new Set(clashes.map(h=>h.from));
+ for(const h of clashes)selected.set(h.from+"|centaurClash",{centaurClash:true,side:h.from,damage:h.damage});
  for(const hit of hits||[]){
+  if(clashSides.has(hit?.from)&&hit?.attack?.area==="mageRush"||hit?.attack?.centaurRush)continue;
   if(!hit||hit.tick!==tick||!(hit.damage>0)||hit.evading||!hit.from||processed?.[hit.from]?.interrupt)continue;
   if(hit.attack?.pattern==="candleEnd")continue;
   if(hit.harvestIndex){
@@ -2673,7 +2687,7 @@ function selectBattleCutins(hits,processed,tick){
  for(const entry of battle.grid?.rainAnalyzerCutins||[]){
   if(entry.tick===tick&&actorName(entry.side)==='レイン')selected.set(entry.side+'|analyzer',{side:entry.side,id:'analyzer'});
  }
- for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&actorName(entry.side)==='メイジ')selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
+ for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&actorName(entry.side)==='メイジ'&&!clashSides.has(entry.side))selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
  if(battle.grid?.candleCutinTick===tick)selected.set("candleEnd",{side:"enemy",candle:true});
  return [...selected.values()];
 }
@@ -2687,6 +2701,7 @@ function warmHarvestArt(){
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
 const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
 function preloadCutinArt(){
+ if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
@@ -2759,6 +2774,16 @@ function presentBattleTick(processed,done){
   if(!valid()){discard();return;}
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
+  if(entry.centaurClash&&centaurRules){
+    const stage=document.createElement("section");stage.className="centaur-clash-stage";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","突撃激突");
+    const art=document.createElement("div");art.className="centaur-clash-art";
+    const img=document.createElement("img");img.src=centaurRules.cutinURL;img.alt="メイジがケンタウロス型サイボーグとの突撃で押し勝つ";
+    const title=document.createElement("strong");title.textContent="突撃激突！ ×2";
+    const skip=document.createElement("button");skip.dataset.cutinContinue="";skip.type="button";skip.textContent="スキップ";
+    art.append(img);stage.append(art,title,skip);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
+    let ended=false;const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);show().catch(fail);};
+    skip.addEventListener("click",finish,{once:true});later(finish,1500);return;
+  }
   if(entry.finalSupply){
     const stage=supplyRules.make(entry.finalSupply);const priorFocus=document.activeElement;
     stage.next.addEventListener('click',()=>{
@@ -3380,7 +3405,7 @@ function render(processed) {
     button.children[2].textContent=id==="wait"?"1枠 · ST+2":`${c.tc}枠 ★${c.impact} SC${c.sc}`;
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
-    if(c.area==="mageRush"&&manual&&button.disabled&&battle.phase!=="finished"){
+    if(c.area==="mageRush"&&actorName(controlled)==="メイジ"&&manual&&button.disabled&&battle.phase!=="finished"){
       const actor=battle[controlled], previous=actor.actions.at(-1);
       const start=Math.max(battle.tick+1,(previous?.end??battle.tick)+1);
       const hasCharge=!!mageChargeBefore(battle,controlled,start+c.impact-1);
@@ -3726,7 +3751,7 @@ function rangeStep(from, target, sign, legal, grid) {
 // A plunge can strike a target up to four orthogonal steps away, including diagonals.
 function jumpLandingCandidates(battle, side, target, from = battle.grid[side]) {
   const to = battle.grid[target];
-  if(actorName(side)==='メイジ'){
+  if(rushActor(actorName(side))){
    if(!from)return [];const cells=[];for(let y=Math.max(0,from.y-3);y<=Math.min(battle.grid.rows-1,from.y+3);y++)for(let x=Math.max(0,from.x-3);x<=Math.min(battle.grid.columns-1,from.x+3);x++){const cell={x,y};if(!sameCell(cell,from)&&clearCell(battle,side,cell))cells.push(cell);}
    const score=p=>mageRushPath(from,p).some(q=>to&&footprint(to).some(t=>sameCell(q,t)))?0:1;
    return cells.sort((a,b)=>score(a)-score(b)||(to?distance(a,to)-distance(b,to):distance(a,from)-distance(b,from))||a.y-b.y||a.x-b.x);
@@ -3764,7 +3789,7 @@ function plannedPosition(battle, side = "player") {
       if(legal(battle,side,position,action.destination))position=stepArrival(battle,side,position,action.destination,!climb);
     }
     if (action.commandId === "jumpSlash") {
-      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
+      if(action.spec?.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, position,true);
       if (target) position = jumpLanding(battle, side, target, position, action.landing, action.manualLanding) ?? position;
     }
@@ -3783,7 +3808,7 @@ function plannedImpactOrigin(battle, side, selectedAction) {
       const legal = action.commandId === "climb" ? canClimb : canStep;
       if (legal(battle, side, from, action.destination)) from=stepArrival(battle,side,from,action.destination,action.commandId==="move");
     } else if (action.commandId === "jumpSlash" && !actions.some(a => a.id === action.requiresId && a.status === "stopped")) {
-      if(action.spec?.area==="mageRush"&&!mageChargeBefore(battle,side,action.impact))continue;
+      if(action.spec?.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side, action.targetSide, from,true);
       from = jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ?? from;
     }
@@ -3929,7 +3954,7 @@ function enemyThreats(battle, perspective = "player") {
       const aim=target&&footprint(grid[target]).filter(p=>straight(from,p,action.spec.range)).sort((a,b)=>distance(a,from)-distance(b,from))[0];
       return [{side,action,cells:aim?(action.spec.concentrated?footprint(grid[target]):rayCells(from,aim,grid,action.spec.range)):[]}];
     }
-    if(action?.spec?.area==='mageRush'){const target=targetFor(battle,side,action.targetSide,undefined,true);return [{side,action,cells:mageRushPath(grid[side],jumpLanding(battle,side,target,grid[side],action.landing,action.manualLanding))}];}
+    if(action?.spec?.area==='mageRush'){const from=plannedImpactOrigin(battle,side,action),target=targetFor(battle,side,action.targetSide,from,true);return [{side,action,cells:mageRushPath(from,jumpLanding(battle,side,target,from,action.landing,action.manualLanding))}];}
     // Foxfire covers the full square, not the standard flame offsets.
     if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(plannedImpactOrigin(battle,side,action),grid,action.spec.radius)}];
     if(action?.spec?.nayutaEmbers)return [{side,action,cells:nayutaEmberCells(plannedImpactOrigin(battle,side,action),grid)}];
@@ -4056,6 +4081,11 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       const span=name==="CAGE"?2:name==="巨大魔法機械"?3:id==="enemy"&&bossSpan>1?bossSpan:battle.grid[id].span||1;
       if(span>1)battle.grid[id]={...battle.grid[id],span};
     }
+    if(centaurEncounter&&players===2&&enemies===2&&!encounterMap){
+      const y=Math.floor(battle.grid.rows/2);
+      battle.grid.player={x:1,y};battle.grid.enemy2={x:Math.min(3,battle.grid.columns-2),y};
+      battle.grid.ally={x:1,y:y+1};battle.grid.enemy={x:Math.min(3,battle.grid.columns-2),y:y+1};
+    }
     if(advancePair&&players===2&&enemies===2){
       const mid=Math.floor(battle.grid.rows/2),right=battle.grid.columns-1;
       battle.grid.player={x:1,y:mid};
@@ -4153,7 +4183,7 @@ function magneticForecasts(battle){
  }
  return forecasts;
 }
-const highShortcut=(battle,side,id)=>id==="jumpSlash"&&actorName(side)!=="メイジ"&&isHigh(battle.grid,plannedPosition(battle,side));
+const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side))&&isHigh(battle.grid,plannedPosition(battle,side));
 function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)) return false;
@@ -4174,7 +4204,7 @@ function canReserve(battle, side, commandId, destination) {
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
   }
   if (start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
-  if(command.area==="mageRush"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
+  if(command.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
   return !command.requires || (battle.grid&&highShortcut(battle,side,commandId)) || (previous?.commandId === command.requires && previous.end === start - 1 && previous.status !== "stopped");
 }
 
@@ -4467,6 +4497,7 @@ function reportGrid(battle, message) {
 
 function fighterName(battle, side) {
   if(lessonNameHidden&&side==='player')return 'あなた';
+  if(actorName(side)===CENTAUR)return CENTAUR;
   if(isPierrotArm(side))return "道化の腕";
   if(chapterTen==="pierrot"&&side==="enemy")return "ピエロ";
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
@@ -4573,6 +4604,15 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(actorName(side)===CENTAUR&&centaurRules){
+    const from=grid[side];
+    const opponents=opposingSides(battle,side).sort((a,b)=>Number(actorName(a)!=="メイジ")-Number(actorName(b)!=="メイジ")||distance(from,grid[a])-distance(from,grid[b]));
+    const rushTarget=opponents.map(id=>({id,landing:jumpLandingCandidates(battle,side,id,from).find(p=>mageRushPath(from,p).some(q=>footprint(grid[id]).some(t=>q.x===t.x&&q.y===t.y)))})).find(x=>x.landing);
+    if(rushTarget&&canChoose("jumpSlash")&&reserve(battle,side,"jumpSlash",undefined,rushTarget.id)){
+      const a=lastAction(actor);a.landing=rushTarget.landing;a.manualLanding=true;actor.previousAction="jumpSlash";actor.decision=(actor.decision??0)+1;
+      reportGrid(battle,`ケンタウロス型サイボーグ：${a.impact}枠目に突撃を予告！`);return;
+    }
+  }
   if(chapterTen==="pierrot"&&!enemySide&&actor.automatic){
     const warning=battle.enemy.actions.find(a=>a.status==="pending"&&a.spec.pattern==="candleEnd"&&a.impact>battle.tick);
     if(warning){
@@ -4836,12 +4876,27 @@ function finishAction(actor, action, tick) {
 
 function resolveGridClashes(battle, sides, attacks, actions) {
   const stopped = new Set();
-  const wins = new Map();
+  const wins = new Map(),centaurPairs=[];
+  if(centaurRules)for(const side of sides){
+    const a=attacks.get(side);
+    if(actorName(side)!=="メイジ"||a?.command?.area!=="mageRush")continue;
+    const from=battle.grid[side],to=jumpLanding(battle,side,targetFor(battle,side,actions[side].targetSide,from,true),from,actions[side].landing,actions[side].manualLanding);
+    for(const other of opposingSides(battle,side)){
+      const b=attacks.get(other);
+      if(actorName(other)!==CENTAUR||!b?.command?.centaurRush)continue;
+      const start=battle.grid[other],end=jumpLanding(battle,other,targetFor(battle,other,actions[other].targetSide,start,true),start,actions[other].landing,actions[other].manualLanding);
+      if(!centaurRules.collision(from,to,start,end,mageRushPath(from,to),mageRushPath(start,end)))continue;
+      if(!a.targets.includes(other))a.targets.push(other);
+      stopped.add(other);wins.set(side,wins.get(side)??new Set());wins.get(side).add(other);
+      centaurPairs.push({side,other,tick:battle.tick});
+    }
+  }
   for (const [index, side] of sides.entries()) {
     const a = attacks.get(side);
     if (!a) continue;
     for (const other of sides.slice(index + 1)) {
       const b = attacks.get(other);
+      if (centaurPairs.some(p=>p.side===side&&p.other===other||p.side===other&&p.other===side))continue;
       if (!a.targets.includes(other) || !b?.targets.includes(side)) continue;
       if (winsClash(a.command, b.command)) {
         stopped.add(other);
@@ -4858,6 +4913,7 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   for (const [side, targets] of wins) {
     if (!stopped.has(side)) event(battle, `${fighterName(battle, side)}が${[...targets].map(id => fighterName(battle,id)).join("と")}の技を潰した。`);
   }
+  battle.grid.centaurClashes=centaurPairs.filter(p=>!stopped.has(p.side));
   return { stopped, wins };
 }
 
@@ -5016,6 +5072,9 @@ function advanceGrid(battle, tick) {
         event(battle,`${fighterName(battle,side)}が力溜めを${action.commandId==="jumpSlash"?"突撃":"打撃"}に使った。`);
       }
     }
+    if(command.centaurRush&&!jumpLanding(battle,side,targetFor(battle,side,action.targetSide,battle.grid[side],true),battle.grid[side],action.landing,action.manualLanding)){
+      action.status="stopped";reportGrid(battle,"ケンタウロス型の突撃は到達地点がふさがり不発。");continue;
+    }
     if(command!==base)action.spec=command;
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
@@ -5066,7 +5125,7 @@ function advanceGrid(battle, tick) {
       if (cell) {
         landings.set(side, cell);
         actions[side].performedLanding = cell;
-        if(command.area==="mageRush")battle.grid.mageCutins.push({side,tick,id:"jumpSlash"});
+        if(command.area==="mageRush"&&actorName(side)==="メイジ")battle.grid.mageCutins.push({side,tick,id:"jumpSlash"});
       }
     }
     for (const target of targets) {
@@ -5082,6 +5141,7 @@ function advanceGrid(battle, tick) {
       }
       const boosted = teamOf(side)==='enemy'&&(hellorRematch||hellorFirst||cageBoost||nayutaBoost||rozaCyborgBoost) ? {...command,damage:Math.round(command.damage*(hellorRematch?2:hellorFirst?1.7:cageHard?3:cageBoost?2:1.5))} : command;
       const hit = assessHit(boosted, actions[target], tick, wins.get(side)?.has(target) ?? false);
+      if(battle.grid.centaurClashes?.some(p=>p.side===side&&p.other===target)&&hit.clashWin){hit.centaurClash=true;reportGrid(battle,"突撃激突！ メイジが押し勝った。威力2倍！");}
       const opposingImpact=attacks.get(target)?.command;
       if(actorName(side)==="ロザ"&&!actions[side]?.interrupt&&hit.clashWin&&hit.damage>0
         &&opposingImpact?.color&&advantage[command.color]===opposingImpact.color)hit.rozaReadCandidate=true;
@@ -6565,7 +6625,7 @@ function playStepped(unit,action,heading,graphics,isHellor,layerRenderer,actor,t
  const token=unit.motionToken,{sprite}=unit,{duration}=motionFrames(action);
  const dir=(!heading.x&&!heading.y)?{x:0,y:1}:heading;
  // Precompute four actual graphic states; switch all layers together.
- let arts;try{arts=[0,1,2,3].map(i=>battlePartFrame(actor,action,i,graphics,legacyActionGraphics));}catch(e){console.warn('Action art fallback',e);arts=[graphics,graphics,graphics,graphics];}
+ let arts;try{arts=actor===CENTAUR?[graphics,graphics,graphics,graphics]:[0,1,2,3].map(i=>battlePartFrame(actor,action,i,graphics,legacyActionGraphics));}catch(e){console.warn('Action art fallback',e);arts=[graphics,graphics,graphics,graphics];}
  const step=i=>{
   if(token!==unit.motionToken)return;
   if(i>=4){unit.motionActive=false;unit.motionTimer=null;face(sprite,dir,isHellor,unit.latestGraphics||graphics,layerRenderer);return;}
