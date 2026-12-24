@@ -605,7 +605,7 @@ const images=new Map();
 const phases={'メイジ':0,'レイン':390,'ロザ':770,'那由多':1150};
 const eventNames=Object.keys(urls);
 function hasEventSprite(n){return Object.prototype.hasOwnProperty.call(urls,n)}
-function warmEventSprites(){for(const n of eventNames){if(images.has(n))continue;const src=window.__gedouMotionAssets?.[urls[n]];if(!src)continue;const im=new Image();im.src=src;images.set(n,im)}}
+function warmEventSprites(){for(const n of eventNames){if(images.has(n))continue;const src=n==='レイン'?new URL('./rain-bun/idle8.webp',location.href).href:window.__gedouMotionAssets?.[urls[n]];if(!src)continue;const im=new Image();im.src=src;images.set(n,im)}}
 function idleFrame(n,t=0){
  const phase=((Math.max(0,t)+phases[n])%2440);
  // Eight unique frames with a short neutral hold. No animation state shared across actors.
@@ -701,6 +701,11 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
  const who=identityFor(name);
  if(kind==='face'){
   if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
+  if(who==='レイン'){
+   const bunKey=context?.rainPrank?'startled':({neutral:'neutral',smile:'smile',laugh:'laugh',sad:'sad',anger:'anger',pain:'cry',surprise:'surprise',relief:'relief',shame:'tease',fear:'startled'}[expression]||'neutral');
+   const bun=window.GedouPortraitStudio?.spec('rain-bun-'+bunKey,who);
+   if(bun&&new URLSearchParams(location.search).get('rainArt')!=='legacy')return bun;
+  }
   const adopted=adoptedPortraits.get(who);
   if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
    const portrait=storyFace('adopted-'+adopted+'-1220',352);
@@ -3364,7 +3369,7 @@ const expressionForScene=(name,text)=>{const e=currentDirection().expression;ret
 const gunDrawLine='レインは銃を取り出した。';
 const rozaRescueApology=text=>state?.c===4&&text.startsWith('ごめんなさい……私たちのせいね。\nラボに居住区があるから、');
 const koroRescueBeat=()=>state?.c===4&&(line==='何故避けなかった？'||line==='ワン！'&&speaker==='コロ'||line==='……犬を庇ったのか'||line==='明日からどうしよう……'||rozaRescueApology(line));
-const rainApologyFace={src:new URL('../v1.6.54/story-assets/rain-awake-tearful.webp',document.baseURI).href,width:352,height:352,x:0,y:0,w:352,h:352,transparent:true};
+const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン')||{src:new URL('../v1.6.54/story-assets/rain-awake-tearful.webp',document.baseURI).href,width:352,height:352,x:0,y:0,w:352,h:352,transparent:true};
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
@@ -3610,7 +3615,7 @@ const dogAtlases=Object.freeze({
  koro:'rescue-koro.webp',
  roza:'sprite-art/active-chibi-roza.webp',
  mage:'sprite-art/active-chibi-mage.webp',
- rain:'rain-field-body.webp',
+ rain:'../v1.6.56/rain-bun/field.webp',
  injured:'../v1.6.52/sprite-art/roza-redrawn-actions.webp',
  cyborg:'../v1.6.52/mob-assets/cyborg.webp'
 });

@@ -1619,7 +1619,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=artfit2',location.href);
+   const url=new URL('./battle-deps.js?v=bun1224',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2712,7 +2712,7 @@ function rainMemoryPortrait(id,fallback){
  const spec=parent.GedouPortraitStudio?.spec(id);
  return spec?{src:spec.src,rect:[spec.x,spec.y,spec.w,spec.h,spec.width,spec.height]}:fallback;
 }
-const finaleArt=file=>({src:rainMemoryPath('./finale-memory/',file+'.webp')});
+const finaleArt=file=>({src:['core-shot','core-impact','rain-aim'].includes(file)?new URL('./rain-bun/'+({'core-shot':'final-close','core-impact':'final-shot','rain-aim':'blood'}[file])+'.webp',location.href).href:rainMemoryPath('./finale-memory/',file+'.webp')});
 function rainMemoryCards(){return [
  ['吏理',{...finaleArt('memory-01'),fallback:rainMemoryOpen('riri-shields-rain')}],
  ['家族',{...finaleArt('memory-02'),fallback:rainMemoryOpen('12')}],
@@ -2729,7 +2729,7 @@ function rainMemoryCards(){return [
 const finaleMemoryImages=new Map();
 function warmRainMemory(){
  if(!finalSupplyEnabled)return;
- const specs=[...rainMemoryCards().map(([,s])=>s),...['shield-break','rain-aim','core-shot'].map(finaleArt)];
+ const specs=[...rainMemoryCards().map(([,s])=>s),...['shield-break','rain-aim','core-shot','core-impact'].map(finaleArt)];
  for(const spec of specs.flatMap(s=>s.fallback?[s,s.fallback]:[s])){
    if(!spec?.src||finaleMemoryImages.has(spec.src))continue;
    const im=new Image();im.decoding='async';im.src=spec.src;finaleMemoryImages.set(spec.src,im);
@@ -2851,8 +2851,8 @@ function presentBattleTick(processed,done){
      const shot=rainMemoryImage(finaleArt('core-shot'),'レインのコアショット');
      stage.dataset.realArt=String(!!shot);
      paint('shot','コアショット',shot||shotArt||cutinArt('レイン'));audio.play('blue');
-     later(()=>{if(ended)return;paint('critical','CRITICAL HIT ×2　−'+entry.rainFinish.damage,rainMemoryImage(finaleArt('core-shot'),'コアに命中'));audio.play('critical');
-       later(()=>{paint('critical','TARGET DESTROYED',rainMemoryImage(finaleArt('core-shot'),'巨大魔法機械撃破'));later(finish,850);},900);
+     later(()=>{if(ended)return;paint('critical','CRITICAL HIT ×2　−'+entry.rainFinish.damage,rainMemoryImage(finaleArt('core-impact'),'コアに命中'));audio.play('critical');
+       later(()=>{paint('critical','TARGET DESTROYED',rainMemoryImage(finaleArt('core-impact'),'巨大魔法機械撃破'));later(finish,850);},900);
      },reduced?350:550);
    };
    const runMemories=()=>{

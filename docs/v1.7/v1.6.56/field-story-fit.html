@@ -371,7 +371,7 @@ import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1'
 import {createFieldAuthored} from './v1.6.51/field-authored.js?v=3';
 import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=3';
 import {fieldParty} from './v1.6.52/field-party.js?v=1';
-import {createRainFieldBody} from './v1.6.54/rain-field-body.js?v=3';
+import {createRainFieldBody} from './v1.6.56/rain-bun-field.js?v=1';
 import {fieldViewScale,fieldStature} from './v1.6.54/field-stature.js?v=1';
 const rainFieldBody=createRainFieldBody();
 import {ROZA_DIVE_NAME,markRozaDive,makeRozaLanding,hitRozaLanding,drawRozaDive,drawRozaLanding} from './v1.6.53/roza-field-dive.js?v=1';
@@ -552,7 +552,7 @@ window.shakudoPortrait=portraitUrl;
 window.shakudoTrainingJessicaPortrait=()=>window.GedouMobArt?.portrait('ジェシカ')||artworkFor('ジェシカ','neutral','face');
 window.shakudoDialogueArtwork=(who,line)=>{const ch=window.parent.shakudo?.c,name=who;
  const file=ch===1&&name==='メイジ'?'mage-awake-face':ch>=1&&name==='レイン'?'rain-cool-face':'';
- const spec=who==='コロ'&&window.GedouKoroArt?window.GedouKoroArt.portrait():file?{src:new URL('./v1.6.54/story-assets/'+file+'.webp?v=awakeFaces1219',document.baseURI).href,width:352,height:352,x:0,y:0,w:352,h:352}:window.GedouMobArt?.portrait(who)||artworkFor(who,expressionForDialogue(who,line),'face');if(!spec)return null;const img=makeFaceImage(spec,who);return {src:spec.src,style:img.style.cssText+'max-height:none;object-fit:fill;',transparent:!!spec.transparent};};
+ const spec=who==='レイン'?{src:new URL('./rain-bun/neutral.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:who==='コロ'&&window.GedouKoroArt?window.GedouKoroArt.portrait():file?{src:new URL('./v1.6.54/story-assets/'+file+'.webp?v=awakeFaces1219',document.baseURI).href,width:352,height:352,x:0,y:0,w:352,h:352}:window.GedouMobArt?.portrait(who)||artworkFor(who,expressionForDialogue(who,line),'face');if(!spec)return null;const img=makeFaceImage(spec,who);return {src:spec.src,style:img.style.cssText+'max-height:none;object-fit:fill;',transparent:!!spec.transparent};};
 window.addEventListener('error',e=>parent.shakudo?.fail?.(e.message||'フィールド初期化エラー'));
 const oldPort=createFieldVisualPort({mageArtScale:FIELD_MAGE_ART_SCALE});let heroName=parent.shakudo?.event?.[1]||'メイジ';
 const fieldAuthored=createFieldAuthored(window,{stableHeight:true});fieldAuthored.ensure();

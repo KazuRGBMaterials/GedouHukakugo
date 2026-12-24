@@ -2,6 +2,9 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
+ const rainBunBody=new Image(),rainBunWeapon=new Image();
+ rainBunBody.src=new URL('../rain-bun/dialogue-body.webp',base).href;
+ rainBunWeapon.src=new URL('../rain-bun/dialogue-weapon.webp',base).href;
  const studyKey=new URLSearchParams(location.search).get('dialogueArt');
  const showStudy=studyKey==='reference1220'||studyKey==='reference1220b';
  const study={file:studyKey==='reference1220b'?'dialogue-cast-refined-1220b.webp':'dialogue-cast-reference-study.webp',cols:4,rows:2};
@@ -31,6 +34,15 @@
   return pack.image;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true}={}){
+  if(name==='レイン'&&rainBunBody.naturalWidth===384&&rainBunWeapon.naturalWidth===384&&!showStudy){
+   const armed=['rain-drawgun','rain-aim-right','rain-aim-left'].includes(action);
+   const k=Math.min(width/146,height/190),sx=armed?192:0;
+   ctx.save();ctx.imageSmoothingEnabled=false;
+   if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
+   const dy=feet-209*k;ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+   if(armed)ctx.drawImage(rainBunWeapon,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+   ctx.restore();return true;
+  }
   const lookRight=name==='レイン'&&action==='rain-aim-right';
   const lookLeft=name==='レイン'&&action==='rain-aim-left';
   const pose=lookRight||lookLeft?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
