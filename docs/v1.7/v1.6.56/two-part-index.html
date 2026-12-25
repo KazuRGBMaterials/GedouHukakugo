@@ -16,9 +16,9 @@
 <a id="rain-entry" class="btn" hidden href="./two-part-story.html?side=rain">私たちの世界　― レインの戦い</a>
 <a class="btn title-tool" id="latest-trial" href="./two-part-story.html?view=trial">章別試遊</a>
 <a class="btn title-tool" id="versus-entry" href="./versus-fit.html">対戦</a>
-<a class="btn title-tool" id="asset-entry" href="../v1.6.54/assets.html">素材図鑑</a>
+<a class="btn title-tool" id="asset-entry" href="./assets-current.html">素材図鑑</a>
 <a class="btn title-tool" id="sound-entry" href="./sound-test.html?rev=finale1226">サウンドテスト</a>
-<a class="btn title-tool" id="editor-entry" href="../v1.6.55/author-stage.html">エディター</a>
+<a class="btn title-tool" id="editor-entry" href="./author-stage-current.html">エディター</a>
 <a class="btn title-tool" id="practice-entry" href="./practice.html">戦闘練習</a>
 <a class="secondary story" href="./two-part-story.html?view=trial#world">ワールドマップ・全地域を試す</a><p>正式版 新二部構成：場面ごとにこの端末へ自動保存します。<br>旧正式版の記録を読み継ぎ、新構成の記録は別に保存します。</p><p id="status" role="status"></p></section><details class="footer"><summary>その他・旧バージョン・バックアップ</summary><p><a class="secondary" href="./index.html">変更前の正式版 v1.6.56</a></p><p><a class="secondary" href="../v1.6.54/autofit.html">旧正式版 v1.6.54（旧セーブで遊ぶ）</a></p><p><a class="secondary" href="../v1.6.55/rain-finale.html">試遊版（新構成・保存なし）</a></p><p><a class="secondary" href="../v1.6.55/?menu=1">旧試遊メニュー</a></p><p id="saved-tools" hidden><a class="secondary" href="./two-part-story.html?continue=1&amp;view=gallery">記憶の記録</a>　<a class="secondary" href="./two-part-story.html?continue=1&amp;view=travel">ワールドマップ（訪問済み）</a></p><button type="button" id="export">セーブを書き出す（JSON）</button><button type="button" id="import">セーブを読み込む</button><input type="file" accept=".json,application/json" id="savefile" hidden><p>この版のセーブのみ対応。別端末にファイルを移して復元できます。</p></details></main>
 <script src="./two-part-gate.js?v=evac1225b"></script><script>
@@ -31,3 +31,4 @@
  $('import').onclick=()=>$('savefile').click();$('savefile').onchange=async()=>{const f=$('savefile').files[0];$('savefile').value='';if(!f)return;if(f.size>200000){msg('この版のセーブファイルではありません。');return}try{const raw=await f.text(),valid=gate.validateRecord(JSON.parse(raw));if(!valid){msg('この版のセーブファイルではありません。');return;}if((gate.read(localStorage)||gate.cleared(localStorage))&&!confirm('現在の新正式版の記録を、このファイルで復元しますか？'))return;if(!gate.importRecord(localStorage,raw)){msg('保存できませんでした。');return;}show();msg('セーブを復元しました。');}catch{msg('セーブファイルを読み込めません。')}};
 })();
 </script></body></html>
+

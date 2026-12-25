@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><base href="../v1.6.54/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟 | 制作エディター</title>
+<link rel="stylesheet" href="./author.css?v=1">
+<script defer src="./direction.js?v=5"></script><script defer src="../v1.6.55/portrait-studio.js?v=4"></script><script defer src="./scenario-schema.js?v=169ts3"></script>
+<script defer src="./author-opening-data.js?v=2"></script><script defer src="./author-field-data.js?v=1"></script><script defer src="./author-battle-data.js?v=1"></script>
+<script defer src="./author-project.js?v=1"></script><script defer src="../v1.6.55/author-hub.js?v=1"></script></head>
+<body><div class="shell"><header><a href="../v1.6.56/two-part-index.html">← 正式トップへ</a><a href="./author-guide.html">使い方・注意事項</a></header>
+<main><section class="intro" aria-labelledby="title"><p class="eyebrow">AUTHOR STUDIO</p><h1 id="title">制作エディター</h1><p>ChatGPTやログインなしで、いまのゲームから編集を始められます。試遊が済んだら、ひとつのJSONで編集内容を持ち運べます。</p>
+<div class="status" role="status" aria-live="polite" id="status">現在のデータを確認中…</div><p id="summary" class="muted">制作データを読み込み中…</p>
+<div class="actions"><a class="button primary" href="../v1.6.56/author-stage-current.html">本編接続・検証と承認</a></div><div class="actions"><button id="setup" type="button">本編データを読み込む</button><a class="button primary" href="../v1.6.55/index.html?draft=1&amp;author=1&amp;studioPreview=workspace&amp;menu=1" target="_blank" rel="noopener">編集版を試遊 ↗</a></div></section>
+<section aria-labelledby="tools-title"><h2 id="tools-title">どこを作り込む？</h2><div class="tiles">
+<a class="tile" href="../v1.6.55/editor.html"><span class="number">01</span><strong>シナリオと演出</strong><span>全15章。台詞・顔グラ・選択肢・登場人物、演出の間、一枚絵、BGM、戦闘イベント。戦闘ごとの特別ルールもここで追加できます。</span><b>編集する →</b></a>
+<a class="tile" href="./author-fields.html"><span class="number">02</span><strong>本編フィールド</strong><span>既存22マップ。壁・通行、開始地点、既存の目的地を調整。敵や専用演出は保持。</span><b>編集する →</b></a>
+<a class="tile" href="./author-battle.html"><span class="number">03</span><strong>本編の戦闘バランス</strong><span>章の戦闘に出る味方の最大HPと4種類の基礎威力。イベントごとの敵HP・数はシナリオ側。</span><b>編集する →</b></a>
+<a class="tile" href="./author-opening.html"><span class="number">04</span><strong>オープニング</strong><span>カットの並べ替え、表示時間、画像の差し替え。実際の画面で試写できます。</span><b>編集する →</b></a>
+<a class="tile" href="../v1.6.55/portrait-library.html"><span class="number">05</span><strong>顔グラ図鑑</strong><span>メイジ・ロザ・那由多・レインの顔を、表情や場面で比較。</span><b>一覧を見る →</b></a></div></section>
+<section class="box" aria-labelledby="save-title"><h2 id="save-title">保存・復元と本編への反映</h2>
+<p>ここでの編集はまず、このブラウザーの制作データに保存されます。他のプレイヤーのゲームや本編セーブは変わりません。</p>
+<div class="actions"><button id="export" type="button" class="primary">プロジェクトを書き出す</button><button id="import" type="button">プロジェクトを読み込む</button><input id="file" type="file" accept=".json,application/json" hidden><button id="write" type="button" hidden>ゲームフォルダに直接保存</button></div>
+<details><summary>書き出したファイルをゲームで使う</summary><ol>
+<li>「編集版を試遊」で確認し、<code>project-live.json</code> を書き出す。</li>
+<li>顔グラを指定したデータは、この試遊版のエディターで読み込んでください。旧版では追加素材を表示できません。</li><li>公開版は変わりません。編集内容と顔グラの指定はJSONに含まれ、画像はゲーム内の素材を参照します。</li>
+</ol><p>標準版へ戻すには、同梱の初期の <code>project-live.json</code> に戻すか、<code>enabled</code> を <code>false</code> にします。画像ファイル自体はJSONに含まれないため、新しい画像は指定の素材フォルダにも置いてください。図鑑の顔グラ素材はこの版に同梱済みです。</p></details>
+<details><summary>PCでネットなしでも編集する</summary><p>最初にゲーム本体をPCへ入れておけば、その後はローカルで制作できます。オンライン対戦は別です。</p>
+<ul><li><a href="./author-windows/Start-AuthorLab.cmd" download>Windows 起動ファイル</a></li><li><a href="./author-windows/Start-AuthorLab.ps1" download>ローカル配信用スクリプト</a></li><li><a href="./author-windows/Open-Project-Folder.cmd" download>ゲームフォルダーを開く</a></li><li><a href="./author-windows/README-ja.txt">導入手順</a></li></ul><p>上のファイルは同じフォルダへ。初回の本体取得にはインターネット接続が必要です。</p></details>
+<details><summary>現在の編集範囲</summary><p>専用イベントのロジック、新しい技の追加、罠のAI、オンライン対戦のルールは直接変更できません。戦闘練習の配置エディターは本編フィールドと別です。</p><a href="../v1.6.56/practice.html">戦闘練習・マス目の制作 ↗</a></details>
+</section>
+</main><footer>制作データは端末保存とJSON書き出しの両方を残すと安心です。</footer></div></body></html>
+
