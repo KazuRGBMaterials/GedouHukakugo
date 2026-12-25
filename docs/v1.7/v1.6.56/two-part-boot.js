@@ -3181,7 +3181,12 @@ const ririOpening=reordered;
   return {number:Math.max(1,rows.findIndex(([ch,j])=>ch===c&&j===i)+1),total:rows.length};
  }
  if (data[11].events.at(-1)!=='敵｜死神を欺きやがった！'||data[14].events.length!==39||startGround()!==83||!data[14].events[25].includes('時空の狭間からの帰還'))throw Error('二部構成の境界が変更されています。');
- const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
+ // Author-requested expression: serious/plain as Roza explains the festival prize.
+{
+ const chapter=data[7],at=chapter.events.findIndex(row=>row==='ロザ｜かんざしか。あれは射的の景品なんだよ。姐さんならすぐ取れそうだけど……');
+ if(at>=0)chapter.directions[at]=window.GedouDirection.normalize({...chapter.directions[at],facePortrait:'roza-base-1',expression:'neutral'});
+}
+const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
  function prepareRainTrack(){
   if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);
   rainMusic=new Audio(url.href);rainMusic.preload='auto';rainMusic.volume=.62;
@@ -3769,8 +3774,91 @@ function rainAim(x,y,p=1,flash=0){
  if(flash>0){cutSpark(muzzle+1,hy-5,1-flash,'#ffcf8e');ctx.fillStyle='#fff5d9';ctx.fillRect(muzzle,hy-6,5,2);}
  ctx.restore();
 }
+
+// Dedicated high-resolution Round Table cinematics. Three authored full-width frames,
+// composited with timed camera motion, a travelling projectile and the actual protection effect.
+let hellorCinematicSheet=null;
+function warmHellorCinematic(){
+ if(hellorCinematicSheet)return hellorCinematicSheet;
+ const im=new Image();im.decoding='async';
+ im.src=new URL('./rain-bun/hellor-barrier-cinematic.png',location.href).href;
+ hellorCinematicSheet=im;return im;
+}
+function paintHellorCinematic(c,t){
+ const im=warmHellorCinematic();
+ if(!im.complete||!im.naturalWidth||im.naturalHeight<3)return false;
+ const W=400,H=204,shot=.68,travel=1.02,arrival=1.60,block=1.90,end=3.75;
+ const frame=t<travel?0:t<arrival?1:2;
+ const sy=Math.round(im.naturalHeight*frame/3)+2;
+ const sh=Math.round(im.naturalHeight/3)-4,sw=im.naturalWidth;
+ const phase=frame===0?t/travel:frame===1?(t-travel)/(arrival-travel):(t-arrival)/(end-arrival);
+ const recoil=frame===0&&t>=shot?Math.exp(-(t-shot)*13)*Math.sin((t-shot)*45):0;
+ const impact=frame===2&&t>=block?Math.exp(-(t-block)*9)*Math.sin((t-block)*55):0;
+ const reveal=frame===2?smooth((t-arrival)/.28):1;
+ // The two extremely wide action strips offer close-up pans rather than displaying
+ // an unreadably small miniature. Last frame widens to hold both actors in view.
+ const follow=frame===0?smooth((t-.35)/.32):0;
+ const left=frame===0?mix(.045,.52,follow):frame===1?.60:mix(.30,.29,reveal);
+ const span=frame===0?mix(.38,.39,follow):frame===1?.37:mix(.39,.64,reveal);
+ const sx=sw*left,cw=sw*span;
+ const scale=Math.min(W/cw,H/sh),dw=cw*scale,dh=sh*scale;
+ const ox=(W-dw)*.5+(frame===0?-1.5*recoil:frame===2?4*impact:0),oy=(H-dh)*.5+impact*2;
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();ctx.imageSmoothingEnabled=true;
+ // Use dark cinematic bars for the source's panoramic aspect ratio.
+ ctx.fillStyle='#090b15';ctx.fillRect(0,0,W,H);
+ ctx.drawImage(im,sx,sy,cw,sh,ox,oy,dw,dh);
+ // Externally supplied coordinates reference the source frame and follow its camera.
+ const at=(x,y)=>[ox+(x-left)*sw*scale,oy+y*dh];
+ // Restrict all effects to the art frame (except a brief impact flash).
+ ctx.beginPath();ctx.rect(ox,oy,dw,dh);ctx.clip();
+ const since=t-shot;
+ if(frame===0&&since>=0&&since<.23){
+  const [x,y]=at(.805,.19);
+  const a=1-since/.23;
+  ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#ffdca1';ctx.shadowBlur=20;
+  cutPolygon([[x-5,y],[x+5,y-5],[x+21,y-19],[x+17,y-4],[x+44,y],[x+19,y+5],[x+28,y+20],[x+5,y+6]],'#ffba54');
+  cutPolygon([[x,y],[x+12,y-4],[x+28,y],[x+11,y+5]],'#fffce4');
+  ctx.restore();
+  cutBullet(x+28+since*105,y,2.1,1);
+ }
+ if(frame===1){
+  const q=clamp01((t-travel)/(arrival-travel)),[x,y]=at(.60+.15*q,.57-.03*q);
+  ctx.save();ctx.globalAlpha=.75;
+  for(let j=0;j<7;j++){const yy=y-24+j*8;cutLine(Math.max(0,x-73-j*3),yy,x+6,yy,'#e6f2ff77',.6);}
+  ctx.restore();cutBullet(x,y,2+q*2.2,1);
+ }
+ if(frame===2){
+  const u=t-block,[bx,by]=at(.34,.53),radius=Math.min(92,dh*.45);
+  if(u<0){const q=clamp01((t-arrival)/(block-arrival));cutBullet(mix(0,bx,q),by,2.8,1);}
+  // Bloom, expanding rim, layered ripples and glancing ricochet; characters are never hit.
+  const shieldAge=t-(block-.15);
+  if(shieldAge>=0){
+   const expand=smooth(shieldAge/.15),pulse=u>=0?Math.exp(-u*4):0;
+   ctx.save();ctx.globalAlpha=expand*(.84+.16*pulse);
+   ctx.shadowColor='#6ee9ff';ctx.shadowBlur=11+20*pulse;
+   const g=ctx.createRadialGradient(bx,by,5,bx,by,radius);
+   g.addColorStop(0,'#91f5ff0c');g.addColorStop(.68,'#70dfff0c');g.addColorStop(1,'#66dfff58');
+   ctx.strokeStyle='#99f2ff';ctx.lineWidth=1.5+2*pulse;ctx.fillStyle=g;
+   ctx.beginPath();ctx.ellipse(bx,by,radius*.35*expand,radius*expand,-.11,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.shadowBlur=0;ctx.strokeStyle='#d7fbffbb';ctx.lineWidth=.75;
+   ctx.beginPath();ctx.ellipse(bx,by,radius*.30*expand,radius*.93*expand,-.11,0,Math.PI*2);ctx.stroke();
+   ctx.restore();
+  }
+  if(u>=0&&u<.7){
+   cutSpark(bx,by,u/.7,'#defcff');
+   const ring=8+u*72;ctx.save();ctx.globalAlpha=1-u/.7;ctx.strokeStyle='#cffaff';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(bx,by,ring*.45,ring,-.11,0,Math.PI*2);ctx.stroke();ctx.restore();
+   if(u<.25)cutBullet(bx-80*u/.25,by-48*u/.25,Math.max(1,3-u*7),-1);
+  }
+  if(u>=0&&u<.12){ctx.fillStyle='rgba(203,245,255,'+(.22*(1-u/.12))+')';ctx.fillRect(0,0,W,H);}
+ }
+ // Never leave the face obscured by a caption or cover text.
+ ctx.restore();
+ cutSound(c,t,'gun',shot,96,.17);cutSound(c,t,'barrier',block,850,.25);cutSound(c,t,'ricochet',block+.08,1320,.17);
+ return true;
+}
 function paintRescueCut(now){
  const c=rescueCut;if(!c||mode!=='dialogue')return false;
+ if(c.kind==='nanashi-stomp')return paintNanashiStomp(now,c);
  const t=Math.min(c.duration,Math.max(0,(now-c.start)/1000));
  ctx.save();ctx.fillStyle='#111827';ctx.fillRect(0,0,400,204);
  const bg=ctx.createLinearGradient(0,0,0,170);bg.addColorStop(0,'#20293b');bg.addColorStop(1,c.kind==='dog'?'#564052':'#25334f');ctx.fillStyle=bg;ctx.fillRect(0,0,400,169);
@@ -3814,7 +3902,8 @@ function paintRescueCut(now){
   ctx.restore();
   cutSound(c,t,'rain-shot',shot,101,.13);
  }else{
-  // Shot from the side, then Nayuta's perspective. The barrier does not exist before contact.
+  if(paintHellorCinematic(c,t)){ctx.restore();return true;}
+  // Fallback if the special cinematic sheet is unavailable.
   const shot=.42,pov=.82,block=1.48;
   if(t<pov){
    cutSprite('ヘルオル',78,164,124,2,t);cutSprite('那由多',320,166,78,6,t);
@@ -3835,12 +3924,105 @@ function paintRescueCut(now){
  ctx.restore();return true;
 }
 function startRescueCut(kind,advance,replay){
- const c={kind,start:performance.now(),duration:kind==='dog'?3.1:kind==='rain-shot'?1.24:2.5,sounds:new Set()};
+ const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};
  rescueCut=c;advance.disabled=true;replay.disabled=true;
  setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
 // Preload the existing field art without blocking game startup.
-function warmRescue(){for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
+function warmRescue(){warmHellorCinematic();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
+
+// Chapter 6 authored defeat beat: grounded actor, stomp, hissing sparks and mechanical burst.
+const nanashiStompRow='通路｜ヘルオルは倒れたナナシを足で踏み躙った。';
+const nanashiStompLeadRows=new Set(['ナナシ｜ヘルオル……様……','ヘルオル｜ナナシ……お前弱かったんだなァ！','ヘルオル｜ご苦労！安らかに眠れ！']);
+function nanashiStompFx(boom,index=0){
+ if(!audible||!ac||ac.state!=='running')return;
+ try{
+  const t=ac.currentTime,d=boom?.83:.15,b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),v=b.getChannelData(0);
+  let seed=2391+index*733;
+  for(let i=0;i<v.length;i++){
+   seed=seed*16807%2147483647;
+   const x=i/ac.sampleRate,env=boom?Math.exp(-x*5.8):Math.min(1,x/.008)*Math.exp(-x*16);
+   v[i]=(seed/2147483647*2-1)*env*(boom?1:.65+.35*Math.sin(x*530));
+  }
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  n.buffer=b;f.type=boom?'lowpass':'bandpass';f.frequency.value=boom?960:3800+index*640;f.Q.value=boom?.72:1.05;g.gain.value=boom?.48:.18+index*.025;n.connect(f).connect(g).connect(ac.destination);n.start(t);
+  if(boom)for(const [freq,offset,gain] of [[88,0,.25],[52,.075,.15],[119,.035,.07]]){
+   const o=ac.createOscillator(),a=ac.createGain(),at=t+offset;
+   o.type='sine';o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(freq*.42,at+.44);
+   a.gain.setValueAtTime(gain,at);a.gain.exponentialRampToValueAtTime(.001,at+.56);
+   o.connect(a).connect(ac.destination);o.start(at);o.stop(at+.58);
+  }
+ }catch(e){console.warn('Defeat sound unavailable',e);}
+}
+function nanashiStompActor(name,x,y,h,now){
+ if(!window.GedouDedicatedDialogueCast?.draw(ctx,name,x,y,h*.85,h,{chapter:6,time:now,reduced:true})){
+  cutSprite(name,x,y,h,2,now);
+ }
+}
+function paintNanashiStomp(now,c=null){
+ const reduced=puppetMotion.matches;
+ const t=c?Math.min(c.duration,Math.max(0,(now-c.start)/1000)):-1;
+ const hit=.77,boom=1.80,age=t-boom;
+ const flash=t>=boom?(1-clamp01(age/.18)):0;
+ ctx.save();
+ if(!reduced&&age>=0&&age<.33){const a=(1-age/.33)*5;ctx.translate(Math.cos(age*121)*a,Math.sin(age*163)*a);}
+ const bg=ctx.createLinearGradient(0,0,0,204);
+ bg.addColorStop(0,'#131925');bg.addColorStop(.7,'#283447');bg.addColorStop(.8,'#171e2a');bg.addColorStop(1,'#10151c');
+ ctx.fillStyle=bg;ctx.fillRect(-10,-10,420,224);
+ for(let j=0;j<5;j++){ctx.fillStyle='#121a29';ctx.fillRect(16+j*93,9,24,151);cutLine(37+j*93,9,37+j*93,160,'#445161',1);}
+ cutLine(-10,166,410,166,'#5c6778',1);
+ for(let j=0;j<5;j++)cutLine(200+(j-2)*92,166,200+(j-2)*162,204,'#3c4655',.8);
+ // Nanashi is already fully horizontal, not a standing silhouette. Floor shadow anchors the rotated sprite.
+ if(t<boom){
+  ctx.save();ctx.fillStyle='#05081080';ctx.beginPath();ctx.ellipse(251,161,70,5,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(181,139);ctx.rotate(Math.PI/2);
+  nanashiStompActor('ナナシ',0,0,117,now);ctx.restore();
+ }
+ const approach=c?smooth(t/.40):0;
+ const raise=c&&t< hit?smooth((t-.34)/.22)*(1-smooth((t-.59)/.18)):0;
+ const press=c?smooth((t-hit)/.06)*(1-smooth((t-1.72)/.12)):0;
+ const hx=151+approach*48,hy=166-press*3;
+ // Draw rear body separately from the front boot; swing the actual clipped artwork about the knee.
+ const pivotX=hx+9,pivotY=hy-45;
+ ctx.save();ctx.beginPath();ctx.rect(0,0,400,204);ctx.rect(hx+1,hy-51,40,56);ctx.clip('evenodd');nanashiStompActor('ヘルオル',hx,hy,143,now);ctx.restore();
+ ctx.save();ctx.translate(pivotX,pivotY);ctx.rotate(-raise*.94-press*.23);
+ ctx.translate(-pivotX,-pivotY);ctx.beginPath();ctx.rect(hx+1,hy-51,40,56);ctx.clip();nanashiStompActor('ヘルオル',hx,hy,143,now);ctx.restore();
+ const fx=231,fy=146,pulses=[hit,.99,1.23,1.49];
+ if(c){
+  for(const [j,at] of pulses.entries()){
+   const u=t-at;
+   if(u>=0&&!c.sounds.has('hiss'+j)){c.sounds.add('hiss'+j);if(u<.17)nanashiStompFx(false,j);}
+   if(u>=0&&u<.25){
+    ctx.save();ctx.globalAlpha=(1-u/.25);ctx.shadowColor='#ffa45f';ctx.shadowBlur=7;
+    for(let k=0;k<10+j*2;k++){const a=k*2.399+j*.77,r=3+u*(120+j*32);cutLine(fx+Math.cos(a)*r,fy+Math.sin(a)*r*.44,fx+Math.cos(a)*(r+8+j*2),fy+Math.sin(a)*(r+8)*.62,k%3?'#ffdcb0':'#6cdeff',1.3);}
+    ctx.restore();
+   }
+  }
+  if(age>=0&&!c.sounds.has('boom')){c.sounds.add('boom');if(age<.65)nanashiStompFx(true);}
+  if(age>=0){
+   const u=clamp01(age/1.17);ctx.save();ctx.globalAlpha=1-u;
+   for(let i=0;i<44;i++){
+    const a=i*2.399,spd=35+(i*47%130),r=spd*age;
+    const x=fx+Math.cos(a)*r,y=fy-10+Math.sin(a)*r*.6-age*36+age*age*51;
+    if(y>169)continue;
+    if(i%4===0){ctx.save();ctx.translate(x,y);ctx.rotate(a+age*4);cutPolygon([[-4,-2],[5,-1],[3,3],[-3,4]],i%8?'#a8aeb8':'#354452','#151e29');ctx.restore();}
+    else{cutLine(x,y,x-Math.cos(a)*(6+age*6),y-Math.sin(a)*5,i%3?'#ffd593':'#9deeff',1.5);}
+   }
+   for(let j=0;j<5;j++){
+    const r=8+age*(38+j*13);ctx.beginPath();ctx.arc(fx+(j-2)*15,fy-12+j%2*6-age*7,r,0,Math.PI*2);
+    ctx.fillStyle=j%2?'#34425235':'#71839924';ctx.fill();
+   }
+   ctx.restore();
+   if(flash>0&&!reduced){ctx.fillStyle='rgba(255,240,197,'+(flash*.44)+')';ctx.fillRect(-10,-10,420,224);}
+   if(age<.48){ctx.save();ctx.globalAlpha=(1-age/.48)*.7;ctx.strokeStyle='#ffd28b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(fx,fy,12+age*150,5+age*80,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+  }
+ }
+ ctx.restore();return true;
+}
+function paintNanashiStompLead(now){
+ if(mode!=='dialogue'||state?.c!==6||!nanashiStompLeadRows.has(data[6].events[state.i]))return false;
+ return paintNanashiStomp(now);
+}
 
 // Title artwork uses the active saved scenario, not a fixed cast.
 function resolveTitleCast(chapters, progress, resolveCast) {
@@ -3945,7 +4127,7 @@ function drawEvacuation(t){
 }
 function cast(t){
  const c=state?.c||0
- if(drawEvacuation(t))return;
+ if(drawEvacuation(t)||paintNanashiStompLead(t))return;
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
   const still=shelterPanSkipped||puppetMotion.matches;
   window.GedouWasteland.draw(ctx,still?window.GedouWasteland.duration:Math.max(0,t-puppetStart),still);
@@ -4491,7 +4673,7 @@ function show(){
  }
  if(state.c===4&&evacBeats.has(l)&&['threat','fright','shield','retreat','leave'].includes(evacBeats.get(l))&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},970);}
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
- const cut=state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
+ const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){illustrationGeneration++;stage.replaceChildren();const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay));nav.append(replay);startRescueCut(cut,advance,replay);}
  }
  applyDirection(l,say,name,nav);
