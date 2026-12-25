@@ -29,6 +29,7 @@ export function createVersusPicker(root,groups){
  preview.append(name,figure,status);body.append(preview,catalog);root.append(seats,filter,body);
  const deps=globalThis.GedouBattleDeps,studio=globalThis.GedouPortraitStudio;
  const standing={
+  'レイン':'./rain-bun/versus-standing.webp?v=1226',
   'メイジ':'../v1.6.25/cutin-assets/mage/standing.jpg',
   'ロザ':'../v1.6.25/cutin-assets/roza/standing.jpg',
   '那由多':'../v1.6.25/cutin-assets/nayuta/standing.webp'
