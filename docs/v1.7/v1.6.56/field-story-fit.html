@@ -524,9 +524,9 @@ let activeMeiChase=null;
 const createMeiChase=(target,world)=>(activeMeiChase=makeMeiChase(target,world));
 window.shakudoFieldMusic={scoreFor:name=>scoreFor(name)||(parent.shakudo?.userMap?scoreFor(scoreNames[0]):null),scoreURL,fallbackStep};
 let editedCampaignFields={};
-if(!parent.shakudo?.userMap&&window.GedouAuthorProject){
+if(!parent.shakudo?.userMap&&(parent.shakudo?.authorFields||window.GedouAuthorProject)){
  try{
-  const proj=await window.GedouAuthorProject.readRuntime();
+  const proj=parent.shakudo?.authorFields?{fields:parent.shakudo.authorFields}:await window.GedouAuthorProject.readRuntime();
   editedCampaignFields=window.GedouAuthorFields.validate(proj?.fields??{});
  }catch(e){console.warn('Field author overrides ignored',e)}
 }
