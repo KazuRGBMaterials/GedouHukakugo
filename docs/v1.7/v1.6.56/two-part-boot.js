@@ -3316,6 +3316,32 @@ function note(f,d=.14,time=0){
  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.105,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)
 }
 // One-shot generated impact/crash. No external audio dependency; respect sound toggle.
+// Original one-shot fireworks: rising whistle, rounded boom, then scattered crackles.
+const festivalFireworkLine='街路｜夜空に音が響いた。';
+let festivalFireworkSource=null,festivalFireworkSeen=false;
+function stopFestivalFirework(){try{festivalFireworkSource?.stop();}catch{}festivalFireworkSource=null;}
+function festivalFirework(){
+ if(festivalFireworkSeen||!audible||document.hidden||!ac)return;
+ if(ac.state!=='running'){
+  ac.resume().then(()=>{if(mode==='dialogue'&&state?.c===7&&data[7].events[state.i]===festivalFireworkLine)festivalFirework();}).catch(()=>{});
+  return;
+ }
+ festivalFireworkSeen=true;stopFestivalFirework();
+ try{
+  const rate=ac.sampleRate,length=Math.round(rate*2.85),b=ac.createBuffer(1,length,rate),v=b.getChannelData(0),tau=2*Math.PI;
+  let seed=21845;function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;}
+  const cracks=[];for(let i=0;i<38;i++)cracks.push([1.15+i*.043+noise()*.03,.04+Math.abs(noise())*.075]);
+  let phase=0,lo=0,hi=0;
+  for(let i=0;i<length;i++){
+   const t=i/rate,n=noise();lo+=.034*(n-lo);hi=n-hi*.82;let x=0;
+   if(t<.91){phase+=tau*(380+1600*Math.pow(t/.91,1.6))/rate;const env=Math.min(1,t/.08,(.91-t)/.045);x+=env*(Math.sin(phase)*.086+Math.sin(phase*2.005)*.022+hi*.012);}
+   const q=t-.92;if(q>=0){x+=(lo*.68+Math.sin(tau*(56*q+5*(1-Math.exp(-q*12))))*.28)*Math.exp(-q*5.6)*Math.min(1,q/.011);}
+   for(const [at,amp] of cracks){const a=t-at;if(a>=0&&a<.09)x+=hi*amp*Math.exp(-a*100);}
+   v[i]=Math.tanh(x)*Math.min(1,(length-i-1)/120);
+  }
+  const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=b;gain.gain.value=.92;src.connect(gain).connect(ac.destination);festivalFireworkSource=src;src.onended=()=>{if(festivalFireworkSource===src)festivalFireworkSource=null;};src.start();
+ }catch(e){console.warn('Fireworks audio unavailable',e);}
+}
 function invasionCrash(){
  if(!audible||!ac||ac.state!=='running')return;
  try{
@@ -3327,12 +3353,12 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
+$('sound').onclick=()=>{audible=!audible;if(!audible)stopFestivalFirework();try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
-window.addEventListener('pagehide',()=>{gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
+window.addEventListener('pagehide',()=>{stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
  window.addEventListener('storage',e=>{if(e.key===audioPreference&&rainRoute)syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -3395,6 +3421,12 @@ const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[st
 function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
+ // Chapter 7's festival starts only after the discrimination exchange, then returns
+ // to the ordinary chapter music at the next dated scene. Text anchors survive row insertions.
+ if(mode==='dialogue'&&chapter===7&&defaultCue){
+  const rows=data[7].events,first=rows.indexOf('時系列｜那由多が戻った後　／　夏祭り'),last=rows.indexOf('時系列｜別の日　／　道中');
+  if(first>=0&&last>first&&state.i>=first&&state.i<last)return {cue:'festival',volume:d.volume/100};
+ }
  return {cue:d.bgm==='mute'?null:defaultCue?window.GedouStoryMusic.cueFor(mode,chapter,state?.i??0):d.bgm,volume:d.volume/100};}
 // Composition root: browser/legacy adapter bindings, never accessed by typed domain systems.
 const gameDirector=GedouCore.createGame({
@@ -3455,7 +3487,6 @@ function actualFace(name,expression='neutral'){
 const originalScenes={
  '1.3':['awakening','医療ベッドで目覚めるメイジと傍らのレイン'],
  '6.5':['hellor','ヘルオル'],
- '7.5':['party','中枢に挑む四人'],
  '8.24':['birth','パッツェの誕生'],
  '10.18':['light','戦場を覆う光'],
  '11.10':['farewell','別れを前にした三人'],
@@ -3619,6 +3650,8 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
+ else if(state?.c!==7||data[7].events[state.i]!==festivalFireworkLine)festivalFireworkSeen=false;
  if(mode==='opening-montage'&&reordered)stopAltPlayback();
  cancelCouncilFaceGate();cancelAwakeBedGate();
  if(mode==='opening-montage'){silentOpening?.stop();delete ctx.canvas.dataset.openingShot;delete ctx.canvas.dataset.openingStatus;}
@@ -4448,7 +4481,16 @@ function startWordlessOpening(){
   paint();
  }
 
-function forward(afterConnectedMap=false){
+function forward(afterConnectedMap=false,afterGallery=false){
+ if(!afterConnectedMap&&!afterGallery&&state.c===7&&data[state.c]?.events[state.i]==='ロザ｜よし、俺がとってやる'&&window.GedouRozaGallery){
+  try{if(window.GedouRozaGallery.open({done:()=>forward(false,true),audio:()=>ac,enabled:()=>audible})){
+   // Checkpoint the ordinary following dialogue: a reload during this optional game
+   // resumes the existing expense narrative, not an endless mini-game.
+   if(fullRun&&!trialMode&&!preview&&!draftMode){const i=state.i,point=state.point;try{state.i=i+1;state.point=0;save();}finally{state.i=i;state.point=point;}}
+   return;
+  }}catch(e){console.warn('Festival gallery unavailable',e);}
+ }
+
  if(reordered&&!afterConnectedMap){
   const line=data[state.c]?.events[state.i]??'';
   const next=()=>{state.i++;state.point=0;show();};
@@ -4597,6 +4639,7 @@ function show(){
  if(!earthOpening&&!shelterOpening&&(a==='暗転'||a==='時系列'))art.className='dark';
  if(state.c===14&&!rainRoute&&l==='任務｜「生きて帰って来い」　──　任務完了。')note(440,.13);
  if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
+ if(state.c===7&&l===festivalFireworkLine)festivalFirework();
  panel('<div class="row"><label>'+num(shown.id)+'　'+shown.title+'</label><small>'+rp.number+' / '+rp.total+'</small></div><div id="track"><div style="width:'+(rp.number*100/rp.total)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
  if(priorPortrait)$('speaker-picture').replaceWith(priorPortrait);
  const nav=$('nav'),name=$('name'),say=$('say')
@@ -4604,6 +4647,7 @@ function show(){
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
  if(state.c===0)say.dataset.prologueCopy='';
  say.textContent=state.c===0?prologueCopy(b||''):b||'';
+ if(state.c===7&&l===festivalFireworkLine)say.textContent='ひゅるるるる、ドーン、パチパチパチ……';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
  if((state.c===5||state.c===4&&evacBeats.has(l))&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
  faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&evacBeats.has(l)){illustrationGeneration++;stage.replaceChildren();}else illustration();
