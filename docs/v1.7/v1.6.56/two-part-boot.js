@@ -3186,6 +3186,11 @@ const ririOpening=reordered;
  const chapter=data[7],at=chapter.events.findIndex(row=>row==='ロザ｜かんざしか。あれは射的の景品なんだよ。姐さんならすぐ取れそうだけど……');
  if(at>=0)chapter.directions[at]=window.GedouDirection.normalize({...chapter.directions[at],facePortrait:'roza-base-1',expression:'neutral'});
 }
+// Author correction: Rain calmly cautions recovering Roza.
+{
+ const chapter=data[8],at=chapter.events.findIndex(row=>row==='レイン｜動かないで。');
+ if(at>=0)chapter.directions[at]=window.GedouDirection.normalize({...chapter.directions[at],facePortrait:'rain-base-1',expression:'neutral'});
+}
 const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
  function prepareRainTrack(){
   if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);
