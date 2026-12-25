@@ -3201,6 +3201,7 @@ const geoDiscoveryRows=['レイン｜……お父さん。','遺跡｜肩に銃�
 {
  const chapter=data[8],found=chapter.events.indexOf(geoDiscoveryRows[0]);
  if(found>=0&&!chapter.events.includes(geoDiscoveryRows[1])){
+  chapter.directions[found]=window.GedouDirection.normalize({...chapter.directions[found],camera:'normal'});
   const at=found+1,rows=geoDiscoveryRows.slice(1),remap=i=>i>=at?i+rows.length:i;
   chapter.rev22Index=Object.fromEntries(Array.from({length:chapter.events.length+1},(_,i)=>[i,remap(i)]));
   if(!chapter.rev19Index)chapter.rev19Index={...chapter.rev20Index};
@@ -4015,7 +4016,7 @@ function startRescueCut(kind,advance,replay){
  setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
 // Preload the existing field art without blocking game startup.
-function warmRescue(){warmHellorCinematic();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
+function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
 
 // Chapter 6 authored defeat beat: grounded actor, stomp, hissing sparks and mechanical burst.
 const nanashiStompRow='通路｜ヘルオルは倒れたナナシを足で踏み躙った。';
@@ -4212,6 +4213,18 @@ function drawEvacuation(t){
  return true;
 }
 // Dedicated rehab keyframes: Nayuta looks away, offers her hand, grips Roza's hand.
+// Keep the discovery art visible even before the expandable illustration layer finishes painting.
+let geoDiscoveryImage=null;
+function warmGeoDiscovery(){
+ if(geoDiscoveryImage)return geoDiscoveryImage;
+ const im=new Image();im.decoding='async';im.src=new URL('./rain-bun/geo-remains.webp',location.href).href;return geoDiscoveryImage=im;
+}
+function paintGeoDiscovery(){
+ if(mode!=='dialogue'||state?.c!==8||!geoDiscoveryRows.includes(data[8].events[state.i]))return false;
+ const im=warmGeoDiscovery();if(!im.complete||!im.naturalWidth)return false;
+ const W=400,H=204,k=Math.min(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;
+ ctx.save();ctx.fillStyle='#090b15';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore();return true;
+}
 let rehabHandSheet=null;
 function warmRehabHand(){
  if(rehabHandSheet)return rehabHandSheet;
@@ -4232,7 +4245,7 @@ function paintRehabHand(t){
 }
 function cast(t){
  const c=state?.c||0
- if(paintRehabHand(t))return;
+ if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintNanashiStompLead(t))return;
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
   const still=shelterPanSkipped||puppetMotion.matches;
@@ -4265,16 +4278,11 @@ function cast(t){
  if([1,3,7].includes(c)||speaker==='ラボ'){
  for(let i=0;i<4;i++){let x=37+i*96;rect(x,21,40,122,'#192639');rect(x+4,26,32,106,'#367284');rect(x+8,29,4,101,'#71b8bc');rect(x+16,52,10,60,'#30566b');rect(x+6,136,27,2,'#92e3db')}
  }
- // Nayuta hums and happily walks off; leave Rain alone for the following remark.
- if(mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0]){
-  const age=Math.max(0,t-puppetStart),p=puppetMotion.matches?1:Math.min(1,age/1150);
-  sceneSprite('レイン',124,167,1,1,t);
-  if(p<1){const x=270+190*p;sceneSprite('那由多',x,167-Math.abs(Math.sin(age/95))*3,.94,1,t);ctx.save();ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+6,45+Math.sin(age/160)*3);ctx.restore();}
-  return;
- }
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
  const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
  if(afterNayutaFight&&!state?.lost?.some(n=>['レイン','メイジ','ロザ','那由多'].includes(n))&&window.GedouNayutaScene?.drawAftermath(ctx,{beat:state.i-nayutaBattleAt-1,age:Math.max(0,t-puppetStart),reduced:puppetMotion.matches,active:speaker}))return;
+ const departure=mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0];
+ const departAge=Math.max(0,t-puppetStart),departP=puppetMotion.matches?1:Math.min(1,departAge/1150);
  const names=(afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
@@ -4299,7 +4307,9 @@ function cast(t){
     ctx.fillText(n,cx,y+h-5,w-4);ctx.restore();return;
    }
   }
+  if(departure&&n==='那由多'&&departP>=1)return;
   ctx.save();
+  if(departure&&n==='那由多'){ctx.translate(190*departP,-Math.abs(Math.sin(departAge/95))*3);ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+w/2+6,45+Math.sin(departAge/160)*3);}
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
    const age=Math.max(0,t-puppetStart),reveal=line==='ワン！';
