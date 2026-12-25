@@ -1,5 +1,5 @@
 (function(g){'use strict';
-const VER=1,KEY='gedou.live-author.56.',actors=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ'];
+const VER=1,KEY='gedou.live-author.56.'+(g.location&&new URLSearchParams(g.location.search).get('qa')==='1'?'qa.':''),actors=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ'];
 const clone=x=>JSON.parse(JSON.stringify(x)),blank=()=>({schema:'gedou.live-author',version:VER,edits:[],events:[],maps:[],links:[],rules:{},battle:{version:1,characters:{}},fields:{}});
 const fail=m=>{throw Error(m)},integer=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,safe=(v,max=1600)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/[<>\u0000]/.test(v),id=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(x);
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(36)}

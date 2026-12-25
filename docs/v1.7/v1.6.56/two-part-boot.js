@@ -3156,7 +3156,7 @@ const ririOpening=reordered;
  const trialMode=finaleParams.get('view')==='trial'||!!authorMode;
  let fullRun=false,rainRoute=false,rainMusic=null,rainMusicStarted=false,rainCueSeen=new Set(),groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false;
  const LOOP_START=39.58199546485261,LOOP_END=186.556462585034;
- const rainTitle=()=>location.assign(new URL(authorMode?'./live-author.html':'./two-part-index.html',location.href).href);
+ const rainTitle=()=>location.assign(new URL(authorMode?('./live-author.html'+(finaleParams.get('qa')==='1'?'?qa=1':'')):'./two-part-index.html',location.href).href);
  const startGround=()=>data[11].events.findIndex(e=>e.startsWith('時系列｜一方、地上'));
  // Keep all legacy coordinates unchanged for portraits, maps, rules, and saved indices.
  const mageReflections={
