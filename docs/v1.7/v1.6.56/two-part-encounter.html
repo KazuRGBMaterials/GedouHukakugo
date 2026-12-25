@@ -2744,7 +2744,11 @@ function rainMemoryPortrait(id,fallback){
  const spec=parent.GedouPortraitStudio?.spec(id);
  return spec?{src:spec.src,rect:[spec.x,spec.y,spec.w,spec.h,spec.width,spec.height]}:fallback;
 }
-const finaleArt=file=>({src:['core-shot','core-impact','rain-aim'].includes(file)?new URL('./rain-bun/'+({'core-shot':'final-close','core-impact':'final-shot','rain-aim':'blood'}[file])+'.webp',location.href).href:rainMemoryPath('./finale-memory/',file+'.webp')});
+const finaleArt=file=>{
+ const replacements={'memory-02':'memory-02','memory-05':'memory-05','memory-10':'memory-10','memory-11':'memory-11','rain-eyes-closed':'rain-eyes-closed','rain-eyes-open':'rain-eyes-open','rain-charge':'rain-charge','rain-flight':'rain-flight'};
+ if(replacements[file])return {src:rainMemoryPath('./finale-memory-v2/',replacements[file]+'.webp'),fallback:{src:rainMemoryPath('./finale-memory/',file+'.webp')}};
+ return {src:['core-shot','core-impact','rain-aim'].includes(file)?new URL('./rain-bun/'+({'core-shot':'final-close','core-impact':'final-shot','rain-aim':'blood'}[file])+'.webp',location.href).href:rainMemoryPath('./finale-memory/',file+'.webp')};
+};
 function rainMemoryCards(){return [
  ['吏理',{...finaleArt('memory-01'),fallback:rainMemoryOpen('riri-shields-rain')}],
  ['家族',{...finaleArt('memory-02'),fallback:rainMemoryOpen('12')}],
@@ -2761,7 +2765,7 @@ function rainMemoryCards(){return [
 const finaleMemoryImages=new Map();
 function warmRainMemory(){
  if(!finalSupplyEnabled)return;
- const specs=[...rainMemoryCards().map(([,s])=>s),...['shield-break','rain-aim','core-shot','core-impact'].map(finaleArt)];
+ const specs=[...rainMemoryCards().map(([,s])=>s),...['rain-aim','core-shot','core-impact','rain-eyes-closed','rain-eyes-open','rain-charge','rain-flight'].map(finaleArt)];
  for(const spec of specs.flatMap(s=>s.fallback?[s,s.fallback]:[s])){
    if(!spec?.src||finaleMemoryImages.has(spec.src))continue;
    const im=new Image();im.decoding='async';im.src=spec.src;finaleMemoryImages.set(spec.src,im);
@@ -2786,9 +2790,9 @@ function rainMemoryImage(spec,name){
 // Authored crop rectangles (normalized x/y/w/h) focus each memory on a person or group,
  // not the whole illustration. Keep Ange/Mei and the family together.
 const rainMemoryFocus=[
- [.28,.03,.44,.64],[.16,.04,.73,.76],[.36,.02,.48,.72],[.23,.03,.54,.69],
- [.27,.02,.49,.70],[.22,.02,.72,.84],[.32,.02,.44,.62],[.35,.09,.46,.66],
- [.22,.02,.56,.71],[.06,.02,.89,.80],[.18,.01,.59,.66]
+ [.28,.03,.44,.64],[.00,.00,1,1],[.36,.02,.48,.72],[.23,.03,.54,.69],
+ [.05,.00,.90,.95],[.22,.02,.72,.84],[.32,.02,.44,.62],[.35,.09,.46,.66],
+ [.22,.02,.56,.71],[0,0,1,1],[0,0,1,1]
 ];
 function rainMemoryComicPanel(spec,who,index){
  const panel=document.createElement('div'),inner=document.createElement('div');panel.className='rain-memory-panel';inner.className='rain-memory-panel-inner';panel.append(inner);
@@ -2807,6 +2811,47 @@ function rainMemoryComicPanel(spec,who,index){
  }else{const missing=document.createElement('span');missing.className='rain-memory-panel-fallback';missing.textContent=who;inner.append(missing);}
  return panel;
 }
+// The preview and combat share these exact authored beats. No combat rules are changed.
+const rainMemoryPages=[[0,1,2],[5,6,7,8],[4,3,9],[10]];
+function rainFinalCinematic({stage,art,audio,schedule,finish,fallback=()=>null}){
+ const cards=rainMemoryCards(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let page=0,offset=0,phase='closed',memoryPage=null,ended=false;
+ const image=(file,who)=>rainMemoryImage(finaleArt(file),who);
+ const paint=(moment,node)=>{stage.dataset.moment=moment;art.replaceChildren();if(node)art.append(node);};
+ function frame(...nodes){const f=document.createElement('div');f.className='rain-cinematic-frame';for(const n of nodes)if(n)f.append(n);return f;}
+ function fx(f,cls){const x=document.createElement('div');x.className=cls;f.append(x);}
+ const sound=name=>audio.play(name);
+ const chargeSound=()=>audio.play((t,{tone,noise})=>{tone(t,.95,115,690,.12,"triangle");tone(t+.22,.72,330,1250,.09,"sine");noise(t+.54,.5,2100,.08);});
+ const impactSound=()=>audio.play((t,{tone,noise})=>{noise(t,.55,380,.36);noise(t+.045,.42,1100,.29);tone(t,.65,155,37,.26,"triangle");noise(t+.22,.44,280,.18);});
+ function advance(auto=true){
+  if(ended)return;
+  let ms=0;
+  if(phase==='closed'){
+   paint('eyes-closed',frame(image('rain-eyes-closed','目を閉じるレイン')||image('rain-aim','レイン')||fallback()));phase='memories';ms=1050;
+  }else if(phase==='memories'){
+   const indices=rainMemoryPages[page],idx=indices[offset++],[who,spec]=cards[idx];
+   if(page===3){
+    paint('farewell',rainMemoryImage(spec,who)||fallback());sound('comicSnap');phase='open';ms=1150;
+   }else{
+    if(offset===1){memoryPage=document.createElement('div');memoryPage.className='rain-memory-page';memoryPage.dataset.page=String(page);paint('memory',memoryPage);}
+    const panel=rainMemoryComicPanel(spec,who,idx);panel.dataset.card=String(idx+1);memoryPage.append(panel);sound('comicSnap');
+    if(offset===indices.length){page++;offset=0;ms=page===3?760:560;}else ms=reduced?420:320;
+   }
+  }else if(phase==='open'){
+   const closed=image('rain-eyes-closed','目を閉じるレイン'),open=image('rain-eyes-open','開眼するレイン')||image('rain-aim','レイン')||fallback();
+   if(open)open.classList.add('rain-eye-reveal');paint('eyes-open',frame(closed,open));phase='charge';ms=620;
+  }else if(phase==='charge'){
+   const f=frame(image('rain-charge','力を溜めるレイン')||image('rain-eyes-open','レイン')||fallback());fx(f,'rain-charge-orb');fx(f,'rain-charge-ring');paint('charge',f);chargeSound();phase='flight';ms=1180;
+  }else if(phase==='flight'){
+   const f=frame(image('rain-flight','放たれた光弾')||image('core-impact','放たれた光弾')||image('core-shot','レイン')||fallback());f.classList.add('rain-flight-frame');fx(f,'rain-flight-bolt');paint('flight',f);sound('blue');phase='impact';ms=520;
+  }else if(phase==='impact'){
+   const f=frame(image('core-impact','敵コアへの着弾')||fallback());f.classList.add('rain-impact-frame');fx(f,'rain-impact-ring');fx(f,'rain-impact-flare');paint('impact',f);impactSound();phase='done';ms=1250;
+  }else{ended=true;finish();return;}
+  if(auto)schedule(()=>advance(true),ms);
+ }
+ return {advance,stop(){ended=true;}};
+}
+
 
 const cutinPortraits=new Map();
 function cutinArt(name){
@@ -2860,6 +2905,49 @@ cutinStyle.textContent=`
 .rain-finish-stage[data-moment="critical"]{background:radial-gradient(ellipse at center,#ffefbd 0%,#d99042 14%,#291f34 45%,#090b18 85%);}
 .rain-finish-stage[data-moment="critical"] strong{bottom:40%;font-size:clamp(29px,8vw,78px);letter-spacing:.04em;color:#fff7d2}
 @media(prefers-reduced-motion:reduce){.rain-finish-stage[data-moment="shot"]:after{animation:none;left:20%;width:60%;opacity:.6}}
+/* Final memory revision: three, four, two plus a large group, then one farewell. */
+.rain-finish-stage>strong,.rain-finish-stage>small{display:none!important}
+.rain-memory-page[data-page="0"]{grid-template-columns:1fr 1.55fr;grid-template-rows:1fr 1fr}
+.rain-memory-page[data-page="0"] .rain-memory-panel:nth-child(2){grid-column:2;grid-row:1/3}
+.rain-memory-page[data-page="0"] .rain-memory-panel:nth-child(3){grid-column:1;grid-row:2}
+.rain-memory-page[data-page="2"]{grid-template-rows: .85fr 1.55fr}
+.rain-memory-panel[data-card="2"] canvas,.rain-memory-panel[data-card="10"] canvas{object-fit:contain!important;object-position:center!important}
+.rain-memory-panel[data-card="5"] canvas{object-fit:contain!important;object-position:center!important}
+.rain-finish-stage[data-moment="farewell"] .rain-finish-art>canvas{object-fit:cover;object-position:50% 42%;animation:rain-farewell 1.12s ease-out both}
+@keyframes rain-farewell{from{opacity:.6;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+.rain-cinematic-frame{position:relative;aspect-ratio:16/9;width:min(100%,calc(100dvh * 16 / 9));max-height:100%;overflow:hidden;background:#111625;isolation:isolate}
+.rain-cinematic-frame>canvas,.rain-cinematic-frame>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rain-eye-reveal{animation:rain-eye-open .38s ease-out both}
+@keyframes rain-eye-open{from{opacity:0}to{opacity:1}}
+.rain-charge-orb{position:absolute;left:98%;top:53%;width:13%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0%,#beebff 10%,#3499ffb0 28%,#278bf326 56%,transparent 71%);transform:translate(-50%,-50%);mix-blend-mode:screen;animation:rain-gather 1.15s ease-in both}
+.rain-charge-ring{position:absolute;left:98%;top:53%;width:25%;aspect-ratio:1;border:2px solid #c8f4ff;border-radius:50%;box-shadow:0 0 15px #82dfff,inset 0 0 12px #7ad1ff;animation:rain-ring 1.15s ease-in both;opacity:0}
+@keyframes rain-gather{0%{transform:translate(-50%,-50%) scale(.1);opacity:0}45%{transform:translate(-50%,-50%) scale(.55);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.65);opacity:1}}
+@keyframes rain-ring{0%{transform:translate(-50%,-50%) scale(1.7);opacity:0}28%{opacity:.65}95%{transform:translate(-50%,-50%) scale(.18);opacity:1}100%{opacity:0}}
+.rain-flight-frame>canvas,.rain-flight-frame>img{animation:rain-flight-camera .52s ease-out both;transform-origin:81% 25%}
+@keyframes rain-flight-camera{from{transform:scale(1)}to{transform:scale(1)}}
+.rain-flight-bolt{position:absolute;left:57%;top:35%;width:15%;height:1.5%;border-radius:100%;background:linear-gradient(90deg,transparent,#5dd6ff,#fff);box-shadow:0 0 9px #fff,0 0 22px #22adff;transform-origin:100% 50%;animation:rain-flight-bolt .52s ease-in both;mix-blend-mode:screen}
+@keyframes rain-flight-bolt{0%{left:57%;top:35%;transform:translate(-100%,-50%) rotate(-11deg) scaleX(.05);opacity:.5}12%{opacity:1}100%{left:80.5%;top:27%;transform:translate(-100%,-50%) rotate(-11deg) scaleX(1.1);opacity:1}}
+.rain-impact-frame>canvas,.rain-impact-frame>img{transform-origin:81% 25%;animation:rain-impact-shake .9s linear both}
+@keyframes rain-impact-shake{0%{transform:scale(1.10)}8%{transform:translate(-3%,2%) scale(1.2)}16%{transform:translate(3%,-3%) scale(1.24)}24%{transform:translate(-2.8%,-2%) scale(1.23)}32%{transform:translate(3%,2%) scale(1.25)}43%{transform:translate(-2%,1%) scale(1.23)}57%{transform:translate(2%,-1%) scale(1.23)}75%{transform:translate(-.8%,.8%) scale(1.25)}100%{transform:scale(1.28)}}
+.rain-impact-flare{position:absolute;inset:0;background:radial-gradient(circle at 81% 25%,#fff9e4 0%,#fff5d9 4%,#ffd26d 9%,#ff733ac0 20%,#cc492440 38%,transparent 62%);mix-blend-mode:screen;transform-origin:81% 25%;animation:rain-impact-flare 1.05s ease-out both;pointer-events:none}
+@keyframes rain-impact-flare{0%{opacity:0;transform:scale(.2)}11%{opacity:.93;transform:scale(1)}29%{opacity:.92;transform:scale(1.85)}100%{opacity:.04;transform:scale(2.1)}}
+.rain-impact-ring{position:absolute;left:81%;top:25%;width:28%;aspect-ratio:1;border-radius:50%;border:4px solid #fff5d7;box-shadow:0 0 35px #ff6b1b;animation:rain-impact-ring .85s ease-out both;mix-blend-mode:screen}
+@keyframes rain-impact-ring{from{transform:translate(-50%,-50%) scale(.05);opacity:.95}to{transform:translate(-50%,-50%) scale(5);opacity:0}}
+.rain-finish-stage[data-moment="impact"]{animation:rain-stage-impact .52s ease-out both}
+@keyframes rain-stage-impact{0%{transform:none}12%{transform:translate(-.9%,.9%)}24%{transform:translate(.9%,-.7%)}36%{transform:translate(-.65%,-.5%)}48%{transform:translate(.6%,.6%)}70%{transform:translate(-.25%,0)}100%{transform:none}}
+@media(orientation:portrait){
+ .rain-memory-page[data-page="0"]{grid-template-columns:1fr;grid-template-rows:.85fr 1.45fr .85fr}
+ .rain-memory-page[data-page="0"] .rain-memory-panel:nth-child(2),.rain-memory-page[data-page="0"] .rain-memory-panel:nth-child(3){grid-column:1;grid-row:auto}
+ .rain-memory-page[data-page="2"]{grid-template-columns:1fr;grid-template-rows:.8fr .8fr 1.65fr}
+ .rain-finish-stage[data-moment="farewell"] .rain-finish-art>canvas{object-fit:cover;object-position:50% 45%}
+ .rain-finish-stage[data-moment="eyes-closed"] .rain-cinematic-frame,.rain-finish-stage[data-moment="eyes-open"] .rain-cinematic-frame{width:100%;height:100%;aspect-ratio:auto}
+ .rain-finish-stage[data-moment="eyes-closed"] .rain-cinematic-frame>canvas,.rain-finish-stage[data-moment="eyes-open"] .rain-cinematic-frame>canvas{object-fit:cover;object-position:56% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+ .rain-finish-stage,.rain-finish-art>canvas,.rain-cinematic-frame>canvas,.rain-cinematic-frame>img,.rain-eye-reveal,.rain-charge-orb,.rain-charge-ring,.rain-flight-bolt,.rain-impact-flare,.rain-impact-ring{animation:none!important}
+ .rain-cinematic-frame .rain-eye-reveal{opacity:1}.rain-impact-flare{opacity:.28}.rain-impact-ring{opacity:0}
+}
+
 `;
 document.head.append(cutinStyle);
 const cutinOverlay=document.createElement('div');cutinOverlay.id='battle-cutin';cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');document.body.append(cutinOverlay);
@@ -2917,55 +3005,16 @@ function presentBattleTick(processed,done){
   if(entry.rainFinish){
    const stage=document.createElement('section');stage.className='rain-finish-stage';
    stage.setAttribute('role','dialog');stage.setAttribute('aria-label','最後のコアショット');
-   const top=document.createElement('small'),art=document.createElement('div'),label=document.createElement('strong'),skip=document.createElement('button');
-   art.className='rain-finish-art';top.textContent='LAST IMPACT';skip.textContent='演出をスキップ';skip.dataset.cutinContinue='';skip.type='button';
-   stage.append(art,top,label,skip);display(stage);cutinOverlay.setAttribute('aria-hidden','false');
+   const art=document.createElement('div'),skip=document.createElement('button');
+   art.className='rain-finish-art';skip.textContent='演出をスキップ';skip.dataset.cutinContinue='';skip.type='button';
+   stage.append(art,skip);display(stage);cutinOverlay.setAttribute('aria-hidden','false');
    warmRainMemory();
-   let ended=false;const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);show().catch(fail);};
+   let ended=false,cinematic;
+   const finish=()=>{if(ended||!valid())return;ended=true;cinematic?.stop();clearTimeout(cutinTimer);show().catch(fail);};
    skip.addEventListener('click',finish,{once:true});
-   const paint=(moment,title,asset)=>{
-    if(ended||!valid())return;stage.dataset.moment=moment;label.textContent=title;art.replaceChildren();
-    if(asset)art.append(asset);
-   };
-   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const cards=rainMemoryCards();let memory=0,shotArt=null,memoryPage=null;
-   const finalHit=()=>{
-     if(ended)return;
-     const shot=rainMemoryImage(finaleArt('core-shot'),'レインのコアショット');
-     stage.dataset.realArt=String(!!shot);
-     paint('shot','コアショット',shot||shotArt||cutinArt('レイン'));audio.play('blue');
-     later(()=>{if(ended)return;paint('critical','CRITICAL HIT ×2　−'+entry.rainFinish.damage,rainMemoryImage(finaleArt('core-impact'),'コアに命中'));audio.play('critical');
-       later(()=>{paint('critical','TARGET DESTROYED',rainMemoryImage(finaleArt('core-impact'),'巨大魔法機械撃破'));later(finish,850);},900);
-     },reduced?350:550);
-   };
-   const runMemories=()=>{
-     if(ended)return;
-     if(memory>=cards.length){
-       finalHit();return;
-     }
-     const idx=memory++, [who,spec]=cards[idx],pageIndex=Math.floor(idx/4);
-     if(!memoryPage||Number(memoryPage.dataset.page)!==pageIndex){
-      memoryPage=document.createElement('div');memoryPage.className='rain-memory-page';memoryPage.dataset.page=String(pageIndex);
-      paint('memory',who,memoryPage);
-     }
-     // One new panel beats in at a time, while earlier memories remain visible on this page.
-     label.textContent=who;memoryPage.append(rainMemoryComicPanel(spec,who,idx));audio.play('comicSnap');
-     later(runMemories,memory===cards.length?650:reduced?450:320);
-   };
-   const stageRain=()=>{
-     if(ended)return;
-     const plan=cutinPlan('レイン','heavy',cutinFlags());
-     const aim=rainMemoryImage(finaleArt('rain-aim'),'血涙アナライザー状態のレイン');
-     paint('aim','血涙アナライザー　―　コアショット',aim||cutinArt('レイン'));
-     if(plan?.skill)loadCutinAsset('レイン',plan.skill).then(node=>{shotArt=node;}).catch(()=>{});
-     if(!aim&&plan?.standing)loadCutinAsset('レイン',plan.standing).then(node=>{if(valid()&&!ended&&stage.dataset.moment==='aim'&&node)art.replaceChildren(node);}).catch(()=>{});
-     later(runMemories,950);
-   };
-   const shieldArt=rainMemoryImage(finaleArt('shield-break'),'ロザと那由多が防御を突破する');
-   if(shieldArt){paint('shield','防御突破',shieldArt);later(stageRain,900);}
-   else{paint('shield','ロザ　シールド破壊',cutinArt('ロザ'));later(()=>{paint('shield','那由多　バリア破壊',cutinArt('那由多'));later(stageRain,700);},700);}
-   return;
-  }
+   cinematic=rainFinalCinematic({stage,art,audio,schedule:later,finish,fallback:()=>cutinArt('レイン')});cinematic.advance();
+    return;
+   }
   if(entry.finalSupply){
     const stage=supplyRules.make(entry.finalSupply);const priorFocus=document.activeElement;
      if(entry.finalSupply.rain){audio.play("red");audio.play("red",.26);}
