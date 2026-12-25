@@ -1645,7 +1645,7 @@ const authorPartySides=new Set(["player","ally","ally2","ally3"]);
 const authorBridge=parent.shakudo;
 if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!authorBridge.practice&&!authorBridge.fieldEncounter&&!authorBridge.revisit){
  try{
-  if(authorBridge.authorBattle)authorCharacters=window.GedouAuthorBattle.validate(authorBridge.authorBattle).characters;
+  if(authorBridge.authorBattle)authorCharacters=window.GedouAuthorBattle.validate(JSON.parse(JSON.stringify(authorBridge.authorBattle))).characters;
   else {const project=await window.GedouAuthorProject?.readRuntime({draft:launchParams.get('draft')==='1'});if(project?.battle)authorCharacters=window.GedouAuthorBattle.validate(project.battle).characters;}
  }catch{/* A failed or absent author project must never stop the default battle. */}
 }
