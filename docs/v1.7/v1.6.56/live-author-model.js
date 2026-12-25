@@ -27,6 +27,6 @@ function rollback(cat){const old=read('previous');if(!old)fail('前の承認版�
 function exported(x){return JSON.stringify(validate(x),null,2)+'\n'}
 function resolve(x,cat){const v=validate(x,cat),e=new Map(v.edits.map(e=>[e.anchor.chapter+':'+e.anchor.index,e])),links=new Map(),events=new Map(v.events.map(e=>[e.no,e])),maps=new Map(v.maps.map(m=>[m.no,m]));for(const l of v.links){const k=l.after.chapter+':'+l.after.index;if(!links.has(k))links.set(k,[]);links.get(k).push(events.get(l.eventNo))}return {data:v,edit:(c,i)=>e.get(c+':'+i),extra:(c,i)=>links.get(c+':'+i)||[],map:no=>maps.get(no)}}
 function mapBridge(m){return {schema:'gedou.map',version:1,id:m.id,name:m.name,width:m.width,height:m.height,tiles:m.tiles,spawn:{player:m.spawn,dummy:m.exit},exit:m.exit}}
-function newId(prefix){return prefix+'-'+(g.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)).replaceAll('-','').slice(0,42)}
+function newId(prefix){return prefix+'-'+(g.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)).replaceAll('-','').slice(0,prefix==='map'?24:42)}
 g.GedouLiveAuthor=Object.freeze({blank,catalog,validate,draft,save,tested,receipt,release,approve,rollback,exported,resolve,mapBridge,newId,actors,fingerprint,clone,numberFor});
 })(window);
