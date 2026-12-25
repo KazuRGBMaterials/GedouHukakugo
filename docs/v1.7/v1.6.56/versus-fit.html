@@ -2,6 +2,7 @@
 <html lang="ja"><head><base href="../v1.6.54/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜自由対戦</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,input,a{font:inherit}button,select,input{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden],[hidden]{display:none!important}#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 12px}#counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}#network-room{border:1px solid #546272;border-radius:9px;padding:10px;margin:12px 0}#network-room input{width:100%}.netrow{display:flex;gap:8px;flex-wrap:wrap}#net-status,#net-members{font-size:.9rem;overflow-wrap:anywhere}
+#local-stage-box{border:1px solid #546272;border-radius:9px;padding:10px;margin:10px 0}.arena-row{display:flex;gap:6px;flex-wrap:wrap}.arena-row button{flex:1;min-width:80px;font-size:.86rem}.arena-row label{flex:1;min-width:100px;margin:4px 0}.arena-row input{width:100%}#arena-grid{display:grid;gap:2px;margin:6px 0}#arena-grid button{min-height:19px;padding:0;border-radius:2px;aspect-ratio:1;background:#405c56;font-size:10px}#arena-grid button[data-wall=true]{background:#828a98;color:#17212e}#arena-message{min-height:1rem;color:#f4d098;font-size:.85rem}#arena-label,#growth-state{font-size:.8rem;overflow-wrap:anywhere}#arena-editor{margin:8px 0;border-top:1px solid #586877;padding-top:8px}#growth-box summary{cursor:pointer;padding:8px 0}
 </style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
 <link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v1.6.56/versus-picker.css?v=2"><script src="../v1.6.56/portrait-studio.js?v=bun1224"></script><script src="../v1.6.56/battle-deps.js?v=bun1224"></script></head><body>
@@ -9,6 +10,11 @@
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
 <label>接続方法<select id="mode"><option value="network" selected>ネットワーク対戦（基本）</option><option value="local">1台で対戦（操作切替）</option><option value="cpu">1台でCPU対戦</option></select></label>
+<section id="local-stage-box" hidden><label>対戦方式<select id="local-stage"><option value="grid">マス目戦（ベルトライン）</option><option value="field">フィールド戦（自由移動）</option></select></label>
+<div id="arena-options" hidden><label>戦うフィールド<select id="arena-select"></select></label><div id="arena-label"></div><div class="arena-row"><button id="arena-new" type="button">＋ 自作マップ</button><button id="arena-edit" type="button">編集／コピー</button><button id="arena-export" type="button">JSON書出</button></div>
+<label>マップJSONの取り込み（エディター作成データも可）<input id="arena-import" type="file" accept=".json,application/json"></label>
+<div id="arena-editor" hidden><label>マップ名<input id="arena-name" maxlength="100"></label><small id="arena-id"></small><div class="arena-row"><label>横<input id="arena-w" type="number" min="6" max="24"></label><label>縦<input id="arena-h" type="number" min="5" max="24"></label><button id="arena-resize" type="button">サイズ変更</button></div><p><small>マスをタップ：床 ⇄ 壁</small></p><div id="arena-grid"></div><div class="arena-row"><button id="arena-save" type="button">保存して選択</button><button id="arena-cancel" type="button">キャンセル</button></div></div></div>
+<details id="growth-box"><summary>本編の成長データ（任意）</summary><label>セーブの種類<select id="growth-route"><option value="mage">本編（メイジ）</option><option value="rain">第二部（レイン）</option></select></label><div class="arena-row"><button id="growth-read" type="button">本編から読込</button><button id="growth-export" type="button">成長JSON書出</button><button id="growth-reset" type="button">解除</button></div><label>成長データJSON<input id="growth-import" type="file" accept=".json,application/json"></label><div id="growth-state">成長データなし</div><small>現行本編の成長はEXP記録のみです。Lv・能力上昇は未実装のため、戦力は変わりません。本編セーブは変更しません。</small></details><p id="arena-message" role="status"></p></section>
 <section id="network-room"><label>プレイヤー名<input id="net-name" maxlength="16" value="プレイヤー" autocomplete="nickname"></label><label>招待コード<input id="net-code" maxlength="12" placeholder="12文字" autocapitalize="characters"></label><div class="netrow"><button id="net-create">ルーム作成</button><button id="net-join">参加</button><button id="net-leave" disabled>退出</button></div><p id="net-status" role="status">ルームを作成するか招待コードで参加してください。</p><div id="net-invite" hidden><label>招待URL<input id="net-url" readonly></label><button id="net-copy">招待URLをコピー／共有</button></div><p id="net-members"></p></section>
 <section id="net-config" hidden aria-label="通信対戦の設定">
  <p>全員が対戦形式・人数・CPU枠を変更できます。人のキャラとHPは自分で設定します。空いた枠はCPUです。4対4とバトルロイヤルは最大8人。フィールド戦とマス目戦は同じ部屋で遊べます。試合から「同じ部屋のロビーへ」で戻り、「次の試合の戦場」を切り替えてください。招待コードは変わりません。</p>
@@ -36,15 +42,17 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script type="module">
+<script src="../v1.6.56/two-part-gate.js?v=evac1225b"></script><script type="module">
+import {localArena,expFor,refreshArena} from "../v1.6.56/versus-arena-ui.js?v=1";
+import {campaignChoices,campaignScene,arenaFor} from "../v1.6.56/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "./versus-room.js?v=rematch6";
 import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "./versus-lobby.js?v=3";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "./versus-field.js?v=3";
+import {ACTIONS,makeField,advanceField} from "../v1.6.56/versus-arena-engine.js?v=1";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
 import {makeFieldControls} from "./versus-field-controls.js?v=3";
-import {makeFieldView} from "./versus-field-view.js?v=5";
+import {makeFieldView} from "../v1.6.56/versus-arena-view.js?v=1";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v1.6.56/versus-picker.js?v=rain1226";
 'use strict';
@@ -83,12 +91,35 @@ function redraw(){
 }
 function changeRule(){const rule=$('rule').value;fillNumbers($('count-a'),rule==='ffa'?3:1,rule==='ffa'?8:4,rule==='ffa'?4:2);fillNumbers($('count-b'),1,4,2);redraw()}
 $('rule').onchange=changeRule;$('count-a').onchange=$('count-b').onchange=$('mode').onchange=redraw;
-let generation=0,match=null,teamKey='';
+let generation=0,match=null,teamKey='',localField=null,localTicker=0;
+$('local-stage').onchange=()=>{$('arena-options').hidden=$('local-stage').value!=='field';if(!$('arena-options').hidden)refreshArena();};
+function stopLocalField(){clearInterval(localTicker);localTicker=0;localField=null;fieldView?.clear();fieldView=null;fieldControl?.clear();fieldControl=null;}
+function selectLocalSide(next){if(!localField)return;localField.active=next;localField.input={actions:[]};for(const [id,row] of Object.entries(localField.roster))row.uid=id===next?'offline':null;fieldControl?.reset();fieldControl?.sync();}
+function startLocalField(rule,roster,ids,humans){
+ let arena;try{arena=localArena(ids)}catch(e){$('arena-message').textContent=e.message;return;}
+ stopLocalField();generation++;window.shakudo=null;
+ const rows=Object.fromEntries(ids.map((id,i)=>[id,{character:roster[id],hp:100,label:(i+1)+'P',uid:id===humans[0]?'offline':null,exp:expFor(roster[id])}]));
+ const field=makeField(rows,rule,arena);
+ const state=localField={round:generation,rule,roster:rows,field,active:humans[0],humans,input:{actions:[]}};
+ $('setup').hidden=true;$('play').hidden=false;$('frame').hidden=true;$('net-field').hidden=false;$('swap').hidden=humans.length<2;$('swap').disabled=humans.length<2;
+ $('again').hidden=false;$('back').textContent='キャラ選択';$('net-pause').hidden=true;$('net-play-leave').hidden=true;showTeamButton(false);
+ $('field-character-box').hidden=true;$('field-controls').hidden=false;
+ fieldView=makeFieldView($('duel-canvas'),'offline',()=>state.active,arena.scene);
+ fieldControl=makeFieldControls({root:$('net-field'),send:(intent,isAction)=>{
+  if(localField!==state||field.phase!=='running'||document.hidden)return;
+  const v=state.input;if(isAction){const kind=ACTIONS[intent.x];if(kind==='steer')v.actions=v.actions.filter(a=>a.kind!=='steer');if(kind&&v.actions.length<6)v.actions.push({kind,d:intent.y});}
+  else{v.dx=(intent.x-15)/15;v.dy=(intent.y-15)/15;v.dash=intent.target==='player';}
+ },player:()=>localField===state&&field.phase==='running'?field.p[state.active]:null});
+ const update=()=>{const p=field.p[state.active];fieldView.display(state);fieldControl.sync();$('status').textContent=field.phase==='finished'?(field.winner==='draw'?'引き分け':rule==='ffa'?rows[field.winner]?.label+' 優勝':field.winner+'チーム 勝利'):arena.label+' ｜ '+(p?.character||'観戦')+(p?' HP '+p.hp+'/'+p.maxHp+' ｜ '+rows[state.active].exp+' EXP':'');$('field-controls').hidden=field.phase!=='running'||!p?.hp;$('swap').disabled=field.phase!=='running'||humans.filter(id=>field.p[id]?.hp).length<2;};
+ update();localTicker=setInterval(()=>{if(localField!==state||document.hidden)return;if(field.phase==='running'){if(!field.p[state.active]?.hp){const next=humans.find(id=>field.p[id]?.hp);if(next)selectLocalSide(next);}advanceField(field,rows,{[state.active]:state.input});}update();if(field.phase==='finished'){clearInterval(localTicker);localTicker=0;}},100);
+}
+
 function start(){
  if($('mode').value==='network'){prepareNetwork();return;}
+ stopLocalField();$('network-room').hidden=true;$('frame').hidden=false;$('net-field').hidden=true;
  const g=++generation,{rule,a,b}=selection(),ids=[...a,...b],local=$('mode').value==='local';
  const roster=Object.fromEntries(ids.map(id=>[id,$('fighter-'+id).value]));
- const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};
+ const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};if($('local-stage').value==='field'){startLocalField(rule,roster,ids,humans);return;}
  $('setup').hidden=true;$('play').hidden=false;showTeamButton(rule==='team');$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
  let ready=false;const watch=setTimeout(()=>{if(!ready&&g===generation)bridge.fail('戦闘画面の読み込み時間超過');},15000);
  const bridge={freeVersus:true,localVersus:local,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
@@ -102,10 +133,10 @@ function start(){
  window.shakudo=bridge;
  $('frame').src='../v1.6.56/encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=chargeBadge1220&t='+Date.now();
 }
-$('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>window.shakudo?.switchSide?.();
+$('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
 
-const gateway=createFirebaseGateway(),protocol='gedou-versus-5-trial-1655';
+const gateway=createFirebaseGateway(),protocol='gedou-versus-6-arena-1656';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
 let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lobbyRenderKey='',lastPending=null,cancelFrameWait=null;
@@ -173,7 +204,7 @@ function renderLobby(s){
  const choices=(vals)=>vals.map(v=>[v,v+'人']);
  const {a,b,slots}=sides;
  setNetSelect($('net-rule'),[['duel','1対1'],['team','チーム戦'],['ffa','バトルロイヤル']],s.rule,v=>sendNetwork(envelope(20,rules.indexOf(v))));
- setNetSelect($('net-stage'),[['grid','マス目戦（ベルトライン）'],['field','フィールド戦（自由移動）']],s.stage,v=>sendNetwork(envelope(24,v==='field'?1:0)));
+ setNetSelect($('net-stage'),[['grid','マス目戦（ベルトライン）'],...campaignChoices.map((m,i)=>['field-'+i,'本編フィールド｜'+m.label]),['field','従来の簡易フィールド']],s.stage==='field'&&Number.isInteger(s.arena)?'field-'+s.arena:s.stage,v=>sendNetwork(envelope(24,v==='grid'?0:v==='field'?1:2+Number(v.slice(6)))));
  for(const [id,options,value,op] of [['net-a',[1,2,3,4],s.a,21],['net-b',[1,2,3,4],s.b,22],['net-total',[3,4,5,6,7,8],s.total,23]])
    setNetSelect($(id),choices(options),value,v=>sendNetwork(envelope(op,+v)));
  $('net-a-box').hidden=$('net-b-box').hidden=s.rule!=='team';$('net-total-box').hidden=s.rule!=='ffa';
@@ -215,7 +246,7 @@ function syncPicker(){
 }
 function updateNetworkUI(){
  const net=$('mode').value==='network',active=!!session,host=!!session?.host;
- $('network-room').hidden=!net;$('mode').disabled=active||connecting;
+ $('network-room').hidden=!net;$('local-stage-box').hidden=net;$('arena-options').hidden=$('local-stage').value!=='field';$('mode').disabled=active||connecting;
  $('rule-box').hidden=net;$('fighters').hidden=net;$('rule-help').hidden=net;
  $('net-config').hidden=!net||!active||!latest?.settings;
  for(const id of ['net-create','net-join'])$(id).disabled=active||connecting||!gateway.realtimeConfigured;
@@ -234,10 +265,10 @@ function updateNetworkUI(){
  syncPicker();
 }
 function closeFrame(){
- generation++;cancelFrameWait?.();cancelFrameWait=null;viewKey='';netPort=null;loading=false;
+ stopLocalField();generation++;cancelFrameWait?.();cancelFrameWait=null;viewKey='';netPort=null;loading=false;
  $('frame').src='about:blank';window.shakudo=null;
  fieldView?.clear();fieldView=null;fieldControl?.clear();fieldControl=null;outboundMove=null;outboundActions=[];$('net-field').hidden=true;$('frame').hidden=false;
- previousFieldSide=null;showTeamButton(false);$('net-pause').hidden=true;$('play').hidden=true;$('setup').hidden=false;$('again').hidden=false;$('net-play-leave').hidden=true;$('back').textContent='キャラ選択';$('back').disabled=false;
+ previousFieldSide=null;showTeamButton(false);$('net-pause').hidden=true;$('play').hidden=true;$('setup').hidden=false;updateNetworkUI();$('again').hidden=false;$('net-play-leave').hidden=true;$('back').textContent='キャラ選択';$('back').disabled=false;
 }
 function resultText(state){
  const b=state.battle;if(b.phase!=='finished')return null;
@@ -290,7 +321,8 @@ const engine={
   if(state.phase!=='lobby'||Object.keys(rows).length<2)return false;
   const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,roster=buildRoster(state.settings,rows,owner);
   if(state.settings.stage==='field'){
-   const field=makeField(roster,rule);
+   const choice=campaignChoices[state.settings.arena],arena=choice?arenaFor(choice,Object.keys(roster)):null;
+   const field=makeField(roster,rule,arena);
    Object.assign(state,{field,rule,roster,battle:null,control:null,paused:false,hostAway:false,phase:'running',round:state.round+1});fieldInputs={};state.revision++;return true;
   }
   const port=await mountNetwork({...state,round:nextRound,rule,roster},true);
@@ -324,7 +356,7 @@ const engine={
    const current=layout(state.settings).slots;
    const humanSpan=Math.min(8,orderedMembers(rows,session.meta.owner).length);
    if(![28,29,30].includes(input.x)||current.indexOf(input.target)>=humanSpan)
-    accepted=changeSetting(state.settings,input,uid,enough,characters);
+    {if(input.x===24&&input.y>=2&&input.y<2+campaignChoices.length){state.settings.stage='field';state.settings.arena=input.y-2;accepted=true;}else{accepted=changeSetting(state.settings,input,uid,enough,characters);if(accepted&&input.x===24)delete state.settings.arena;}}
    message=accepted?'設定を同期しました':'その設定では参加者全員が入れません。人数や対戦ルールを変更してください';
   }else if(state.field&&state.phase==='running'&&!state.paused&&!state.hostAway&&side&&state.field.p[side]?.hp){
    if(input.kind==='landing'&&input.target===side&&input.x>=0&&input.y>=0){
@@ -377,7 +409,7 @@ function fieldDisplay(state){
  if(!fieldView){
   viewKey=matchKey(state.round,'field');
   $('frame').hidden=true;$('net-field').hidden=false;$('setup').hidden=true;$('play').hidden=false;$('swap').hidden=$('again').hidden=true;
-  fieldView=makeFieldView($('duel-canvas'),own(),activeSeat);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
+  const choice=campaignChoices[state.settings?.arena];fieldView=makeFieldView($('duel-canvas'),own(),activeSeat,choice?campaignScene(choice):null);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
   fieldControl=makeFieldControls({root:$('net-field'),send:queueField,player:()=>latest?.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden?latest?.field?.p?.[activeSeat(latest,own())]:null});
  }
  const side=activeSeat(state,own()), p=state.field.p[side],mine=rosterSide(state,own());
@@ -481,7 +513,7 @@ $('net-play-leave').onclick=leaveNetwork;
 $('net-create').onclick=()=>connectNetwork('create');$('net-join').onclick=()=>connectNetwork('join');$('net-leave').onclick=leaveNetwork;
 $('net-copy').onclick=async()=>{const r=await shareInvite($('net-url').value);if(r==='copied')networkStatus('招待URLをコピーしました');else if(r==='manual'){$('net-url').focus();$('net-url').select();}};
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){outboundMove=null;outboundActions=[];fieldControl?.reset?.();}
+ if(document.hidden){if(localField)localField.input={actions:[]};outboundMove=null;outboundActions=[];fieldControl?.reset?.();}
  else if(latest?.field)fieldDisplay(latest);
 });
 window.addEventListener('pageshow',()=>{if(latest?.field)fieldDisplay(latest);});
