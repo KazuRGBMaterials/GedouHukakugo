@@ -1621,7 +1621,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=bun1224',location.href);
+   const url=new URL('./battle-deps.js?v=comic1226',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2783,6 +2783,31 @@ function rainMemoryImage(spec,name){
  c.setAttribute('role','img');c.setAttribute('aria-label',name);return c;
 }
 
+// Authored crop rectangles (normalized x/y/w/h) focus each memory on a person or group,
+ // not the whole illustration. Keep Ange/Mei and the family together.
+const rainMemoryFocus=[
+ [.28,.03,.44,.64],[.16,.04,.73,.76],[.36,.02,.48,.72],[.23,.03,.54,.69],
+ [.27,.02,.49,.70],[.22,.02,.72,.84],[.32,.02,.44,.62],[.35,.09,.46,.66],
+ [.22,.02,.56,.71],[.06,.02,.89,.80],[.18,.01,.59,.66]
+];
+function rainMemoryComicPanel(spec,who,index){
+ const panel=document.createElement('div'),inner=document.createElement('div');panel.className='rain-memory-panel';inner.className='rain-memory-panel-inner';panel.append(inner);
+ const original=rainMemoryImage(spec,who);
+ if(original){
+  const isPrimary=readyImage(finaleMemoryImages.get(spec.src)),crop=isPrimary?rainMemoryFocus[index]:null;
+  if(crop&&original.width&&original.height){
+   const [x,y,w,h]=crop,view=document.createElement('canvas');
+   view.width=Math.max(1,Math.round(original.width*w));view.height=Math.max(1,Math.round(original.height*h));
+   const ctx=view.getContext('2d');if(ctx){
+    ctx.drawImage(original,Math.round(original.width*x),Math.round(original.height*y),view.width,view.height,0,0,view.width,view.height);
+    view.setAttribute('role','img');view.setAttribute('aria-label',who);inner.append(view);return panel;
+   }
+  }
+  inner.append(original);
+ }else{const missing=document.createElement('span');missing.className='rain-memory-panel-fallback';missing.textContent=who;inner.append(missing);}
+ return panel;
+}
+
 const cutinPortraits=new Map();
 function cutinArt(name){
  const sheet=cutinSheets.get(name);
@@ -2809,6 +2834,22 @@ cutinStyle.textContent=`
 .rain-finish-art canvas,.rain-finish-art img{height:100%;width:100%;object-fit:contain;min-width:0;min-height:0;display:block}
 .rain-finish-stage[data-moment="memory"] .rain-finish-art{background:#121324}
 .rain-finish-stage[data-moment="memory"] strong,.rain-finish-stage[data-moment="memory"] small{opacity:0}
+/* Comic-page memory montage: cropped faces, angular gutters, progressive panels. */
+.rain-finish-stage[data-moment="memory"] .rain-finish-art{background:radial-gradient(ellipse at center,#353044,#0a0b17 90%)}
+.rain-memory-page{position:absolute;inset:4% 3%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:clamp(4px,.8vw,12px);overflow:hidden;isolation:isolate}
+.rain-memory-panel{position:relative;overflow:hidden;background:#f1e4cc;padding:clamp(2px,.4vw,5px);clip-path:polygon(0 0,100% 0,96% 100%,0 100%);filter:drop-shadow(4px 5px 3px #050610);animation:rain-comic-enter .16s cubic-bezier(.1,.8,.25,1) both}
+.rain-memory-panel:nth-child(even){clip-path:polygon(4% 0,100% 0,100% 100%,0 100%);animation-name:rain-comic-enter-right}
+.rain-memory-panel:nth-child(3){clip-path:polygon(0 0,96% 0,100% 100%,0 100%)}
+.rain-memory-panel-inner{position:absolute;inset:clamp(2px,.4vw,5px);overflow:hidden;background:#111323;clip-path:inherit}
+.rain-finish-art .rain-memory-panel canvas,.rain-finish-art .rain-memory-panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%}
+.rain-memory-page[data-page="2"] .rain-memory-panel:nth-child(3){grid-column:1/-1;clip-path:polygon(2% 0,98% 0,100% 100%,0 100%)}
+.rain-memory-page[data-page="2"] .rain-memory-panel:nth-child(3) canvas{object-position:50% 30%}
+.rain-memory-panel-fallback{display:grid;place-items:center;width:100%;height:100%;font:bold clamp(14px,3vw,36px) system-ui;color:#f8ead6}
+@keyframes rain-comic-enter{from{opacity:.2;transform:translateX(-12%) scale(1.06)}to{opacity:1;transform:none}}
+@keyframes rain-comic-enter-right{from{opacity:.2;transform:translateX(12%) scale(1.06)}to{opacity:1;transform:none}}
+@media(orientation:portrait){.rain-memory-page{inset:7% 3%;grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:5px}.rain-memory-page[data-page="2"]{grid-template-rows:repeat(3,minmax(0,1fr))}.rain-memory-page[data-page="2"] .rain-memory-panel:nth-child(3){grid-column:1}.rain-finish-art .rain-memory-panel canvas,.rain-finish-art .rain-memory-panel img{object-position:center 30%}}
+@media(prefers-reduced-motion:reduce){.rain-memory-panel{animation:none!important}}
+
 .rain-finish-stage[data-real-art="true"][data-moment="shot"]:after{display:none}
 .rain-finish-stage[data-moment="critical"] .rain-finish-art{opacity:.65}
 .rain-finish-stage strong{position:absolute;bottom:10%;left:5%;right:5%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff9e1;text-shadow:0 2px 10px #080710,0 0 16px #e67832}
@@ -2887,7 +2928,7 @@ function presentBattleTick(processed,done){
     if(asset)art.append(asset);
    };
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const cards=rainMemoryCards();let memory=0,shotArt=null;
+   const cards=rainMemoryCards();let memory=0,shotArt=null,memoryPage=null;
    const finalHit=()=>{
      if(ended)return;
      const shot=rainMemoryImage(finaleArt('core-shot'),'レインのコアショット');
@@ -2902,9 +2943,13 @@ function presentBattleTick(processed,done){
      if(memory>=cards.length){
        finalHit();return;
      }
-     const [who,spec]=cards[memory++];
-     paint('memory',who,rainMemoryImage(spec,who));
-     // Individual memories cut directly, without transitions or labels.
+     const idx=memory++, [who,spec]=cards[idx],pageIndex=Math.floor(idx/4);
+     if(!memoryPage||Number(memoryPage.dataset.page)!==pageIndex){
+      memoryPage=document.createElement('div');memoryPage.className='rain-memory-page';memoryPage.dataset.page=String(pageIndex);
+      paint('memory',who,memoryPage);
+     }
+     // One new panel beats in at a time, while earlier memories remain visible on this page.
+     label.textContent=who;memoryPage.append(rainMemoryComicPanel(spec,who,idx));audio.play('comicSnap');
      later(runMemories,memory===cards.length?650:reduced?450:320);
    };
    const stageRain=()=>{
