@@ -1840,7 +1840,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=22;
+const TIMELINE_REV=23;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1938,7 +1938,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===21?(ch===4?data[ch]?.rev21Index:null):s.timelineRev===20?([4,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===22?(ch===8?data[ch]?.rev22Index:null):s.timelineRev===21?([4,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3191,6 +3191,28 @@ const ririOpening=reordered;
  const chapter=data[8],at=chapter.events.findIndex(row=>row==='レイン｜動かないで。');
  if(at>=0)chapter.directions[at]=window.GedouDirection.normalize({...chapter.directions[at],facePortrait:'rain-base-1',expression:'neutral'});
 }
+// Author correction: Nayuta's shy gesture in the rehabilitation room.
+{
+ const chapter=data[8],at=chapter.events.findIndex((row,i)=>/^那由多｜(?:ん……[！。]|……ん。)$/.test(row)&&chapter.events[i-1]?.includes('片手を差し出した'));
+ if(at>=0){chapter.events[at]='那由多｜ん……。';chapter.directions[at]=window.GedouDirection.normalize({...chapter.directions[at],expression:'neutral',facePortrait:'nayuta-more-2'});}
+}
+// Author's two additional beats, retaining every existing saved-position mapping.
+const geoDiscoveryRows=['レイン｜……お父さん。','遺跡｜肩に銃痕がある……','レイン｜お父さん、辛かったね……帰ろう'];
+{
+ const chapter=data[8],found=chapter.events.indexOf(geoDiscoveryRows[0]);
+ if(found>=0&&!chapter.events.includes(geoDiscoveryRows[1])){
+  const at=found+1,rows=geoDiscoveryRows.slice(1),remap=i=>i>=at?i+rows.length:i;
+  chapter.rev22Index=Object.fromEntries(Array.from({length:chapter.events.length+1},(_,i)=>[i,remap(i)]));
+  if(!chapter.rev19Index)chapter.rev19Index={...chapter.rev20Index};
+  for(const key of ['priorIndex',...Array.from({length:21},(_,i)=>'rev'+(i+1)+'Index')])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[i,remap(v)]));
+  for(const key of ['timelineCast',...Object.keys(chapter).filter(k=>k.endsWith('Sources'))])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[remap(+i),v]));
+  chapter.events.splice(at,0,...rows);
+  chapter.origin.splice(at,0,null,null);
+  chapter.directions.splice(at,0,window.GedouDirection.normalize({}),window.GedouDirection.normalize({facePortrait:'rain-bun-sad',expression:'sad'}));
+  if(Array.isArray(chapter.battleRules))chapter.battleRules.splice(at,0,null,null);
+  rows.forEach((row,i)=>{chapter.timelineCast[at+i]=['レイン','メイジ'];});
+ }
+}
 const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
  function prepareRainTrack(){
   if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);
@@ -3252,6 +3274,7 @@ function replaceStory(ch,find,newText){
  data[ch].events[i]=newText;return i;
 }
 const altIllustrations=new Map();
+for(const row of geoDiscoveryRows){const i=data[8].events.indexOf(row);if(i>=0)altIllustrations.set('8.'+i,['../../v1.6.56/rain-bun/geo-remains','瓦礫の隙間でジオの遺骨を見つけたレイン']);}
 const altAsset=id=>new URL('./opening-assets/'+id+'.webp',document.baseURI).href;
 if(reordered){
  const first=replaceStory(1,'回想｜かつて、バラード家の前で行き倒れた',storyBeats.found);
@@ -3456,7 +3479,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
@@ -3967,7 +3990,7 @@ function startRescueCut(kind,advance,replay){
  setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
 // Preload the existing field art without blocking game startup.
-function warmRescue(){warmHellorCinematic();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
+function warmRescue(){warmHellorCinematic();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
 
 // Chapter 6 authored defeat beat: grounded actor, stomp, hissing sparks and mechanical burst.
 const nanashiStompRow='通路｜ヘルオルは倒れたナナシを足で踏み躙った。';
@@ -4163,8 +4186,28 @@ function drawEvacuation(t){
  if(beat==='leave')adult('レイン',mix(420,341,progress),170,124);
  return true;
 }
+// Dedicated rehab keyframes: Nayuta looks away, offers her hand, grips Roza's hand.
+let rehabHandSheet=null;
+function warmRehabHand(){
+ if(rehabHandSheet)return rehabHandSheet;
+ const im=new Image();im.decoding='async';im.src=new URL('./story-assets/nayuta-rehab-hand.webp?v=1225',location.href).href;return rehabHandSheet=im;
+}
+function paintRehabHand(t){
+ if(mode!=='dialogue'||state?.c!==8||data[8].events[state.i]!=='那由多｜ん……。'||!data[8].events[state.i-1]?.includes('片手を差し出した'))return false;
+ const im=warmRehabHand();if(!im.complete||!im.naturalWidth||!im.naturalHeight)return false;
+ const age=puppetMotion.matches?2000:Math.max(0,t-puppetStart);
+ const cuts=[0,300,740,1150],frame=age>=cuts[3]?3:age>=cuts[2]?2:age>=cuts[1]?1:0;
+ const cw=Math.floor(im.naturalWidth/2),ch=Math.floor(im.naturalHeight/2),W=400,H=204;
+ const scale=Math.min(W/(cw-4),H/(ch-4)),dw=(cw-4)*scale,dh=(ch-4)*scale,ox=(W-dw)/2,oy=(H-dh)/2;
+ const drawFrame=f=>ctx.drawImage(im,(f%2)*cw+2,Math.floor(f/2)*ch+2,cw-4,ch-4,ox,oy,dw,dh);
+ ctx.save();ctx.fillStyle='#090b15';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;
+ const blend=frame?Math.min(1,(age-cuts[frame])/80):1;
+ if(frame&&blend<1){drawFrame(frame-1);ctx.globalAlpha=blend;}drawFrame(frame);
+ ctx.restore();return true;
+}
 function cast(t){
  const c=state?.c||0
+ if(paintRehabHand(t))return;
  if(drawEvacuation(t)||paintNanashiStompLead(t))return;
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
   const still=shelterPanSkipped||puppetMotion.matches;
@@ -4876,7 +4919,7 @@ if(trialMode){
   else trialMenu();
  }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
-  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20,21].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
+  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20,21,22].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
  state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
  clear('rain-intro');cover.innerHTML='<strong>第二部</strong><h1>私たちの世界</h1>';
  panel('<label>同じ夜　レインの戦い</label><h2>生きて帰って来い。</h2><div class="row" id="nav"></div>');
