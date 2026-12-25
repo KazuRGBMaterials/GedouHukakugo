@@ -46,6 +46,15 @@ canvas{image-rendering:auto}
 
 <style>main.opening-playing #ui section{min-height:0;padding:0;background:transparent;border:0;box-shadow:none}main.opening-playing #nav{justify-content:flex-end}main.opening-playing #nav button{margin:5px 0;min-height:38px;font-size:12px}main.opening-playing footer{visibility:hidden}</style>
 <link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="./opening-landscape.css?v=1"><link rel="stylesheet" href="./opening-fullscreen.css?v=3">
+<style id="opening-controls-overlap-fix">
+/* This two-part story uses the shared working header fullscreen control.
+   The legacy movie-only button is not wired on this page; never overlay it on Home. */
+body>main.opening-playing:not(.opening-full)>#opening-fullscreen{display:none!important}
+body>main.opening-playing:not(.opening-full)>header button[data-full-fit]{display:inline-flex!important;align-items:center;justify-content:center}
+/* Keep all controls in the header flow even on the shortest browser toolbar. */
+body>main.opening-playing:not(.opening-full)>header>div{position:static;flex-wrap:wrap;gap:4px;max-width:100%}
+</style>
+
 <style>#short-op-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:shortPan 20s ease-out both;}#short-op-title{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#ffedd2;font:clamp(34px,10vw,100px) serif;letter-spacing:.2em;text-shadow:0 6px 26px #000;animation:shortTitle 20s both;}#short-op-title small{font:clamp(13px,2vw,20px) system-ui;color:#ffe3bd;}@keyframes shortPan{from{transform:scale(1.12) translateX(-2%);filter:brightness(.8)}to{transform:scale(1);filter:brightness(.6)}}@keyframes shortTitle{0%,38%{opacity:0}58%,91%{opacity:1}100%{opacity:0}}.memory-flash{position:absolute;inset:0;z-index:5;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:grayscale(.65) brightness(.72);animation:flashFrame .8s both}@keyframes flashFrame{0%,100%{opacity:0}20%,68%{opacity:.92}}@media(prefers-reduced-motion:reduce){#short-op-shot,#short-op-title,.memory-flash{animation:none}}</style><main><header><b>外道不覚悟</b><small>v1.6.56 正式版</small><div><button id="sound" aria-pressed="true">音 ON</button> <button id="travel" hidden>移動</button> <button type="button" data-full-fit aria-label="全画面" aria-pressed="false" title="全画面">⛶<span> 全画面</span></button><button id="home">表題へ</button></div></header>
 <div id="art"><canvas width="800" height="408"></canvas><div id="cover"></div><div id="stage"></div></div>
 <button id="opening-fullscreen" type="button" aria-label="オープニングを全画面表示" aria-pressed="false">⛶ 全画面</button>
@@ -60,5 +69,30 @@ canvas{image-rendering:auto}
 #game:not([hidden]):has(>#host>iframe) {
  width:var(--fit-width,100%); height:var(--fit-visible-height,var(--fit-height,100%));
  max-height:var(--fit-visible-height,var(--fit-height,100%));
+}
+</style>
+
+<style id="stable-field-shell-bar">
+/* Status and controls are separate rows on phones. Long retry labels may
+   not compress a Japanese status message to a one-character column. */
+@media (max-width:700px) {
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar {
+  flex-wrap:wrap; justify-content:flex-start; align-content:center;
+  min-height:0; padding:3px 5px 5px; gap:4px; row-gap:3px;
+ }
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#hint {
+  order:-1; flex:0 0 100%; width:100%; min-width:0; max-width:100%;
+  font-size:11px; line-height:1.25; text-align:center;
+  overflow-wrap:normal; word-break:normal; white-space:normal;
+ }
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#hint:empty {display:none}
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>button {
+  min-height:33px; font-size:11px; padding:3px 6px; flex:0 0 auto;
+ }
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#act:not(.victory-next) {
+  flex:1 1 auto; max-inline-size:100%; white-space:normal; line-height:1.2;
+  overflow-wrap:normal; word-break:normal; min-width:0;
+ }
+ #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>[data-full-fit] {min-width:32px;}
 }
 </style>

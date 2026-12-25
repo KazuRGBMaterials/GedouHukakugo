@@ -2390,7 +2390,24 @@ function switchFinalMusic(){
  authorBossStarted=true;bgmElement.pause();bgmElement.src=authorBossURL;bgmElement.loop=true;audio.syncMusic();
 }
 
-const victoryGate=createVictoryGate(()=>audio.play("victory"));
+// Reuse the original fanfare, but wait for WebKit's asynchronous audio unlock.
+ // Do not drop the opening/result cue just because the AudioContext is resuming.
+ function playBattleTransition(cue,delay=0){
+  const current=battle,phase=current.phase;
+  const emit=()=>{
+   if(battle!==current||battle.phase!==phase||document.hidden||el("battle-sound").getAttribute("aria-pressed")!=="true")return;
+   audio.play(cue,delay);
+  };
+  if(document.hidden||el("battle-sound").getAttribute("aria-pressed")!=="true")return;
+  const ready=audio.unlock();
+  if(ready&&typeof ready.then==="function")ready.then(emit,()=>{});else emit();
+ }
+ const victoryGate=createVictoryGate(()=>playBattleTransition("victory"));
+ function observeOnlineVictory(){
+  const won=onlineSide&&(versusMode==="ffa"?battle.grid?.versusWinner===onlineSide:
+    teamOf(onlineSide)==="enemy"?battle.outcome==="敗北":battle.outcome==="勝利");
+  victoryGate.observe("network",battle.phase,!!won);
+ }
 let renderGrid;
 if (gridMode) {
   el("grid-panel").hidden = false;
@@ -2639,7 +2656,7 @@ function launch() {
   if(cyborgLesson&&!cyborgIntroSeen){openCyborgIntro();return;}
   startBattle(battle);
   audio.setMusic(true);
-  audio.play("start");
+  playBattleTransition("start");
   playEnemyWarning(.26);
   paused=false;visibilityPause=false; armClock();
   render();
@@ -3078,7 +3095,7 @@ function stepBattle() {
   if (battle.phase === "finished") {
     clearTimeout(battleTimer);
     audio.setMusic(false);
-    audio.play(outcomeSounds[battle.outcome]||"victory", impacted ? .35 : 0);
+    playBattleTransition(outcomeSounds[battle.outcome]||"victory", impacted ? .35 : 0);
   } else {
     if (recovery.source === "待機" && (!recovery.full || recovery.reserved)) audio.play("recover", impacted ? .28 : 0);
     playEnemyWarning(impacted ? .28 : 0);
@@ -3683,10 +3700,15 @@ if(onlineMode){
    const phase=battle.phase,prev=battle.tick;
    if(!onlineHasBattle){battle=clone(state);onlineHasBattle=true;targets={};}
    else Object.assign(battle,clone(state));
-   if(phase==='planning'&&battle.phase==='running'){if(!networkPaused)audio.setMusic(true);audio.play('start');}
+   if(phase==='planning'&&battle.phase==='running'){if(!networkPaused)audio.setMusic(true);playBattleTransition('start');}
    else if(battle.phase==='running'&&wasPaused!==networkPaused)audio.setMusic(!networkPaused,{rewind:false});
-   if(battle.tick>prev){presentBattleTick(processed,()=>{playImpact();if(battle.phase==='finished')audio.setMusic(false);render(processed);emitBattleEffects();});}
-    else if(!cutinActive){if(battle.phase==='finished')audio.setMusic(false);render();}
+   if(phase==='finished'&&battle.phase==='planning')victoryGate.reset();
+   // Observe running snapshots; defer the finished cue until the impact/cut-in
+   // has been presented. Repeated or late-joined finished snapshots stay silent.
+   if(battle.phase!=='finished')observeOnlineVictory();
+   const finishOnline=()=>{if(battle.phase==='finished'){audio.setMusic(false);observeOnlineVictory();}};
+   if(battle.tick>prev){presentBattleTick(processed,()=>{playImpact();finishOnline();render(processed);emitBattleEffects();});}
+    else if(!cutinActive){finishOnline();render();}
   },
   status:message=>{el('input-status').textContent=message;}
  };
