@@ -173,3 +173,16 @@ const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.i
 check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="","Nayuta after is animation only, no generic UI caption");
 
 const jess=FINAL_BURNS.find(x=>x.id==="jessica"),family=FINAL_BURNS.find(x=>x.id==="ange-mei-koro");check(art.burnBeforeMessage(jess)==="何も分からなかった私に、戦い方を教えてくれた。"&&art.burnAfterMessage(jess)==="","author Jessica text + animation-only after");check(art.burnBeforeMessage(family)==="姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。"&&art.burnAfterMessage(family)==="もう、何も思い出せない。","author Ange Mei Koro exact before/after");
+
+const hellor=FINAL_BURNS.find(x=>x.id==="hellor"),nanashi=FINAL_BURNS.find(x=>x.id==="nanashi"),algenon=FINAL_BURNS.find(x=>x.id==="algenon");
+check(art.burnBeforeMessage(hellor)==="仲間を脅かし、私たちの前に立ちはだかった男。"&&art.burnAfterMessage(hellor)==="あの男の顔が、記憶の中で崩れていく。","author Hellor exact before/after");
+check(art.burnBeforeMessage(nanashi)==="強敵だった。私と同じ、作られた男。"&&art.burnAfterMessage(nanashi)==="この男と私、何が違うのだろう。","author Nanashi exact before/after");
+check(art.burnBeforeMessage(algenon)==="今、私の眼前に立つ者の名。"&&art.burnAfterMessage(algenon)==="名前はいらない。倒すべき相手。","author Algenon exact before/after");
+
+const pp=FINAL_BURNS.find(x=>x.id==="patze"),pb=setup(),pr=setup(),pe=setup(),pu=setup();
+check(art.burnBeforeMessage(pp,pb)==="私たちの、娘。"&&art.burnAfterMessage(pp)==="にっこりと笑い消えていった。","author exact Patze before/after");
+commitFinalBurn(pr,"roza");commitFinalBurn(pe,"ep08");commitFinalBurn(pu,"ep07");
+check(art.burnBeforeMessage(pp,pr)==="誰かが、私たちの娘のようだと言っていた。"&&art.burnBeforeMessage(pp,pe)==="ロザが、彼女は私とレインの娘のようだと言っていた。","Patze before distinguishes Roza loss and happiness loss");
+check(art.burnBeforeMessage(pp,pu)==="私たちの、娘。","unrelated episode does not change Patze before");
+
+commitFinalBurn(pe,"roza");check(art.burnBeforeMessage(pp,pe)==="誰かが、私たちの娘のようだと言っていた。","Patze Roza-loss wording takes precedence when both memories are lost");
