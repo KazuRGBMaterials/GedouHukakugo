@@ -35,8 +35,9 @@ const people=Object.freeze({
 
 const loadedMemoryImages=new Map();let preloadPromise=null;
 const urlFor=file=>new URL(file,base).href;
-const awakeningStill='story-assets/awakening-bed.webp?v=soft1225';
-const requiredMemoryUrls=()=>[...new Set([...Object.values(people).map(p=>urlFor(p[0])),...gestureFiles.map(p=>urlFor("story-assets/"+p+"?v=1226")),urlFor(awakeningStill)])];
+// The same patient outfit atlas used in the actual awakening field, viewed from the left.
+const awakeningMage=Object.freeze(['../v1.6.54/sprite-art/mage-awakening-idle-walk.webp',8,3,6]);
+const requiredMemoryUrls=()=>[...new Set([...Object.values(people).map(p=>urlFor(p[0])),...gestureFiles.map(p=>urlFor("story-assets/"+p+"?v=1226")),urlFor(awakeningMage[0])])];
 function preloadStatus(){
  const values=[...loadedMemoryImages.values()];
  return {total:values.length,pending:values.filter(x=>x.state==="pending").length,failed:values.filter(x=>x.state==="failed").length};
@@ -88,11 +89,10 @@ function install(){
  .mem-prop.bed{left:7%;bottom:5%;width:45%;height:26%;border:2px solid #a9c4d4;border-radius:10px;background:linear-gradient(#d4e6e9 0 35%,#516a82 36% 61%,#233640 62%);box-shadow:0 5px 0 #243748}
  .mem-prop.monitor{left:7%;top:8%;width:29%;height:23%;border:3px solid #263748;border-radius:4px;background:repeating-linear-gradient(0deg,#1b3e55 0 7%,#2f6071 8% 10%);box-shadow:0 0 12px #a2d8ea75}
  .mem-prop.monitor:after{content:"";position:absolute;inset:30% 5%;background:linear-gradient(135deg,transparent 40%,#7bf6df 41% 47%,transparent 48% 55%,#7bf6df 56% 61%,transparent 62%)}
- .mem-awakening-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;z-index:1;pointer-events:none}
- .mem-scene.mem-gesture .mem-awakening-still{animation:mem-fade 1.35s ease-in both}
- @media(prefers-reduced-motion:reduce){.mem-scene.mem-gesture .mem-awakening-still{animation-duration:.18s!important}}
- .mem-scene[data-episode=ep01] [data-person=メイジ]{height:56%;rotate:-15deg;translate:0 -4%;z-index:3}
- .mem-scene[data-episode=ep01] [data-person=レイン]{height:85%}
+ .mem-scene[data-episode=ep01] .mem-prop.bed{left:7%;width:49%;height:27%;bottom:6%}
+ .mem-scene[data-episode=ep01] .mem-prop.bed::before{content:"";position:absolute;right:5%;top:5%;width:23%;height:40%;border-radius:4px;background:#d5e1e7}
+ .mem-scene[data-episode=ep01] [data-person=メイジ]{position:absolute;left:31%;top:65%;height:70%;aspect-ratio:1;max-width:44%;margin:0;translate:-50% -50%;rotate:90deg;transform-origin:center;z-index:3}
+ .mem-scene[data-episode=ep01] [data-person=レイン]{position:absolute;left:56%;bottom:0;height:85%;margin:0}
  .mem-prop.scarf{z-index:3;left:43%;top:44%;width:16%;height:6%;border-radius:35% 10% 40% 10%;background:#c33c33;transform:rotate(18deg);box-shadow:0 2px 1px #672226}
  .mem-prop.scarf:after{content:"";position:absolute;right:-12%;top:80%;width:68%;height:300%;background:#ae292d;clip-path:polygon(0 0,100% 13%,46% 100%,0 78%)}
  .mem-prop.console{left:5%;bottom:4%;width:90%;height:18%;background:linear-gradient(170deg,#415c72 0 15%,#a6c6d3 16% 24%,#1e3142 25%);border:2px solid #829aa9;border-radius:7px;z-index:3;opacity:.7}
@@ -210,9 +210,9 @@ function install(){
  @media(prefers-reduced-motion:reduce){.mem-gesture[data-gesture=ange-mei-koro] .mem-figure{animation:mem-chase-fade .18s linear both!important;position:relative;margin:0!important;left:auto;top:auto;transform:none;will-change:auto}.mem-gesture .mem-figure,.mem-scene.mem-gesture::after,.mem-gesture .mem-hand,.mem-selection .mem-figure,.mem-selection::after{animation-duration:.18s!important}}
  `;document.head.append(css);
 }
-function figure(name,lost=[],fallback){
+function figure(name,lost=[],fallback,variant=null){
  const f=make("span","mem-figure");f.dataset.person=name;f.setAttribute("aria-hidden","true");
- const p=people[name];
+ const p=variant||people[name];
  if(p&&!memoryAssetFailed(p[0])){const [file,cols,rows,i]=p;f.style.backgroundImage=`url("${new URL(file,base).href}")`;f.style.backgroundSize=`${cols*100}% ${rows*100}%`;f.style.backgroundPosition=`${cols>1?(i%cols)*100/(cols-1):0}% ${rows>1?Math.floor(i/cols)*100/(rows-1):0}%`;}
  else {const src=fallback?.(name);if(src){f.style.backgroundImage=`url("${src}")`;f.style.backgroundSize="contain";f.style.backgroundPosition="center bottom";}else {f.textContent=name;f.classList.add("mem-figure-fallback");}}
  if(lost.includes(name))f.dataset.lost="";
@@ -233,12 +233,9 @@ const tableaux=Object.freeze({
 });
 function scene({id,cast=[],location="room",sense=null,lost=[],fallback}={}){
  install();const div=make("div","mem-scene");div.dataset.place=location;
- const tableau=tableaux[id];if(tableau){div.dataset.episode=id;cast=tableau.cast;
-  if(id==="ep01"&&!cast.some(n=>lost.includes(n))&&!memoryAssetFailed(awakeningStill)){
-   const still=make("img","mem-awakening-still");still.src=urlFor(awakeningStill);still.alt="医療ベッドに黒い服のまま横たわるメイジと傍らのレイン";div.append(still);return div;
-  }for(const prop of tableau.props){const p=make("span","mem-prop "+prop);p.setAttribute("aria-hidden","true");div.append(p);}}
+ const tableau=tableaux[id];if(tableau){div.dataset.episode=id;cast=tableau.cast;for(const prop of tableau.props){const p=make("span","mem-prop "+prop);p.setAttribute("aria-hidden","true");div.append(p);}}
  if(sense)div.append(make("span","mem-sense",({ear:"◖",vision:"◉",balance:"◇"})[sense]||""));
- else for(const n of cast)div.append(figure(n,lost,fallback));
+ else for(const n of cast)div.append(figure(n,lost,fallback,id==='ep01'&&n==='メイジ'?awakeningMage:null));
  return div;
 }
 function card(id,{lost=[],fallback,ash=false,caption=true,displayText=text=>text}={}){
