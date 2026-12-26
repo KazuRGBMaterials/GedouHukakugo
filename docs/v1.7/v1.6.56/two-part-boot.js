@@ -3591,7 +3591,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=ep01sprite1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=torrent1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=ep01sprite1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=challenge1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.6.56/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.6.56/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4136,6 +4136,16 @@ function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();f
 // Chapter 6 authored defeat beat: grounded actor, stomp, hissing sparks and mechanical burst.
 const nanashiStompRow='通路｜ヘルオルは倒れたナナシを足で踏み躙った。';
 const nanashiStompLeadRows=new Set(['ナナシ｜ヘルオル……様……','ヘルオル｜ナナシ……お前弱かったんだなァ！','ヘルオル｜ご苦労！安らかに眠れ！']);
+let roundTableBoomVisit=null;
+function playRoundTableBoom(row){
+ if(state.c!==6||row!=="円卓の間｜ドガァン！"){roundTableBoomVisit=null;return;}
+ if(roundTableBoomVisit===state.i)return;roundTableBoomVisit=state.i;
+ if(!audible||document.hidden)return;
+ if(ac?.state==="running"){nanashiStompFx(true);return;}
+ unlockStoryAudio();const visit=state.i;
+ if(ac?.state==="running")nanashiStompFx(true);
+ else ac?.resume().then(()=>{if(audible&&!document.hidden&&mode==="dialogue"&&state.c===6&&state.i===visit&&roundTableBoomVisit===visit)nanashiStompFx(true);}).catch(()=>{});
+}
 function nanashiStompFx(boom,index=0){
  if(!audible||!ac||ac.state!=='running')return;
  try{
@@ -4900,6 +4910,7 @@ function show(){
  if(!earthOpening&&!shelterOpening&&(a==='暗転'||a==='時系列'))art.className='dark';
  if(state.c===14&&!rainRoute&&l==='任務｜「生きて帰って来い」　──　任務完了。')note(440,.13);
  if(state.c===3&&line.startsWith('ガシャーン！！'))invasionCrash();
+ playRoundTableBoom(l);
  if(state.c===7&&l===festivalFireworkLine)festivalFirework();
  panel('<div class="row"><label>'+num(shown.id)+'　'+shown.title+'</label><small>'+rp.number+' / '+rp.total+'</small></div><div id="track"><div style="width:'+(rp.number*100/rp.total)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
  if(priorPortrait)$('speaker-picture').replaceWith(priorPortrait);

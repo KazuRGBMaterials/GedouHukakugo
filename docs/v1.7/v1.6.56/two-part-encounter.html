@@ -2272,7 +2272,7 @@ const ALGENON_FINAL_SPEECH=Object.freeze([
  "俺達だけが時を超越してここにいるという",
  "永遠に背を向け泡沫の思い出に殉ずるならばそれもよかろう",
  "最後に立っているのが貴様ならばな",
- "守ってみろよ英雄ッ",
+ "守ってみろよ英雄ッ！",
  "過去も未来も飛び越えてすべてが無に還る"
 ]);
 function applyFinalBurnHits(b,hits){
@@ -3224,8 +3224,19 @@ function launch() {
   audio.unlock();
   playBattleTransition("start");
   playEnemyWarning(.26);
-  paused=false;visibilityPause=false; armClock();
-  render();
+  paused=false;visibilityPause=false;
+  if(finalDuel&&!battle.grid.algenonChallengePresented){
+    // Opening challenge is delivered before the first memory choice or combat slot.
+    battle.grid.algenonChallengePending=true;
+    render();
+    presentBattleTick(null,()=>{
+      if(battle.phase!=="running")return;
+      algenonBurnUI?.open();
+      if(!paused&&!algenonBurnUI?.isOpen())armClock();
+    });
+    return;
+  }
+  armClock();render();
   if(burnFight)algenonBurnUI?.open();
 }
 
@@ -3905,7 +3916,9 @@ function presentBattleTick(processed,done){
  const finalSpeech=finalDuel&&battle.grid.finalSpeechTick===battle.tick;
  const lastRush=finalDuel&&battle.grid.finalRushTick===battle.tick;
  const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
- let entries=bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
+ const challenge=finalDuel&&battle.grid?.algenonChallengePending===true;
+ if(challenge){battle.grid.algenonChallengePending=false;battle.grid.algenonChallengePresented=true;}
+ let entries=challenge?[{finalBite:true,challengeOnly:true}]:bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
  if(bite||lastRush||finalSpeech)entries.unshift(...ordinaryCuts.filter(entry=>entry.torrent));
  const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
  const quotes=(battle.grid?.rainFinalQuotes||[]).filter(q=>q.tick===battle.tick);
@@ -3954,8 +3967,10 @@ function presentBattleTick(processed,done){
    const text=document.createElement("p");text.setAttribute("aria-live","polite");caption.append(name,text);
    const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="次へ";
    stage.append(visual,caption,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
-   const bossArt=document.createElement("img");bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;bossArt.className="algenon-speaker";bossArt.alt=fighterName(battle,"enemy")+"の最後の語り";visual.append(bossArt);
-   bossArt.onerror=()=>{bossArt.onerror=null;if(valid())bossArt.src=new URL(ALGENON_FINAL_ART,location.href).href;};
+   const bossArt=entry.challengeOnly?cutinArt("アルゲノン"):document.createElement("img");
+   if(!entry.challengeOnly)bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;
+   bossArt.classList.add("algenon-speaker");bossArt.setAttribute("aria-label",fighterName(battle,"enemy")+(entry.challengeOnly?"の語り":"の最後の語り"));visual.append(bossArt);
+   if(bossArt.tagName==="IMG")bossArt.onerror=()=>{bossArt.onerror=null;if(valid())bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;};
    let page=0,ended=false,advanced=false;
    const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
@@ -3978,20 +3993,20 @@ function presentBattleTick(processed,done){
    };
    const stance=()=>{if(advanced)return;advanced=true;stage.dataset.moment="stance";caption.hidden=true;visual.replaceChildren();
     for(const side of ["mage","boss"]){const pose=document.createElement("span");pose.className="algenon-stance-sprite";pose.dataset.side=side;pose.style.backgroundImage=`url("${new URL(ALGENON_RUSH_ATLAS,location.href).href}")`;pose.style.backgroundPosition=side==="mage"?"0% 0%":"0% 100%";pose.setAttribute("aria-hidden","true");visual.append(pose);}
-    const mark=document.createElement("span");mark.className="algenon-stance-mark";mark.textContent="ザッ！";visual.append(mark);
     next.hidden=true;audio.play("finalStance");audio.play("finalStance",.19);later(ultimate,1050);
    };
    const surgeHp=document.createElement("div");surgeHp.className="algenon-surge-hp";surgeHp.hidden=true;
    const hpText=document.createElement("strong"),meter=document.createElement("div"),fill=document.createElement("i");meter.className="algenon-surge-meter";meter.append(fill);surgeHp.append(hpText,meter);stage.append(surgeHp);
    let surgeStarted=false;
-   const showPage=()=>{const surge=page===0;stage.dataset.moment=surge?"energy-surge":"speech";name.hidden=surge;text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;surgeHp.hidden=!surge;
+   const speechPages=entry.challengeOnly?ALGENON_FINAL_SPEECH.slice(1,-1):[ALGENON_FINAL_SPEECH[0],ALGENON_FINAL_SPEECH.at(-1)];
+   const showPage=()=>{const surge=!entry.challengeOnly&&page===0;stage.dataset.moment=surge?"energy-surge":"speech";name.hidden=surge;text.textContent=speechPages[page];next.textContent="次へ";next.hidden=false;surgeHp.hidden=!surge;
     if(surge&&!surgeStarted){
       surgeStarted=true;next.disabled=true;const from=battle.grid.finalSurgeFrom??1,to=battle.enemy.maxHp,start=performance.now(),mark=Math.min(to,from+499);
       const count=now=>{if(!valid()||!surgeHp.isConnected||stage.dataset.moment!=="energy-surge")return;const value=algenonSurgeHP(now-start,from,to);battle.enemy.hp=value;hpText.textContent=fighterName(battle,"enemy")+"　HP "+value+" / "+to;fill.style.transform="scaleX("+value/to+")";if(value>=mark)next.disabled=false;if(value<to)requestAnimationFrame(count);};
       hpText.textContent=fighterName(battle,"enemy")+"　HP "+from+" / "+to;fill.style.transform="scaleX("+from/to+")";audio.play("fireWarning");requestAnimationFrame(count);
     }
    };
-   next.onclick=()=>{if(!valid()||advanced||next.disabled)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
+   next.onclick=()=>{if(!valid()||advanced||next.disabled)return;if(++page<speechPages.length)showPage();else if(entry.challengeOnly)finish();else stance();};
    if(entry.biteOnly){bite();return;}if(entry.rushOnly){rush();return;}showPage();next.focus({preventScroll:true});return;
   }
   if(entry.centaurClash&&centaurRules){
