@@ -170,7 +170,7 @@ check(!html.includes("焚べる前：")&&!html.includes("焚べた後："),"sacr
 const patze=FINAL_BURNS.find(x=>x.id==="patze");check(patze&&patze.lost.join()==="パッツェ"&&!FINAL_BURNS.find(x=>x.id==="ep08").lost&&!FINAL_BURNS.find(x=>x.id==="ep10").lost,"Patze person memory independent of episode, shared lost-name marker");
 const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.includes("patze")&&!finalBurnState(mem).used.includes("ep08")&&!finalBurnState(mem).used.includes("ep10"),"burning Patze does not silently consume episode memories");
 
-check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="","Nayuta after is animation only, no generic UI caption");
+check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="彼女はかんざしを大切にしていた。","author Nayuta after line with farewell animation");
 
 const jess=FINAL_BURNS.find(x=>x.id==="jessica"),family=FINAL_BURNS.find(x=>x.id==="ange-mei-koro");check(art.burnBeforeMessage(jess)==="何も分からなかった私に、戦い方を教えてくれた。"&&art.burnAfterMessage(jess)==="","author Jessica text + animation-only after");check(art.burnBeforeMessage(family)==="姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。"&&art.burnAfterMessage(family)==="もう、何も思い出せない。","author Ange Mei Koro exact before/after");
 
@@ -198,3 +198,6 @@ const forgetGift=H(html,{...bridge,giftAvailable:true}),fg=forgetGift.r.createBa
 check(forgetGift.rozaGiftName(fg)==="ロザの餞別","gift name remembers Roza initially");forgetGift.commitFinalBurn(fg,"roza");
 check(forgetGift.rozaGiftName(fg)==="スタングレネード"&&forgetGift.rozaGiftName(fg,true)==="スタングレネード","gift loses Roza name after sacrifice");
 check(forgetGift.canUseRozaGift(fg),"stun still available after Roza loss");const beforeFG=fg.enemy.hp;forgetGift.useRozaGift(fg);check(fg.gift&&fg.enemy.giftStunUntil===5&&fg.enemy.hp===beforeFG&&fg.giftReaction.effect==="スタングレネード！ アルゲノンが5ターン怯んだ。","renamed grenade retains original effect and use");
+
+check(html.includes('rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen()')&&html.includes('&&!giftDialog?.open&&!algenonBurnUI?.isOpen()'),"stun grenade hidden and unavailable while burn modal open");
+check(html.includes('cursor=0;refresh();dialog.showModal();scroll.scrollTop=0;render();'),"open modal rerenders external gift controls immediately");
