@@ -259,3 +259,26 @@ check(delivery.hp===196&&delivery.stamina===30&&support.player.hp===100&&support
 check(support.ally2.hp===51&&support.ally2.stamina===12&&support.ally2.actions.length===0&&support.ally2.recoveryReserved===0&&delivery.received.find(x=>x.side==="ally2").revived&&support.ally3.hp===50&&supplyAPI.resolve(support,12)===null,"downed character revives at half HP and full stamina; retired not revived; fires once");
 check(supplyAPI.resolve(supplyFixture(15,false),12)===null&&supplyAPI.resolve(supplyFixture(16,false),12)!==null,"late unconditional fallback at turn 16");
 check(html.includes('sprite("コロ","rescue-koro.webp"')&&html.includes('["コロ","ワン！"]')&&html.includes("アンジェ・メイ・コロの補給"),"Koro sprite arrives with Ange and Mei and dog line is attributed correctly");
+
+for(const manual of ["player","ally","ally2"]){
+ const z=groundBossSetup();
+ for(const s of ["player","ally","ally2"])z[s].automatic=s!==manual;
+ if(manual==="player")check(R.reserve(z,"player","analyzer",undefined,"enemy"),"manual Rain analyzer reserved");
+ R.startBattle(z);
+ let planned=null,booked=false;
+ const id=manual==="ally"?"fire":"heavy",impact=manual==="ally"?8:manual==="ally2"?1:3;
+ for(let i=0;i<30;i++){
+  const p=z.grid.rainChainPlan;
+  if(p?.tick>z.tick&&p.tick-z.tick===impact&&!booked){planned=p.tick;check(R.reserve(z,manual,id,undefined,"enemy"),"manual "+manual+" can join visible CPU chain");booked=true;}
+  R.advanceBattle(z);
+  if(z.grid.rainTriple&&z.grid.rainTriple.tick===planned)break;
+ }
+ check(booked&&z.grid.rainTriple?.tick===planned&&z.grid.rainTriple.order.map(x=>x.side).join(",")==="ally,ally2,player","CPU pair coordinates with "+manual+" in real battle");
+}
+const noAssist=groundBossSetup();R.startBattle(noAssist);R.advanceBattle(noAssist);check(!noAssist.grid.rainChainPlan,"fully manual party receives no automatic reservations");
+const suspended=groundBossSetup();suspended.ally.hp=0;R.rainFinalDefense(suspended,[],{},1);check(suspended.grid.rainFinalDefense.suspended&&!suspended.grid.rainFinalDefense.disabled,"downed ally temporarily suspends special finish");suspended.ally.hp=45;R.rainFinalDefense(suspended,[],{},2);check(!suspended.grid.rainFinalDefense.suspended&&!suspended.grid.rainFinalDefense.disabled,"revival enables special finish again");
+const erased=groundBossSetup();erased.ally.hp=0;erased.grid.ally.retired=true;R.rainFinalDefense(erased,[],{},1);check(erased.grid.rainFinalDefense.disabled,"removed ally still disables special finish");
+
+const approach=groundBossSetup();approach.ally.automatic=true;approach.ally2.automatic=true;approach.grid.ally2={x:0,y:0};R.reserve(approach,"player","analyzer",undefined,"enemy");R.startBattle(approach);
+for(let i=0;i<12&&!approach.grid.rainChainPlan;i++)R.advanceBattle(approach);
+check(approach.grid.ally2.x>0&&approach.grid.rainChainPlan?.tick>approach.tick,"CPU Roza approaches into attack range before announcing chain");

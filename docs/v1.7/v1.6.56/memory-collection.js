@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
-if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp","tachibana-memory-farewell.png","riri-memory-farewell.webp"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
+const gestureFiles=["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp","tachibana-memory-farewell.png","riri-memory-farewell.webp"];
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -25,12 +25,39 @@ const people=Object.freeze({
  "四谷吏理":["story-assets/riri-memory-farewell.webp",4,1,0],
  "パッツェ":["story-assets/dialogue-cast-support-1655.webp",2,2,0],
  "アンジェ":["story-assets/dialogue-cast-reference-study.webp",4,2,5],
+ "メイ":["story-assets/mei-memory-run.webp",4,1,0],
  "ヘルオル":["story-assets/dialogue-cast-others-1655.webp",4,2,5],
  "ナナシ":["story-assets/dialogue-cast-others-1655.webp",4,2,3],
  "アルゲノン":["story-assets/dialogue-cast-others-1655.webp",4,2,4],
  "タチバナ":["story-assets/dialogue-cast-others-1655.webp",4,2,6],
  "コロ":["../v1.6.54/rescue-koro.webp",4,1,0],
 });
+
+const loadedMemoryImages=new Map();let preloadPromise=null;
+const urlFor=file=>new URL(file,base).href;
+const requiredMemoryUrls=()=>[...new Set([...Object.values(people).map(p=>urlFor(p[0])),...gestureFiles.map(p=>urlFor("story-assets/"+p+"?v=1226"))])];
+function preloadStatus(){
+ const values=[...loadedMemoryImages.values()];
+ return {total:values.length,pending:values.filter(x=>x.state==="pending").length,failed:values.filter(x=>x.state==="failed").length};
+}
+function preload(onProgress){
+ if(preloadPromise)return preloadPromise;
+ if(typeof Image!=="function")return Promise.resolve(preloadStatus());
+ const jobs=requiredMemoryUrls().map(url=>new Promise(resolve=>{
+  const image=new Image(),entry={image,state:"pending"};loadedMemoryImages.set(url,entry);
+  let timer=0;const finish=state=>{if(entry.state!=="pending")return;entry.state=state;clearTimeout(timer);try{onProgress?.(preloadStatus());}catch(e){}resolve(state);};
+  const loaded=()=>{if(!(image.naturalWidth>0)){finish("failed");return;}if(typeof image.decode==="function"){Promise.resolve().then(()=>image.decode()).catch(()=>{}).then(()=>finish("ready"));}else finish("ready");};
+  image.onload=loaded;image.onerror=()=>finish("failed");timer=setTimeout(()=>finish(image.naturalWidth>0?"ready":"failed"),30000);image.src=url;
+  if(image.complete&&image.naturalWidth>0)loaded();
+ }));
+ preloadPromise=Promise.all(jobs).then(()=>preloadStatus());
+ return preloadPromise;
+}
+const memoryAssetFailed=file=>loadedMemoryImages.get(urlFor(file))?.state==="failed";
+const gestureRequirements={
+ roza:["roza-memory-farewell-turn.webp"],nayuta:["nayuta-memory-pout.webp"],rain:["rain-memory-concern.webp","rain-memory-wind.webp"],jessica:["jessica-memory-farewell.webp"],riri:["riri-memory-farewell.webp"],tachibana:["tachibana-memory-farewell.png"],"ange-mei-koro":["ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp"],nanashi:["nanashi-memory-farewell.png"],patze:["patze-memory-farewell.png"],hellor:["hellor-memory-gesture.webp"],algenon:["algenon-memory-farewell.png"]
+};
+
 const ep=id=>episodes.find(x=>x.id===id);
 function make(tag,cl,text){const x=document.createElement(tag);if(cl)x.className=cl;if(text!=null)x.textContent=text;return x;}
 function install(){
@@ -85,6 +112,7 @@ function install(){
  .mem-prop.lantern{left:46%;bottom:18%;width:7%;height:21%;border:2px solid #735137;border-radius:12% 12% 20% 20%;background:radial-gradient(#fff2bf,#dca050);box-shadow:0 0 22px #ffc76e;z-index:4}
  .mem-figure{position:relative;display:block;background-repeat:no-repeat;aspect-ratio:192/220;height:100%;min-width:0;max-width:60%;flex:0 1 auto;image-rendering:pixelated;transform-origin:bottom center}
  .mem-scene .mem-figure+.mem-figure{margin-left:-12%}
+ .mem-figure-fallback{display:grid;place-items:center;text-align:center;color:#ffd6ab;font-weight:700;border-radius:8px;background:#2e202a99!important;font-size:clamp(12px,3.8vw,18px)}
  .mem-figure[data-person=コロ]{aspect-ratio:96/80;height:42%;margin-bottom:3%}
  .mem-figure[data-person=メイ]{height:58%}
  .mem-figure[data-lost]::after{content:"";position:absolute;left:30%;top:17%;width:40%;height:32%;background:#0a090e;box-shadow:0 0 4px #09080b}
@@ -147,8 +175,8 @@ function install(){
 function figure(name,lost=[],fallback){
  const f=make("span","mem-figure");f.dataset.person=name;f.setAttribute("aria-hidden","true");
  const p=people[name];
- if(p){const [file,cols,rows,i]=p;f.style.backgroundImage=`url("${new URL(file,base).href}")`;f.style.backgroundSize=`${cols*100}% ${rows*100}%`;f.style.backgroundPosition=`${cols>1?(i%cols)*100/(cols-1):0}% ${rows>1?Math.floor(i/cols)*100/(rows-1):0}%`;}
- else {const src=fallback?.(name);if(src){f.style.backgroundImage=`url("${src}")`;f.style.backgroundSize="contain";f.style.backgroundPosition="center bottom";}else f.textContent=name;}
+ if(p&&!memoryAssetFailed(p[0])){const [file,cols,rows,i]=p;f.style.backgroundImage=`url("${new URL(file,base).href}")`;f.style.backgroundSize=`${cols*100}% ${rows*100}%`;f.style.backgroundPosition=`${cols>1?(i%cols)*100/(cols-1):0}% ${rows>1?Math.floor(i/cols)*100/(rows-1):0}%`;}
+ else {const src=fallback?.(name);if(src){f.style.backgroundImage=`url("${src}")`;f.style.backgroundSize="contain";f.style.backgroundPosition="center bottom";}else {f.textContent=name;f.classList.add("mem-figure-fallback");}}
  if(lost.includes(name))f.dataset.lost="";
  return f;
 }
@@ -203,6 +231,7 @@ function animate(view,spec){
  const kind=spec.id;
  field.classList.remove("mem-selection");delete field.dataset.selection;
  field.dataset.gesture=kind;field.classList.add("mem-gesture");
+ if((gestureRequirements[kind]||[]).some(file=>memoryAssetFailed("story-assets/"+file+"?v=1226")))return kind==="rain"?7020:2820;
  const target=field.querySelector(".mem-figure");
  if(kind==="roza"&&target){
   target.style.backgroundImage=`url("${new URL("story-assets/roza-memory-farewell-turn.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
@@ -263,5 +292,5 @@ function animate(view,spec){
  }
  return 1370;
 }
-window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,select,animate});
+window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,select,animate,preload,preloadStatus,requiredMemoryUrls});
 })();

@@ -1612,7 +1612,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas[aria-label="メイ"]{animation-delay:.09s}.final-supply-cast canvas[aria-label="コロ"]{animation-delay:.18s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.6.56/memory-collection.js?v=nullall1226"></script>
+<script src="../../v1.6.56/memory-collection.js?v=preload1227"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2303,7 +2303,7 @@ factories["next/battle/entry.js"]=function(exports,use){
 const {
   COMMANDS, TIMELINE_SIZE, SHIFT_STAMINA, createBattle, canReserve, reserve, lastUnstartedAction, undoReservation,
   canShiftImpact, shiftImpact, startBattle, nextAction, nextRecovery, advanceBattle:advanceCoreBattle, fighterName:coreFighterName,
-  isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI
+  isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI, planRainFinalChain
 }=use("battle/rules.js");
 const { createBattleAudio }=use("battle/audio.js");
 const { victoryFanfare,createVictoryGate }=use("next/battle/victory-fanfare.js");
@@ -2347,6 +2347,7 @@ el("battle-log-close").onclick=()=>battleLogDialog.close();
 battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.replaceChildren();delete list.dataset.key;});
 const finalDuel=isFinalDuel(bridge);
 const burnFight=finalDuel||executiveWaves;
+const burningArtPreload=burnFight?window.GedouMemoryCollection?.preload?.(()=>syncBattleArtNotice()):null;
 const supplyRules=(()=>{
   function enabled(bridge,requested){
     return Boolean(requested&&bridge?.rainFinale&&bridge?.c===11&&bridge.event?.[0]==="巨大魔法機械"&&
@@ -3190,6 +3191,7 @@ function queue(id, destination) {
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();return true;}return false;}
   if(isMagneticAction(id)&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
+  if(rainFinalFight&&battle.phase==="running")planRainFinalChain(battle);
   queuedBattleCommand();
   audio.unlock();
   const message = destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${id==="climb"?COMMANDS.climb.sc:MOVE.sc}）。` : `${actionTitle(battle,controlled,battle[controlled].actions.at(-1))}を予約。`;
@@ -4065,6 +4067,7 @@ function stepBattle() {
     battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェ・メイ・コロ、避難民が地上の仲間を支援した。HP・ST回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
+    planRainFinalChain(battle);
   }
   if(jessicaLesson&&battle.grid?.jessicaPauseCue&&battle.phase==="running"){
     battle.grid.jessicaPauseCue=false;
@@ -4447,6 +4450,7 @@ function render(processed) {
     el("battle-status").textContent="レインのアナライザーで装甲を見抜く。装甲拳の後も、継ぎ目を狙える。";
   }
   if(onlineMode){const won=onlineSide&&(teamOf(onlineSide)==="enemy"?battle.outcome==="敗北":battle.outcome==="勝利");el("battle-status").textContent=(onlineActive?`操作：${fighterName(battle,onlineActive)} · `:onlineSide?"CPU操作中 · ":"観戦 · ")+(battle.phase==="finished"?(battle.outcome==="相打ち"?"相打ち":onlineSide?(won?"勝利":"敗北"):battle.outcome==="勝利"?"味方側勝利":"敵側勝利"):battle.phase==="planning"?"初手を予約してください":networkPaused?`一時停止 · ${battle.tick}枠経過`:`${battle.tick}枠経過`);}
+  if(rainFinalFight&&battle.phase==="running"){const p=battle.grid?.rainChainPlan;if(p?.tick>battle.tick){const r=p.roles.find(x=>x.side===controlled&&!battle[x.side].automatic);el("battle-status").textContent=`連携予定 ★${p.tick}枠`+(r?"｜"+fighterName(battle,r.side)+"："+skill(r.side,r.id,COMMANDS[r.id].name)+"を合わせよう":"｜仲間CPUが連携を準備中");}else if(battle.grid?.rainChainHint)el("battle-status").textContent=battle.grid.rainChainHint;}
   if (renderGrid) {
     targets[controlled] = targetFor(battle, controlled, targets[controlled],undefined,true);
     renderGrid(battle, processed, controlled, targets[controlled]);
@@ -4736,15 +4740,18 @@ if(onlineMode){
 render();
 window.GedouMobArt?.onLoad(()=>render()); 
 function waitingForBattleArt(){
+  if(burnFight&&(window.GedouMemoryCollection?.preloadStatus?.().pending??0)>0)return true;
   return !!el('grid-units')?.querySelector('.grid-unit:not([hidden])[data-authored-pending],.grid-unit:not([hidden])[data-mob-pending]');
 }
 function syncBattleArtNotice(){
-  el('battle-art-loading').hidden=!waitingForBattleArt();
+  const m=burnFight?window.GedouMemoryCollection?.preloadStatus?.():null;
+  const notice=el('battle-art-loading');notice.textContent=m?.pending?`記憶の画像を読み込み中…（${m.total-m.pending}/${m.total}）`:"キャラクター画像を読み込み中…";notice.hidden=!waitingForBattleArt();
   if(!onlineMode)el('start').disabled=battle.phase==='planning'&&waitingForBattleArt();
 }
 const battleArtObserver=new MutationObserver(syncBattleArtNotice);
 battleArtObserver.observe(el('grid-units'),{subtree:true,attributes:true,attributeFilter:['hidden','data-authored-pending','data-mob-pending']});
 syncBattleArtNotice();
+burningArtPreload?.then(()=>{syncBattleArtNotice();}).catch(()=>{syncBattleArtNotice();});
 // Asset requests cannot delay initial battle-ready handshake.
 setTimeout(()=>{try{preloadCutinArt()}catch(e){console.warn('Cut-in preload',e)}},0);
 
@@ -5252,7 +5259,8 @@ function applyRainTriple(b,outgoing,hits,actions,tick){
 function rainFinalDefense(b,hits,actions,tick){
  const f=b.grid?.rainFinalDefense;
  if(!f||f.disabled||f.finished||!b.enemy?.hp)return;
- if(!rainFinalPartyAlive(b)){f.disabled=true;reportGrid(b,'仲間の援護が途切れた。通常の戦闘で勝利を目指そう。');return;}
+ if(!rainFinalPartyAlive(b)){const gone=PARTY_SIDES.some(s=>["レイン","ロザ","那由多"].includes(actorName(s))&&b.grid?.[s]?.retired);if(gone)f.disabled=true;else f.suspended=true;return;}
+ if(f.suspended){delete f.suspended;reportGrid(b,"仲間が復帰した！ 三人連携を再び狙える。");}
  if(f.deadline&&tick>f.deadline){f.disabled=true;reportGrid(b,'決着の好機を逃した。通常攻撃でも撃破可能。');return;}
  const outgoing=hits.filter(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&h.damage>0&&!h.evading);
  const triple=applyRainTriple(b,outgoing,hits,actions,tick);
@@ -5468,7 +5476,7 @@ function setVersusManual(battle,side,manual){
 function setAutomatic(battle, side, automatic) {
   if (!battle.grid || battle.grid.versusMode || teamOf(side) !== "player" || !battle[side]?.hp || battle.phase === "finished") return false;
   battle[side].automatic = automatic;
-  if (automatic && battle.phase === "running") planGridActor(battle, side);
+  if (automatic && battle.phase === "running"&&!planRainFinalChain(battle).has(side)) planGridActor(battle, side);
   return true;
 }
 
@@ -5742,7 +5750,7 @@ function prepareInterruptAI(battle){
    const enemyAttack=incoming.find(h=>h.id===counter.target);
    if(cunning&&actor.stamina>=8&&counter.ok&&enemyAttack&&winsClash(counter.spec,enemyAttack.action.spec||COMMANDS[enemyAttack.action.commandId]))choices.push([side,"counter"]);
    else if(damage>=actor.hp&&interruptOption(battle,side,"dodge").ok)choices.push([side,"dodge"]);
-   else if((battle.grid.enemyTactics==="optimal"||teamOf(side)==="player")&&damage>=24&&actor.stamina>=7&&interruptOption(battle,side,"guard").ok)choices.push([side,"guard"]);
+   else if(!(rainFinalFight&&teamOf(side)==="player"&&current?.status==="pending"&&battle.grid.rainChainPlan?.tick===current.impact)&&(battle.grid.enemyTactics==="optimal"||teamOf(side)==="player")&&damage>=24&&actor.stamina>=7&&interruptOption(battle,side,"guard").ok)choices.push([side,"guard"]);
  }
  for(const [side,kind] of choices)reserveInterrupt(battle,side,kind);
 }
@@ -5825,11 +5833,112 @@ function fighterName(battle, side) {
 
 const allyProfile = makeEnemyProfile({ risk: "balanced", waste: "rarely", style: "hitRun" });
 
+
+// Ground finale only: reserve ordinary commands on a common absolute impact
+// slot. CPU commitments, movement, costs and interruptions use the same rules
+// as manual actions; no automatic character is allowed to issue a manual order.
+function rainChainRoles(battle){
+ return [["那由多","fire"],["ロザ","heavy"],["レイン","heavy"]].map(([name,id])=>{
+  const side=PARTY_SIDES.find(s=>battle[s]?.hp>0&&!battle.grid?.[s]?.retired&&actorName(s)===name);
+  return side?{name,id,side,auto:!!battle[side].automatic,spec:characterCommand(name,id,COMMANDS[id],side)}:null;
+ });
+}
+function rainChainInRange(battle,role,tick=battle.tick+1,position=null){
+ const at=plannedImpactBattle(battle,{impact:tick});
+ if(position)at.grid[role.side]={...at.grid[role.side],...position};
+ return attackTargets(at,role.side,{commandId:role.id,spec:role.spec,targetSide:"enemy",impact:tick}).includes("enemy");
+}
+function rainChainMove(battle,role){
+ const a=battle[role.side],g=battle.grid,from=g[role.side];
+ if(lastAction(a)?.end>battle.tick)return false;
+ const enemy=g.enemy,visited=new Set([cellName(from)]),queue=[{at:from,first:null,depth:0}];
+ const booked=new Set(PARTY_SIDES.flatMap(s=>s===role.side||!battle[s]?[]:battle[s].actions.filter(x=>x.status==="pending"&&x.impact===battle.tick+1&&["move","climb"].includes(x.commandId)&&x.destination).map(x=>cellName(x.destination))));
+ let best=null;
+ for(let i=0;i<queue.length&&i<g.columns*g.rows;i++){
+  const {at,first,depth}=queue[i];
+  if(first&&rainChainInRange(battle,role,battle.tick+1,at)){best=first;break;}
+  const next=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({x:at.x+x,y:at.y+y})).sort((x,y)=>distance(x,enemy)-distance(y,enemy));
+  for(const p of next){
+   const k=cellName(p);if(visited.has(k)||booked.has(k))continue;
+   const id=canStep(battle,role.side,at,p)?"move":canClimb(battle,role.side,at,p)?"climb":null;
+   if(!id)continue;visited.add(k);queue.push({at:p,first:first||{id,p},depth:depth+1});
+  }
+ }
+ return !!(best&&reserve(battle,role.side,best.id,best.p));
+}
+function planRainFinalChain(battle){
+ const claimed=new Set(),grid=battle.grid,f=grid?.rainFinalDefense;
+ if(!rainFinalFight||!nayutaTrained()||battle.phase!=="running"||!f||f.disabled||!battle.enemy?.hp)return claimed;
+ const roles=rainChainRoles(battle);
+ if(roles.some(r=>!r)){delete grid.rainChainPlan;delete grid.rainChainHint;return claimed;}
+ const autos=roles.filter(r=>r.auto);if(!autos.length){delete grid.rainChainPlan;delete grid.rainChainHint;return claimed;}
+ for(const r of autos)claimed.add(r.side);
+ const rain=roles[2],pending=(r,id=r.id)=>battle[r.side].actions.filter(a=>a.status==="pending"&&!a.interrupt&&a.commandId===id&&a.impact>battle.tick);
+ const busy=r=>(lastAction(battle[r.side])?.end??battle.tick)>battle.tick;
+ const idleWait=r=>{if(!busy(r))reserve(battle,r.side,"wait");};
+ const old=grid.rainChainPlan;
+ if(old?.tick>battle.tick&&autos.some(r=>pending(r).some(a=>a.impact===old.tick))){
+  // Once anyone commits, the visible ★ is stable. The remaining actors can
+  // still join at that slot if they were not previously committed.
+  for(const r of autos)if(!pending(r).some(a=>a.impact===old.tick)&&!busy(r))idleWait(r);
+  return claimed;
+ }
+ delete grid.rainChainPlan;
+ // Auto Rain first analyzes while the other two approach or recover stamina.
+ const activeUntil=grid.analysis?.enemy??-1,analysisPending=pending(rain,"analyzer");
+ if(rain.auto&&activeUntil<battle.tick+8&&!analysisPending.length&&!busy(rain)){
+  if(canReserve(battle,rain.side,"analyzer"))reserve(battle,rain.side,"analyzer",undefined,"enemy");
+ }
+ const afterAnalysis=pending(rain,"analyzer");
+ // Position before committing; manual characters must move themselves.
+ let moving=false;
+ for(const r of autos){
+  if(!rainChainInRange(battle,r)&&!busy(r)){if(rainChainMove(battle,r))moving=true;}
+  if(!rainChainInRange(battle,r,battle.tick+8)){moving=true;}
+ }
+ if(moving){for(const r of autos)idleWait(r);grid.rainChainHint="仲間CPUが連携の射程を確保中";return claimed;}
+ const earliest=r=>Math.max(battle.tick+1,(lastAction(battle[r.side])?.end??battle.tick)+1)+r.spec.impact-1;
+ const eligible=t=>roles.every(r=>pending(r).some(a=>a.impact===t)||earliest(r)<=t);
+ const max=battle.tick+TIMELINE_SIZE;
+ const manualAnchors=roles.filter(r=>!r.auto).flatMap(r=>pending(r).map(a=>a.impact));
+ const cpuAnchors=autos.flatMap(r=>pending(r).map(a=>a.impact));
+ const requested=[...new Set([...cpuAnchors,...manualAnchors])].sort((a,b)=>a-b);
+ const analysisFloor=afterAnalysis.length?Math.max(...afterAnalysis.map(a=>a.impact))+rain.spec.impact:0;
+ const natural=Math.max(battle.tick+1,analysisFloor,...roles.map(earliest));
+ const candidates=[...requested,...Array.from({length:Math.max(0,max-natural+1)},(_,i)=>natural+i)].filter((v,i,a)=>v>battle.tick&&v<=max&&a.indexOf(v)===i&&v>=analysisFloor&&eligible(v));
+ const enemyHit=t=>battle.enemy.actions.some(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact===t);
+ const sorted=candidates.sort((a,b)=>Number(enemyHit(a))-Number(enemyHit(b))||Number(!requested.includes(a))-Number(!requested.includes(b))||a-b);
+ for(const tick of sorted){
+  if(!autos.every(r=>rainChainInRange(battle,r,tick)))continue;
+  const staged={...battle};
+  for(const r of autos){const a=battle[r.side];staged[r.side]={...a,actions:a.actions.slice()};}
+  let ok=true;
+  for(const r of autos){
+   if(pending(r).some(a=>a.impact===tick))continue;
+   const a=staged[r.side],start=tick-r.spec.impact+1;
+   while(Math.max(staged.tick+1,(lastAction(a)?.end??staged.tick)+1)<start){
+    if(!reserve(staged,r.side,"wait")){ok=false;break;}
+   }
+   if(!ok||!reserve(staged,r.side,r.id,undefined,"enemy")||lastAction(a).impact!==tick){ok=false;break;}
+  }
+  if(!ok)continue;
+  for(const r of autos){const a=battle[r.side],planned=staged[r.side];a.actions=planned.actions;a.stamina=planned.stamina;a.recoveryReserved=planned.recoveryReserved;}
+  battle.nextId=staged.nextId;
+  grid.rainChainPlan={tick,roles:roles.map(r=>({side:r.side,name:r.name,id:r.id,auto:r.auto}))};delete grid.rainChainHint;
+  reportGrid(battle,`仲間CPU：連携予定 ★${tick}枠。手動キャラの技を合わせよう！`);
+  return claimed;
+ }
+ for(const r of autos)idleWait(r);
+ grid.rainChainHint=afterAnalysis.length?"血涙アナライザー発動に合わせて連携を準備中":"仲間CPUが連携のタイミングを調整中";
+ return claimed;
+}
+
 function planEnemy(battle) {
   if (battle.grid) {
+    const rainClaimed=planRainFinalChain(battle);
     for (const side of gridSides(battle)) {
       if(battle.grid.versusMode){if(!battle.grid.versusHumans.includes(side)&&actorName(side)!=='テストダミー')planGridActor(battle,side);continue;}
-      if(battle.grid.manualEnemySides?.includes(side))continue;
+      if(battle.grid.manualEnemySides?.includes(side)||rainClaimed.has(side))continue;
       // Optimizer waits until combat starts, after the player's initial queue is
       // visible. Other tactics keep their historical pre-booked first action.
       if ((teamOf(side) === "enemy" && (battle.phase === "running"
@@ -6859,7 +6968,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple,planRainFinalChain});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';
