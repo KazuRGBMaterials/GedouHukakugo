@@ -241,3 +241,5 @@ check(html.includes('const rushBattered=!!finalBurnState(battle)?.duel')&&!html.
 const near=setup();for(const id of ids)commitFinalBurn(near,id);commitFinalBurn(near,"rain");near.enemy.hp=240;check(art.finalDuelNearFinish(near),"one ordinary attack of 20x power triggers finale before actual zero HP");near.enemy.hp=241;check(!art.finalDuelNearFinish(near),"above one-hit threshold ordinary combat continues");near.grid.roundHits=[{from:"player",to:"enemy",damage:520}];near.enemy.hp=500;check(art.finalDuelNearFinish(near),"one more attack matching actual previous damage is sufficient");const beforeAll=setup();beforeAll.enemy.hp=1;check(!art.finalDuelNearFinish(beforeAll),"all memories still required before final sequence");
 
 check(retryEngine.burnBeforeMessage(spec,{grid:{finalBurn:{used:retryBridge.burnedChoices}}})==="レイン。忘れたくない。","third-attempt checkpoint also restores the exact final Rain wording");
+
+check(html.includes("ALGENON_RUSH_CHOREOGRAPHY")&&html.includes("mage-rush-strikes.webp")&&html.includes("mage-rush-transitions.webp")&&html.includes("algenon-rush-variety.webp"),"distinct enriched motion assets are wired into final cinematic");

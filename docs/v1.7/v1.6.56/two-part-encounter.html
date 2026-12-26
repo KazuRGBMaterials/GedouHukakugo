@@ -3301,7 +3301,7 @@ async function mageCutinAsset(name,key){
  return loadCutinAsset(name,key);
 }
 function preloadCutinArt(){
- if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
+ if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_BOSS_VARIETY]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3643,8 +3643,32 @@ const ALGENON_FINAL_ART="./story-assets/algenon-twelve-star-ultimate.webp?v=1226
 const ALGENON_SPEECH_ART="./story-assets/algenon-final-speech.webp?v=1226";
 const ALGENON_RUSH_ATLAS="./story-assets/algenon-final-rush-atlas.webp?v=1226";
 const ALGENON_AIR_ARMS="./story-assets/algenon-air-rush-arms.webp?v=1226";
+const ALGENON_MAGE_STRIKES="./story-assets/mage-rush-strikes.webp?v=1226";
+const ALGENON_MAGE_TRANSITIONS="./story-assets/mage-rush-transitions.webp?v=1226";
+const ALGENON_BOSS_VARIETY="./story-assets/algenon-rush-variety.webp?v=1226";
 const ALGENON_RUSH_DURATION=10000;
 const ALGENON_RUSH_IMPACTS=Object.freeze([480,990,1510,2030,2550,3070,3590,4110,4630,5150,5670,6190,6710,7230,7750,8270,8790,9310,9790]);
+const ALGENON_RUSH_CHOREOGRAPHY=Object.freeze([
+ {move:"直突き",mage:0,boss:3,lead:1,space:.31,lift:0,tilt:0,kind:"punch"},
+ {move:"横殴り",mage:1,boss:6,lead:1,space:.27,lift:.02,tilt:-.12,kind:"hook"},
+ {move:"肘打ち",mage:2,boss:2,lead:1,space:.22,lift:0,tilt:.10,kind:"elbow"},
+ {move:"膝蹴り",mage:3,boss:4,lead:1,space:.24,lift:.07,tilt:-.06,swap:true,kind:"knee"},
+ {move:"横蹴り",mage:4,boss:0,lead:1,space:.34,lift:.03,tilt:.02,swap:true,kind:"kick"},
+ {move:"上段回し蹴り",mage:5,boss:5,lead:1,space:.31,lift:.09,tilt:-.08,swap:true,kind:"highkick"},
+ {move:"足払い",mage:6,boss:8,lead:1,space:.29,lift:-.045,tilt:.08,kind:"sweep"},
+ {move:"飛び蹴り",mage:7,boss:9,lead:1,space:.38,lift:.14,tilt:-.04,kind:"flying"},
+ {move:"低空突進",mage:8,boss:1,lead:1,space:.39,lift:-.02,tilt:.05,kind:"dash"},
+ {move:"打ち上げ",mage:9,boss:10,lead:1,space:.26,lift:.17,tilt:-.08,swap:true,kind:"upper"},
+ {move:"空中回転蹴り",mage:10,boss:11,lead:1,space:.34,lift:.13,tilt:.19,swap:true,kind:"spin"},
+ {move:"剣を防ぐ",mage:11,boss:2,lead:-1,space:.30,lift:.02,tilt:0,swap:true,kind:"guard"},
+ {move:"サテライト回避",mage:12,boss:7,lead:-1,space:.39,lift:.06,tilt:.17,kind:"satellite"},
+ {move:"間合いを取る",mage:13,boss:6,lead:0,space:.40,lift:0,tilt:0,kind:"gap",quiet:true},
+ {move:"灼紅砲・溜め",mage:14,boss:7,lead:0,space:.40,lift:.02,tilt:0,kind:"charge",quiet:true},
+ {move:"灼紅砲",mage:15,boss:3,lead:1,space:.40,lift:.01,tilt:0,kind:"fire"},
+ {move:"再突進",mage:19,boss:1,lead:1,space:.37,lift:-.035,tilt:.08,swap:true,kind:"reengage"},
+ {move:"打ち上げ追撃",mage:18,boss:5,lead:1,space:.26,lift:.12,tilt:-.08,swap:true,kind:"launch"},
+ {move:"最後の激突",mage:17,boss:11,lead:1,space:.30,lift:.02,tilt:0,kind:"lastdash"}
+].map(Object.freeze));
 function makeAlgenonStarStorm(){
  const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label","十二の星と第十三の星が高速回転して迫る");c.setAttribute("role","img");
  const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
@@ -3685,35 +3709,45 @@ function algenonSurgeHP(elapsed,from,to,fastDuration=850){const mark=Math.min(to
 function algenonRushPose(t,w,h,reduced=false){
  const elapsed=Math.max(0,Math.min(ALGENON_RUSH_DURATION,t)),hits=ALGENON_RUSH_IMPACTS;
  const ascent=Math.min(1,elapsed/(ALGENON_RUSH_DURATION-200)),index=Math.min(hits.length-1,hits.findIndex(v=>elapsed<=v+100)<0?hits.length-1:hits.findIndex(v=>elapsed<=v+100));
- const hit=hits[index],prior=index?hits[index-1]+100:0;
+ const beat=ALGENON_RUSH_CHOREOGRAPHY[index],hit=hits[index],prior=index?hits[index-1]+100:0;
  const p=Math.max(0,Math.min(1,(elapsed-prior)/Math.max(1,hit-prior))),exit=Math.max(0,Math.min(1,(elapsed-hit)/100));
- const approach=reduced?.4:Math.pow(p,2.15)*(1-.63*exit);
- const final=index===hits.length-1,swap=Math.floor(index/3)%2===1,sign=swap?-1:1;
- const cx=w*.5,span=w*(final?.27:.32),vertical=(index%3-1)*h*.065;
+ const ranged=["gap","charge","fire","satellite"].includes(beat.kind),approach=reduced?.4:ranged?(.12+.18*p):Math.pow(p,beat.kind==="dash"||beat.kind==="lastdash"?3:1.6)*(1-.63*exit);
+ const final=index===hits.length-1,swap=!!beat.swap,sign=swap?-1:1;
+ const cx=w*.5,span=w*beat.space,vertical=beat.lift*h*Math.sin(Math.PI*p);
  const size=Math.min(w*.56,h*.56)*(1+.10*approach);
- const y=Math.max(size*.88+8,h*(.81-.33*ascent)+(reduced?0:vertical*Math.sin(Math.PI*p))),attackMage=index%2===0||final;
- const stagger=(attackMage?1:-1)*w*.043*approach,close=span*(1-approach*.87);
- const mage={x:cx-sign*close+stagger,y:y-(attackMage?vertical*.35:0),frame:p<.20?0:exit>.25?3:attackMage?(index%3===0?2:1):3,flip:swap};
- const boss={x:cx+sign*close+stagger,y:y+(attackMage?0:vertical*.35),frame:p<.20?0:exit>.25?3:attackMage?3:(index%3===0?2:1),flip:swap};
- if(final&&elapsed>hit){mage.x=cx-sign*w*.035;boss.x=cx+sign*w*.055;mage.frame=1;boss.frame=3;mage.y=boss.y=y;}
- const nearest=hits.reduce((best,v)=>Math.abs(elapsed-v)<Math.abs(elapsed-best)?v:best,hits[0]),dt=elapsed-nearest,flash=dt>=0&&dt<145?1-dt/145:0;
- return {mage,boss,size,cx:cx+stagger,cy:y-size*.38,flash,index,impact:nearest,dt,ascent};
+ const y=Math.max(size*.88+8,h*(.81-.33*ascent)),stagger=beat.lead*w*.043*approach;
+ const retreat=beat.kind==="gap"?(1+.15*p):1,close=span*(1-approach*(ranged?.48:.88))*retreat;
+ const mage={x:cx-sign*close+stagger,y:y-(reduced?0:vertical),frame:beat.mage,flip:swap,tilt:reduced?0:beat.tilt*Math.sin(Math.PI*p)};
+ const boss={x:cx+sign*close+stagger,y:y+(reduced?0:vertical*.35),frame:beat.boss,flip:swap,tilt:reduced?0:-beat.tilt*.60*Math.sin(Math.PI*p)};
+ if(final&&elapsed>hit){mage.x=cx-sign*w*.035;boss.x=cx+sign*w*.055;mage.y=boss.y=y;}
+ const nearest=hits.reduce((best,v)=>Math.abs(elapsed-v)<Math.abs(elapsed-best)?v:best,hits[0]),dt=elapsed-nearest,flash=!beat.quiet&&dt>=0&&dt<145?1-dt/145:0;
+ return {mage,boss,size,cx:cx+stagger,cy:y-size*.38,flash,index,impact:nearest,dt,ascent,move:beat.move,kind:beat.kind,lead:beat.lead,phase:p,quiet:!!beat.quiet};
 }
 function makeAlgenonFinalRush(){
  const canvas=document.createElement("canvas");canvas.className="algenon-final-rush";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","最後の高速連撃");
  const image=new Image();image.src=new URL(ALGENON_RUSH_ATLAS,location.href).href;
  const arms=new Image();arms.src=new URL(ALGENON_AIR_ARMS,location.href).href;
+ const strikes=new Image();strikes.src=new URL(ALGENON_MAGE_STRIKES,location.href).href;
+ const transitions=new Image();transitions.src=new URL(ALGENON_MAGE_TRANSITIONS,location.href).href;
+ const variety=new Image();variety.src=new URL(ALGENON_BOSS_VARIETY,location.href).href;
  const ctx=canvas.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
  let raf=0,dead=false;
  function drawActor(p,row,size,alpha=1){
   if(!image.complete||!image.naturalWidth)return;
   const sw=image.naturalWidth/4,sh=image.naturalHeight/2;
-  ctx.save();ctx.translate(p.x,p.y);if(p.flip)ctx.scale(-1,1);ctx.globalAlpha=alpha;
-  if(row===1&&arms.complete&&arms.naturalWidth){
-    const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2,grips=[[.44,.51,-.56],[.082,.43,-Math.PI*.5],[.387,.084,-.18],[.508,.684,-2.0]],g=grips[p.frame],blade=size*.82;
+  ctx.save();ctx.translate(p.x,p.y);if(p.flip)ctx.scale(-1,1);if(p.tilt)ctx.rotate(p.tilt);ctx.globalAlpha=alpha;
+  if(row===0&&p.frame<16){
+    const src=p.frame<8?strikes:transitions,frame=p.frame%8;
+    if(src.complete&&src.naturalWidth){const cw=src.naturalWidth/4,ch=src.naturalHeight/2;ctx.drawImage(src,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,-size/2,-size*.86,size,size);}
+    else ctx.drawImage(image,sw*(p.frame%4),0,sw,sh,-size/2,-size*.86,size,size);
+  }else if(row===1&&arms.complete&&arms.naturalWidth){
+    const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2,oldGrips=[[.44,.51,-.56],[.082,.43,-Math.PI*.5],[.387,.084,-.18],[.508,.684,-2.0]],newGrips=[[.315,.42,-.55],[.05,.49,-Math.PI*.5],[.31,.69,-2.15],[.15,.40,-1.25],[.81,.15,-.20],[.58,.055,-.22],[.46,.41,-.62],[.70,.46,-.44]];
+    const useNew=p.frame<8&&variety.complete&&variety.naturalWidth,oldIndex=p.frame>=8?p.frame-8:p.frame%4,g=useNew?newGrips[p.frame]:oldGrips[oldIndex],blade=size*.82;
     ctx.save();ctx.translate(-size/2+g[0]*size,-size*.86+g[1]*size);ctx.rotate(g[2]);ctx.drawImage(arms,cw,ch,cw,ch,-blade/2,-blade*.84,blade,blade);ctx.restore();
-    ctx.drawImage(arms,(p.frame%3)*cw,Math.floor(p.frame/3)*ch,cw,ch,-size/2,-size*.86,size,size);
-  }else ctx.drawImage(image,sw*p.frame,sh*row,sw,sh,-size/2,-size*.86,size,size);ctx.restore();
+    if(useNew){const bw=variety.naturalWidth/4,bh=variety.naturalHeight/2;ctx.drawImage(variety,(p.frame%4)*bw,Math.floor(p.frame/4)*bh,bw,bh,-size/2,-size*.86,size,size);}
+    else ctx.drawImage(arms,(oldIndex%3)*cw,Math.floor(oldIndex/3)*ch,cw,ch,-size/2,-size*.86,size,size);
+  }else ctx.drawImage(image,sw*(p.frame%4),sh*row,sw,sh,-size/2,-size*.86,size,size);
+  ctx.restore();
  }
  function paint(t){
   if(!ctx)return;
@@ -3728,24 +3762,27 @@ function makeAlgenonFinalRush(){
   if(!reduced&&p.flash)ctx.translate(Math.sin(t*.25)*p.flash*s*.023,Math.cos(t*.31)*p.flash*s*.017);
   if(!reduced){
    ctx.globalCompositeOperation="lighter";
-   for(let i=0;i<24;i++){const seed=(i*31%101)/101,dir=i%2?1:-1,x=((seed*w+t*(.75+seed*.7)*dir)%w+w)%w,y=h*(.09+(i*67%113)/113*.82);ctx.globalAlpha=.11+seed*.22;ctx.strokeStyle=i%3===0?"#ff8758":"#ad79fe";ctx.lineWidth=1+seed*2;ctx.beginPath();ctx.moveTo(x-w*.17*dir,y);ctx.lineTo(x+w*.09*dir,y-h*.024*dir);ctx.stroke();}
+   for(let i=0;i<24;i++){const seed=(i*31%101)/101,dir=i%2?1:-1,x=((seed*w+t*(.75+seed*.7)*dir)%w+w)%w,y=h*(.09+(i*67%113)/113*.82);ctx.globalAlpha=(p.quiet?.28:1)*(.11+seed*.22);ctx.strokeStyle=i%3===0?"#ff8758":"#ad79fe";ctx.lineWidth=1+seed*2;ctx.beginPath();ctx.moveTo(x-w*.17*dir,y);ctx.lineTo(x+w*.09*dir,y-h*.024*dir);ctx.stroke();}
    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
    for(let k=5;k>=1;k--){const a=algenonRushPose(Math.max(0,t-k*33),w,h,false);drawActor(a.mage,0,a.size,(6-k)*.033);drawActor(a.boss,1,a.size,(6-k)*.033);}
   }
   // Boon satellites orbit the swordsman independently and fire converging pulses during his counterattacks.
-  if(arms.complete&&arms.naturalWidth){const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2;const orbSize=p.size*.29;for(let i=0;i<4;i++){const orbit=(reduced?0:t*.005)+i*Math.PI/2,ox=p.boss.x+Math.cos(orbit)*p.size*.54,oy=p.boss.y-p.size*.50+Math.sin(orbit)*p.size*.32;const launch=(p.index%2===1&&p.dt>=0&&p.dt<145)?Math.min(1,p.dt/140):0;ctx.globalAlpha=.92;ctx.drawImage(arms,2*cw,ch,cw,ch,ox-orbSize/2,oy-orbSize/2,orbSize,orbSize);if(launch&&!reduced){const dx=p.mage.x-ox,dy=p.mage.y-p.size*.4-oy;ctx.globalCompositeOperation="lighter";ctx.strokeStyle="#c99bff";ctx.globalAlpha=(1-launch)*.7;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+dx*launch,oy+dy*launch);ctx.stroke();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;}}}
+  if(arms.complete&&arms.naturalWidth){const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2;const orbSize=p.size*.29;for(let i=0;i<4;i++){const orbit=(reduced?0:t*.005)+i*Math.PI/2,ox=p.boss.x+Math.cos(orbit)*p.size*.54,oy=p.boss.y-p.size*.50+Math.sin(orbit)*p.size*.32;const launch=(p.kind==="satellite"&&p.dt>=-140&&p.dt<180)?Math.max(0,Math.min(1,(p.dt+140)/250)):0;ctx.globalAlpha=.92;ctx.drawImage(arms,2*cw,ch,cw,ch,ox-orbSize/2,oy-orbSize/2,orbSize,orbSize);if(launch&&!reduced){const dx=p.mage.x-ox,dy=p.mage.y-p.size*.4-oy;ctx.globalCompositeOperation="lighter";ctx.strokeStyle="#c99bff";ctx.globalAlpha=(1-launch)*.7;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+dx*launch,oy+dy*launch);ctx.stroke();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;}}}
+  // A genuine pause and crimson cannon exchange break the repeated impact pattern.
+  if(p.kind==="charge"){const x=p.mage.x+(p.mage.flip?-1:1)*p.size*.20,y=p.mage.y-p.size*.48,r=p.size*(.08+.20*p.phase);const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,"#fff1bf");glow.addColorStop(.3,"#f23b19");glow.addColorStop(1,"rgba(240,30,6,0)");ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.8;ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";}
+  if(p.kind==="fire"){const x=p.mage.x+(p.mage.flip?-1:1)*p.size*.28,y=p.mage.y-p.size*.49,bx=p.boss.x,by=p.boss.y-p.size*.45,strength=Math.max(0,Math.sin(Math.PI*Math.min(1,p.phase)));ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.24+.65*strength;ctx.fillStyle="#ff4925";ctx.beginPath();ctx.moveTo(x,y-p.size*.035);ctx.lineTo(bx,by-p.size*.27);ctx.lineTo(bx,by+p.size*.27);ctx.lineTo(x,y+p.size*.035);ctx.closePath();ctx.fill();ctx.globalAlpha=.9;ctx.strokeStyle="#ffe2a0";ctx.lineWidth=p.size*(.025+.065*strength);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();}
   drawActor(p.mage,0,p.size);drawActor(p.boss,1,p.size);
   if(p.flash){
    const f=p.flash,rad=s*(.12+(1-f)*.34),g=ctx.createRadialGradient(p.cx,p.cy,0,p.cx,p.cy,rad);
    g.addColorStop(0,"#fff9de");g.addColorStop(.20,"#ffe6b3");g.addColorStop(.50,p.index%2?"#cf87ff":"#ff8454");g.addColorStop(1,"rgba(100,30,180,0)");
    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=f*(reduced?.27:.94);ctx.fillStyle=g;ctx.fillRect(p.cx-rad,p.cy-rad,rad*2,rad*2);
-   if(!reduced){ctx.globalAlpha=f*.78;ctx.strokeStyle=p.index%2?"#ead1ff":"#ffe2a6";ctx.lineWidth=Math.max(1,s*.007);for(let i=0;i<15;i++){const a=i*2.39996+p.index*.7,r=rad*(.3+(i%4)*.14);ctx.beginPath();ctx.moveTo(p.cx+Math.cos(a)*r*.23,p.cy+Math.sin(a)*r*.23);ctx.lineTo(p.cx+Math.cos(a)*r,p.cy+Math.sin(a)*r);ctx.stroke();}ctx.globalAlpha=f*.5;ctx.beginPath();ctx.ellipse(p.cx,p.cy,rad*(1.1-f*.55),rad*.56,0,0,Math.PI*2);ctx.stroke();}
+   if(!reduced){ctx.globalAlpha=f*.78;ctx.strokeStyle=p.index%2?"#ead1ff":"#ffe2a6";ctx.lineWidth=Math.max(1,s*.007);for(let i=0;i<15;i++){const a=i*2.39996+p.index*.7,r=rad*(.3+(i%4)*.14);ctx.beginPath();ctx.moveTo(p.cx+Math.cos(a)*r*.23,p.cy+Math.sin(a)*r*.23);ctx.lineTo(p.cx+Math.cos(a)*r,p.cy+Math.sin(a)*r);ctx.stroke();}ctx.globalAlpha=f*.5;ctx.beginPath();ctx.ellipse(p.cx,p.cy,rad*(1.1-f*.55),rad*.56,0,0,Math.PI*2);ctx.stroke();if(["highkick","sweep","spin","flying","hook","elbow","upper"].includes(p.kind)){ctx.globalAlpha=f*.84;ctx.lineWidth=Math.max(2,s*.012);ctx.strokeStyle="#ffcb88";ctx.beginPath();const a=p.kind==="sweep"?Math.PI*.16:p.kind==="highkick"?-Math.PI*.65:p.kind==="upper"?-Math.PI*.9:Math.PI*.1;ctx.arc(p.cx,p.cy,rad*1.25,a,a+Math.PI*.9);ctx.stroke();}}
    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
   }
-  ctx.restore();canvas.dataset.clashIndex=String(p.index+1);canvas.dataset.ascent=String(Math.round(p.ascent*100));
+  ctx.restore();canvas.dataset.clashIndex=String(p.index+1);canvas.dataset.ascent=String(Math.round(p.ascent*100));canvas.dataset.rushMove=p.move;
  }
  const stop=()=>{dead=true;if(raf)cancelAnimationFrame(raf);raf=0;};
- const start=(valid,onHit)=>{let base=performance.now(),i=0;let tick=now=>{if(dead||!valid()||!canvas.isConnected){stop();return;}let t=Math.min(ALGENON_RUSH_DURATION,Math.max(0,now-base));while(i<ALGENON_RUSH_IMPACTS.length&&t>=ALGENON_RUSH_IMPACTS[i])onHit?.(i++);paint(t);if(t<ALGENON_RUSH_DURATION)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
+ const start=(valid,onHit)=>{let base=performance.now(),i=0;let tick=now=>{if(dead||!valid()||!canvas.isConnected){stop();return;}let t=Math.min(ALGENON_RUSH_DURATION,Math.max(0,now-base));while(i<ALGENON_RUSH_IMPACTS.length&&t>=ALGENON_RUSH_IMPACTS[i]){const beat=ALGENON_RUSH_CHOREOGRAPHY[i];onHit?.(i++,beat);}paint(t);if(t<ALGENON_RUSH_DURATION)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
  return {canvas,start,stop};
 }
 
@@ -3813,7 +3850,7 @@ function presentBattleTick(processed,done){
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
-   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,i=>{audio.play("clash");if(i%2===0)audio.play("red",.04);else audio.play("critical",.04);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},ALGENON_RUSH_DURATION+60);};
+   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},ALGENON_RUSH_DURATION+60);};
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
     visual.replaceChildren();const art=document.createElement("img");art.className="algenon-ultimate-art";art.src=new URL(ALGENON_FINAL_ART,location.href).href;art.alt="アルゲノンが十二星の奔流を発動する";visual.append(art);audio.play("fireWarning");
     later(()=>{
