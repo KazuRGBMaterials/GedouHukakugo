@@ -1841,7 +1841,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=27;
+const TIMELINE_REV=28;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1939,8 +1939,8 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null);
- const legacyMapping=ch=>s.timelineRev===26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null);
+ const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3177,8 +3177,8 @@ const ririOpening=reordered;
  const routeRanges={mage:{11:[[9,48],[59,71],[79,82]],14:[[25,36]]},rain:{11:[[0,8],[42,45],[49,58],[72,81],[83,data[11].events.length-1]],14:[[0,24],[37,38]]}};
  const finaleVisible=(part,c,i)=>!routeRanges[part]?.[c]||routeRanges[part][c].some(([a,b])=>i>=a&&i<=b);
  const routePart=()=>rainRoute?'rain':'mage';
- const routeNext=(part,c,i)=>{while(i<data[c].events.length&&!finaleVisible(part,c,i))i++;return i;};
- const routePrev=(part,c,i)=>{while(i>=0&&!finaleVisible(part,c,i))i--;return i;};
+ const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)))i++;return i;};
+ const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
@@ -3274,6 +3274,51 @@ const kanzashiRows=[
  chapter.directions.splice(at,0,window.GedouDirection.normalize({facePortrait:'rain-bun-sad',expression:'sad'}));
  if(Array.isArray(chapter.battleRules))chapter.battleRules.splice(at,0,null);
  chapter.timelineCast[at]=['レイン','メイジ'];
+}
+// Revision 28: author review of the opening and Azure Seeker.
+// Newlines do not alter event IDs. All earlier coordinates are preserved through explicit remapping.
+{
+ const c=data[1];
+ const edits=[
+  ['レイン｜私よ。レイン。……あなたの名前はわかる？','レイン｜私よ。レイン。\n……あなたの名前はわかる？'],
+  ['療養室｜レインはゆっくり手を離す。その目から、先ほどまでの温かさが消えていった。','療養室｜レインはゆっくり手を離す。\nその目から、先ほどまでの温かさが消えていった。'],
+  ['レイン｜立てる？　急がなくていいわ。まず、身体の反応を確かめましょう。','レイン｜立てる？急がなくていいわ。\nまず、身体の反応を確かめましょう。'],
+  ['端末｜生体反応、安定。素体、四谷吏理。移植したワーム細胞は定着。記憶応答、該当なし。','端末｜生体反応、安定。素体、四谷吏理。\n移植したワーム細胞は定着。記憶応答、該当なし。'],
+  ['レイン｜……そうよ。あなたの身体は……私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。','レイン｜……そうよ。あなたの身体は……\n私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。'],
+  ['レイン｜ワームを発掘した時に表示されていた情報に、Ｍ‐ＡＧＥとあったの。……メイジ。これから、そう呼ぶわ。','レイン｜ワームを発掘した時に表示されていた情報に、M-AGEと書いてあったの。\n……メイジ。これから、そう呼ぶわ。'],
+  ['ラボ｜レインは観測を続けた。メイジは、身体の動かし方を一つずつ確かめていった。','ラボ｜レインは観測を続けた。\nメイジは、身体の動かし方を一つずつ確かめていった。']
+ ];
+ for(const [from,to] of edits){const at=c.events.indexOf(from);if(at>=0)c.events[at]=to;else if(!['original'].includes(awakeningMode))throw Error('覚醒の改行位置がありません：'+from);}
+}
+const azureQuestions='何を尋ねる？',blueQuestionIndex=data[2].events.findIndex(e=>e.startsWith('?'+azureQuestions+'｜'));
+const blueFollowupRows=new Set([
+ 'メイジ｜その髪の色も、遺伝子改良によるものなのか？',
+ 'レイン｜ええ。昔は嫌いだったのよ、この色。',
+ 'メイジ｜今は？',
+ 'レイン｜……今は、好き。'
+]);
+{
+ const c=data[2],old=c.events.slice(),find=(prefix)=>{const i=old.findIndex(row=>row.startsWith(prefix));if(i<0)throw Error('蒼髪の探究者の会話位置がありません：'+prefix);return i;};
+ const father=find('レイン｜父はジオ・バラード。'),parents=find('レイン｜父と母の仕事は'),obs=find('レイン｜観測器を見てから'),body=find('メイジ｜この身体なら、多少の攻撃は耐えられる。'),end=find('レイン｜分かっているなら、無茶はしないことね。');
+ if(body!==obs+1||parents!==father+1||end<body)throw Error('蒼髪の探究者の会話順が変わっています。');
+ const rows=old.map((text,i)=>({text,i})),newRows=[];
+ for(const row of rows){
+  if(row.i===obs)continue;
+  if(row.i===father)newRows.push({text:'メイジ｜レイン。何を探しているんだ？',i:null});
+  if(row.i===parents)newRows.push({text:'メイジ｜父親も遺跡の調査をしていたのか？',i:null});
+  const text=row.i===father?'レイン｜父よ。ジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。':row.text==='メイジ｜主人を守るのが私の役目だろう'?'メイジ｜主人を守るのが私の役目だろう？':row.text;
+  newRows.push({...row,text});
+  if(row.i===end)newRows.push({text:'レイン｜観測器を見てから遺跡に入りましょう。父が残した記録があるかもしれないから。',i:obs});
+ }
+ const map=Object.fromEntries(newRows.flatMap((r,i)=>r.i===null?[]:[[r.i,i]]));map[old.length]=newRows.length;
+ c.rev27Index=map;
+ for(const key of ['priorIndex',...Array.from({length:26},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,map[v]??v]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[map[i],v]));
+ for(const key of ['origin','directions','battleRules'])if(Array.isArray(c[key])){const prior=c[key];c[key]=newRows.map(r=>r.i===null?(key==='directions'?window.GedouDirection.normalize({expression:'neutral'}):null):prior[r.i]);}
+ c.events=newRows.map(r=>r.text);newRows.forEach((r,i)=>{if(r.i===null)c.timelineCast[i]=['メイジ','レイン'];});
+}
+function skipBlueFollowup(c,i){
+ return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
 }
 const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
 function groundLoopOffset(v){return v<LOOP_END?Math.max(0,v):LOOP_START+(v-LOOP_START)%(LOOP_END-LOOP_START);}
@@ -3535,7 +3580,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=stable1226b&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=memorycollection1226&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=earlyfield1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=memorycollection1226&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.6.56/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.6.56/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3554,7 +3599,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22,23,24,25,26].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22,23,24,25,26,27].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
@@ -4607,18 +4652,38 @@ function startWordlessOpening(){
   clearTimeout(altTimer);
   if(altAudio){altAudio.pause();altAudio=null;}
  }
+ const shortOPCuts=[
+  ['opening-cut-01-walk.webp','荒野を歩くメイジとレインの後ろ姿'],
+  ['opening-cut-02-ruins.webp','遺跡を見つめるレイン'],
+  ['opening-cut-03-scarf.webp','赤いマフラーが風になびくメイジ'],
+  ['opening-cut-04-horizon.webp','赤銅色の地平線']
+ ];
+ let shortOPImages=null;
+ function warmShortOP(){
+  if(shortOPImages)return shortOPImages;
+  return shortOPImages=shortOPCuts.map(([file,alt])=>{const image=new Image();image.src=new URL('./story-assets/'+file,location.href).href;image.alt=alt;image.decoding='async';return image;});
+ }
  function shortOP(next){
   shortOPPlayed=true;
   clear('opening-montage');
-  const vista=document.createElement('img');vista.id='short-op-shot';vista.src=new URL('./wasteland-shelter.webp',document.baseURI).href;vista.alt='シェルターの外に広がる荒野';
+  const images=warmShortOP();
   const card=document.createElement('div');card.id='short-op-title';card.innerHTML='<small>外道不覚悟</small>灼道<small>赤銅色の地平線</small>';
-  stage.append(vista,card);
   panel('<div class="row" id="nav"></div>');
-  let finished=false;
+  let finished=false,scene=0;
   const finish=()=>{if(finished)return;finished=true;stopAltPlayback();if(mode==='opening-montage')next();};
   $('nav').append(btn('オープニングをスキップ',finish,true));
   if(audible){altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.play().catch(()=>{});}
-  altTimer=setTimeout(finish,19000);
+  const cuts=[4700,4700,4700,4900];
+  function frame(){
+   if(finished||mode!=='opening-montage')return;
+   const picture=images[scene];picture.id='short-op-shot';picture.style.setProperty('--short-cut-time',cuts[scene]+'ms');
+   // Avoid a blank frame if a slow device has not finished decoding a cut yet.
+   const fallback=()=>{if(finished||mode!=='opening-montage'||picture!==images[scene])return;const placeholder=new Image();placeholder.id='short-op-shot';placeholder.alt=shortOPCuts[scene][1];placeholder.src=new URL('./wasteland-shelter.webp',document.baseURI).href;stage.replaceChildren(placeholder);if(scene===3)stage.append(card);};
+   const show=()=>{if(finished||mode!=='opening-montage'||picture!==images[scene])return;stage.replaceChildren(picture);if(scene===3)stage.append(card);};
+   if(picture.complete){if(picture.naturalWidth)show();else fallback();}else{if(!stage.children.length)fallback();if(scene===3&&!card.isConnected)stage.append(card);picture.addEventListener('load',show,{once:true});picture.addEventListener('error',fallback,{once:true});}
+   altTimer=setTimeout(()=>{if(++scene<images.length)frame();else finish()},cuts[scene]);
+  }
+  frame();
  }
  function laterMemory(next){
   accidentPlayed=true;clear('story-memory');let card=0;
@@ -4832,7 +4897,7 @@ function show(){
  say.textContent=state.c===0?prologueCopy(b||''):b||'';
  if(state.c===7&&l===festivalFireworkLine)say.textContent='ひゅるるるる、ドーン、パチパチパチ……';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
- if((state.c===5||state.c===4&&evacBeats.has(l))&&b?.includes('\n'))say.style.whiteSpace='pre-wrap';
+ if(b?.includes('\n'))say.style.whiteSpace='pre-wrap';
  faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&evacBeats.has(l)){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
@@ -4855,8 +4920,11 @@ function show(){
    },true);
    nav.replaceChildren(second);second.focus();return;
   }
-  state.choice[c.id+'-'+state.i]=params[k];name.textContent=params[k];say.textContent=params[k+1];
-  if(params[k]==='ワームとは？'){speaker='レイン';name.textContent='レイン';faceOf('レイン');}
+  const azure=state.c===2&&params[0]===azureQuestions;
+  // Remember that blue hair was answered even if another question was selected afterwards.
+  if(!azure||state.choice[choiceKey]!=='青い髪'||params[k]==='青い髪')state.choice[choiceKey]=params[k];
+  name.textContent=params[k];say.textContent=params[k+1];
+  if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
   nav.replaceChildren(...(state.c===2&&params[0]==='何を尋ねる？'?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
  }))
  }else if(kind==='+'){
@@ -5085,7 +5153,7 @@ if(trialMode){
  }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){fullRun=true;begin(1,false,0);}
  else{rainTitle();return;}
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
-function warmOptional(){try{warmArtwork(artworkNames);warmEventSprites();warmDrawGun();}catch(e){console.warn('Optional art load',e)}}
+function warmOptional(){try{warmArtwork(artworkNames);warmEventSprites();warmDrawGun();warmShortOP();}catch(e){console.warn('Optional art load',e)}}
 setTimeout(warmOptional,0);setTimeout(warmRescue,0);if(state?.c===0||!state)setTimeout(()=>silentOpening?.warm(),150);
 const motion=document.createElement('script');motion.src='../v1.6.2/motion-assets.js?v=162boot1';motion.async=true;motion.onload=warmOptional;motion.onerror=()=>console.warn('Motion asset unavailable; static art retained');document.head.appendChild(motion);
 
