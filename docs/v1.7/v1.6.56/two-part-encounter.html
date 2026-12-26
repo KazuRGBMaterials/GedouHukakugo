@@ -1611,7 +1611,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.6.56/memory-collection.js?v=thirteenstars1226"></script>
+<script src="../../v1.6.56/memory-collection.js?v=riri1226"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2027,7 +2027,7 @@ function useRozaGift(b){
  const duel=isFinalDuel(parent.shakudo),affected=rozaGiftTargets(b).filter(id=>b[id]?.hp>0),turns=duel?5:10;b.gift=true;
  for(const id of affected){const a=b[id];a.actions=[];a.recoveryReserved=0;a.giftStunUntil=b.tick+turns;}
  // Venom is the natural speaker; do not make the taciturn Nine Dragon speak.
- const speaker=duel?"アルゲノン":b.enemy4?.hp?"ヴェノム":b.enemy2?.hp?"ギルバート":b.enemy5?.hp?"ピークス":b.enemy?.hp?"グスタフ":"敵";
+ const speaker=duel?(forgottenFighterName(b,"enemy")||"アルゲノン"):b.enemy4?.hp?"ヴェノム":b.enemy2?.hp?"ギルバート":b.enemy5?.hp?"ピークス":b.enemy?.hp?"グスタフ":"敵";
  const line=duel?"……！":"こんなカスみたいな兵器ッ！";
  const item=rozaGiftName(b,true),effect=duel?item+"！ アルゲノンが5ターン怯んだ。":item+"！ グスタフ以外の"+affected.length+"人が10ターン硬直。";
  b.giftReaction={speaker,line,effect};b.events.unshift(effect);b.events.unshift(speaker+"「"+line+"」");return affected;
@@ -2039,6 +2039,7 @@ const FINAL_BURNS=Object.freeze([
  {id:"nayuta",label:"那由多",memory:"自分を指差し、頬を膨らませた。",lost:["那由多"]},
  {id:"tachibana",label:"タチバナ",memory:"あの男の言葉も、姿も、遠のいていく。",lost:["タチバナ"]},
  {id:"jessica",label:"ジェシカ",memory:"何も分からなかった私に、戦い方を教えてくれた。",lost:["ジェシカ"]},
+ {id:"riri",label:"四谷吏理",memory:"レインを守ってくれた男。彼が死んだ日、私は生まれた。",lost:["四谷吏理"]},
  {id:"patze",label:"パッツェ",memory:"振り返り、にっこりと笑った。",lost:["パッツェ"]},
  {id:"ange-mei-koro",label:"アンジェ・メイ・コロ",memory:"姉妹の笑顔。小さな犬の鳴き声。もう、思い出せない。",lost:["アンジェ","メイ","コロ"]},
  {id:"hellor",label:"ヘルオル",memory:"あの男の顔が、記憶の奥で崩れていく。",lost:["ヘルオル"]},
@@ -2060,12 +2061,13 @@ const FINAL_BURNS=Object.freeze([
  {id:"balance",label:"三半規管",memory:"天地の感覚が、崩れていく。",sense:"tilt"}
 ]);
 // The final total is exactly 20x; Rain's singular weight closes the product.
-const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.17**6*1.23**3);
+const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.17**6*1.20*1.20**3);
 function finalBurnWeight(id){
  if(id==="rain")return FINAL_RAIN_WEIGHT;
+ if(id==="riri")return 1.20;
  if(/^ep(?:0[1-9]|1[01])$/.test(id))return 1.07;
  if(["hellor","nanashi","algenon"].includes(id))return 1.10;
- if(["ear","vision","balance"].includes(id))return 1.23;
+ if(["ear","vision","balance"].includes(id))return 1.20;
  return 1.17;
 }
 const finalBurnFactor=ids=>ids.length===FINAL_BURNS.length?20:ids.reduce((power,id)=>power*finalBurnWeight(id),1);
@@ -2085,12 +2087,15 @@ const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.65*ids.length);
 const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
+const forgottenFighterName=(b,side)=>{const f=finalBurnState(b);if(side==="player"&&f?.used.includes("ep01"))return "Null";if(side==="enemy"&&f?.duel&&f.used.includes("algenon"))return "Unknown";return null;};
+const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;return (forgottenFighterName(b,"player")?text.replaceAll("メイジ","Null"):text).replaceAll("アルゲノン",forgottenFighterName(b,"enemy")||"アルゲノン");};
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
 const finalBurnComplete=b=>finalBurnState(b)?.used.length===FINAL_BURNS.length;
 const finalBurnCanChoose=(b,id)=>{
  const f=finalBurnState(b),choice=FINAL_BURNS.find(x=>x.id===id);
  if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id)||!f.allowed.includes(id)||f.used.length>=f.limit)return false;
  if(id==="rain"&&f.used.length!==FINAL_BURNS.length-1)return false;
+ if(id==="riri"&&FINAL_BURNS.some(x=>x.id!=="rain"&&x.id!=="riri"&&!f.used.includes(x.id)))return false;
  return true;
 };
 function initializeFinalBurn(b){
@@ -2115,6 +2120,7 @@ const BURN_BEFORE=Object.freeze({
  nayuta:"かつて敵だった少女が、同じ食卓に座っていた。",
  tachibana:"私に未来を託していった男。",
  jessica:"何も分からなかった私に、戦い方を教えてくれた。",
+ riri:"レインを守ってくれた男。彼が死んだ日、私は生まれた。",
  patze:"私たちの、娘。",
  "ange-mei-koro":"姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。",
  hellor:"仲間を脅かし、私たちの前に立ちはだかった男。",
@@ -2137,6 +2143,7 @@ const BURN_BEFORE=Object.freeze({
 });
 const burnBeforeMessage=(choice,battleState)=>{
  const used=finalBurnState(battleState)?.used||[];
+ if(choice.id==="rain"&&used.includes("ep01"))return "初めて私を名前で呼んでくれた人。……私の名前は……";
  if(choice.id==="rain"&&used.length===FINAL_BURNS.length-1&&!used.includes("rain"))return "レイン。忘れたくない。";
  if(choice.id==="patze"){
   if(used.includes("roza"))return "誰かが、私たちの娘のようだと言っていた。";
@@ -2145,7 +2152,7 @@ const burnBeforeMessage=(choice,battleState)=>{
  return BURN_BEFORE[choice.id]??choice.memory;
 };
 // Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
-const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
+const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"彼女は戦士としての見本だった",riri:"私は彼をまた殺すのか。","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
 const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
 // Cinematic-only perspective geometry, separate from battle damage and reservations.
 function algenonStarPositions(elapsed,width,height,reduced=false){
@@ -2183,7 +2190,7 @@ function commitFinalBurn(b,id){
   b.events.unshift(burnLossMessage(choice));
  if(BURN_AFTER[choice.id])b.events.unshift(burnAfterMessage(choice));
  if(finalBurnComplete(b))b.events.unshift(ALL_BURNED_LINE);
- if(sixBurnExhausted(f))b.events.unshift("メイジ「"+SIX_BURN_LIMIT_LINE+"」");
+ if(sixBurnExhausted(f))b.events.unshift((forgottenFighterName(b,"player")||"メイジ")+"「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
 }
 // Algenon only: his power is lethal early and remains a large threat at full burn.
@@ -2276,11 +2283,11 @@ const [boss,enemyHP,lineup,total,special]=bridge.event;
 el("battle-main").toggleAttribute("data-fixed-intro",jessicaLesson);
 const battleLogDialog=el("battle-log-dialog"),latestBattleLog=el("battle-log-latest");
 function renderBattleLog(){
-  const latest=battle.events[0]||"戦闘ログなし";
+  const latest=forgottenCombatText(battle,battle.events[0]||"戦闘ログなし");
   if(latestBattleLog.textContent!==latest)latestBattleLog.textContent=latest;
   el("battle-log-open").disabled=battle.events.length<2;
   if(!battleLogDialog.open)return;
-  const list=el("battle-log"),older=battle.events.slice(1);
+  const list=el("battle-log"),older=battle.events.slice(1).map(text=>forgottenCombatText(battle,text));
   const key=JSON.stringify(older);
   if(list.dataset.key===key)return;
   list.dataset.key=key;
@@ -2353,6 +2360,7 @@ if(six){for(const ids of new Set([uiFoes,FOE_SIDES]))ids.push('enemy5','enemy6')
 const {bindBattleGrid}=use("battle/grid-ui.js");
 const names = { player: "MAGE", enemy: "ネームレス" };
 const fighterName = (battle,side) => {
+  const forgotten=forgottenFighterName(battle,side);if(forgotten)return forgotten;
   if(lessonNameHidden&&side==='player')return 'あなた';
   if(actorName(side)===CENTAUR)return CENTAUR;
   if(isPierrotArm(side))return "道化の腕";
@@ -2866,7 +2874,7 @@ const algenonBurnUI=burnFight?(()=>{
  const trigger=document.createElement("button");trigger.type="button";trigger.id="burn-open";trigger.className="red";el("commands").append(trigger);
  const compactTrigger=document.createElement("button");compactTrigger.id="burn-open-compact";compactTrigger.type="button";compactTrigger.textContent="火に焚べる";el("start").after(compactTrigger);
  const dialog=document.createElement("dialog");dialog.id="burn-dialog";dialog.setAttribute("aria-label","炎のさだめ：火に焚べるものを選ぶ");
- const heading=document.createElement("h2");heading.textContent="炎のさだめ";
+ const heading=document.createElement("h2");heading.textContent="炎のさだめ";heading.id="burn-heading";
  const cameraToggle=document.createElement("button");cameraToggle.type="button";cameraToggle.id="burn-camera-toggle";cameraToggle.hidden=true;cameraToggle.textContent="全体";cameraToggle.setAttribute("aria-label","盤面全体と拡大を切り替える");el("grid-viewport").append(cameraToggle);let tiltOverview=false;
  cameraToggle.onclick=()=>{tiltOverview=!tiltOverview;cameraToggle.textContent=tiltOverview?"拡大":"全体";fitTilt();};
  const stats=document.createElement("p");
@@ -2907,6 +2915,7 @@ const algenonBurnUI=burnFight?(()=>{
  scroll.addEventListener("click",e=>{if(Date.now()-dragEnded<250){e.preventDefault();e.stopImmediatePropagation();}},true);
  function refresh(){
   const f=finalBurnState(battle);if(!f)return;
+  heading.textContent="炎のさだめ　["+fighterName(battle,"player")+"]";
   const empty=finalBurnComplete(battle)&&!burning;
   dialog.toggleAttribute("data-empty-memory",empty);
   if(empty){
@@ -2941,6 +2950,7 @@ const algenonBurnUI=burnFight?(()=>{
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
   confirm.disabled=burning||complete||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
+  confirm.title=chosen?.id==="riri"&&!used&&!finalBurnCanChoose(battle,"riri")?"今はまだ選べません。":"";
   // Final blank view is handled above; never reconstruct the last memory card.
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
@@ -2964,7 +2974,7 @@ const algenonBurnUI=burnFight?(()=>{
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
   audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
-  const message=burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
+  const message=burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\n"+fighterName(battle,"player")+"「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
   setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";finalMoment=!!finalBurnComplete(battle);refresh();if(!finalMoment)choiceText.textContent=message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
  };
@@ -3647,9 +3657,9 @@ function presentBattleTick(processed,done){
    const next=document.createElement("button");next.type="button";next.textContent="次へ";next.dataset.cutinContinue="";next.onclick=()=>{if(valid())show().catch(fail);};stage.append(frame,copy,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");next.focus({preventScroll:true});return;
   }
   if(entry.finalBite){
-   const stage=document.createElement("section");stage.className="algenon-last-stage";stage.dataset.moment="speech";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","アルゲノンとの最後の攻防");
+   const stage=document.createElement("section");stage.className="algenon-last-stage";stage.dataset.moment="speech";stage.setAttribute("role","dialog");stage.setAttribute("aria-label",fighterName(battle,"enemy")+"との最後の攻防");
    const visual=document.createElement("div");visual.className="algenon-last-visual";
-   const caption=document.createElement("div");caption.className="algenon-last-caption";const name=document.createElement("strong");name.textContent="アルゲノン";
+   const caption=document.createElement("div");caption.className="algenon-last-caption";const name=document.createElement("strong");name.textContent=fighterName(battle,"enemy");
    const text=document.createElement("p");text.setAttribute("aria-live","polite");caption.append(name,text);
    const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="次へ";
    stage.append(visual,caption,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
@@ -3658,7 +3668,7 @@ function presentBattleTick(processed,done){
    const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
     const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-max.webp?v=1226",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
-    image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent="最後にメイジはアルゲノンの喉元に噛みついた。";};
+    image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
@@ -3670,7 +3680,7 @@ function presentBattleTick(processed,done){
      later(()=>{stage.dataset.moment="thirteenth";audio.play("red");},900);
      // This is a presentation-only sequence. It never changes the resolved battle damage.
      setTimeout(()=>{if(!valid())return;stage.dataset.moment="star-impact";audio.play("clash");audio.play("critical",.1);},2400);
-     setTimeout(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent="隠されていた十三個目の球体がメイジを撃った。";
+     setTimeout(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"隠されていた十三個目の球体がメイジを撃った。");
       later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},850);
      },2800);
     },950);
@@ -4178,7 +4188,7 @@ function render(processed) {
     el(`${side}-belt`).hidden = !battle[side];
     el(`${side}-belt-label`).hidden = !battle[side];
   }
-  el("enemy-belt-label").textContent = battle.enemy2 ? "敵1" : "敵";
+  el("enemy-belt-label").textContent = forgottenFighterName(battle,"enemy")||(battle.enemy2 ? "敵1" : "敵");
   if(executiveWaves)for(const side of FOE_SIDES){const c=window.GedouExecutiveCast?.bySide(side),label=el(`${side}-belt-label`);if(c&&label&&battle[side]){label.textContent=c.short;label.title=c.name+(c.reading?"（"+c.reading+"）":"");label.setAttribute("aria-label",label.title);}}
   if(chapterTen==="pierrot")for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=isPierrotArm(side)?"腕":"ピエロ";
   if(guardSquad)for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=guardRoleName(side);
@@ -4305,7 +4315,7 @@ function render(processed) {
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
       button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
     }
-    if(id==="finalBite"){button.children[1].textContent="3枠 ★3 · 最後の一撃";button.title="残された力でアルゲノンに食らいつく。";}
+    if(id==="finalBite"){button.children[1].textContent="3枠 ★3 · 最後の一撃";button.title=forgottenCombatText(battle,"残された力でアルゲノンに食らいつく。");}
     if(id==="analyzer"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
@@ -5588,6 +5598,7 @@ function reportGrid(battle, message) {
 }
 
 function fighterName(battle, side) {
+  const forgotten=forgottenFighterName(battle,side);if(forgotten)return forgotten;
   if(lessonNameHidden&&side==='player')return 'あなた';
   if(actorName(side)===CENTAUR)return CENTAUR;
   if(isPierrotArm(side))return "道化の腕";

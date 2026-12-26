@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
-if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp","tachibana-memory-farewell.png"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
+if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp","tachibana-memory-farewell.png","riri-memory-farewell.webp"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -22,6 +22,7 @@ const people=Object.freeze({
  "ロザ":["story-assets/dialogue-cast-1655.webp",3,2,2],
  "那由多":["story-assets/dialogue-cast-1655.webp",3,2,3],
  "ジェシカ":["story-assets/dialogue-cast-1655.webp",3,2,4],
+ "四谷吏理":["story-assets/riri-memory-farewell.webp",4,1,0],
  "パッツェ":["story-assets/dialogue-cast-support-1655.webp",2,2,0],
  "アンジェ":["story-assets/dialogue-cast-reference-study.webp",4,2,5],
  "ヘルオル":["story-assets/dialogue-cast-others-1655.webp",4,2,5],
@@ -108,6 +109,9 @@ function install(){
  .mem-gesture[data-gesture=patze] .mem-figure[data-person=パッツェ]{animation:mem-patze-fade 2.05s ease-in both}
  .mem-scene.mem-gesture[data-gesture=patze]::after{animation-duration:2.05s}
  .mem-gesture[data-gesture=hellor] .mem-figure{animation:mem-hellor-farewell 2.05s ease-in both}
+ .mem-gesture[data-gesture=riri] .mem-figure{animation:mem-riri-fade 3.4s linear both}
+ .mem-scene.mem-gesture[data-gesture=riri]::after{animation-duration:3.4s}
+ @keyframes mem-riri-fade{0%,52%{opacity:1;filter:none}75%{opacity:.65;filter:brightness(.92)}100%{opacity:0;filter:brightness(.4)}}
  .mem-gesture[data-gesture=tachibana] .mem-figure{animation:mem-tachibana-fade 2.35s ease-in both}
  .mem-scene.mem-gesture[data-gesture=tachibana]::after{animation-duration:2.35s}
  .mem-gesture[data-gesture=nanashi] .mem-figure{animation:mem-nanashi-ash 2.8s ease-out both}
@@ -221,6 +225,11 @@ function animate(view,spec){
    setTimeout(startWind,1580);const wave=[0,1,2,3,2,1];for(let step=1;1580+step*180<7000;step++)setTimeout(()=>pose(wave[step%wave.length]),1580+step*180);
   }else{pose(0);setTimeout(()=>pose(1),140);setTimeout(()=>pose(2),360);setTimeout(()=>pose(3),620);}
   return isRain?7020:2370;
+ }else if(kind==="riri"&&target){
+  target.style.backgroundImage=`url("${new URL("story-assets/riri-memory-farewell.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
+  const pose=i=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["quiet","hand-to-heart","offer-self","entrust-rain"][i];};
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),350);setTimeout(()=>pose(2),830);setTimeout(()=>pose(3),1450);}
+  return 3420;
  }else if(kind==="tachibana"&&target){
   target.style.backgroundImage=`url("${new URL("story-assets/tachibana-memory-farewell.png?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=i=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["neutral","eyes-closing","closed-mouth-smile","satisfied"][i];};

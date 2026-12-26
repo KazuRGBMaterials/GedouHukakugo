@@ -23,3 +23,5 @@ console.log('Nanashi and trio chase timing verified.');
 
 const tachibana=simulate('tachibana');if(tachibana.duration!==2370||tachibana.poses[1][1]!=='eyes-closing'||tachibana.poses[2][1]!=='closed-mouth-smile'||tachibana.poses[3][1]!=='satisfied')throw Error('wrong Tachibana farewell');
 console.log('Tachibana smile timing verified.');
+
+const riri=simulate('riri');if(riri.duration!==3420||riri.poses[1][1]!=='hand-to-heart'||riri.poses[2][1]!=='offer-self'||riri.poses[3][1]!=='entrust-rain')throw Error('wrong Riri farewell');console.log('Riri entrusts Rain before fading, timing verified.');

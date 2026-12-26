@@ -7,15 +7,15 @@ import {readFileSync} from 'node:fs';
 const game=new URL('../docs/v1.7/v1.6.56/',import.meta.url);
 const html=readFileSync(new URL('two-part-encounter.html',game),'utf8');
 const deps=readFileSync(new URL('battle-deps.js',game),'utf8');
-const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,burnDisplayCount,emptyMemoryMessage,canUseRozaGift,useRozaGift,rozaGiftName,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,ALL_BURNED_LINE,finalTiltCamera,finalTiltMageCamera,finalBurnIncomingMultiplier,advanceFinalWear,ALGENON_FINAL_SPEECH,initializeRainFinalBattle};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
+const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,burnDisplayCount,emptyMemoryMessage,canUseRozaGift,useRozaGift,rozaGiftName,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,forgottenFighterName,forgottenCombatText,ALL_BURNED_LINE,finalTiltCamera,finalTiltMageCamera,finalBurnIncomingMultiplier,advanceFinalWear,ALGENON_FINAL_SPEECH,initializeRainFinalBattle};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
 
 const bridge={c:13,event:["アルゲノン",145,"メイジ",1,"last"]};
 const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery}=H(html,bridge);
 let checks=0;const check=(v,m)=>{if(!v)throw Error(m);checks++;console.log("PASS",m)};
 function setup(){const b=r.createBattle(true,{}, {players:1,enemies:1,columns:5,rows:5,automatic:{player:false},manualEnemySides:["enemy"]});b.player.hp=b.player.maxHp=220;b.enemy.hp=b.enemy.maxHp=145;b.grid.enemyName="アルゲノン";b.grid.elevation=Array.from({length:5},()=> "ggggg");b.grid.player={x:1,y:2};b.grid.enemy={x:2,y:2};b.enemy.actions=[];b.player.actions=[];initializeFinalBurn(b);r.startBattle(b);return b}
-const b=setup(),ids=FINAL_BURNS.filter(c=>c.id!=="rain").map(c=>c.id),rain="rain";
-check(ids.length===23&&FINAL_BURNS[0].id==="rain","24 exact options, Rain displayed first but committed last");
-check(!commitFinalBurn(b,rain),"Rain rejects initial choice");
+const b=setup(),ids=[...FINAL_BURNS.filter(c=>!["rain","riri"].includes(c.id)).map(c=>c.id),"riri"],rain="rain";
+check(ids.length===24&&FINAL_BURNS[0].id==="rain"&&FINAL_BURNS.findIndex(x=>x.id==="riri")+1===FINAL_BURNS.findIndex(x=>x.id==="patze")&&!FINAL_BURNS.some(x=>x.id==="pierrot"),"25 options, Riri displayed before Patze, no Pierrot");
+check(!commitFinalBurn(b,rain),"Rain rejects initial choice");check(!commitFinalBurn(b,"riri"),"Riri cannot be lost before the others");
 check(b.enemy.hp===1800&&b.player.hp===220,"boss HP1800, Mage unbuffed");
 const startEnemyHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[startEnemyHit]);
 check(startEnemyHit.damage===3154&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from a vastly stronger torrent");
@@ -26,9 +26,9 @@ check(!commitFinalBurn(b,ids[0]),"a consumed option cannot repeat");
 check(!commitFinalBurn(b,rain),"Rain still refuses");
 const hit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[hit]);
 check(hit.damage>b.player.hp,"five ally burns are no longer enough to tank torrent");
-for(let i=5;i<23;i++){b.tick++;check(!!commitFinalBurn(b,ids[i]),"burn "+(i+1));}
+for(let i=5;i<24;i++){b.tick++;check(!!commitFinalBurn(b,ids[i]),"burn "+(i+1));}
 check(!finalBurnComplete(b),"not yet complete without Rain");
-check(Math.abs(b.player.finalBurnPower-13.373039112675363)<1e-9,"all 23 non-Rain choices reach 13.37x");
+check(Math.abs(b.player.finalBurnPower-(1.07**11*1.10**3*1.17**6*1.20*1.20**3))<1e-9,"all 24 non-Rain choices reach expected adjusted power");
 check(finalBurnWeight("rain")>finalBurnWeight("ear")&&finalBurnWeight("ear")>finalBurnWeight("roza")&&finalBurnWeight("roza")>finalBurnWeight("hellor")&&finalBurnWeight("hellor")>finalBurnWeight("ep01"),"Rain highest, senses and allies exceed enemies and EPs");
 b.enemy.hp=1;const before={from:"player",to:"enemy",damage:100,multiplier:1};
 check(applyFinalBurnHits(b,[before])&&before.damage===0,"cannot kill while any memory remains");
@@ -42,11 +42,11 @@ check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった�
 check(html.includes("if(!used)album.select?.(preview,chosen)"),"selection gesture invoked on unburned candidate before confirmation");
 check(b.events[0]==="私には忘れてはならないものがあった気がする","final line stays after all memories");
 const possible=FINAL_BURNS.filter(c=>c.id!=="rain");
-const seen=new Set(Array.from({length:9},(_,i)=>art.rejectRainDestination(FINAL_BURNS,"rain",()=>i/9).id));
-check(seen.size===9&&!seen.has("rain")&&[...seen].every(id=>!id.startsWith("ep")),"rejection selects random other people rather than adjacent only");
+const seen=new Set(Array.from({length:10},(_,i)=>art.rejectRainDestination(FINAL_BURNS,"rain",()=>i/10).id));
+check(seen.size===10&&!seen.has("rain")&&[...seen].every(id=>!id.startsWith("ep")),"rejection selects random other people rather than adjacent only");
 check(art.rejectRainDestination([spec,possible.find(x=>x.id==="ep01")],"rain",()=>0).id==="ep01","rejection fallback when all other people already lost");
 check(b.player.maxHp===4400&&b.player.finalBurnStamina===240,"final maxima at 20x");
-const powerHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[powerHit]);check(powerHit.damage===832,"Algenon remains dangerous even after all 24 sacrifices");
+const powerHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[powerHit]);check(powerHit.damage===832,"Algenon remains dangerous even after all 25 sacrifices");
 const wear=H(html,bridge),wearBattle=wear.r.createBattle(true,{}, {players:1,enemies:1});wearBattle.player.hp=wearBattle.player.maxHp=220;wearBattle.enemy.hp=wearBattle.enemy.maxHp=145;wear.initializeFinalBurn(wearBattle);wear.advanceFinalWear(wearBattle,[{side:"player",damage:26}],[],1);check(wearBattle.grid.finalWear.score===2,"own missed attack wears Mage");wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[{to:"player",damage:100}],2);check(wearBattle.grid.finalWear.score>=5,"Algenon attack and hit deepen damage");const beforeWear=wearBattle.grid.finalWear.score;wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[],2);check(wearBattle.grid.finalWear.score===beforeWear,"wear only increments once per slot");wear.advanceFinalWear(wearBattle,[],[],3);check(wearBattle.grid.finalWear.score===beforeWear,"no wear on idle slot");
 check(wear.ALGENON_FINAL_SPEECH.includes("守ってみろよ英雄ッ"),"author original monologue included");
 const after={from:"player",to:"enemy",damage:26,multiplier:1};check(!applyFinalBurnHits(b,[after])&&after.damage===520,"last memory breaks killing barrier");
@@ -67,7 +67,7 @@ console.log(checks+" final burn assertions passed.");
 const full=setup();full.enemy.actions=[];full.player.actions=[];
 for(let i=0;i<5;i++)commitFinalBurn(full,ids[i]);
 function waitEnemy(){if(!full.enemy.actions.length)r.reserve(full,"enemy","wait");}
-for(let i=5;i<24;i++){waitEnemy();r.advanceBattle(full);if(i<23)commitFinalBurn(full,ids[i]);}
+for(let i=5;i<25;i++){waitEnemy();r.advanceBattle(full);if(i<24)commitFinalBurn(full,ids[i]);}
 full.enemy.hp=1;full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
 check(full.enemy.hp===1&&full.phase==="running","actual grid damage cannot finish before Rain");
@@ -87,8 +87,8 @@ function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.p
 const sixInitial=sixSetup();check(sixInitial.player.hp===310&&sixInitial.player.maxHp===310,"six: Mage starts at 310");
 check(gg.FOE_SIDES.map(id=>sixInitial[id]?.maxHp).join(",")==="180,155,210,165,190,160","six: six distinct high HP enemies");
 const mixed=sixSetup();for(const id of ["ep01","ep02","ep03","ep04","ear"]){mixed.player.hp-=10;const before=mixed.player.hp,cap=mixed.player.maxHp;sx.commitFinalBurn(mixed,id);check(mixed.player.hp-before===mixed.player.maxHp-cap,"six: current HP gains exactly the maximum increase "+id);}
-check(mixed.player.maxHp===500&&mixed.player.hp===450,"six: four episodes and one sense yield HP 500, preserve 50 damage");
-const raw={from:"player",to:"enemy",damage:20,multiplier:1};sx.applyFinalBurnHits(mixed,[raw]);check(raw.damage===137,"six: offensive scaling catches up with executives");
+check(mixed.player.maxHp===Math.round(310*1.07**4*1.20)&&mixed.player.hp===mixed.player.maxHp-50,"six: four episodes and one sense yield approximately HP 500, preserve 50 damage");
+const raw={from:"player",to:"enemy",damage:20,multiplier:1};sx.applyFinalBurnHits(mixed,[raw]);check(raw.damage===Math.round(20*1.07**4*1.20*4.25),"six: offensive scaling catches up with executives");
 const sixTest=sixSetup();check(sixTest.grid.finalBurn.allowed.length===14&&!sx.finalBurnCanChoose(sixTest,"rain")&&!sx.finalBurnCanChoose(sixTest,"roza"),"six: only episodes and senses allowed");
 for(const id of ["ep01","ep02","ear","vision","balance"])check(!!sx.commitFinalBurn(sixTest,id),"six burn "+id);
 sixTest.tick++;
@@ -172,7 +172,7 @@ const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.i
 
 check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="彼女はかんざしを大切にしていた。","author Nayuta after line with farewell animation");
 
-const jess=FINAL_BURNS.find(x=>x.id==="jessica"),family=FINAL_BURNS.find(x=>x.id==="ange-mei-koro");check(art.burnBeforeMessage(jess)==="何も分からなかった私に、戦い方を教えてくれた。"&&art.burnAfterMessage(jess)==="","author Jessica text + animation-only after");check(art.burnBeforeMessage(family)==="姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。"&&art.burnAfterMessage(family)==="もう、何も思い出せない。","author Ange Mei Koro exact before/after");
+const jess=FINAL_BURNS.find(x=>x.id==="jessica"),family=FINAL_BURNS.find(x=>x.id==="ange-mei-koro");check(art.burnBeforeMessage(jess)==="何も分からなかった私に、戦い方を教えてくれた。"&&art.burnAfterMessage(jess)==="彼女は戦士としての見本だった","author Jessica text with new post-sacrifice message");check(art.burnBeforeMessage(family)==="姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。"&&art.burnAfterMessage(family)==="もう、何も思い出せない。","author Ange Mei Koro exact before/after");
 
 const hellor=FINAL_BURNS.find(x=>x.id==="hellor"),nanashi=FINAL_BURNS.find(x=>x.id==="nanashi"),algenon=FINAL_BURNS.find(x=>x.id==="algenon");
 check(art.burnBeforeMessage(hellor)==="仲間を脅かし、私たちの前に立ちはだかった男。"&&art.burnAfterMessage(hellor)==="あの男の顔が、記憶の中で崩れていく。","author Hellor exact before/after");
@@ -187,9 +187,9 @@ check(art.burnBeforeMessage(pp,pu)==="私たちの、娘。","unrelated episode 
 
 commitFinalBurn(pe,"roza");check(art.burnBeforeMessage(pp,pe)==="誰かが、私たちの娘のようだと言っていた。","Patze Roza-loss wording takes precedence when both memories are lost");
 
-const lastRain=setup();for(const id of FINAL_BURNS.filter(x=>x.id!=="rain").map(x=>x.id))commitFinalBurn(lastRain,id);check(art.burnBeforeMessage(spec,lastRain)==="レイン。忘れたくない。","author last Rain-only wording");const earlyRain=setup();commitFinalBurn(earlyRain,"patze");check(art.burnBeforeMessage(spec,earlyRain)==="初めて私を名前で呼んでくれた人。……レイン。","earlier Rain wording stays intact");
+const lastRain=setup();for(const id of ids)commitFinalBurn(lastRain,id);check(art.burnBeforeMessage(spec,lastRain)==="初めて私を名前で呼んでくれた人。……私の名前は……","name lost Rain wording takes precedence");const earlyRain=setup();commitFinalBurn(earlyRain,"patze");check(art.burnBeforeMessage(spec,earlyRain)==="初めて私を名前で呼んでくれた人。……レイン。","earlier Rain wording stays intact");
 
-check(art.burnDisplayCount(lastRain)==="23/24"&&art.burnDisplayCount(b)==="0/0","UI counts reset to zero only after all memories, mechanics preserve 24");
+check(art.burnDisplayCount(lastRain)==="24/25"&&art.burnDisplayCount(b)==="0/0","UI counts reset to zero only after all memories, mechanics preserve 25");
 check(art.emptyMemoryMessage(true)==="私には忘れてはならないものがあった気がする"&&art.emptyMemoryMessage(false)==="まだ、火に焚べる記憶がない","first empty screen differs from reopened empty screen");
 check(html.includes('preview.replaceChildren();preview.removeAttribute("data-ash")')&&html.includes('const empty=finalBurnComplete(battle)&&!burning'),"blank final display only after last animation");
 check(html.includes('(!empty&&!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id)))'),"burn command remains selectable after memory erasure");
@@ -201,3 +201,7 @@ check(forgetGift.canUseRozaGift(fg),"stun still available after Roza loss");cons
 
 check(html.includes('rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen()')&&html.includes('&&!giftDialog?.open&&!algenonBurnUI?.isOpen()'),"stun grenade hidden and unavailable while burn modal open");
 check(html.includes('cursor=0;refresh();dialog.showModal();scroll.scrollTop=0;render();'),"open modal rerenders external gift controls immediately");
+
+const riri=FINAL_BURNS.find(x=>x.id==="riri");check(art.burnBeforeMessage(riri)==="レインを守ってくれた男。彼が死んだ日、私は生まれた。"&&art.burnAfterMessage(riri)==="私は彼をまた殺すのか。","Riri exact messages");check(!art.finalBurnCanChoose(setup(),"riri"),"Riri locked until penultimate");check(art.finalBurnWeight("rain")>art.finalBurnWeight("riri")&&art.finalBurnWeight("riri")>art.finalBurnWeight("roza"),"Riri high, Rain highest");const lostNamesBattle=setup();check(art.forgottenFighterName(lostNamesBattle,"player")===null&&art.forgottenFighterName(lostNamesBattle,"enemy")===null,"normal names before loss");commitFinalBurn(lostNamesBattle,"algenon");check(art.forgottenFighterName(lostNamesBattle,"enemy")==="Unknown"&&art.forgottenFighterName(lostNamesBattle,"player")===null,"only Algenon renamed after loss");commitFinalBurn(lostNamesBattle,"ep01");check(art.forgottenFighterName(lostNamesBattle,"player")==="Null"&&art.burnBeforeMessage(spec,lostNamesBattle)==="初めて私を名前で呼んでくれた人。……私の名前は……","Mage name lost and Rain message changes");check(art.forgottenCombatText(lostNamesBattle,"メイジがアルゲノンに攻撃") === "NullがUnknownに攻撃","combat display conversion");check(art.actorName("player")==="メイジ"&&art.actorName("enemy")==="アルゲノン","mechanical identities stay unchanged");check(!art.finalBurnCanChoose(lastRain,"riri")&&art.finalBurnCanChoose(lastRain,"rain"),"Riri consumed, Rain last");
+
+check(html.includes('heading.textContent="炎のさだめ　["+fighterName(battle,"player")+"]"'),"memory heading uses live forgotten name");
