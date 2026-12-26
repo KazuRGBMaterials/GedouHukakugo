@@ -96,3 +96,39 @@ export function createFinalHorizonTrail(scene,makeCanvas=()=>document.createElem
   get marks(){return count;}
  };
 }
+
+/** Photo exposure follows actual northward travel, not elapsed time. */
+export function finalHorizonLightState(scene,y){
+ if(!scene.finalHorizon||!Number.isFinite(y))return null;
+ const start=scene.spawn.y,goal=scene.targets[0]?.y??224;
+ const p=Math.max(0,Math.min(1,(start-y)/Math.max(1,start-goal)));
+ const near=Math.max(0,(p-.66)/.34);
+ return {progress:p,dark:.48*Math.pow(1-p,1.55),warm:.22*Math.pow(p,1.25),glare:.80*Math.pow(near,1.65)};
+}
+/** Screen-space only, after drawing the world and actor; controls remain crisp. */
+export function paintFinalHorizonLight(c,scene,player,width,height,dpr=1){
+ const light=finalHorizonLightState(scene,player.y);
+ if(!light||width<=0||height<=0)return;
+ const {dark,warm,glare}=light;
+ c.save();c.setTransform(dpr,0,0,dpr,0,0);c.globalAlpha=1;
+ c.globalCompositeOperation='source-over';
+ if(dark>.001){c.fillStyle=`rgba(16,16,31,${dark})`;c.fillRect(0,0,width,height);}
+ c.globalCompositeOperation='screen';
+ if(warm>.001){
+  const dawn=c.createLinearGradient(0,0,0,height);
+  dawn.addColorStop(0,`rgba(255,218,164,${warm})`);
+  dawn.addColorStop(.55,`rgba(255,177,114,${warm*.64})`);
+  dawn.addColorStop(1,`rgba(246,151,100,${warm*.40})`);
+  c.fillStyle=dawn;c.fillRect(0,0,width,height);
+ }
+ if(glare>.001){
+  const x=width*.5,y=height*.08,r=Math.max(width,height)*1.05;
+  const bloom=c.createRadialGradient(x,y,0,x,y,r);
+  bloom.addColorStop(0,`rgba(255,252,226,${glare})`);
+  bloom.addColorStop(.32,`rgba(255,238,192,${glare*.83})`);
+  bloom.addColorStop(.68,`rgba(255,211,149,${glare*.43})`);
+  bloom.addColorStop(1,`rgba(255,190,126,${glare*.17})`);
+  c.fillStyle=bloom;c.fillRect(0,0,width,height);
+ }
+ c.restore();
+}
