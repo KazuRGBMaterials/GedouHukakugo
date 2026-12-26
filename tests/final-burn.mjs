@@ -225,3 +225,5 @@ const priorLoss=setup();priorLoss.phase="finished";priorLoss.outcome="敗北";ch
 check(html.includes("if(restoredLastMemory)launch();"),"third-attempt battle opens the memory selection via standard launch");
 
 check(html.includes('bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href')&&!html.includes('const bossArt=cutinArt("アルゲノン")'),"high resolution portrait replaces procedural vector");check(html.includes('if(entry.biteOnly){rush();return;}')&&html.includes('animation.stop();bite();'),"rush plays immediately before the manually selected bite cinematic");
+
+check(art.ALGENON_FINAL_SPEECH[0]==="Unknownのエネルギー出力が増大していく……！"&&art.ALGENON_FINAL_SPEECH[1].startsWith("昔昔"),"energy-rising narration precedes original final speech");check(html.includes('name.hidden=surge'),"narration is not attributed to Unknown as dialogue");

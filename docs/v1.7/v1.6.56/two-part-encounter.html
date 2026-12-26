@@ -2264,6 +2264,7 @@ function finalTiltMageCamera({width,height,viewportWidth,viewportHeight,columns,
  return {scale,x:(x-y)*k*scale,y:(x+y)*k*scale};
 }
 const ALGENON_FINAL_SPEECH=Object.freeze([
+ "Unknownのエネルギー出力が増大していく……！",
  "昔昔あるところにお姫様とその従者がいました……",
  "一つの物語が終わり幾年の年月が流れた。",
  "俺達だけが時を超越してここにいるという",
@@ -3471,6 +3472,8 @@ cutinStyle.textContent=`
 .algenon-last-visual{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .algenon-last-visual .algenon-speaker{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center 22%;image-rendering:auto;opacity:1;margin:0;display:block}
 @media(orientation:portrait){.algenon-last-visual .algenon-speaker{object-fit:cover;object-position:center top}}
+.algenon-last-stage[data-moment="energy-surge"] .algenon-last-visual::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 20%,#8044e640 68%,#a584fd80 100%);box-shadow:inset 0 0 45px #9f6dec55;animation:algenon-output-rise 1.8s ease-out both}
+@keyframes algenon-output-rise{0%{opacity:.05}100%{opacity:.85}}
 .algenon-last-stage[data-moment="speech"] .algenon-last-caption{background:linear-gradient(135deg,#171124ef,#25172eea);box-shadow:0 6px 24px #08050cb0}
 .algenon-last-stage[data-moment="rush"] .algenon-last-visual{background:#0b0715}
 .algenon-final-rush{width:100%;height:100%;display:block;position:absolute;inset:0;image-rendering:auto}
@@ -3815,7 +3818,7 @@ function presentBattleTick(processed,done){
     const mark=document.createElement("span");mark.className="algenon-stance-mark";mark.textContent="ザッ！";visual.append(mark);
     next.hidden=true;audio.play("finalStance");audio.play("finalStance",.19);later(ultimate,1050);
    };
-   const showPage=()=>{text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;};
+   const showPage=()=>{const surge=page===0;stage.dataset.moment=surge?"energy-surge":"speech";name.hidden=surge;text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;};
    next.onclick=()=>{if(!valid()||advanced)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
    if(entry.biteOnly){rush();return;}showPage();next.focus({preventScroll:true});return;
   }
