@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const game=new URL('../docs/v1.7/v1.6.56/',import.meta.url);
 const html=readFileSync(new URL('two-part-encounter.html',game),'utf8');
 const deps=readFileSync(new URL('battle-deps.js',game),'utf8');
-const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,ALL_BURNED_LINE,finalTiltCamera,finalTiltMageCamera,finalBurnIncomingMultiplier,advanceFinalWear,ALGENON_FINAL_SPEECH};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
+const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,ALL_BURNED_LINE,finalTiltCamera,finalTiltMageCamera,finalBurnIncomingMultiplier,advanceFinalWear,ALGENON_FINAL_SPEECH,initializeRainFinalBattle};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
 
 const bridge={c:13,event:["アルゲノン",145,"メイジ",1,"last"]};
 const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery}=H(html,bridge);
@@ -128,3 +128,33 @@ for(const [width,height,viewportWidth,viewportHeight] of [[360,165,360,165],[600
  }
  check(maxZoom>2,"tilt camera keeps both fighters in frame and magnifies adjacent positions "+width+"x"+height);
 }
+const rainBridge={c:11,event:["巨大魔法機械",135,"レイン,那由多,ロザ",1],rainFinale:true,scenarioTitle:"私たちの世界",nayutaTrained:true};
+const rx=H(html,rainBridge),R=rx.r,G=rx.g;
+function groundBossSetup(){const z=R.createBattle(true,{}, {players:3,enemies:1,columns:7,rows:5,automatic:{player:false,ally:false,ally2:false},manualEnemySides:["enemy"]});z.grid.player={x:1,y:2};z.grid.ally={x:1,y:1};z.grid.ally2={x:2,y:2};z.grid.enemy={x:3,y:1,span:3};z.grid.elevation=Array.from({length:5},()=>Array(7).fill(0));z.player.hp=z.player.maxHp=105;z.ally.hp=z.ally.maxHp=90;z.ally2.hp=z.ally2.maxHp=90;rx.initializeRainFinalBattle(z);return z;}
+const gb=groundBossSetup();check(gb.enemy.hp===800&&gb.enemy.stamina===12&&gb.grid.rainFinalDefense.shield===40&&gb.grid.rainFinalDefense.barrier===40,"ground finale: stronger HP, stamina and two defenses");
+const otherRain=H(html,{...rainBridge,rainFinale:false});const ox=otherRain.r.createBattle(true,{}, {players:3,enemies:1});otherRain.initializeRainFinalBattle(ox);check(!ox.grid.rainFinalDefense&&ox.enemy.hp===100,"ground boss tuning does not leak to other modes");
+check(rx.characterCommand("巨大魔法機械","fire",R.COMMANDS.fire,"enemy").damage===43,"ground boss fire gains 65 percent attack power");
+check(rx.characterCommand("巨大魔法機械","heavy",R.COMMANDS.heavy,"enemy").damage===40,"ground boss heavy gains 65 percent attack power");
+function tripleHits(tick,analyzed=true){return [{from:"player",to:"enemy",tick,damage:analyzed?56:28,rainCoreOwnDamage:analyzed?56:undefined,analyzed,attack:{id:"heavy",color:"blue"},multiplier:1},{from:"ally2",to:"enemy",tick,damage:analyzed?16:8,attack:{id:"heavy",color:"blue"},multiplier:1},{from:"ally",to:"enemy",tick,damage:analyzed?132:66,attack:{id:"fire",color:"red"},multiplier:1}]}
+const actions={player:{commandId:"heavy"},ally:{commandId:"fire"},ally2:{commandId:"heavy"}};
+const trial=groundBossSetup(),tr=tripleHits(13);
+trial.grid.teamCombos=[{tick:13,to:"enemy",from:["player","ally2","ally"],bonus:40}];tr[0].comboBonus=40;tr[0].damage+=40;
+R.rainFinalDefense(trial,tr,actions,13);
+check(tr.map(hit=>hit.from).join(",")==="ally,ally2,player"&&trial.grid.rainTriple.multiplier===3,"actual triple ordered Nayuta Roza Rain and 3x");
+check(trial.grid.teamCombos.length===0,"triple replaces generic bonus without double counting");
+check(trial.grid.rainFinalDefense.shield===0&&trial.grid.rainFinalDefense.barrier===0&&tr[2].damage===168,"same slot opens both defenses before core shot");
+check(trial.grid.rainFinalQuotes.some(q=>q.speaker==="ロザ"&&q.line==="ガラ空きになったぞ！レイン！決めてくれーーッ！"),"Roza quote for actual heavy");
+const notTriple=groundBossSetup();const insufficient=tripleHits(2).filter(h=>h.from!=="ally2");R.rainFinalDefense(notTriple,insufficient,actions,2);check(!notTriple.grid.rainTriple,"two attackers never receive triple multiplier");
+const fin=groundBossSetup();fin.enemy.hp=310;const finalHits=tripleHits(13);R.rainFinalDefense(fin,finalHits,actions,13);check(fin.grid.rainFinalDefense.finished?.chain===true&&fin.grid.rainFinalDefense.finished.damage===112&&finalHits.at(-1).from==="player","triple precedes exact doubled Blood Analyzer Core Shot finisher");
+// Exercise actual reservations and damage resolver, including queued analyzed party strikes.
+const live=groundBossSetup();check(R.reserve(live,"player","analyzer",undefined,"enemy"),"reserve Blood Tear Analyzer");R.startBattle(live);
+while(live.tick<5)R.advanceBattle(live);
+check(R.reserve(live,"ally","fire",undefined,"enemy"),"reserve Nayuta's nine-flame strike for tick 13");
+while(live.tick<10)R.advanceBattle(live);
+check(R.reserve(live,"player","heavy",undefined,"enemy"),"reserve analyzed Core Shot for tick 13");
+while(live.tick<12)R.advanceBattle(live);
+check(R.reserve(live,"ally2","heavy",undefined,"enemy"),"reserve Roza's Instant Life Flash for tick 13");
+R.advanceBattle(live);
+console.log("ground actual",live.tick,live.enemy.hp,live.grid.rainTriple,live.grid.rainFinalQuotes,live.events.slice(0,8));
+check(live.grid.rainTriple?.tick===13&&live.grid.rainTriple.order.map(x=>x.side).join(",")==="ally,ally2,player","actual three simultaneous reservations resolve in requested order");
+check(live.grid.rainFinalQuotes.some(q=>q.line==="ロザ！つないで！")&&live.grid.rainFinalQuotes.some(q=>q.line==="ガラ空きになったぞ！レイン！決めてくれーーッ！"),"actual chained skill dialogue both appear");

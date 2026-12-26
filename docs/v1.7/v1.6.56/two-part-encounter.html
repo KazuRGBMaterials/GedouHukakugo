@@ -1771,6 +1771,8 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
+ if(rainFinalFight&&side==="enemy"&&d.damage>0)d={...d,damage:Math.round(d.damage*RAIN_LAST_BOSS_ATTACK)};
+ if(rainFinalFight&&side==="enemy"&&id==="heavy")return {...d,id,name:"集中砲撃",range:6};
  if(side==="enemy"&&id==="fire"&&hellorPattern){
    return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3};
  }
@@ -1985,6 +1987,16 @@ const authoredLateBattle=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
 const nanashiHarvestFight=authoredLateBattle&&parent.shakudo.c===6&&parent.shakudo.event[0]==="ナナシ";
 const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
 const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
+// Story ground finale only; the other giant machines and practice battles keep their original values.
+const RAIN_LAST_BOSS_HP=800,RAIN_LAST_BOSS_ST=12,RAIN_LAST_DEFENSE=40,RAIN_LAST_BOSS_ATTACK=1.65,RAIN_CHAIN_MULTIPLIER=3;
+const rainFinalFight=!!parent.shakudo.rainFinale&&parent.shakudo.c===11&&parent.shakudo.event?.[0]==="巨大魔法機械"&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit&&!parent.shakudo.networkVersus&&!parent.shakudo.networkView;
+function initializeRainFinalBattle(b){
+ if(!rainFinalFight||!b.grid||!b.enemy)return b;
+ b.enemy.hp=b.enemy.maxHp=RAIN_LAST_BOSS_HP;b.enemy.stamina=RAIN_LAST_BOSS_ST;
+ b.grid.rainFinalDefense={shield:RAIN_LAST_DEFENSE,barrier:RAIN_LAST_DEFENSE,maxShield:RAIN_LAST_DEFENSE,maxBarrier:RAIN_LAST_DEFENSE,disabled:false};
+ return b;
+}
+
 const advancePair=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="先遣隊";
 const guardSquad=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit&&parent.shakudo.c===8&&
  parent.shakudo.event[0]==="監視兵"&&Number(parent.shakudo.event[3])===3;
@@ -2689,8 +2701,9 @@ function newBattle() {
   if (!profileFields) return createBattle();
   const { risk, waste, style } = profileFields;
   const [players, enemies] = (sizeField.value || "1:1").split(":").map(Number);
-  const columns=encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:hellorRematch||chapterTen==="pierrot"?7:5);
-  const rows=encounterMap?encounterMap.height:Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2||chapterTen==="pierrot"?7:5);
+  const compactRainFinale=finalSupplyEnabled&&bossSpan===3&&!encounterMap;
+  const columns=compactRainFinale?7:encounterMap?encounterMap.width:Math.max(normalizeGridSize(columnsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?11:bossSpan===2?9:hellorRematch||chapterTen==="pierrot"?7:5);
+  const rows=compactRainFinale?5:encounterMap?encounterMap.height:Math.max(normalizeGridSize(rowsField.value),freeVersus&&players+enemies>=5?7:5,bossSpan===3?9:bossSpan===2||chapterTen==="pierrot"?7:5);
   columnsField.value = columns;
   rowsField.value = rows;
   const encounterId = boss==="ヘルオル"&&(!freeVersus||versusMode==='duel')?"hellor":"nameless";
@@ -2720,7 +2733,7 @@ function newBattle() {
   }
   if(burnFight)initializeFinalBurn(state);
   if(finalSupplyEnabled&&rainBloodScene()){
-    state.grid.rainFinalDefense={shield:20,barrier:20,disabled:false};
+    initializeRainFinalBattle(state);
     state.events.unshift("巨大魔法機械：シールド／発生源不明のバリア。ロザと那由多で防御を破り、レインの血涙アナライザーとコアショットで決着を狙え！");
   }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
@@ -3311,7 +3324,12 @@ cutinStyle.textContent=`
 #battle-cutin{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#100b18;isolation:isolate;touch-action:none}
 #battle-cutin[hidden]{display:none!important}
 #battle-cutin>img,#battle-cutin>canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}
-/* Finale-only wear and last confrontation; leaves the board geometry and normal battle art unchanged. */
+ .rain-chain-quote{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:12px;padding:16px;box-sizing:border-box;background:radial-gradient(ellipse,#382a3e,#111018 82%);color:#ffe9d5}
+ .rain-chain-face{width:clamp(74px,24vw,165px);aspect-ratio:1;flex-shrink:0;border:1px solid #ae8b75;overflow:hidden;background:#251827}
+ .rain-chain-face img,.rain-chain-face canvas{width:100%;height:100%;object-fit:cover}
+ .rain-chain-copy{max-width:540px;min-width:0}.rain-chain-copy strong{font-size:16px;color:#f1cc8c}.rain-chain-copy p{font-size:clamp(17px,4.4vw,25px);line-height:1.55;margin:5px 0;overflow-wrap:anywhere}
+ .rain-chain-quote button{position:absolute;bottom:6%;right:5%;font-size:14px;padding:6px 12px;background:#463128;color:#fff3d8;border:1px solid #c6aa83;border-radius:4px}
+ /* Finale-only wear and last confrontation; leaves the board geometry and normal battle art unchanged. */
 #battle-main .grid-unit[data-final-wear]>.grid-unit-sprite{filter:brightness(var(--final-wear-light,1)) saturate(.68) drop-shadow(0 0 2px #c86d38)!important}
 #battle-main .grid-unit[data-final-wear]>.authored-battle-sprite{filter:drop-shadow(0 0 2px #48221d)}
 .final-wear-fx{position:absolute;inset:9% 13%;pointer-events:none;display:none;z-index:9}
@@ -3470,7 +3488,26 @@ function presentBattleTick(processed,done){
  const f=battle.grid?.rainFinalDefense?.finished;
  const finisher=finalSupplyEnabled&&battle.outcome==='勝利'&&f?.tick===battle.tick?f:null;
  const bite=finalDuel&&battle.outcome==="勝利"&&battle.grid.finalBiteTick===battle.tick;
- const entries=bite?[{finalBite:true}]:finisher?[{rainFinish:finisher}]:selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
+ const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
+ let entries=bite?[{finalBite:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
+ const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
+ const quotes=(battle.grid?.rainFinalQuotes||[]).filter(q=>q.tick===battle.tick);
+ if(finalSupplyEnabled&&!bite&&(triple||quotes.length)){
+  const ordered=[],consumed=new Set();
+  if(triple){
+   for(const part of triple.order){
+    for(const q of quotes.filter(q=>q.side===part.side)){ordered.push({rainQuote:q});consumed.add(q);}
+    const cut=ordinaryCuts.find(p=>p.side===part.side&&p.id===part.id);
+    if(finisher&&part.side===finisher.side){ordered.push({rainFinish:finisher});if(cut)consumed.add(cut);}
+    else{ordered.push(cut||{side:part.side,id:part.id,attack:part.attack,red:part.attack?.color==="red"});if(cut)consumed.add(cut);}
+   }
+  }else{
+   for(const q of quotes){ordered.push({rainQuote:q});consumed.add(q);const cut=ordinaryCuts.find(p=>p.side===q.side);if(cut){ordered.push(cut);consumed.add(cut);}}
+   if(finisher)ordered.push({rainFinish:finisher});
+  }
+  if(!finisher)ordered.push(...ordinaryCuts.filter(p=>!consumed.has(p)));
+  entries=ordered;
+ }
  if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash||bite)entries.unshift(cut);else entries.push(cut);}
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
@@ -3485,6 +3522,14 @@ function presentBattleTick(processed,done){
   if(!valid()){discard();return;}
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
+  if(entry.rainQuote){
+   const q=entry.rainQuote,stage=document.createElement("section");stage.className="rain-chain-quote";stage.setAttribute("role","dialog");stage.setAttribute("aria-label",q.speaker+"の戦闘会話");
+   const faceSpec=q.speaker==="ロザ"?rainMemoryPortrait('roza-early-3',rainMemoryScene('table',[620,164,186,186,960,640])):rainMemoryPortrait('nayuta-early-3',rainMemoryScene('table',[731,290,220,220,960,640]));
+   const frame=document.createElement("div");frame.className="rain-chain-face";frame.append(rainMemoryImage(faceSpec,q.speaker)||cutinArt(q.speaker));
+   const copy=document.createElement("div");copy.className="rain-chain-copy";const name=document.createElement("strong");name.textContent=q.speaker;
+   const line=document.createElement("p");line.textContent=q.line;line.setAttribute("aria-live","polite");copy.append(name,line);
+   const next=document.createElement("button");next.type="button";next.textContent="次へ";next.dataset.cutinContinue="";next.onclick=()=>{if(valid())show().catch(fail);};stage.append(frame,copy,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");next.focus({preventScroll:true});return;
+  }
   if(entry.finalBite){
    const stage=document.createElement("section");stage.className="algenon-last-stage";stage.dataset.moment="speech";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","アルゲノンとの最後の攻防");
    const visual=document.createElement("div");visual.className="algenon-last-visual";
@@ -3992,7 +4037,7 @@ function render(processed) {
      const shield=barrierFor(battle[side],battle.tick);
     if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
     const finale=battle.grid?.rainFinalDefense;
-    if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/20 ／ 発生源不明のバリア '+finale.barrier+'/20';}
+    if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/'+(finale.maxShield??20)+' ／ 発生源不明のバリア '+finale.barrier+'/'+(finale.maxBarrier??20);}
     const charge=mageChargeNow(battle,side);
     if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
     if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${finalBurnState(battle).limit}`;
@@ -4124,6 +4169,9 @@ function render(processed) {
     if(caption.firstChild.nodeValue!==commandName)caption.firstChild.nodeValue=commandName;
     if(caption.lastElementChild.hidden===hasChargeMark)caption.lastElementChild.hidden=!hasChargeMark;
     caption.classList.toggle("has-charge-mark",hasChargeMark);
+    const tightName=actorName(controlled)==="レイン"&&["heavy","analyzer"].includes(id);
+    button.toggleAttribute("data-tight-command-name",tightName);
+    if(tightName)caption.style.setProperty("--command-name-glyphs",String([...commandName].length+.4));else caption.style.removeProperty("--command-name-glyphs");
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+Math.round(c.damage*(battle[controlled].finalBurnPower||1)):""}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
       button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
@@ -4832,55 +4880,84 @@ factories["battle/rules.js"]=function(exports,use){
 // The ground finale alone uses this cooperative finish. All three must be
 // present, and the decisive shot is a real landed, analyzed Core Shot.
 function rainFinalPartyAlive(b){return ['レイン','ロザ','那由多'].every(name=>PARTY_SIDES.some(id=>b[id]?.hp>0&&actorName(id)===name));}
+function rainFinalQuote(b,speaker,side,line,tick,repeat=false){
+ const f=b.grid?.rainFinalDefense;if(!f)return;
+ const key=speaker==="那由多"?"nayutaSpoke":"rozaSpoke";
+ if(f[key]&&!repeat)return;f[key]=true;
+ (b.grid.rainFinalQuotes??=[]).push({speaker,side,line,tick});
+ reportGrid(b,speaker+"「"+line+"」");
+}
+function applyRainTriple(b,outgoing,hits,actions,tick){
+ if(!rainFinalFight||!nayutaTrained())return null;
+ const wanted=[["那由多","fire"],["ロザ","heavy"],["レイン","heavy"]];
+ const ordered=wanted.map(([name,id])=>outgoing.find(hit=>actorName(hit.from)===name&&actions[hit.from]?.commandId===id&&hit.tick===tick));
+ if(ordered.some(hit=>!hit))return null;
+ // This authored three-part chain replaces the generic 20% group bonus.
+ for(const hit of ordered){if(hit.comboBonus){hit.damage=Math.max(1,hit.damage-hit.comboBonus);delete hit.comboBonus;}hit.damage=Math.max(1,Math.round(hit.damage*RAIN_CHAIN_MULTIPLIER));hit.multiplier=(hit.multiplier||1)*RAIN_CHAIN_MULTIPLIER;hit.rainChain=true;}
+ b.grid.teamCombos=(b.grid.teamCombos??[]).filter(c=>!(c.tick===tick&&c.to==="enemy"));
+ const slots=hits.map((hit,i)=>ordered.includes(hit)?i:-1).filter(i=>i>=0);slots.forEach((i,j)=>hits[i]=ordered[j]);
+ outgoing.sort((a,b)=>ordered.indexOf(a)-ordered.indexOf(b));
+ b.grid.rainTriple={tick,multiplier:RAIN_CHAIN_MULTIPLIER,order:ordered.map(hit=>({side:hit.from,id:actions[hit.from].commandId,attack:hit.attack}))};
+ return b.grid.rainTriple;
+}
 function rainFinalDefense(b,hits,actions,tick){
  const f=b.grid?.rainFinalDefense;
  if(!f||f.disabled||f.finished||!b.enemy?.hp)return;
  if(!rainFinalPartyAlive(b)){f.disabled=true;reportGrid(b,'仲間の援護が途切れた。通常の戦闘で勝利を目指そう。');return;}
  if(f.deadline&&tick>f.deadline){f.disabled=true;reportGrid(b,'決着の好機を逃した。通常攻撃でも撃破可能。');return;}
  const outgoing=hits.filter(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&h.damage>0&&!h.evading);
+ const triple=applyRainTriple(b,outgoing,hits,actions,tick);
  const beforeShield=f.shield,beforeBarrier=f.barrier;
+ // On the special chain, each stage is resolved in Nayuta -> Roza -> Rain order.
+ // Rain's shot therefore sees the opened defenses in the same impact slot.
  for(const h of outgoing){
-   const name=actorName(h.from);
+   const name=actorName(h.from),shieldWas=f.shield,barrierWas=f.barrier;
    if(name==='ロザ'&&f.shield>0)f.shield=Math.max(0,f.shield-h.damage);
    if(name==='那由多'&&f.barrier>0)f.barrier=Math.max(0,f.barrier-h.damage);
+   if(triple){
+    if(barrierWas>0&&f.barrier===0)reportGrid(b,'那由多の攻撃！ 発生源不明のバリアを破壊した！');
+    if(shieldWas>0&&f.shield===0)reportGrid(b,'ロザの斬撃！ 巨大魔法機械のシールドを破壊した！');
+    if(f.shield>0||f.barrier>0)h.damage=Math.max(1,Math.round(h.damage*.5));
+   }
  }
- if(beforeShield>0&&f.shield===0)reportGrid(b,'ロザの斬撃！ 巨大魔法機械のシールドを破壊した！');
- if(beforeBarrier>0&&f.barrier===0)reportGrid(b,'那由多の攻撃！ 発生源不明のバリアを破壊した！');
- if(beforeShield>0||beforeBarrier>0){
-   for(const h of outgoing)h.damage=Math.max(1,Math.round(h.damage*.5));
+ if(!triple){
+  if(beforeShield>0&&f.shield===0)reportGrid(b,'ロザの斬撃！ 巨大魔法機械のシールドを破壊した！');
+  if(beforeBarrier>0&&f.barrier===0)reportGrid(b,'那由多の攻撃！ 発生源不明のバリアを破壊した！');
+  if(beforeShield>0||beforeBarrier>0)for(const h of outgoing)h.damage=Math.max(1,Math.round(h.damage*.5));
  }
  const open=f.shield===0&&f.barrier===0;
+ const roza=outgoing.find(h=>actorName(h.from)==='ロザ'&&actions[h.from]?.commandId==='heavy');
+ if(roza)rainFinalQuote(b,"ロザ",roza.from,"ガラ空きになったぞ！レイン！決めてくれーーッ！",tick,!!triple);
+ if(triple)reportGrid(b,'三人連携！ 九煉宝燈 → 瞬命閃 → コアショット　補正×'+RAIN_CHAIN_MULTIPLIER);
  if(open&&(beforeShield>0||beforeBarrier>0))reportGrid(b,'両防御を突破！ レイン、血涙アナライザーで解析しコアショットを！');
  const core=open&&outgoing.find(h=>actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.analyzed);
- // Strict threshold: the remaining HP at this slot's impact must be within
- // twice this landed analyzed Core Shot's own resolved damage. A teammate's
- // simultaneous hit or combo bonus must not unlock the special sequence.
+ // Solo finisher keeps its strict 2x threshold. A real triple chain resolves the
+ // first two hits before checking the actual remaining HP at Rain's shot.
  if(core){
-   const shieldReduced=beforeShield>0||beforeBarrier>0;
-   let normal=core.rainCoreOwnDamage??core.damage;
+   const shieldReduced=!triple&&(beforeShield>0||beforeBarrier>0);
+   let normal=core.rainCoreOwnDamage??(triple?Math.round(core.damage/RAIN_CHAIN_MULTIPLIER):core.damage);
    if(core.rainCoreOwnDamage!=null){
      if(core.mudBonus!=null)normal=Math.ceil(normal*MUD_HIT_RATE);
      normal=Math.max(0,normal-(core.absorbed??0));
      if(shieldReduced&&normal>0)normal=Math.max(1,Math.round(normal*.5));
    }
    const doubled=normal*2;
-   if(normal>0&&b.enemy.hp<=doubled){
+   const hpAtCore=triple?Math.max(1,b.enemy.hp-outgoing.filter(h=>h!==core).reduce((sum,h)=>sum+h.damage,0)):b.enemy.hp;
+   if(normal>0&&hpAtCore<=doubled){
      let remaining=Math.max(0,b.enemy.hp-1);
-     for(const h of outgoing.filter(h=>h!==core)){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
-     // Replace this one hit's combo increment with the exact special 2x hit.
+     const prior=outgoing.filter(h=>h!==core);
+     for(let i=0;i<prior.length;i++){const h=prior[i],reserve=Math.min(Math.max(0,remaining-1),prior.length-1-i);h.damage=Math.min(h.damage,Math.max(0,remaining-reserve));remaining-=h.damage;}
      if(core.comboBonus){
        b.grid.teamCombos=(b.grid.teamCombos??[]).filter(c=>!(c.tick===tick&&c.to===core.to&&c.from.includes(core.from)));
        delete core.comboBonus;
      }
      core.damage=doubled;core.analyzed=true;core.rainFinalCritical=true;
-     f.finished={tick,side:core.from,damage:doubled,normalDamage:normal};
+     f.finished={tick,side:core.from,damage:doubled,normalDamage:normal,chain:!!triple};
      reportGrid(b,'血涙アナライザー：コアショットのクリティカル威力×2。最後の一撃！');
      return;
    }
  }
- // Do not let a simultaneous ordinary hit steal the intended last strike.
- // On this floor the player gets a finite opportunity; KO or elapsed window
- // lets an alternate victory remain possible.
+ // Preserve the authored last-shot opportunity, with the original finite fallback.
  let remaining=Math.max(0,b.enemy.hp-1);
  for(const h of outgoing){h.damage=Math.min(h.damage,remaining);remaining-=h.damage;}
  if(remaining===0&&outgoing.length&&!f.deadline){
@@ -5521,7 +5598,7 @@ function planGridActor(battle, side) {
   }
   // Introduce the readable wind-up once it can actually threaten the party.
   // After that Hellor and the machine still use their established planner.
-  if(side==="enemy"&&(hellorPattern||giantPattern)&&!actor.stagePatternIntroduced&&canChoose("fire")){
+  if(side==="enemy"&&(hellorPattern||giantPattern)&&(!actor.stagePatternIntroduced||rainFinalFight&&(actor.decision??0)%3===0)&&canChoose("fire")){
     const spec=characterCommand(actorName(side),"fire",COMMANDS.fire,side),origin=grid[side];
     const candidate=opposingSides(battle,side).find(id=>{
       const cells=stagePatternCells(grid,origin,spec,patternAxis(origin,grid[id]));
@@ -5530,6 +5607,10 @@ function planGridActor(battle, side) {
     if(candidate&&reserve(battle,side,"fire",undefined,candidate)){
       actor.stagePatternIntroduced=true;actor.previousAction="fire";actor.decision=(actor.decision??0)+1;return;
     }
+  }
+  if(side==="enemy"&&rainFinalFight&&actor.stagePatternIntroduced&&(actor.decision??0)%3===1&&canChoose("heavy")){
+    const target=opposingSides(battle,side).filter(id=>actorName(id)!=="ロザ"&&footprint(grid[id]).some(p=>straight(grid[side],p,6)))[0];
+    if(target&&reserve(battle,side,"heavy",undefined,target)){actor.previousAction="heavy";actor.decision=(actor.decision??0)+1;return;}
   }
   const opener=grid.authoredOpening?.opener;
   if(enemySide&&opener?.side===side&&battle.tick===0&&battle[opener.target]?.hp&&
@@ -5852,6 +5933,7 @@ function spawnPierrotArm(battle,tick){
 function advanceGrid(battle, tick) {
   battle.grid.moveFailures={};
   battle.grid.candleCutinTick=null;
+  if(rainFinalFight){battle.grid.rainFinalQuotes=[];battle.grid.rainTriple=null;}
   const sides = gridSides(battle).filter(side => battle[side].hp > 0);
   // Eligibility is frozen before the slot: simultaneous hits that first cause KO
   // leave the body on the map. Only an actual subsequent attack hit removes it.
@@ -6002,6 +6084,7 @@ function advanceGrid(battle, tick) {
   for (const [side, { command, targets }] of attacks) {
     if (stopped.has(side)) continue;
     actions[side].performedTarget = targets[0];
+    if(rainFinalFight&&actorName(side)==="那由多"&&actions[side].commandId==="fire"&&nayutaTrained())rainFinalQuote(battle,"那由多",side,"ロザ！つないで！",tick);
     if(command.pattern==="candleEnd"){
       battle.grid.candleReleased=true;battle.grid.candleCutinTick=tick;
       reportGrid(battle,targets.length?"ピエロのキャンドルエンド！":"ピエロのキャンドルエンド！ 範囲外へ退避した。");
@@ -6398,7 +6481,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';
@@ -7608,7 +7691,9 @@ function bindGridMotion(layer, {
       const travel = offset(from, cell);
       const moved = travel.x !== 0 || travel.y !== 0;
       const target = command?.performedTarget ?? command?.targetSide ?? targetFor(battle, side);
-      const facing = previous[target] ? offset(from, previous[target]) : { x: 0, y: 1 };
+      const rainFinalAim=!!battle.grid.rainFinalDefense&&actorName(side)==="レイン"&&PARTY_SIDES.includes(side);
+      const rainTarget=rainFinalAim?(battle.grid[target]??battle.grid.enemy??previous.enemy):null;
+      const facing = rainTarget ? {x:rainTarget.x-cell.x+((rainTarget.span||1)-(cell.span||1))/2,y:rainTarget.y-cell.y+((rainTarget.span||1)-(cell.span||1))/2} : previous[target] ? offset(from, previous[target]) : { x: 0, y: 1 };
 
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
@@ -7644,7 +7729,7 @@ function bindGridMotion(layer, {
       node.classList.toggle("grid-unit-down", battle[side].hp === 0);
       node.dataset.stance = next?.status === "pending" ? next.commandId : "";
       const namedActor=node.dataset.actor;
-      const poseHeading=mood==='cheer'?victoryHeading(namedActor):null;
+      const poseHeading=mood==='cheer'&&!rainFinalAim?victoryHeading(namedActor):null;
       node.dataset.victory=poseHeading?'pose':mood;
       const presentation=spriteContext(side);
       const authoredOn=!!presentation.enabled;
@@ -7653,7 +7738,7 @@ function bindGridMotion(layer, {
       const releasedFox=processed&&side==="enemy"&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&battle[side].hp>0;
       const targetForArt=command?.performedTarget??command?.targetSide??targetFor(battle,side,presentation.target);
       const currentTarget=previous[targetForArt]??battle.grid[targetForArt];
-      const artAim=currentTarget?{
+      const artAim=rainFinalAim?facing:currentTarget?{
         x:currentTarget.x-from.x+((currentTarget.span||1)-(from.span||1))/2,
         y:currentTarget.y-from.y+((currentTarget.span||1)-(from.span||1))/2
       }:facing;
@@ -8501,6 +8586,11 @@ use("next/battle/entry.js");
 @media (max-width:559px) and (min-height:201px) and (max-height:425px) {
  body.battle-compact #battle-main .battle-snug-tray .controls #undo-reservation { flex:1.6 1 0;padding-inline:2px;font-size:10px; }
 }
+</style>
+<style>
+#battle-main #commands>button[data-tight-command-name]{container-type:inline-size;}
+#battle-main #commands>button[data-tight-command-name]>.command-name{display:block;min-width:0;max-width:100%;white-space:nowrap;word-break:keep-all;overflow:visible;text-align:center;line-height:1.1;font-size:clamp(6px,1.65vw,11px);}
+@supports(font-size:1cqi){#battle-main #commands>button[data-tight-command-name]>.command-name{font-size:min(1em,calc(100cqi / var(--command-name-glyphs,8.4)));}}
 </style>
 </body>
 </html>
