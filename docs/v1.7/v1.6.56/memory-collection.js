@@ -35,7 +35,8 @@ const people=Object.freeze({
 
 const loadedMemoryImages=new Map();let preloadPromise=null;
 const urlFor=file=>new URL(file,base).href;
-const requiredMemoryUrls=()=>[...new Set([...Object.values(people).map(p=>urlFor(p[0])),...gestureFiles.map(p=>urlFor("story-assets/"+p+"?v=1226"))])];
+const awakeningStill='story-assets/awakening-bed.webp?v=soft1225';
+const requiredMemoryUrls=()=>[...new Set([...Object.values(people).map(p=>urlFor(p[0])),...gestureFiles.map(p=>urlFor("story-assets/"+p+"?v=1226")),urlFor(awakeningStill)])];
 function preloadStatus(){
  const values=[...loadedMemoryImages.values()];
  return {total:values.length,pending:values.filter(x=>x.state==="pending").length,failed:values.filter(x=>x.state==="failed").length};
@@ -87,6 +88,9 @@ function install(){
  .mem-prop.bed{left:7%;bottom:5%;width:45%;height:26%;border:2px solid #a9c4d4;border-radius:10px;background:linear-gradient(#d4e6e9 0 35%,#516a82 36% 61%,#233640 62%);box-shadow:0 5px 0 #243748}
  .mem-prop.monitor{left:7%;top:8%;width:29%;height:23%;border:3px solid #263748;border-radius:4px;background:repeating-linear-gradient(0deg,#1b3e55 0 7%,#2f6071 8% 10%);box-shadow:0 0 12px #a2d8ea75}
  .mem-prop.monitor:after{content:"";position:absolute;inset:30% 5%;background:linear-gradient(135deg,transparent 40%,#7bf6df 41% 47%,transparent 48% 55%,#7bf6df 56% 61%,transparent 62%)}
+ .mem-awakening-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;z-index:1;pointer-events:none}
+ .mem-scene.mem-gesture .mem-awakening-still{animation:mem-fade 1.35s ease-in both}
+ @media(prefers-reduced-motion:reduce){.mem-scene.mem-gesture .mem-awakening-still{animation-duration:.18s!important}}
  .mem-scene[data-episode=ep01] [data-person=メイジ]{height:56%;rotate:-15deg;translate:0 -4%;z-index:3}
  .mem-scene[data-episode=ep01] [data-person=レイン]{height:85%}
  .mem-prop.scarf{z-index:3;left:43%;top:44%;width:16%;height:6%;border-radius:35% 10% 40% 10%;background:#c33c33;transform:rotate(18deg);box-shadow:0 2px 1px #672226}
@@ -142,6 +146,17 @@ function install(){
   #burn-dialog:has(.mem-episode-preview) #burn-choice{font-size:11px;line-height:1.25}
  }
 
+ @media(orientation:landscape) and (max-height:350px){
+  #burn-dialog[open]:has(.mem-episode-preview){padding:6px;gap:2px}
+  #burn-dialog:has(.mem-episode-preview) h2{font-size:13px;line-height:1.15;margin:0}
+  #burn-dialog:has(.mem-episode-preview)>p:not(#burn-choice):not(#burn-intro){font-size:11px;line-height:1.24;margin:0}
+  #burn-dialog:has(.mem-episode-preview) #burn-categories button{min-height:24px;padding:2px}
+  #burn-dialog:has(.mem-episode-preview) #burn-card-position{font-size:10.5px;margin:1px 0 2px}
+  #burn-dialog:has(.mem-episode-preview) .burn-card-title{font-size:15px!important;line-height:1.2}
+  #burn-dialog:has(.mem-episode-preview) #burn-actions{padding:2px 0}
+  #burn-dialog:has(.mem-episode-preview) #burn-actions button{min-height:30px;padding-block:2px}
+  #burn-preview>.mem-episode-preview>.mem-scene{min-height:clamp(70px,27dvh,120px)!important}
+ }
  .mem-card[data-ash]{background:radial-gradient(ellipse,#30211d,#15131a);border-color:#58392b}.mem-card[data-ash] .mem-scene{filter:grayscale(1) brightness(.25);opacity:.4}.mem-card[data-ash] .mem-caption{color:transparent;text-shadow:0 0 8px #ac7757}
  .mem-sense{font:700 clamp(22px,7vw,46px) serif;color:#ffe3ac;text-shadow:0 0 15px #f38c44;}
  .mem-preview .mem-scene{height:clamp(92px,27dvh,192px)}
@@ -218,7 +233,10 @@ const tableaux=Object.freeze({
 });
 function scene({id,cast=[],location="room",sense=null,lost=[],fallback}={}){
  install();const div=make("div","mem-scene");div.dataset.place=location;
- const tableau=tableaux[id];if(tableau){div.dataset.episode=id;cast=tableau.cast;for(const prop of tableau.props){const p=make("span","mem-prop "+prop);p.setAttribute("aria-hidden","true");div.append(p);}}
+ const tableau=tableaux[id];if(tableau){div.dataset.episode=id;cast=tableau.cast;
+  if(id==="ep01"&&!cast.some(n=>lost.includes(n))&&!memoryAssetFailed(awakeningStill)){
+   const still=make("img","mem-awakening-still");still.src=urlFor(awakeningStill);still.alt="医療ベッドに黒い服のまま横たわるメイジと傍らのレイン";div.append(still);return div;
+  }for(const prop of tableau.props){const p=make("span","mem-prop "+prop);p.setAttribute("aria-hidden","true");div.append(p);}}
  if(sense)div.append(make("span","mem-sense",({ear:"◖",vision:"◉",balance:"◇"})[sense]||""));
  else for(const n of cast)div.append(figure(n,lost,fallback));
  return div;
