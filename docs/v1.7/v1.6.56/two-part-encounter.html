@@ -2857,6 +2857,10 @@ const algenonBurnUI=burnFight?(()=>{
   @media(max-height:460px){#burn-preview .mem-scene{height:clamp(92px,34dvh,150px)!important;min-height:92px}#burn-dialog h2{font-size:14px;margin:0}#burn-dialog p{margin:2px 0}#burn-choice{min-height:18px}#burn-actions button{min-height:34px}#burn-categories button{min-height:28px}}
  #burn-dialog[data-reject]{box-shadow:0 0 25px #e64c3990}
  #roza-gift[hidden]{display:none!important}
+ #roza-gift{box-sizing:border-box;min-width:0!important;max-width:100%;padding:2px!important;container-type:inline-size;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.08;text-align:center}
+ #roza-gift .gift-label{display:block;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.08;font-size:11px}
+ #roza-gift[data-long-label] .gift-label{font-size:clamp(8px,2.2vw,11px)}
+ @supports(font-size:1cqi){#roza-gift[data-long-label] .gift-label{font-size:clamp(8px,calc(100cqi / 8.4),11px)}}
  #burn-dialog[data-empty-memory] #burn-categories,#burn-dialog[data-empty-memory] #burn-card-position,#burn-dialog[data-empty-memory] #burn-previous,#burn-dialog[data-empty-memory] #burn-next,#burn-dialog[data-empty-memory] #burn-confirm,#burn-dialog[data-empty-memory] > p:not(#burn-choice){display:none!important}
  #burn-dialog[data-empty-memory] #burn-preview{border:0;background:transparent;box-shadow:none;min-height:0}
  #burn-dialog[data-empty-memory] #burn-scroll{touch-action:auto;pointer-events:none}
@@ -3029,7 +3033,8 @@ const giftDialog=burnFight?document.createElement("dialog"):null;let giftResume=
  if(rozaGiftButton){
   rozaGiftButton.type="button";rozaGiftButton.id="roza-gift";rozaGiftButton.textContent="ロザの餞別";
   rozaGiftButton.title=finalDuel?"アルゲノンを5ターン怯ませる。1回限り":"グスタフ以外の幹部を10ターン硬直。1回限り";
-  rozaGiftButton.style.cssText="font-size:11px;min-width:0;padding:3px 5px;color:#ffe4ba;border-color:#d8ac66;white-space:nowrap";
+  rozaGiftButton.style.cssText="font-size:11px;min-width:0;max-width:100%;padding:2px;color:#ffe4ba;border-color:#d8ac66;white-space:normal";
+  const giftLabel=document.createElement("span");giftLabel.className="gift-label";giftLabel.textContent="ロザの餞別";rozaGiftButton.replaceChildren(giftLabel);
   el("start").after(rozaGiftButton);
   giftDialog.id="roza-gift-dialog";giftDialog.setAttribute("aria-label",rozaGiftName(battle));giftDialog.style.cssText="width:min(92vw,500px);max-height:92dvh;overflow:auto;border:1px solid #d8ac66;border-radius:8px;background:#211925;color:#ffebd4;padding:12px";
   document.body.append(giftDialog);
@@ -4375,7 +4380,7 @@ function render(processed) {
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open&&!algenonBurnUI?.isOpen():bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
-   if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);rozaGiftButton.textContent=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
+   if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);const label=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.firstElementChild.textContent=label;rozaGiftButton.toggleAttribute("data-long-label",label==="スタングレネード");rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?rozaGiftName(battle,true):'');
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter){

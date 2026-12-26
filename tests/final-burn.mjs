@@ -207,3 +207,5 @@ const riri=FINAL_BURNS.find(x=>x.id==="riri");check(art.burnBeforeMessage(riri)=
 check(html.includes('heading.textContent="炎のさだめ　["+fighterName(battle,"player")+"]"'),"memory heading uses live forgotten name");
 
 const scarfBattle=setup();check(art.scarfRecognition(scarfBattle)==="赤いマフラー","scarf recognized before EP02");commitFinalBurn(scarfBattle,"ep02");check(art.scarfRecognition(scarfBattle)==="バリア装置"&&art.forgottenCombatText(scarfBattle,"赤いマフラーを使った")==="バリア装置を使った","after compassion loss only barrier device");check(art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="ep02"))==="メイジは思いやりの意味を失った。\nバリア装置。それ以上のものではない。","EP02 keeps loss statement followed by recognition");
+
+check(html.includes('#roza-gift[data-long-label] .gift-label{font-size:clamp(8px,calc(100cqi / 8.4),11px)}')&&html.includes('overflow-wrap:anywhere')&&html.includes('rozaGiftButton.firstElementChild.textContent=label'),"gift label fits width and wraps rather than overflowing");
