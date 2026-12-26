@@ -1596,7 +1596,8 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply-title{color:#b5ffdf;font:800 clamp(16px,5vw,31px) system-ui;letter-spacing:.15em}
 .final-supply-cast{position:relative;isolation:isolate;width:100%;display:flex;align-items:end;justify-content:center;gap:clamp(10px,3vw,30px);height:clamp(54px,24vh,160px)}
 .final-supply-cast canvas{width:auto;height:100%;object-fit:contain}
-.final-supply-cast canvas:last-child{height:63%}
+.final-supply-cast canvas[aria-label="メイ"]{height:63%}
+.final-supply-cast canvas[aria-label="コロ"]{height:41%}
 .final-supply-cast canvas{z-index:1}
 .final-supply-crowd{position:absolute;inset:3% 5% 0;display:flex;align-items:end;justify-content:space-between;opacity:.64;filter:drop-shadow(0 0 5px #a6e6c377)}
 .final-supply-crowd i{height:87%;width:15%;background:#132434;clip-path:polygon(43% 3%,58% 3%,67% 11%,67% 23%,62% 29%,77% 34%,94% 69%,79% 75%,69% 51%,69% 72%,75% 100%,56% 100%,50% 77%,47% 100%,29% 100%,34% 72%,31% 54%,20% 75%,7% 69%,22% 35%,39% 29%,32% 22%,33% 10%)}
@@ -1609,7 +1610,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply-lines b{color:#b5ffdf;margin-inline-end:.5em}
 .final-supply-recovery{font:800 clamp(13px,4vw,19px) system-ui;color:#c6ffe0;margin:0}
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
-@media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
+@media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas[aria-label="メイ"]{animation-delay:.09s}.final-supply-cast canvas[aria-label="コロ"]{animation-delay:.18s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
 <script src="../../v1.6.56/memory-collection.js?v=nullall1226"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
@@ -2352,12 +2353,12 @@ const supplyRules=(()=>{
       !bridge.freeVersus&&!bridge.networkVersus&&!bridge.networkView&&!bridge.practice&&!bridge.tutorial&&!bridge.fieldEncounter&&!bridge.revisit);
   }
   function resolve(battle,maxStamina){
-    if(battle?.phase!=="running"||battle.finalSupply||!battle.grid||battle.tick<5||battle.grid.finalMonitorTick===battle.tick)return null;
+    if(battle?.phase!=="running"||battle.finalSupply||!battle.grid||battle.tick<9||battle.grid.finalMonitorTick===battle.tick)return null;
     const foe=battle.enemy,allies=PARTY_SIDES.filter(side=>battle[side]?.hp>0&&!battle.grid?.[side]?.retired).map(side=>[side,battle[side]]);
     if(!allies.length||!foe?.hp)return null;
     const need=allies.some(([,a])=>a.maxHp-a.hp>=Math.ceil(a.maxHp*.2)||maxStamina-a.stamina>=3);
-    if(!need&&foe.hp>foe.maxHp*.62&&battle.tick<12)return null;
-    const received=allies.map(([side,a])=>{const hp=Math.min(Math.max(0,a.maxHp-a.hp),Math.ceil(a.maxHp*.2)),stamina=Math.round(Math.min(Math.max(0,maxStamina-a.stamina),3)*100)/100;a.hp+=hp;a.stamina=Math.min(maxStamina,Math.round((a.stamina+stamina)*100)/100);return {side,hp,stamina};});
+    if(!need&&foe.hp>foe.maxHp*.62&&battle.tick<16)return null;
+    const received=allies.map(([side,a])=>{const hp=Math.max(0,a.maxHp-a.hp),stamina=Math.round(Math.max(0,maxStamina-a.stamina)*100)/100;a.hp=a.maxHp;a.stamina=maxStamina;return {side,hp,stamina};});
     return battle.finalSupply={tick:battle.tick,rain:true,received,hp:received.reduce((n,a)=>n+a.hp,0),stamina:received.reduce((n,a)=>n+a.stamina,0)};
   }
   function sprite(name,file,rect,width,height){
@@ -2368,25 +2369,26 @@ const supplyRules=(()=>{
     return c;
   }
   function make(supply){
-    const wrap=document.createElement("section");wrap.className="final-supply";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","アンジェとメイの補給");
+    const wrap=document.createElement("section");wrap.className="final-supply";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","アンジェ・メイ・コロの補給");
     const title=document.createElement("strong");title.className="final-supply-title";title.textContent="補給到着";
     const cast=document.createElement("div");cast.className="final-supply-cast";
     cast.append(sprite("アンジェ","sprite-art/recast-ange-redraw-battle.webp",[32,22,62,101],62,101),
-      sprite("メイ","sprite-art/recast-redraw-mei-1220.webp",[44,53,39,66],39,66));
+      sprite("メイ","sprite-art/recast-redraw-mei-1220.webp",[44,53,39,66],39,66),
+      sprite("コロ","rescue-koro.webp",[20,10,64,64],64,64));
     const arrival=document.createElement("p");arrival.className="final-supply-arrival";
-    arrival.textContent="地上の街から、ロザが助けた親子、武器屋、研究者、シェルターの住人たちが駆けつけた。遠くで号砲が響く。";wrap.dataset.groundReinforcement="true";
+    arrival.textContent="アンジェ、メイ、コロが駆けつけた。地上の街から、ロザが助けた親子、武器屋、研究者、シェルターの住人たちもやってきた。遠くで号砲が響く。";wrap.dataset.groundReinforcement="true";
     const crowd=document.createElement("div");crowd.className="final-supply-crowd";crowd.setAttribute("aria-hidden","true");
     for(const cls of ["parent","child","resident","resident second"]){
       const figure=document.createElement("i");figure.className=cls;crowd.append(figure);
     }
     cast.prepend(crowd);
     const lines=document.createElement("div");lines.className="final-supply-lines";
-    for(const [name,words] of [["武器屋","持っていけ！　まだ使える装備だ！"],["研究者","予備電源と補給を持ってきました！"],["アンジェ","みんな避難させたよ！"],["親","この子を助けてもらった。今度は、私たちの番だよ。"],["避難民","退路はこっちで見てる。"],["メイ","ワン！"]]){
+    for(const [name,words] of [["武器屋","持っていけ！　まだ使える装備だ！"],["研究者","予備電源と補給を持ってきました！"],["アンジェ","みんな避難させたよ！"],["親","この子を助けてもらった。今度は、私たちの番だよ。"],["避難民","退路はこっちで見てる。"],["コロ","ワン！"]]){
       const line=document.createElement("div"),tag=document.createElement("b");
       tag.textContent=name;line.append(tag,document.createTextNode("「"+words+"」"));lines.append(line);
     }
     const handoff=document.createElement("p");handoff.className="final-supply-arrival";
-    handoff.textContent="住人が救急箱を差し出し、メイが予備電源を運んできた。地上の仲間全員に補給が届く。";
+    handoff.textContent="住人が救急箱を差し出し、メイが予備電源を運んできた。戦闘中の仲間のHP・STが全回復した。";
     const recovered=document.createElement("p");recovered.className="final-supply-recovery";
     const effects=[supply.hp?"HP ＋"+supply.hp:"",supply.stamina?"ST ＋"+supply.stamina:""].filter(Boolean);
     recovered.textContent=supply.received.map(a=>fighterName(battle,a.side)+"："+([a.hp?"HP ＋"+a.hp:"",a.stamina?"ST ＋"+a.stamina:""].filter(Boolean).join("　")||"満タン")).join("　");
@@ -3307,7 +3309,7 @@ async function mageCutinAsset(name,key){
  return loadCutinAsset(name,key);
 }
 function preloadCutinArt(){
- if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-canon-1227.webp?v=1227"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
+ if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3857,7 +3859,7 @@ function presentBattleTick(processed,done){
    let page=0,ended=false,advanced=false;
    const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
-    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-canon-1227.webp?v=1227",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
+    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-balanced-1227.webp?v=1227",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
@@ -4060,7 +4062,7 @@ function stepBattle() {
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
     el("battle-main").dataset.finalSupply="delivered";
-    battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェとメイ、避難民が地上の仲間を支援した。"+
+    battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェ・メイ・コロ、避難民が地上の仲間を支援した。HP・ST全回復。"+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
   }

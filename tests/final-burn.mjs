@@ -248,4 +248,14 @@ check(html.includes('intro.textContent="人間性を火に焚べて、力に変�
 
 check(!html.includes("finalBurnWeight(chosen.id).toFixed(2)")&&!html.includes("nextPower.toFixed(2)")&&html.includes("攻防・HP・ST ×${power.toFixed(2)}")&&html.includes("finalBurnFactor(f.used).toFixed(2)"),"no individual or projected multiplier leak; actual cumulative stays visible");
 
-check((html.match(/algenon-final-bite-canon-1227\.webp\?v=1227/g)||[]).length===2,"style-consistent final bite artwork is preloaded and used at the last manual hit");
+check((html.match(/algenon-final-bite-balanced-1227\.webp\?v=1227/g)||[]).length===2,"style-consistent final bite artwork is preloaded and used at the last manual hit");
+
+const supplySource=html.slice(html.indexOf("const supplyRules=(()=>"),html.indexOf("const finalSupplyEnabled="));
+const supplyAPI=new Function("PARTY_SIDES",supplySource+";return supplyRules")(["player","ally1","ally2","ally3"]);
+const supplyFixture=(tick,damaged=true)=>({phase:"running",tick,grid:{ally3:{retired:true}},enemy:{hp:900,maxHp:1000},player:{hp:damaged?30:100,maxHp:100,stamina:damaged?2:12},ally1:{hp:damaged?45:120,maxHp:120,stamina:damaged?4:12},ally2:{hp:0,maxHp:100,stamina:0},ally3:{hp:50,maxHp:100,stamina:1}});
+check(supplyAPI.resolve(supplyFixture(8),12)===null,"Rain support starts no earlier than turn 9");
+const support=supplyFixture(9),delivery=supplyAPI.resolve(support,12);
+check(delivery.hp===145&&delivery.stamina===18&&support.player.hp===100&&support.player.stamina===12&&support.ally1.hp===120&&support.ally1.stamina===12,"Ange Mei Koro full HP/ST recovery for active living party");
+check(support.ally2.hp===0&&support.ally3.hp===50&&supplyAPI.resolve(support,12)===null,"full supply does not revive retired/dead allies and fires once");
+check(supplyAPI.resolve(supplyFixture(15,false),12)===null&&supplyAPI.resolve(supplyFixture(16,false),12)!==null,"late unconditional fallback at turn 16");
+check(html.includes('sprite("コロ","rescue-koro.webp"')&&html.includes('["コロ","ワン！"]')&&html.includes("アンジェ・メイ・コロの補給"),"Koro sprite arrives with Ange and Mei and dog line is attributed correctly");
