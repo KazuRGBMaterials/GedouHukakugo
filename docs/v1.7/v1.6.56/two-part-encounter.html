@@ -2003,8 +2003,15 @@ const executiveDelays={enemy2:2,enemy3:2,enemy4:4,enemy5:4,enemy6:4};
 const enemyOpeningDelay=(battle,side)=>Math.max(battle.grid?.addedRules?.enemyOpeningDelay??0,
   battle.grid?.authoredOpening?.delayBySide?.[side]??0,
   intersticeLane&&(side==="enemy"||side==="enemy2")?3:0,
-  executiveWaves&&Object.hasOwn(executiveDelays,side)?executiveDelays[side]+(battle.gift?3:0):0);
+  executiveWaves&&Object.hasOwn(executiveDelays,side)?executiveDelays[side]:0,battle[side]?.giftStunUntil??0);
 
+function canUseRozaGift(b){return !!parent.shakudo.giftAvailable&&executiveWaves&&b.phase!=="finished"&&b.player.hp>0&&!b.gift&&["enemy2","enemy3","enemy4","enemy5","enemy6"].some(id=>b[id]?.hp>0);}
+function useRozaGift(b){
+ if(!canUseRozaGift(b))return [];
+ const affected=["enemy2","enemy3","enemy4","enemy5","enemy6"].filter(id=>b[id]?.hp>0); b.gift=true;
+ for(const id of affected){const a=b[id];a.actions=[];a.recoveryReserved=0;a.giftStunUntil=b.tick+10;}
+ b.events.unshift("ロザからの餞別！ 武人以外の"+affected.length+"人が10ターン硬直。");return affected;
+}
 // Chapter 13 only: each sacrifice is a distinct, irreversible choice for this attempt.
 const FINAL_BURNS=Object.freeze([
  {id:"rain",label:"レイン",memory:"ただ、まっすぐにこちらを見ている。やがて、小さく手を振った。",lost:["レイン"]},
@@ -2047,7 +2054,7 @@ const finalBurnCanChoose=(b,id)=>{
  const f=finalBurnState(b),choice=FINAL_BURNS.find(x=>x.id===id);
  if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id)||!f.allowed.includes(id)||f.newCount>=f.limit)return false;
  if(id==="rain"&&f.used.length!==FINAL_BURNS.length-1)return false;
- return f.lastTick!==b.tick||(b.tick===0&&f.openingCount<5);
+ return true;
 };
 function initializeFinalBurn(b){
  const duel=isFinalDuel(parent.shakudo),sixFight=executiveWaves;
@@ -2055,24 +2062,31 @@ function initializeFinalBurn(b){
  const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")).map(x=>x.id);
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
  const power=finalBurnFactor(used),baseHp=b.player.maxHp;
- b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:5,openingCount:0,newCount:0,lastTick:-1,baseHp,baseStamina:MAX_STAMINA};
+ b.grid.finalBurn={used,allowed,duel,limit:allowed.length,newCount:0,baseHp,baseStamina:MAX_STAMINA};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
  if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
  else for(const id of Object.keys(b).filter(x=>/^enemy\d*$/.test(x)&&b[x]?.hp))b[id].hp=b[id].maxHp=Math.round(b[id].maxHp*1.25);
  return b;
 }
+const BURN_MEANINGS=Object.freeze({ep01:"自分という存在の意味",ep02:"思いやりの意味",ep03:"仲間の意味",ep04:"勇気の意味",ep05:"受け入れることの意味",ep06:"ただいまという言葉の意味",ep07:"自由の意味",ep08:"幸福の意味",ep09:"喪失の意味",ep10:"愛の意味",ep11:"帰る場所の意味"});
+function burnLossMessage(choice){
+ if(BURN_MEANINGS[choice.id])return "メイジは"+BURN_MEANINGS[choice.id]+"を失った。";
+ if(choice.sense)return "メイジは"+({ear:"片耳の聴覚",red:"正常な色覚",tilt:"平衡感覚"}[choice.sense])+"を失った。";
+ return "メイジは"+choice.label+"の記憶を失った。";
+}
 function commitFinalBurn(b,id){
  if(!finalBurnCanChoose(b,id))return null;
  const f=finalBurnState(b),a=b.player,choice=FINAL_BURNS.find(x=>x.id===id),oldHp=a.maxHp,oldSt=a.finalBurnStamina;
- f.used.push(id);f.lastTick=b.tick;f.newCount++;if(b.tick===0)f.openingCount++;
+ f.used.push(id);f.newCount++;
  const power=finalBurnFactor(f.used);
  a.finalBurnPower=power;
  a.maxHp=Math.round(f.baseHp*power);
  a.hp=Math.min(a.maxHp,a.hp+a.maxHp-oldHp);
  a.finalBurnStamina=Math.round(f.baseStamina*power*100)/100;
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
- b.events.unshift("火に焚べた："+choice.label+"。攻撃・防御・HP・ST ×"+power.toFixed(2)+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
+ b.events.unshift(burnLossMessage(choice));
+  b.events.unshift("火に焚べた："+choice.label+"。攻撃・防御・HP・ST ×"+power.toFixed(2)+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
  return choice;
 }
 function applyFinalBurnHits(b,hits){
@@ -2654,10 +2668,13 @@ const algenonBurnUI=burnFight?(()=>{
  style.textContent=`
  #burn-open,#burn-open-compact{white-space:pre-line;line-height:1.05;font-size:clamp(10px,2.7vw,13px);min-width:0;padding:3px 4px;color:#ffe7b2;background:linear-gradient(#67392a,#2d1924);border:1px solid #f2a965;font-weight:750}
  #burn-open-compact{display:none!important} #battle-main.battle-snug #burn-open-compact{display:block!important;flex:1.45 1 0;min-height:29px}
- #burn-dialog{width:min(94vw,600px);max-height:min(91dvh,720px);overflow:auto;background:#20111a;color:#ffe6ce;border:1px solid #f39e62;border-radius:12px;padding:10px;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
- #burn-dialog::backdrop{background:#120814d9}
+ #burn-dialog{width:min(94vw,600px);height:min(calc(var(--gedou-visible-height,100dvh) - 16px),720px);max-height:calc(var(--gedou-visible-height,100dvh) - 16px);overflow:hidden;background:#20111a;color:#ffe6ce;border:1px solid #f39e62;border-radius:12px;padding:10px;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
+ #burn-dialog[open]{display:flex;flex-direction:column;gap:4px;margin:auto}
+  #burn-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #burn-dialog h2,#burn-dialog>p,#burn-actions{flex:0 0 auto}
+  #burn-dialog::backdrop{background:#120814d9}
  #burn-dialog h2{font-size:18px;margin:0 0 5px} #burn-dialog p{margin:6px 0;font-size:13px;line-height:1.4}
- #burn-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:40dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+ #burn-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-height:0;overflow:visible;touch-action:pan-y}
  #burn-options h3{grid-column:1/-1;font-size:12px;margin:3px 0;color:#ddb796}
  #burn-options button[hidden]{display:none!important}
  #burn-options .mem-scene{height:clamp(42px,11vw,72px);border-color:#71524e}
@@ -2670,9 +2687,9 @@ const algenonBurnUI=burnFight?(()=>{
  #burn-preview .mem-card p{font-size:11px;line-height:1.3}
  #burn-options button .mem-label{display:block;line-height:1.15;padding-top:2px}
  #burn-dialog[data-burning] #burn-options{pointer-events:none}
- #burn-actions{position:sticky;bottom:0;background:#20111ae8;padding:4px 0}
+ #burn-actions{background:#20111a;padding:4px 0}
  #burn-dialog[data-vision]{background:#391a26}
- @media(max-height:460px){#burn-options{max-height:39dvh}#burn-preview .mem-preview .mem-scene{height:66px}}
+ @media(max-height:460px){#burn-options{grid-template-columns:repeat(5,minmax(0,1fr))}#burn-preview .mem-preview .mem-scene{height:66px}#burn-dialog h2{font-size:14px}#burn-dialog p{margin:2px 0}#burn-choice{min-height:20px}}
  #burn-options button{min-width:0;min-height:38px;padding:4px;font-size:clamp(10px,3vw,14px);white-space:pre-line;line-height:1.12;background:#35202b;color:#fff1d0;border:1px solid #a06543;border-radius:5px}
  #burn-options button:disabled{opacity:.5} #burn-options button[data-ash]{text-decoration:line-through}
  #burn-options button[data-rain]{border-color:#82c5fa;color:#bde5ff}
@@ -2695,7 +2712,8 @@ const algenonBurnUI=burnFight?(()=>{
  const actions=document.createElement("div");actions.id="burn-actions";
  const back=document.createElement("button");back.type="button";back.textContent="戦闘に戻る";
  const confirm=document.createElement("button");confirm.type="button";confirm.textContent="火に焚べる";confirm.disabled=true;
- actions.append(back,confirm);dialog.append(heading,stats,preview,options,choiceText,actions);document.body.append(dialog);
+ const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.append(preview,options);
+  actions.append(back,confirm);dialog.append(heading,stats,scroll,choiceText,actions);document.body.append(dialog);
  let chosen=null,resume=false,owner=null,burning=false;const ash=new Set();
  const album=window.GedouMemoryCollection;
  const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
@@ -2729,13 +2747,13 @@ const algenonBurnUI=burnFight?(()=>{
    if(!finalBurnCanChoose(battle,spec.id))return;
    chosen=spec;const visual=album?.preview(spec,{lost:lostNames(),fallback});preview.replaceChildren(...(visual?[visual]:[]));
    choiceText.textContent=spec.sense?spec.memory:"";refresh();
-   dialog.scrollTop=0;
+   scroll.scrollTop=0;
   };options.append(b);return b;
  });
  function refresh(){
   const f=finalBurnState(battle);if(!f)return;
   const power=finalBurnFactor(f.used);
-  stats.textContent=`焚べたもの ${f.used.length}/${FINAL_BURNS.length}　攻防・HP・ST ×${power.toFixed(2)}`+(!f.duel?`　六幹部戦 ${f.newCount}/5`:"")+(chosen?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
+  stats.textContent=`焚べたもの ${f.used.length}/${f.duel?FINAL_BURNS.length:f.allowed.length}　攻防・HP・ST ×${power.toFixed(2)}`+(!f.duel?`　六幹部戦・目安3〜5`:"")+(chosen?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
   const gone=new Set(lostNames());
   for(const b of controls){const id=b.dataset.burn,used=f.used.includes(id),ep=album?.ep(id),spec=FINAL_BURNS.find(x=>x.id===id);
    b.hidden=used&&!ash.has(id);b.disabled=burning||used||id!=="rain"&&!finalBurnCanChoose(battle,id);b.toggleAttribute("data-ash",used&&ash.has(id));
@@ -2754,13 +2772,12 @@ const algenonBurnUI=burnFight?(()=>{
   if(owner!==battle||!chosen)return;
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
-  audio.play("burnCommit");updateHearing();album?.animate(preview,result);chosen=null;confirm.disabled=true;refresh();render();choiceText.textContent="";
+  audio.play("burnCommit");updateHearing();album?.animate(preview,result);chosen=null;confirm.disabled=true;refresh();render();choiceText.textContent=burnLossMessage(result);
   const current=battle;
   setTimeout(()=>{
     if(owner!==current||battle!==current)return;
-    burning=false;delete dialog.dataset.burning;back.disabled=false;preview.replaceChildren();choiceText.textContent="焼け跡だけが残った。";
-    refresh();const f=finalBurnState(battle);
-    if(battle.tick!==0||f.openingCount>=5||f.newCount>=f.limit)setTimeout(()=>{if(owner===current)close()},240);
+    burning=false;delete dialog.dataset.burning;back.disabled=false;preview.replaceChildren();choiceText.textContent=burnLossMessage(result);
+    refresh();
   },matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
  };
  trigger.onclick=()=>{
@@ -2768,8 +2785,8 @@ const algenonBurnUI=burnFight?(()=>{
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
   owner=battle;chosen=null;burning=false;ash.clear();preview.replaceChildren();back.disabled=false;resume=!paused;
   if(resume){pauseClock();audio.setMusic(true);}
-  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚のうち、最大5つを火に焚べる。";
-  refresh();dialog.showModal();
+  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚から選ぶ。3〜5つが目安。";
+  refresh();dialog.showModal();scroll.scrollTop=0;
  };
  compactTrigger.onclick=trigger.onclick;
  function fitTilt(){
@@ -2784,9 +2801,9 @@ const algenonBurnUI=burnFight?(()=>{
   const f=finalBurnState(battle);if(!f)return;
   updateHearing();
   const running=battle.phase==="running";
-  trigger.textContent=`火に焚べる\n${f.used.length}/${FINAL_BURNS.length} ×${finalBurnFactor(f.used).toFixed(2)}`;
+  trigger.textContent=`火に焚べる\n${f.used.length}/${f.duel?FINAL_BURNS.length:f.allowed.length} ×${finalBurnFactor(f.used).toFixed(2)}`;
   trigger.disabled=!running||!battle.player.hp||cutinActive||!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id));
-  compactTrigger.disabled=trigger.disabled;compactTrigger.textContent="焚べる "+f.used.length+"/"+FINAL_BURNS.length;
+  compactTrigger.disabled=trigger.disabled;compactTrigger.textContent="焚べる "+f.used.length+"/"+(f.duel?FINAL_BURNS.length:f.allowed.length);
   main.toggleAttribute("data-burn-tilt",f.used.includes("balance"));
   main.toggleAttribute("data-burn-red",f.used.includes("vision"));
   if(f.used.includes("balance"))fitTilt();
@@ -2794,7 +2811,20 @@ const algenonBurnUI=burnFight?(()=>{
  }
  return {update,open:()=>trigger.click(),clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();delete main.dataset.burnTilt;delete main.dataset.burnRed;}};
 })():null;
-const interruptButtons=[];
+const rozaGiftButton=executiveWaves?document.createElement("button"):null;
+ if(rozaGiftButton){
+  rozaGiftButton.type="button";rozaGiftButton.id="roza-gift";rozaGiftButton.textContent="ロザの餞別";
+  rozaGiftButton.title="武人以外の幹部を10ターン硬直。1回限り";
+  rozaGiftButton.style.cssText="font-size:11px;min-width:0;padding:3px 5px;color:#ffe4ba;border-color:#d8ac66;white-space:nowrap";
+  el("start").after(rozaGiftButton);
+ }
+ function activateRozaGift(){
+  if(cutinActive||!useRozaGift(battle).length)return;
+  el("input-status").textContent="臆病者の一撃！ 武人以外の幹部が10ターン硬直した。";
+  render();
+ }
+ if(rozaGiftButton)rozaGiftButton.onclick=activateRozaGift;
+ const interruptButtons=[];
 const emergencyDodge=document.createElement("button");
 emergencyDodge.id="emergency-dodge";emergencyDodge.type="button";emergencyDodge.className="blue";
 const emergencyName=document.createElement("span");emergencyName.textContent="バリア開放";
@@ -3465,6 +3495,7 @@ function slot(className, text) {
 function makeTrack(actor, tick, side) {
   return Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
+    if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目：ロザの餞別による硬直";return node;}
     const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
     if (!action) return slot("beat", "·");
     if(action.interrupt){
@@ -3735,7 +3766,8 @@ function render(processed) {
   for (const side of sides) {
     const markedBy=Object.keys(battle.grid?.magneticMarks??{}).filter(id=>battle[id]?.hp&&battle.grid.magneticMarks[id]?.[side]);
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
-    const shield=barrierFor(battle[side],battle.tick);
+    if(battle[side].giftStunUntil>battle.tick)el(`${side}-resources`).textContent+=` · 硬直${battle[side].giftStunUntil-battle.tick}T`;
+     const shield=barrierFor(battle[side],battle.tick);
     if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
     const finale=battle.grid?.rainFinalDefense;
     if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/20 ／ 発生源不明のバリア '+finale.barrier+'/20';}
@@ -3928,7 +3960,8 @@ function render(processed) {
    if(battle.phase==='finished'&&versusMode==='team')el('battle-status').textContent=battle.outcome==='相打ち'?'引き分け':battle.outcome==='勝利'?'Aチーム 勝利':'Bチーム 勝利';
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
-  const gift=bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
+  const gift=executiveWaves?canUseRozaGift(battle)&&!cutinActive:bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
+   if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable;rozaGiftButton.disabled=!gift;rozaGiftButton.textContent=battle.gift?'餞別済':'ロザの餞別';}
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?'ロザからの餞別':'');
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter){
@@ -3941,6 +3974,7 @@ function render(processed) {
       bridge.done(!!battle.gift);
     }else el('reset').click();return}
     if(gift){
+       if(executiveWaves){activateRozaGift();return;}
       const affected=(six?FOE_SIDES.slice(1):FOE_SIDES).filter(s=>battle[s]?.hp>0);
       for(const s of affected){for(let i=0;i<3;i++)reserve(battle,s,"wait");}
       battle.gift=true;
@@ -4801,7 +4835,7 @@ function magneticForecasts(battle){
 const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side))&&isHigh(battle.grid,plannedPosition(battle,side));
 function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
-  if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)) return false;
+  if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)||battle.tick<(actor.giftStunUntil??0)) return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if(commandId==="nanashiHarvest"&&(!nanashiHarvestFight||side!=="enemy"||!battle.grid?.nanashiHarvestBooking))return false;
   if (commandId === "move"||commandId==="climb") {

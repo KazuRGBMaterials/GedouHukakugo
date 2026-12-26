@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const game=new URL('../docs/v1.7/v1.6.56/',import.meta.url);
 const html=readFileSync(new URL('two-part-encounter.html',game),'utf8');
 const deps=readFileSync(new URL('battle-deps.js',game),'utf8');
-const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
+const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
 
 const bridge={c:13,event:["アルゲノン",145,"メイジ",1,"last"]};
 const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery}=H(html,bridge);
@@ -20,7 +20,7 @@ check(b.enemy.hp===1450&&b.player.hp===220,"boss x10 HP, Mage unbuffed");
 const startEnemyHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[startEnemyHit]);
 check(startEnemyHit.damage===780&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from one torrent");
 for(let i=0;i<5;i++)check(!!commitFinalBurn(b,ids[i]),"opening burn "+(i+1));
-check(!commitFinalBurn(b,ids[5]),"sixth opening burn locked until next slot");
+check(finalBurnCanChoose(b,ids[5]),"sixth opening burn remains available");
 check(b.player.maxHp===Math.round(220*1.2**5)&&b.player.finalBurnStamina===Math.round(12*1.2**5*100)/100,"HP/ST compound without rounding drift");
 check(!commitFinalBurn(b,ids[0]),"a consumed option cannot repeat");
 check(!commitFinalBurn(b,rain),"Rain still refuses");
@@ -61,7 +61,7 @@ check(!!commitFinalBurn(full,"rain"),"actual battle accepts Rain after all other
 full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
 check(full.enemy.hp===0&&full.outcome==="勝利","actual grid attack defeats Algenon after all 23");
-const sixBridge={c:13,event:["六幹部",32,"メイジ",6,"six"]};
+const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
 const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
 function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
  const z=rr.createBattle(true,{}, {players:1,enemies:4,columns:5,rows:5,automatic:{player:auto}});z.player.hp=z.player.maxHp=500;z.enemy5=structuredClone(z.enemy);z.enemy6=structuredClone(z.enemy);z.grid.enemy5={x:2,y:1};z.grid.enemy6={x:2,y:3};z.grid.manualEnemySides=[];gg.settleGridSpawnsOrFallback(z);
@@ -69,7 +69,7 @@ function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.p
 const sixTest=sixSetup();check(sixTest.grid.finalBurn.allowed.length===14&&!sx.finalBurnCanChoose(sixTest,"rain")&&!sx.finalBurnCanChoose(sixTest,"roza"),"six: only episodes and senses allowed");
 for(const id of ["ep01","ep02","ear","vision","balance"])check(!!sx.commitFinalBurn(sixTest,id),"six burn "+id);
 sixTest.tick++;
-check(!sx.finalBurnCanChoose(sixTest,"ep03"),"six cap is five even across later ticks");
+check(sx.finalBurnCanChoose(sixTest,"ep03"),"six can burn more than five at any time");
 const foeHit={from:"player",to:"enemy2",damage:12,multiplier:1};check(!sx.applyFinalBurnHits(sixTest,[foeHit])&&foeHit.damage>12,"six boosted attack on second enemy, no final HP lock");
 const carried=H(html,{...bridge,burnedChoices:[...sixTest.grid.finalBurn.used]});
 const cb=carried.r.createBattle(true,{}, {players:1,enemies:1});cb.player.hp=cb.player.maxHp=220;cb.enemy.hp=cb.enemy.maxHp=145;carried.initializeFinalBurn(cb);carried.r.startBattle(cb);
@@ -81,3 +81,9 @@ for(const count of [0,3,5]){
  while(z.tick<160&&z.phase==="running"){rr.prepareInterruptAI(z);rr.advanceBattle(z)}
  console.log("SIX AI",count,z.phase,z.outcome,"ticks",z.tick,"hp",z.player.hp,"enemies left",gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length);if(count===0)check(z.outcome==="敗北","six without sacrifices loses under CPU trial");else check(z.player.hp>0&&gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length<6,"six with "+count+" sacrifices survives and defeats multiple enemies under CPU trial");
 }
+
+const all=sixSetup();const candidates=all.grid.finalBurn.allowed;for(const id of candidates)check(!!sx.commitFinalBurn(all,id),"all six candidates selectable within same turn: "+id);check(all.grid.finalBurn.used.length===14&&!sx.finalBurnCanChoose(all,"rain"),"all 14 and no people");
+check(sx.burnLossMessage(sx.FINAL_BURNS.find(c=>c.id==="ep04"))==="メイジは勇気の意味を失った。","courage loss wording");
+const gift=sixSetup();gift.tick=6;for(const side of gg.FOE_SIDES.filter(id=>gift[id])){gift[side].actions=[];rr.reserve(gift,side,"quick",undefined,"player");}
+check(sx.canUseRozaGift(gift),"gift available midfight");const held=sx.useRozaGift(gift);check(held.length===5&&gift.enemy.giftStunUntil===undefined,"only five executives stunned");check(held.every(id=>gift[id].actions.length===0&&gift[id].giftStunUntil===16),"existing reservations cancelled, 10 slots");check(!sx.canUseRozaGift(gift),"single use");for(let i=6;i<16;i++){gift.tick=i;check(held.every(id=>!rr.canReserve(gift,id,"wait")),"hard stun tick "+i);}
+gift.tick=16;check(held.every(id=>rr.canReserve(gift,id,"wait")),"after 10 slots, actions available again");
