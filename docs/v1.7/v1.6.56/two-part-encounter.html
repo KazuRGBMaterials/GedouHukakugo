@@ -2146,6 +2146,9 @@ const burnBeforeMessage=(choice,battleState)=>{
 const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
 const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
 const ALL_BURNED_LINE="私には忘れてはならないものがあった気がする";
+const EMPTY_MEMORY_LINE="まだ、火に焚べる記憶がない";
+const burnDisplayCount=b=>finalBurnComplete(b)?"0/0":`${finalBurnState(b)?.used.length??0}/${finalBurnState(b)?.limit??0}`;
+const emptyMemoryMessage=finalMoment=>finalMoment?ALL_BURNED_LINE:EMPTY_MEMORY_LINE;
 function rejectRainDestination(candidates,currentId,rng=Math.random){const other=candidates.filter(x=>x.id!==currentId),people=other.filter(x=>!x.sense&&!x.id.startsWith("ep"));const pool=people.length?people:other;return pool.length?pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]:null;}
 function burnLossMessage(choice){
  if(BURN_MEANINGS[choice.id])return "メイジは"+BURN_MEANINGS[choice.id]+"を失った。";
@@ -2830,6 +2833,12 @@ const algenonBurnUI=burnFight?(()=>{
   #burn-dialog[data-vision]{background:#391a26}
   @media(max-height:460px){#burn-preview .mem-scene{height:clamp(92px,34dvh,150px)!important;min-height:92px}#burn-dialog h2{font-size:14px;margin:0}#burn-dialog p{margin:2px 0}#burn-choice{min-height:18px}#burn-actions button{min-height:34px}#burn-categories button{min-height:28px}}
  #burn-dialog[data-reject]{box-shadow:0 0 25px #e64c3990}
+ #burn-dialog[data-empty-memory] #burn-categories,#burn-dialog[data-empty-memory] #burn-card-position,#burn-dialog[data-empty-memory] #burn-previous,#burn-dialog[data-empty-memory] #burn-next,#burn-dialog[data-empty-memory] #burn-confirm,#burn-dialog[data-empty-memory] > p:not(#burn-choice){display:none!important}
+ #burn-dialog[data-empty-memory] #burn-preview{border:0;background:transparent;box-shadow:none;min-height:0}
+ #burn-dialog[data-empty-memory] #burn-scroll{touch-action:auto;pointer-events:none}
+ #burn-dialog[data-empty-memory] #burn-choice{align-self:center;text-align:center;margin:12px 0;color:#e8dece}
+ #burn-dialog[data-empty-memory] #burn-return{margin-left:auto;flex:0 0 auto}
+
  #battle-main[data-burn-focus] #grid-viewport{position:relative;overflow:hidden!important;overflow:clip!important;overscroll-behavior:none}
  #burn-open{font-size:clamp(9px,2.4vw,12px)!important;white-space:pre-line!important;line-height:1.04!important;overflow:hidden;padding:2px!important}
  #burn-camera-toggle{position:absolute;z-index:12;right:4px;top:4px;font-size:10px;line-height:1.15;min-height:24px;padding:3px 6px;color:#fff1d0;background:#2d222be8;border:1px solid #b99572;border-radius:4px}
@@ -2857,7 +2866,7 @@ const algenonBurnUI=burnFight?(()=>{
  const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
  const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
  actions.append(prev,next,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions);document.body.append(dialog);
- let chosen=null,resume=false,owner=null,burning=false,category=finalDuel?"人物":"エピソード",cursor=0,renderKey="";
+ let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category=finalDuel?"人物":"エピソード",cursor=0,renderKey="";
  const ash=new Set(),album=window.GedouMemoryCollection;
  const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
  const fallback=name=>bridge.memoryFallback?.(name);
@@ -2883,6 +2892,14 @@ const algenonBurnUI=burnFight?(()=>{
  scroll.addEventListener("click",e=>{if(Date.now()-dragEnded<250){e.preventDefault();e.stopImmediatePropagation();}},true);
  function refresh(){
   const f=finalBurnState(battle);if(!f)return;
+  const empty=finalBurnComplete(battle)&&!burning;
+  dialog.toggleAttribute("data-empty-memory",empty);
+  if(empty){
+   ash.clear();chosen=null;cursor=0;renderKey="empty";preview.replaceChildren();preview.removeAttribute("data-ash");preview.removeAttribute("data-rain");
+   stats.textContent="";position.textContent="";for(const tab of tabs){tab.disabled=true;tab.textContent="";}
+   prev.disabled=next.disabled=confirm.disabled=true;choiceText.dataset.stage="after";choiceText.textContent=emptyMemoryMessage(finalMoment);
+   dialog.toggleAttribute("data-vision",f.used.includes("vision"));return;
+  }
   const items=candidates(),power=finalBurnFactor(f.used);
   cursor=Math.max(0,Math.min(items.length-1,cursor));
   chosen=items[cursor]||null;
@@ -2909,10 +2926,10 @@ const algenonBurnUI=burnFight?(()=>{
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
   confirm.disabled=burning||complete||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
-  if(complete&&!burning){choiceText.dataset.stage="after";choiceText.textContent=ALL_BURNED_LINE;}
+  // Final blank view is handled above; never reconstruct the last memory card.
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
- dialog.addEventListener("cancel",e=>{e.preventDefault();if(!finalBurnComplete(battle))close()});
+ dialog.addEventListener("cancel",e=>{e.preventDefault();if(!finalMoment)close()});
  dialog.addEventListener("close",()=>{const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();});
  back.onclick=close;
  confirm.onclick=()=>{
@@ -2934,12 +2951,12 @@ const algenonBurnUI=burnFight?(()=>{
   audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
   const message=burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
-  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=finalBurnComplete(battle)?ALL_BURNED_LINE:message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
+  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";finalMoment=!!finalBurnComplete(battle);refresh();if(!finalMoment)choiceText.textContent=message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
-  owner=battle;chosen=null;burning=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
+  owner=battle;chosen=null;burning=false;finalMoment=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume)pauseClock(false,true);
   choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚から選ぶ。最大5つ。";
   const f=finalBurnState(battle);if(!candidates().length)category=sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)))||category;
@@ -2968,10 +2985,10 @@ const algenonBurnUI=burnFight?(()=>{
   const f=finalBurnState(battle);if(!f)return;
   updateHearing();
   const running=battle.phase==="running";
-  trigger.textContent=`焚べる ${f.used.length}/${f.limit}\n×${finalBurnFactor(f.used).toFixed(2)}`;
-  trigger.setAttribute("aria-label","火に焚べる "+f.used.length+"/"+f.limit);
-  trigger.disabled=!running||!battle.player.hp||cutinActive||!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id));
-  compactTrigger.disabled=trigger.disabled;compactTrigger.textContent="焚べる "+f.used.length+"/"+f.limit;
+  const count=burnDisplayCount(battle),empty=finalBurnComplete(battle);trigger.textContent=`焚べる ${count}`+(empty?"":`\n×${finalBurnFactor(f.used).toFixed(2)}`);
+  trigger.setAttribute("aria-label","火に焚べる "+count);
+  trigger.disabled=!running||!battle.player.hp||cutinActive||(!empty&&!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id)));
+  compactTrigger.disabled=trigger.disabled;compactTrigger.textContent="焚べる "+count;
   main.toggleAttribute("data-burn-tilt",f.used.includes("balance"));
    main.toggleAttribute("data-burn-focus",f.used.includes("balance"));
   cameraToggle.hidden=!f.used.includes("balance")||finalDuel;
@@ -4080,7 +4097,7 @@ function render(processed) {
     if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/'+(finale.maxShield??20)+' ／ 発生源不明のバリア '+finale.barrier+'/'+(finale.maxBarrier??20);}
     const charge=mageChargeNow(battle,side);
     if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
-    if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${finalBurnState(battle).limit}`;
+    if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${burnDisplayCount(battle)}`;
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
