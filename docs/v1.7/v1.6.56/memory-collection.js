@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
-if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
+if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp","nanashi-memory-farewell.png","ange-memory-run.webp","mei-memory-run.webp","koro-memory-run.webp","tachibana-memory-farewell.png"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -108,6 +108,8 @@ function install(){
  .mem-gesture[data-gesture=patze] .mem-figure[data-person=パッツェ]{animation:mem-patze-fade 2.05s ease-in both}
  .mem-scene.mem-gesture[data-gesture=patze]::after{animation-duration:2.05s}
  .mem-gesture[data-gesture=hellor] .mem-figure{animation:mem-hellor-farewell 2.05s ease-in both}
+ .mem-gesture[data-gesture=tachibana] .mem-figure{animation:mem-tachibana-fade 2.35s ease-in both}
+ .mem-scene.mem-gesture[data-gesture=tachibana]::after{animation-duration:2.35s}
  .mem-gesture[data-gesture=nanashi] .mem-figure{animation:mem-nanashi-ash 2.8s ease-out both}
  .mem-gesture[data-gesture=ange-mei-koro] .mem-figure{position:absolute;margin:0!important;height:var(--chase-size,42%)!important;aspect-ratio:192/220!important;left:24%;top:87%;transform-origin:center bottom;animation:mem-chase-fade 4.2s linear both,mem-chase-run 1.85s linear infinite;animation-delay:0s,var(--chase-phase,0s);will-change:transform,left,top,opacity}
  .mem-scene.mem-gesture[data-gesture=ange-mei-koro]::after{animation-duration:4.2s}
@@ -120,6 +122,7 @@ function install(){
  .mem-gesture[data-gesture=hellor] .mem-hand::before{content:"";width:25%;height:70%;background:#be947a;position:absolute;bottom:90%;left:37%;border-radius:2px}
  .mem-scene.mem-gesture::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#ff9f50ab,transparent 70%);animation:mem-flame 1.35s both}
  @keyframes mem-fade{0%,35%{opacity:1}100%{opacity:0;filter:brightness(.15) sepia(1)}}
+ @keyframes mem-tachibana-fade{0%,55%{opacity:1;filter:none}75%{opacity:.72;filter:brightness(.88)}100%{opacity:0;filter:brightness(.42)}}
  @keyframes mem-chase-fade{0%,34%{opacity:1}55%{opacity:.8}72%{opacity:.48}90%{opacity:.12}100%{opacity:0}}
  @keyframes mem-chase-run{0%,100%{left:25%;top:88%;transform:translate(-50%,-100%) scaleX(1);z-index:4}12.5%{left:50%;top:93%;transform:translate(-50%,-100%) scaleX(1) rotate(-3deg);z-index:4}25%{left:75%;top:88%;transform:translate(-50%,-100%) scaleX(1);z-index:4}37.5%{left:82%;top:72%;transform:translate(-50%,-100%) scaleX(-1);z-index:3}50%{left:74%;top:59%;transform:translate(-50%,-100%) scaleX(-1);z-index:2}62.5%{left:50%;top:54%;transform:translate(-50%,-100%) scaleX(-1) rotate(3deg);z-index:2}75%{left:26%;top:59%;transform:translate(-50%,-100%) scaleX(-1);z-index:2}87.5%{left:18%;top:74%;transform:translate(-50%,-100%) scaleX(1);z-index:3}}
  @keyframes mem-nanashi-ash{0%,54%{opacity:1;filter:none;transform:none}70%{opacity:.82;filter:brightness(.85);transform:none}88%{opacity:.35;filter:brightness(.7);transform:translateX(1%)}100%{opacity:0;filter:brightness(.5);transform:translateX(2%)}}
@@ -218,6 +221,11 @@ function animate(view,spec){
    setTimeout(startWind,1580);const wave=[0,1,2,3,2,1];for(let step=1;1580+step*180<7000;step++)setTimeout(()=>pose(wave[step%wave.length]),1580+step*180);
   }else{pose(0);setTimeout(()=>pose(1),140);setTimeout(()=>pose(2),360);setTimeout(()=>pose(3),620);}
   return isRain?7020:2370;
+ }else if(kind==="tachibana"&&target){
+  target.style.backgroundImage=`url("${new URL("story-assets/tachibana-memory-farewell.png?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
+  const pose=i=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["neutral","eyes-closing","closed-mouth-smile","satisfied"][i];};
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),230);setTimeout(()=>pose(2),540);setTimeout(()=>pose(3),900);}
+  return 2370;
  }else if(kind==="ange-mei-koro"){
   const chase=[["コロ","koro-memory-run.webp","50%",-.76],["メイ","mei-memory-run.webp","50%",-.38],["アンジェ","ange-memory-run.webp","50%",0]],reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   for(const [person,file,size,phase] of chase){

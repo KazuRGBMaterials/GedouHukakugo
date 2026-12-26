@@ -20,3 +20,6 @@ const w={matchMedia:()=>({matches:false})};new Function('document','window','URL
 const dur=w.GedouMemoryCollection.animate({querySelector(){return field}},{id:'ange-mei-koro'});
 if(dur!==4220||actors['コロ'].style['--chase-phase']!=='-0.76s'||actors['メイ'].style['--chase-phase']!=='-0.38s'||actors['アンジェ'].style['--chase-phase']!=='0s'||callbacks.length!==102)throw Error('wrong chase order or running frames');
 console.log('Nanashi and trio chase timing verified.');
+
+const tachibana=simulate('tachibana');if(tachibana.duration!==2370||tachibana.poses[1][1]!=='eyes-closing'||tachibana.poses[2][1]!=='closed-mouth-smile'||tachibana.poses[3][1]!=='satisfied')throw Error('wrong Tachibana farewell');
+console.log('Tachibana smile timing verified.');

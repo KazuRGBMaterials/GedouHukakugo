@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+const h=readFileSync(new URL('../docs/v1.7/v1.6.56/two-part-encounter.html',import.meta.url),'utf8');
+const i=h.indexOf('function algenonStarPositions'),j=h.indexOf('const ALL_BURNED_LINE',i);
+const positions=new Function(h.slice(i,j)+';return algenonStarPositions')();
+const before=positions(899,1000,600),after=positions(900,1000,600),end=positions(2350,1000,600);
+if(before.length!==12||after.length!==13||after.filter(o=>o.secret).length!==1||end.length!==13)throw Error('13th star sequence broken');
+if(!(end[0].size>before[0].size*2)||positions(100,1000,600)[0].angle===positions(200,1000,600)[0].angle)throw Error('stars do not rotate and approach');
+if(positions(900,1000,600,true)[0].angle!==positions(1600,1000,600,true)[0].angle)throw Error('reduced motion still spins');
+if(!h.includes('const ALGENON_FINAL_ART')||!h.includes('makeAlgenonStarStorm')||!h.includes('storm.start(valid)'))throw Error('ultimate not connected');
+if(!h.includes('stage.dataset.moment="star-impact"')||!h.includes('next.textContent="戦闘に戻る"'))throw Error('impact or manual return absent');
+console.log('Twelve-to-thirteen orbit, approach, reduced motion and final sequence verified.');

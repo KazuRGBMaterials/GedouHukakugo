@@ -1611,7 +1611,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.6.56/memory-collection.js?v=chase1226"></script>
+<script src="../../v1.6.56/memory-collection.js?v=thirteenstars1226"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2147,6 +2147,17 @@ const burnBeforeMessage=(choice,battleState)=>{
 // Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
 const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
 const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
+// Cinematic-only perspective geometry, separate from battle damage and reservations.
+function algenonStarPositions(elapsed,width,height,reduced=false){
+ const t=Math.max(0,Math.min(2800,elapsed)),reveal=900,approach=Math.max(0,Math.min(1,(t-reveal)/1650)),seconds=t/1000,unit=Math.min(width,height);
+ const n=t<reveal?12:13,join=Math.max(0,Math.min(1,(t-reveal)/360)),spin=reduced?0:2*Math.PI*(.64*seconds+.65*seconds*seconds);
+ const cx=width*(.57-.07*approach),cy=height*(.43+.03*approach),radius=unit*(.10+.075*Math.min(1,t/reveal)+.54*Math.pow(approach,1.25));
+ return Array.from({length:n},(_,i)=>{
+  const a=spin+2*Math.PI*(i===12?12/13:i/12*(1-join)+i/13*join),r=i===12?radius*(.08+.92*join):radius;
+  const z=.65+.35*Math.sin(a),s=unit*(.055+.075*approach)*(1+.65*z)*(i===12?1.22:1);
+  return {x:cx+Math.cos(a)*r*1.18,y:cy+Math.sin(a)*r*.78,size:s,depth:z,secret:i===12,angle:a};
+ });
+}
 const ALL_BURNED_LINE="私には忘れてはならないものがあった気がする";
 const EMPTY_MEMORY_LINE="まだ、火に焚べる記憶がない";
 const burnDisplayCount=b=>finalBurnComplete(b)?"0/0":`${finalBurnState(b)?.used.length??0}/${finalBurnState(b)?.limit??0}`;
@@ -3226,7 +3237,7 @@ async function mageCutinAsset(name,key){
  return loadCutinAsset(name,key);
 }
 function preloadCutinArt(){
- if(finalDuel)for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});
+ if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});const im=new Image();im.decoding='async';im.src=new URL(ALGENON_FINAL_ART,location.href).href;}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3412,6 +3423,14 @@ cutinStyle.textContent=`
 .algenon-last-stage[data-moment="thirteenth"] .secret-star,.algenon-last-stage[data-moment="thirteenth"] .algenon-last-ray{display:block;animation:algenon-ray .6s ease-out both}
 .algenon-last-stage[data-moment="thirteenth"] .algenon-stars i:not(.secret-star){opacity:0;transition:opacity .28s ease-out}
 @keyframes algenon-orbit{0%{opacity:0;scale:.3}100%{opacity:1;scale:1}}@keyframes algenon-ray{0%{opacity:0;scale:.7}24%{opacity:.95;scale:1.15}100%{opacity:.22;scale:1}}
+/* A reusable sprite canvas uses thirteen independent orbs, trails and star dust. */
+.algenon-ultimate-art{width:100%;height:100%;object-fit:contain;display:block;animation:algenon-ultimate-art-in .9s cubic-bezier(.2,.85,.2,1) both;background:#160b29}
+@keyframes algenon-ultimate-art-in{0%{opacity:.1;transform:scale(.94) translateX(5%)}30%{opacity:1;transform:scale(1.035)}100%{opacity:1;transform:scale(1.015)}}
+.algenon-ordinary-art{width:100%;height:100%;object-fit:cover;object-position:center;transform:scale(1.5);animation:algenon-ordinary-in .7s ease-out both}
+@keyframes algenon-ordinary-in{0%{opacity:0;transform:scale(1.6) translateX(8%)}30%{opacity:1;transform:scale(1.52)}100%{opacity:1;transform:scale(1.48)}}
+.algenon-starfield{position:absolute;inset:0;width:100%;height:100%;display:block;background:#080516;object-fit:cover}
+.algenon-last-stage[data-moment="star-impact"] .algenon-starfield{animation:algenon-star-impact .48s ease-out both}
+@keyframes algenon-star-impact{0%{transform:scale(1.02)}15%{transform:scale(1.06) translate(-1.2%,.7%)}32%{transform:scale(1.035) translate(1.1%,-.5%)}48%{transform:scale(1.02) translate(-.7%,.4%)}72%{transform:scale(1.012) translate(.35%,-.2%)}100%{transform:none}}
 .algenon-bite-art{width:100%;height:100%;object-fit:contain;display:block;animation:algenon-bite-shake 1.6s cubic-bezier(.15,.75,.3,1) both}
 @keyframes algenon-bite-shake{0%{transform:scale(.99) translateX(-1%)}15%{transform:scale(1.075) translateX(1%)}24%{transform:scale(1.055) translateX(-.5%)}34%{transform:scale(1.04)}100%{transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){.algenon-last-stage *{animation-duration:.15s!important;animation-delay:0s!important}}
@@ -3544,6 +3563,42 @@ function harvestSlashSound(index){
   if(final)noise(time+.055,.23,465,.12);
  });
 }
+const ALGENON_FINAL_ART="./story-assets/algenon-twelve-star-ultimate.webp?v=1226";
+function makeAlgenonStarStorm(){
+ const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label","十二の星と第十三の星が高速回転して迫る");c.setAttribute("role","img");
+ const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
+ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
+ const texture=(secret=false,small=false)=>{
+  const s=document.createElement("canvas");s.width=s.height=128;const x=s.getContext("2d"),g=x.createRadialGradient(64,64,0,64,64,62);
+  g.addColorStop(0,"#ffffff");g.addColorStop(.12,"#fff7d6");g.addColorStop(.29,secret?"#ffc8f4":"#cab7ff");g.addColorStop(.48,secret?"#f664e8":"#8755ff");g.addColorStop(.76,secret?"rgba(213,44,214,.22)":"rgba(100,57,255,.3)");g.addColorStop(1,"rgba(80,30,180,0)");
+  x.fillStyle=g;x.fillRect(0,0,128,128);
+  if(!small){x.strokeStyle=secret?"#fff0e8":"#e9ddff";x.globalAlpha=.8;x.lineWidth=2;for(let a=0;a<4;a++){const d=a*Math.PI/4;x.beginPath();x.moveTo(64-44*Math.cos(d),64-44*Math.sin(d));x.lineTo(64+44*Math.cos(d),64+44*Math.sin(d));x.stroke();}x.globalAlpha=1;}
+  return s;
+ };
+ const orb=texture(),hidden=texture(true),dust=texture(false,true);
+ function frame(t){
+  if(!ctx)return;const rect=c.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(1.6,window.devicePixelRatio||1);
+  const W=Math.round(w*dpr),H=Math.round(h*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}ctx.setTransform(dpr,0,0,dpr,0,0);
+  const s=Math.min(w,h),p=clamp((t-900)/1650),centerX=w*(.57-.07*p),centerY=h*(.43+.03*p);
+  const bg=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,Math.max(w,h)*.65);
+  bg.addColorStop(0,"#59318e");bg.addColorStop(.36,"#241040");bg.addColorStop(1,"#060410");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation="lighter";
+  // Layered sprite particles form the incoming spiral, with a restrained reduced-motion fallback.
+  const secs=t/1000;
+  for(let i=0;i<64;i++){const seed=(i*73%137)/137,a=i*2.39996+(reduced?0:secs*(.8+seed*1.6)),r=s*(.10+seed*.88)*(.65+.55*p),x=centerX+Math.cos(a)*r*1.2,y=centerY+Math.sin(a)*r*.9,sz=2+seed*(5+11*p);ctx.globalAlpha=.14+seed*.34;ctx.drawImage(dust,x-sz,y-sz,sz*2,sz*2);}
+  ctx.globalAlpha=.24+.2*p;ctx.strokeStyle="#c9a7ff";ctx.lineWidth=Math.max(1,s*.003);for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(centerX,centerY,s*(.12+i*.075+p*.4),s*(.08+i*.052+p*.31),reduced?0:secs*.2+i*.18,secs*.7,secs*.7+Math.PI*1.55);ctx.stroke();}
+  const pos=algenonStarPositions(t,w,h,reduced);
+  if(!reduced)for(let j=8;j>=1;j--){const old=algenonStarPositions(Math.max(0,t-j*19),w,h,false);for(const o of old){const size=o.size*(.45+.055*(8-j));ctx.globalAlpha=(1-j/9)*.23;ctx.drawImage(o.secret?hidden:orb,o.x-size/2,o.y-size/2,size,size);}}
+  for(const o of pos.slice().sort((a,b)=>a.depth-b.depth)){ctx.globalAlpha=.95;ctx.drawImage(o.secret?hidden:orb,o.x-o.size/2,o.y-o.size/2,o.size,o.size);}
+  if(t>=900&&t<1130){ctx.globalAlpha=reduced?.18:.4*(1-(t-900)/230);ctx.drawImage(hidden,centerX-s*.17,centerY-s*.17,s*.34,s*.34);}
+  if(t>=2400){const u=clamp((t-2400)/400);ctx.globalAlpha=(1-u)*(reduced?.22:.70);const shock=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,s*(.15+u*.85));shock.addColorStop(0,"#fff");shock.addColorStop(.25,"#fff0f8");shock.addColorStop(.54,"#bb7cff");shock.addColorStop(1,"rgba(160,60,255,0)");ctx.fillStyle=shock;ctx.fillRect(0,0,w,h);ctx.globalAlpha=(1-u)*.6;ctx.strokeStyle="#eee4ff";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(centerX,centerY,s*(.05+u*.7),s*(.05+u*.48),0,0,2*Math.PI);ctx.stroke();}
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;c.dataset.starCount=String(pos.length);
+ }
+ let raf=0,stopped=false,startTime=0;
+ const stop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf);raf=0;};
+ const start=valid=>{startTime=performance.now();const tick=now=>{if(stopped||!valid()||!c.isConnected){stop();return;}const t=Math.min(2800,Math.max(0,now-startTime));frame(t);if(t<2800)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
+ return {canvas:c,start,stop};
+}
 function presentBattleTick(processed,done){
  const f=battle.grid?.rainFinalDefense?.finished;
  const finisher=finalSupplyEnabled&&battle.outcome==='勝利'&&f?.tick===battle.tick?f:null;
@@ -3607,10 +3662,18 @@ function presentBattleTick(processed,done){
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
-    visual.replaceChildren();const field=document.createElement("div");field.className="algenon-stars";
-    for(let i=0;i<12;i++){const orb=document.createElement("i");orb.style.setProperty("--angle",i*30+"deg");orb.style.setProperty("--delay",i*36+"ms");field.append(orb);}
-    const secret=document.createElement("i");secret.className="secret-star";field.append(secret);const ray=document.createElement("div");ray.className="algenon-last-ray";field.append(ray);visual.append(field);
-    audio.play("fireWarning");later(()=>{stage.dataset.moment="thirteenth";text.textContent="隠されていた十三個目の球体がメイジを撃った。";audio.play("red");audio.play("clash",.1);later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},1350)},1250);
+    visual.replaceChildren();const art=document.createElement("img");art.className="algenon-ultimate-art";art.src=new URL(ALGENON_FINAL_ART,location.href).href;art.alt="アルゲノンが十二星の奔流を発動する";visual.append(art);audio.play("fireWarning");
+    later(()=>{
+     if(!valid())return;stage.dataset.moment="star-orbit";caption.hidden=true;visual.replaceChildren();
+     const storm=makeAlgenonStarStorm();visual.append(storm.canvas);storm.start(valid);
+     audio.play("fireWarning");
+     later(()=>{stage.dataset.moment="thirteenth";audio.play("red");},900);
+     // This is a presentation-only sequence. It never changes the resolved battle damage.
+     setTimeout(()=>{if(!valid())return;stage.dataset.moment="star-impact";audio.play("clash");audio.play("critical",.1);},2400);
+     setTimeout(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent="隠されていた十三個目の球体がメイジを撃った。";
+      later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},850);
+     },2800);
+    },950);
    };
    const stance=()=>{if(advanced)return;advanced=true;stage.dataset.moment="stance";caption.hidden=true;visual.replaceChildren();
     for(const actor of ["メイジ","アルゲノン"]){const pose=cutinArt(actor);pose.classList.add("algenon-braced");visual.append(pose);if(actor==="メイジ")mageCutinAsset(actor,"standing").then(im=>{if(valid()&&stage.dataset.moment==="stance"){im.classList.add("algenon-braced");pose.replaceWith(im);}}).catch(()=>{});}
@@ -3736,7 +3799,12 @@ function presentBattleTick(processed,done){
    label.style.cssText="position:absolute;bottom:7%;color:#fff1bb;text-shadow:0 2px 6px #000,0 2px 25px #b93422;font:800 clamp(20px,5vw,56px) system-ui;text-align:center";
    stage.append(label);display(stage);later(show,1200);return;
   }
-  const name=actorName(entry.side),plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
+  const name=actorName(entry.side);
+  if(finalDuel&&name==="アルゲノン"&&entry.id==="fire"){
+   // Close crop of the caster for ordinary red attacks; only the final cinematic reveals the whole ring.
+   const image=document.createElement("img");image.className="algenon-ordinary-art";image.src=new URL(ALGENON_FINAL_ART,location.href).href;image.alt="アルゲノンの攻撃";image.onerror=()=>{if(valid())display(cutinArt(name));};display(image);later(show,830);return;
+  }
+  const plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
    display(message(name+'：カットイン準備中'));
    const [standing,special]=await Promise.allSettled([mageCutinAsset(name,plan.standing),plan.skill?mageCutinAsset(name,plan.skill):Promise.resolve(null)]);
