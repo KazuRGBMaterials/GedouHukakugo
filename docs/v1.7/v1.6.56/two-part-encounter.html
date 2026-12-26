@@ -2094,7 +2094,7 @@ function initializeFinalBurn(b){
 const BURN_MEANINGS=Object.freeze({ep01:"自分という存在の意味",ep02:"思いやりの意味",ep03:"仲間の意味",ep04:"勇気の意味",ep05:"受け入れることの意味",ep06:"ただいまという言葉の意味",ep07:"自由の意味",ep08:"幸福の意味",ep09:"喪失の意味",ep10:"愛の意味",ep11:"帰る場所の意味"});
 // Before cards describe the memory that is still present. After cards keep the established loss message.
 const BURN_BEFORE=Object.freeze({
- rain:"初めて私を名前で呼んでくれた人。……レイン。",
+ rain:"忘れたくない。",
  roza:"震えていても、守るために立ち続けた男。",
  nayuta:"かつて敵だった少女が、同じ食卓に座っていた。",
  tachibana:"私の力の矛盾に気づき、言葉を残した男。",
@@ -2119,6 +2119,11 @@ const BURN_BEFORE=Object.freeze({
  balance:"上下左右を認識し、姿勢を保つことができる。"
 });
 const burnBeforeMessage=choice=>BURN_BEFORE[choice.id]??choice.memory;
+// Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
+const BURN_AFTER=Object.freeze({rain:"ただ、まっすぐにこちらを見ている。"});
+const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
+const ALL_BURNED_LINE="私には忘れてはならないものがあった気がする";
+function rejectRainDestination(candidates,currentId,rng=Math.random){const other=candidates.filter(x=>x.id!==currentId),people=other.filter(x=>!x.sense&&!x.id.startsWith("ep"));const pool=people.length?people:other;return pool.length?pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]:null;}
 function burnLossMessage(choice){
  if(BURN_MEANINGS[choice.id])return "メイジは"+BURN_MEANINGS[choice.id]+"を失った。";
  if(choice.sense)return "メイジは"+({ear:"片耳の聴覚",red:"正常な色覚",tilt:"平衡感覚"}[choice.sense])+"を失った。";
@@ -2136,6 +2141,8 @@ function commitFinalBurn(b,id){
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
  b.events.unshift("火に焚べた："+choice.label+"。"+(f.duel?"攻撃・防御・HP・ST ×"+power.toFixed(2):"攻撃 ×"+sixBurnCombatPower(f.used).toFixed(2)+"／防御 ×"+sixBurnDefensePower(f.used).toFixed(2)+"／HP・ST ×"+power.toFixed(2))+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
   b.events.unshift(burnLossMessage(choice));
+ if(BURN_AFTER[choice.id])b.events.unshift(burnAfterMessage(choice));
+ if(finalBurnComplete(b))b.events.unshift(ALL_BURNED_LINE);
  if(sixBurnExhausted(f))b.events.unshift("メイジ「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
 }
@@ -2792,9 +2799,9 @@ const algenonBurnUI=burnFight?(()=>{
  const sectionOf=spec=>spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
  const sectionNames=[...new Set(visibleSpecs.map(sectionOf))];
  const candidates=()=>{const f=finalBurnState(battle);return visibleSpecs.filter(spec=>sectionOf(spec)===category&&(!f?.used.includes(spec.id)||ash.has(spec.id)));};
- const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning)return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
+ const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning||finalBurnComplete(battle))return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
  function navigate(dir,wrap=false){
-  if(burning)return;
+  if(burning||finalBurnComplete(battle))return;
   const items=candidates();if(items.length<2)return;
   cursor=wrap?(cursor+dir+items.length)%items.length:Math.max(0,Math.min(items.length-1,cursor+dir));
   renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;
@@ -2814,12 +2821,13 @@ const algenonBurnUI=burnFight?(()=>{
   cursor=Math.max(0,Math.min(items.length-1,cursor));
   chosen=items[cursor]||null;
   const used=chosen&&f.used.includes(chosen.id);
+  const complete=finalBurnComplete(battle);
   const nextIds=chosen&&!used?[...f.used,chosen.id]:f.used;
   const nextPower=finalBurnFactor(nextIds);
   stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""):`攻撃 ×${sixBurnCombatPower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnCombatPower(nextIds).toFixed(2)}`:"")+` ／ 防御 ×${sixBurnDefensePower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnDefensePower(nextIds).toFixed(2)}`:"")+` ／ HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""));
-  for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning;}
+  for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning||complete;}
   position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
-  prev.disabled=burning||cursor<=0;next.disabled=burning||cursor>=items.length-1;
+  prev.disabled=burning||complete||cursor<=0;next.disabled=burning||complete||cursor>=items.length-1;
   const key=JSON.stringify([chosen?.id,f.used,used]);
   if(!burning&&key!==renderKey){
    renderKey=key;preview.replaceChildren();preview.toggleAttribute("data-ash",!!used);preview.toggleAttribute("data-rain",chosen?.id==="rain");
@@ -2830,29 +2838,37 @@ const algenonBurnUI=burnFight?(()=>{
     const visual=album?.preview(chosen,{lost:lostNames(),fallback});if(visual)preview.append(visual);
    }else{const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent="このカテゴリに残っている候補はありません。";preview.append(copy);}
    choiceText.dataset.stage=used?"after":"before";
-   choiceText.textContent=chosen?(used?"焚べた後：\n"+burnLossMessage(chosen):"焚べる前：\n"+burnBeforeMessage(chosen)):"このカテゴリに残っている候補はありません。";
+   choiceText.textContent=chosen?(used?"焚べた後：\n"+burnAfterMessage(chosen):"焚べる前：\n"+burnBeforeMessage(chosen)):"このカテゴリに残っている候補はありません。";
   }
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
-  confirm.disabled=burning||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
+  confirm.disabled=burning||complete||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
+  if(complete&&!burning){choiceText.dataset.stage="after";choiceText.textContent=ALL_BURNED_LINE;}
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
- dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
+ dialog.addEventListener("cancel",e=>{e.preventDefault();if(!finalBurnComplete(battle))close()});
  dialog.addEventListener("close",()=>{const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();});
  back.onclick=close;
  confirm.onclick=()=>{
   if(owner!==battle||!chosen||burning)return;
   if(chosen.id==="rain"&&!finalBurnCanChoose(battle,"rain")){
-    dialog.dataset.reject="";audio.unlock();audio.play("burnReject");const sign=Math.random()<.5?-1:1;
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)dialog.animate?.([{translate:"0 0"},{translate:`${sign*9}px 0`},{translate:"0 0"}],{duration:200});
-    navigate(sign,true);choiceText.textContent="……できない。";setTimeout(()=>delete dialog.dataset.reject,220);return;
+    const current=battle,f=finalBurnState(battle);
+    burning=true;back.disabled=true;dialog.dataset.reject="";choiceText.dataset.stage="before";choiceText.textContent="……できない。";
+    audio.unlock();audio.play("burnReject");const sign=Math.random()<.5?-1:1;
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)dialog.animate?.([{translate:"0 0"},{translate:`${sign*10}px 0`},{translate:`${-sign*10}px 0`},{translate:"0 0"}],{duration:280});
+    refresh();
+    setTimeout(()=>{if(owner!==current||battle!==current)return;delete dialog.dataset.reject;burning=false;back.disabled=false;
+     const target=rejectRainDestination(visibleSpecs.filter(spec=>!f.used.includes(spec.id)),"rain");
+     if(target){category=sectionOf(target);cursor=Math.max(0,candidates().findIndex(x=>x.id===target.id));}
+     renderKey="";refresh();scroll.scrollTop=0;
+    },850);return;
   }
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
   audio.play("burnCommit");updateHearing();album?.animate(preview,result);refresh();render();
-  const message="焚べた後：\n"+burnLossMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
+  const message="焚べた後：\n"+burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
-  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
+  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=finalBurnComplete(battle)?ALL_BURNED_LINE:message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
