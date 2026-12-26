@@ -74,10 +74,11 @@ check(full.enemy.hp===1&&full.phase==="running","actual grid damage cannot finis
 check(!!commitFinalBurn(full,"rain"),"actual battle accepts Rain after all others");
 full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
-check(full.enemy.hp===full.enemy.maxHp&&full.phase==="running"&&full.grid.finalBiteReady&&full.grid.finalSpeechTick===full.tick&&full.grid.finalWear.score===16,"normal lethal hit unlocks final choices, Algenon restores HP to maximum and Mage maximum wear");
+check(full.enemy.hp===1&&full.phase==="running"&&full.grid.finalBiteReady&&full.grid.finalSpeechTick===full.tick&&full.grid.finalWear.score===16,"normal lethal hit starts surge from 1 HP and unlocks final choices");
+full.enemy.hp=500; // the interactive surge narration raises HP, then freezes when advanced.
 check(r.canReserve(full,"player","finalFight")&&!r.canReserve(full,"player","finalBite")&&!r.canReserve(full,"player","quick"),"only 戦う available before final rush");
 check(r.reserve(full,"player","finalFight",undefined,"enemy"),"manually reserve 戦う");
-r.advanceBattle(full);r.advanceBattle(full);check(full.enemy.hp===full.enemy.maxHp&&full.phase==="running","戦う waits two turns");
+r.advanceBattle(full);r.advanceBattle(full);check(full.enemy.hp===500&&full.phase==="running","戦う waits two turns, surge stops at the chosen HP");
 r.advanceBattle(full);check(full.phase==="running"&&full.enemy.hp===1&&full.player.hp===1&&full.player.stamina===0&&full.enemy.stamina===0&&full.grid.finalRushTick===full.tick&&!full.grid.finalBiteTick,"戦う resolves into rush, both exhausted and no victory");
 check(r.canReserve(full,"player","finalBite")&&r.reserve(full,"player","finalBite",undefined,"enemy"),"噛み付き requires explicit manual selection after rush");r.advanceBattle(full);r.advanceBattle(full);check(full.player.hp===1&&full.enemy.hp===1&&full.player.stamina===0&&full.enemy.stamina===0&&full.phase==="running","exhaustion remains without recovery before second bite");r.advanceBattle(full);check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick,"only the second bite wins on third slot");
 const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
@@ -229,6 +230,8 @@ check(html.includes('bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href'
 
 check(art.ALGENON_FINAL_SPEECH[0]==="Unknownのエネルギー出力が増大していく……！"&&art.ALGENON_FINAL_SPEECH[1].startsWith("昔昔"),"energy-rising narration precedes original final speech");check(html.includes('name.hidden=surge'),"narration is not attributed to Unknown as dialogue");
 
-const surgeFn=new Function(html.match(/function algenonSurgeHP[^\n]+/)[0]+";return algenonSurgeHP")();check(surgeFn(0,1,1800)===1&&surgeFn(1325,1,1800)===900&&surgeFn(2650,1,1800)===1800,"integer count increases from 1 to full HP");check(html.includes("data-final-rush-battered")&&html.includes("final-rush-worn"),"actual grid shows battered sprites after the rush");
+const surgeFn=new Function(html.match(/function algenonSurgeHP[^\n]+/)[0]+";return algenonSurgeHP")();check(surgeFn(0,1,1800)===1&&surgeFn(850,1,1800)===500&&surgeFn(1850,1,1800)===580&&surgeFn(18000,1,1800)===1800,"integer count reaches 500 quickly and full HP only if left waiting");check(html.includes("data-final-rush-battered")&&html.includes("final-rush-worn"),"actual grid shows battered sprites after the rush");
 
 check(html.includes('finalFight: { name:"戦う"')&&html.includes('finalBite: { name:"噛み付き"'),"distinct first and second player-facing commands");
+
+check(html.includes('stage.dataset.moment!=="energy-surge"')&&html.includes('battle.enemy.hp=value')&&html.includes('if(value>=mark)next.disabled=false'),"surge updates actual HP, unlocks next at 500, stops on advancing");

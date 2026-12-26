@@ -3679,7 +3679,7 @@ function makeAlgenonStarStorm(){
  return {canvas:c,start,stop};
 }
 
-function algenonSurgeHP(elapsed,from,to,duration=2650){return Math.floor(from+(to-from)*Math.max(0,Math.min(1,elapsed/duration)));}
+function algenonSurgeHP(elapsed,from,to,fastDuration=850){const mark=Math.min(to,from+499),ms=Math.max(0,elapsed);return Math.min(to,ms<=fastDuration?Math.floor(from+(mark-from)*ms/fastDuration):mark+Math.floor((ms-fastDuration)*.08));}
 function algenonRushPose(t,w,h,reduced=false){
  const elapsed=Math.max(0,Math.min(ALGENON_RUSH_DURATION,t)),hits=ALGENON_RUSH_IMPACTS;
  const index=Math.min(hits.length-1,hits.findIndex(v=>elapsed<=v+100)<0?hits.length-1:hits.findIndex(v=>elapsed<=v+100));
@@ -3829,12 +3829,12 @@ function presentBattleTick(processed,done){
    let surgeStarted=false;
    const showPage=()=>{const surge=page===0;stage.dataset.moment=surge?"energy-surge":"speech";name.hidden=surge;text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;surgeHp.hidden=!surge;
     if(surge&&!surgeStarted){
-      surgeStarted=true;next.disabled=true;const from=battle.grid.finalSurgeFrom??1,to=battle.enemy.maxHp,start=performance.now(),duration=2650;
-      const count=now=>{if(!valid()||!surgeHp.isConnected)return;const elapsed=Math.min(duration,Math.max(0,now-start)),value=algenonSurgeHP(elapsed,from,to,duration);hpText.textContent=fighterName(battle,"enemy")+"　HP "+value+" / "+to;fill.style.transform="scaleX("+value/to+")";if(elapsed<duration)requestAnimationFrame(count);else next.disabled=false;};
+      surgeStarted=true;next.disabled=true;const from=battle.grid.finalSurgeFrom??1,to=battle.enemy.maxHp,start=performance.now(),mark=Math.min(to,from+499);
+      const count=now=>{if(!valid()||!surgeHp.isConnected||stage.dataset.moment!=="energy-surge")return;const value=algenonSurgeHP(now-start,from,to);battle.enemy.hp=value;hpText.textContent=fighterName(battle,"enemy")+"　HP "+value+" / "+to;fill.style.transform="scaleX("+value/to+")";if(value>=mark)next.disabled=false;if(value<to)requestAnimationFrame(count);};
       hpText.textContent=fighterName(battle,"enemy")+"　HP "+from+" / "+to;fill.style.transform="scaleX("+from/to+")";audio.play("fireWarning");requestAnimationFrame(count);
     }
    };
-   next.onclick=()=>{if(!valid()||advanced)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
+   next.onclick=()=>{if(!valid()||advanced||next.disabled)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
    if(entry.biteOnly){bite();return;}if(entry.rushOnly){rush();return;}showPage();next.focus({preventScroll:true});return;
   }
   if(entry.centaurClash&&centaurRules){
@@ -6708,7 +6708,7 @@ function advanceGrid(battle, tick) {
    }
     if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
     if(finalBurnState(battle)?.duel&&finalBurnComplete(battle)&&battle.player.hp&&!battle.enemy.hp){
-      battle.grid.finalSurgeFrom=1;battle.enemy.hp=battle.enemy.maxHp;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
+      battle.grid.finalSurgeFrom=1;battle.enemy.hp=1;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
       for(const side of ["player","enemy"]){battle[side].actions=[];battle[side].recoveryReserved=0;}
       battle.player.automatic=false;reportGrid(battle,"残された力を振り絞る。コマンド「戦う」を選択。");
     }
