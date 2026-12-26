@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const game=new URL('../docs/v1.7/v1.6.56/',import.meta.url);
 const html=readFileSync(new URL('two-part-encounter.html',game),'utf8');
 const deps=readFileSync(new URL('battle-deps.js',game),'utf8');
-const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
+const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage,finalTiltCamera};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
 
 const bridge={c:13,event:["アルゲノン",145,"メイジ",1,"last"]};
 const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery}=H(html,bridge);
@@ -87,3 +87,20 @@ check(sx.burnLossMessage(sx.FINAL_BURNS.find(c=>c.id==="ep04"))==="メイジは�
 const gift=sixSetup();gift.tick=6;for(const side of gg.FOE_SIDES.filter(id=>gift[id])){gift[side].actions=[];rr.reserve(gift,side,"quick",undefined,"player");}
 check(sx.canUseRozaGift(gift),"gift available midfight");const held=sx.useRozaGift(gift);check(held.length===5&&gift.enemy.giftStunUntil===undefined,"only five executives stunned");check(held.every(id=>gift[id].actions.length===0&&gift[id].giftStunUntil===16),"existing reservations cancelled, 10 slots");check(!sx.canUseRozaGift(gift),"single use");for(let i=6;i<16;i++){gift.tick=i;check(held.every(id=>!rr.canReserve(gift,id,"wait")),"hard stun tick "+i);}
 gift.tick=16;check(held.every(id=>rr.canReserve(gift,id,"wait")),"after 10 slots, actions available again");
+// Check every distinct actor pair on the seven by three final battle field on three viewport ratios.
+for(const [width,height,viewportWidth,viewportHeight] of [[360,165,360,165],[600,400,600,400],[320,140,320,140]]){
+ const columns=7,rows=3,k=Math.SQRT1_2,oldScale=Math.min(1,viewportWidth/((width+height)*k),viewportHeight/((width+height)*k))*.95;
+ let maxZoom=0;
+ for(let x=0;x<columns;x++)for(let y=0;y<rows;y++)for(let x2=0;x2<columns;x2++)for(let y2=0;y2<rows;y2++){
+  if(x===x2&&y===y2)continue;
+  const player={x,y},enemy={x:x2,y:y2};
+  const c=sx.finalTiltCamera({width,height,viewportWidth,viewportHeight,columns,rows,player,enemy});
+  for(const p of [player,enemy]){
+   const px=(p.x+.5)*width/columns-width/2,py=(p.y+.5)*height/rows-height/2;
+   const bx=(px-py)*k*c.scale-c.x,by=(px+py)*k*c.scale-c.y,ext=(width/columns+height/rows)*k*c.scale/2;
+   if(Math.abs(bx)+ext>viewportWidth/2+.001||Math.abs(by)+ext>viewportHeight/2+.001)throw Error("actor clipped");
+  }
+  if(Math.abs(x-x2)+Math.abs(y-y2)===1)maxZoom=Math.max(maxZoom,c.scale/oldScale);
+ }
+ check(maxZoom>2,"tilt camera keeps both fighters in frame and magnifies adjacent positions "+width+"x"+height);
+}
