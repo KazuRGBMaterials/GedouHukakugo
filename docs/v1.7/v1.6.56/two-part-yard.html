@@ -45,11 +45,24 @@
 .yard-actions #act:disabled{background:#424952;color:#e2e5e8;border-color:#919aa7;opacity:1}
 .yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
 @media(orientation:landscape) and (max-height:480px){.yard-actions{--key-size:44px;}}
+.intruder-rising{position:absolute;left:24%;bottom:47%;width:clamp(48px,12vw,100px);height:clamp(64px,15vw,132px);overflow:hidden;pointer-events:none;z-index:0;opacity:0;transition:opacity .3s}
+.intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform 1.35s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
+.field.intruder-rise .intruder-rising{opacity:1}.field.intruder-rise .intruder-rising svg{transform:translateY(22%)}
+.field.intruder-rise #rita{z-index:1}
+.field.cinema .field-pad{display:none}.field.cinema #rain{width:clamp(72px,20vw,150px);transition:width .6s ease}
+.nameless-pov{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;object-position:66% 50%;opacity:0;pointer-events:none;transition:opacity .45s ease;visibility:hidden}
+.field.pov-reveal .nameless-pov{visibility:visible;opacity:1}.field.pov-reveal .intruder-rising,.field.pov-reveal .actor,.field.pov-reveal .ball,.field.pov-reveal .shadow{visibility:hidden}
+.field.cinema .shadow{visibility:hidden}.field.cinema::before{z-index:6}
+#cinema-next{display:block;margin:4px 0 0 auto;border:1px solid #e1c4a1;border-radius:5px;padding:7px 25px;background:#f5c087;color:#221a16;font:600 15px system-ui;min-height:40px;cursor:pointer;}
+#cinema-next[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){.intruder-rising svg,.nameless-pov,.field.cinema #rain{transition:none!important}}
 </style>
 <main>
 <header><h1>外道不覚悟｜灼道</h1><small>ある日の中庭</small></header>
 <div class="field" id="field" role="group" aria-label="レインがリリと遊ぶ、シェルターの中庭">
 <svg class="shadow" viewBox="0 0 80 145" aria-label="門のそばの人影"><path fill="#211a30" stroke="#483c53" stroke-width="2" d="M14 130 22 64Q13 35 39 7 65 29 58 64L70 133 51 139 40 130 28 140Z"/><path fill="#0e0d16" d="M25 47 40 21 53 48 48 64 31 62Z"/></svg>
+<div class="intruder-rising" aria-hidden="true"><svg viewBox="0 0 128 144"><image href="./rain-bun/nameless-separated-body.webp" width="512" height="288" /></svg></div>
+<img class="nameless-pov" src="./yard-nameless-pov.webp" alt="子どもの視点。目の前には暗い紫色の布が垂れている。" fetchpriority="high" decoding="async">
 <div class="ball" id="ball" aria-hidden="true"></div>
 <div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
 <button class="key-x" type="button" disabled aria-label="X：スキル（まだ使えません）">X<small>スキル</small></button>
@@ -59,7 +72,7 @@
 <span id="act-text">リリに近づく</span></div></div>
 </div>
 <section class="dialog"><div role="status" aria-live="polite"><p class="who" id="who"></p><p class="line" id="line"></p></div>
-<small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
+<button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
 <footer><a href="./two-part-index.html">正式トップへ</a><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
 <script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial#awakening':'./two-part-story.html?run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
@@ -178,7 +191,7 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 function paintActor(el,row,col,flip){
  const art=artCfg[el.id];if(!art)return;
  const key=row+':'+col+':'+flip;if(art.key===key)return;
- art.key=key;art.bitmap.setAttribute('x',String(-112*col));art.bitmap.setAttribute('y',String(-144*row));
+ art.key=key;art.normal=[row,col,flip];art.bitmap.setAttribute('x',String(-112*col));art.bitmap.setAttribute('y',String(-144*row));
  art.flip.setAttribute('transform',flip?'translate(96 0) scale(-1 1)':'');
 }
 function mountAtlas(el){
@@ -189,7 +202,18 @@ function mountAtlas(el){
  const bitmap=document.createElementNS(NS,'image');
  bitmap.setAttribute('width','336');bitmap.setAttribute('height','432');bitmap.setAttribute('preserveAspectRatio','none');
  sight.append(bitmap);outer.append(sight);el.insertBefore(outer,el.lastElementChild);
- artCfg[el.id]={bitmap,flip:outer,key:''};
+ artCfg[el.id]={bitmap,flip:outer,key:'',normal:[0,0,false],volley:null,volleyReady:false};
+ if(['rain','riri','nina'].includes(el.id)){
+  const volley=document.createElementNS(NS,'image');
+  volley.setAttribute('width','560');volley.setAttribute('height','144');volley.setAttribute('preserveAspectRatio','none');
+  volley.style.display='none';sight.append(volley);artCfg[el.id].volley=volley;
+  volley.addEventListener('load',()=>{artCfg[el.id].volleyReady=true;},{once:true});
+  volley.setAttribute('href','./courtyard-sprites/'+el.id+'-volley.webp');
+ }
+ if(el.id==='riri'){
+  const rush=document.createElementNS(NS,'image');rush.setAttribute('width','448');rush.setAttribute('height','144');rush.setAttribute('preserveAspectRatio','none');rush.style.display='none';sight.append(rush);artCfg[el.id].rush=rush;
+  rush.addEventListener('load',()=>{artCfg[el.id].rushReady=true;},{once:true});rush.setAttribute('href','./courtyard-sprites/riri-rush.webp');
+ }
  bitmap.addEventListener('load',()=>el.classList.add('has-art'),{once:true});
  bitmap.setAttribute('href','./courtyard-sprites/'+el.id+'.webp');
  paintActor(el,el.id==='riri'?1:0,0,el.id==='riri');
@@ -216,16 +240,47 @@ const rain=sprite('rain',18,14,false),riri=sprite('riri',57,14,false);riri.class
 const stick=new JoystickInput($('stick'),$('knob')),keys=new Set();
 let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
+const volleyMotions=new Map();
+const missedBall={x:27,y:20};
+let intruderAt=null,omenAt=0,omenOrigin=null;
+function beginIntruder(now){if(intruderAt===null){intruderAt=now;$('field').classList.add('intruder-rise');}}
+function renderVolley(t){
+ for(const [id,m] of volleyMotions){
+  const el=$(id),a=artCfg[id],elapsed=t-m.start;
+  if(elapsed>=425){
+   if(a?.volley){a.volley.style.display='none';a.bitmap.style.display='';a.key='';paintActor(el,...a.normal);}
+   if(id!=='rain')el.classList.remove('reaching');
+   volleyMotions.delete(id);continue;
+  }
+  if(a?.volleyReady){const frame=motionPreference.matches?2:Math.min(4,Math.max(0,Math.floor(elapsed/85)));a.bitmap.style.display='none';a.volley.style.display='';a.volley.setAttribute('x',String(-112*frame));a.volley.setAttribute('y','0');a.flip.setAttribute('transform',m.flip?'translate(96 0) scale(-1 1)':'');a.key='';}
+  else el.classList.add('reaching');
+ }
+}
+function startOmen(t){
+ target=null;releaseMoves();phase='omen-approach';omenAt=t;omenOrigin={x,y};$('field').classList.add('omen','cinema');
+ say('リリ','レイン。……待って。');
+}
+function renderRiriRush(t,q){
+ const a=artCfg.riri,elapsed=t-omenAt;
+ riri.style.setProperty('--x',String(57-11*q)+'%');riri.style.setProperty('--y',String(14-3*q)+'%');
+ if(a?.rushReady){const f=motionPreference.matches?1:elapsed<130?0:elapsed<270?1:2+Math.floor((elapsed-270)/110)%2;
+  a.bitmap.style.display='none';if(a.volley)a.volley.style.display='none';a.rush.style.display='';a.rush.setAttribute('x',String(-112*f));a.rush.setAttribute('y','0');a.flip.setAttribute('transform','');a.key='';
+ }else{riri.classList.add('facing-left','moving');paintActor(riri,1,elapsed<130?0:1+Math.floor(elapsed/110)%2,true);}
+}
+function revealOmen(){
+ phase='shadow';$('field').classList.add('pov-reveal');interfaceUpdate();
+}
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
 function say(w,t){$('who').textContent=w;$('line').textContent=t}
 function paintBall(px,py){$('ball').style.left=px+'%';$('ball').style.bottom=py+'%';}
 function interfaceUpdate(){
- const end=phase==='shadow'||phase==='dark';
+ const end=['omen-approach','shadow','dark'].includes(phase);
  $('stick').setAttribute('aria-disabled',String(end||phase==='flight'));
  const label=phase==='flight'?'キャッチボール中':phase==='chase'?'ボールを拾いに行く':phase==='shadow'?'次へ':phase==='dark'?'覚醒へ':near()?'リリに投げる':'リリに近づく';
  if($('act-text').textContent!==label)$('act-text').textContent=label;
- $('act').disabled=phase==='flight';
+ $('act').disabled=phase==='flight'||end;
+ const next=$('cinema-next');next.hidden=phase!=='shadow'&&phase!=='dark';next.textContent=phase==='dark'?'覚醒へ　›':'次へ　›';
 }
 let ballAudio;
 function ballTap(hz,volume=.032){
@@ -234,30 +289,33 @@ function ballTap(hz,volume=.032){
   const o=ballAudio.createOscillator(),g=ballAudio.createGain(),t=ballAudio.currentTime;o.type='sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*.62,t+.085);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+.095);o.connect(g).connect(ballAudio.destination);o.start(t);o.stop(t+.1);
  }catch{}
 }
-function shoot(from,to,now,next,fromY=14,toY=14){
- flight={from,to,fromY,toY,start:now,end:now+515,next};phase='flight';interfaceUpdate();
+function shoot(from,to,now,next,fromY=14,toY=14,fromId='rain'){
+ volleyMotions.set(fromId,{start:now,flip:to<from});
+ const release=now+170;flight={from,to,fromY,toY,start:release,end:release+515,next};phase='flight';interfaceUpdate();
 }
 function press(){
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ballAudio??=new Context();if(ballAudio.state==='suspended')ballAudio.resume().catch(()=>{});}}catch{}
- if(phase==='flight')return;
+ if(phase==='flight'||phase==='omen-approach')return;
  if(phase==='shadow'){phase='dark';$('field').classList.add('black');say('','');interfaceUpdate();return}
  if(phase==='dark'){location.assign(finalStoryURL);return}
- if(phase==='chase'){target={x:79,y:25};return}
+ if(phase==='chase'){target={x:missedBall.x,y:missedBall.y};return}
  if(!near()){target={x:40,y:14};return}
  target=null;face=1;until=performance.now()+250;
  shoot(x+3,54,performance.now(),()=> {
   exchanges++;
   if(exchanges===1){
    say('リリ','ほら、いくよ！');
-   shoot(54,x+3,performance.now(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y);
+   shoot(54,x+3,performance.now(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y,'riri');
   }else if(exchanges===2){
    say('ニナ','お姉ちゃん、こっち！');
-   shoot(54,46,performance.now(),()=>{nina.classList.add('reaching');shoot(46,x+3,performance.now(),()=>{nina.classList.remove('reaching');phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y);},14,29);
+   beginIntruder(performance.now());
+   shoot(54,46,performance.now(),()=>{shoot(46,x+3,performance.now(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri');
   } else {
    say('レイン','あっ、ボール……！');
-   shoot(54,83,performance.now(),()=>{phase='chase';say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},14,25);
+   beginIntruder(performance.now());
+   shoot(54,missedBall.x,performance.now(),()=>{phase='chase';say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},14,missedBall.y,'riri');
   }
- },y,14);
+ },y,14,'rain');
 }
 const inputKeys={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1]};
 document.addEventListener('keydown',e=>{if(inputKeys[e.code]&&(!e.target.closest('a'))){e.preventDefault();keys.add(e.code);target=null;}
@@ -265,7 +323,7 @@ document.addEventListener('keydown',e=>{if(inputKeys[e.code]&&(!e.target.closest
 document.addEventListener('keyup',e=>keys.delete(e.code));
 function releaseMoves(){keys.clear();if(stick.activePointer!==null)stick.onEnd({pointerId:stick.activePointer,type:'pointercancel'});}
 window.addEventListener('blur',releaseMoves);window.addEventListener('gedou-viewport-reset',releaseMoves);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMoves();});
-$('act').addEventListener('click',press);
+$('act').addEventListener('click',press);$('cinema-next').addEventListener('click',press);
 function loop(t){
  const dt=Math.min((t-(last||t))/1000,.045);last=t;
  const px=x,py=y;
@@ -274,7 +332,12 @@ function loop(t){
   const kl=Math.max(1,Math.hypot(kx,ky)),dx=v.x+kx/kl,dy=-v.y+ky/kl;
   if(Math.hypot(dx,dy)>.01){target=null;const scale=stick.activeDash?1.22:1;const l=Math.max(1,Math.hypot(dx,dy));x=limit(x+dx/l*34*dt*scale,7,91);y=limit(y+dy/l*24*dt*scale,10,32);}
   else if(target!==null){const dx=target.x-x,dy=target.y-y;const l=Math.hypot(dx,dy*1.4);if(l<1){x=target.x;y=target.y;target=null;}else{const q=Math.min(1,36*dt/l);x+=dx*q;y+=dy*q;}}
-  if(phase==='chase'&&x>=74&&y>=19){x=Math.min(x,78);target=null;phase='shadow';releaseMoves();$('field').classList.add('omen');say('リリ','レイン。……待って。');}
+  if(phase==='chase'&&Math.hypot(x-missedBall.x,(y-missedBall.y)*1.4)<=4){startOmen(t);}
+ }
+ if(phase==='omen-approach'){
+  const q=motionPreference.matches?1:limit((t-omenAt)/930,0,1),e=q*q*(3-2*q);
+  x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(7-omenOrigin.y)*e;
+  renderRiriRush(t,e);if(q>=1)revealOmen();
  }
  const moving=Math.hypot(x-px,y-py)>.03;if(Math.abs(x-px)>.015)face=x<px?-1:1;else if(phase==='shadow')face=1;
  if(moving){
@@ -286,12 +349,14 @@ function loop(t){
  const step=moving&&!motionPreference.matches?([1,0,2,0][Math.floor((t-walkAt)/115)%4]):0;
  paintActor(rain,atlasRow,step,atlasFlip);wasMoving=moving;
  rain.style.setProperty('--x',x+'%');rain.style.setProperty('--y',y+'%');rain.classList.toggle('moving',moving);rain.classList.toggle('facing-left',face<0);rain.classList.toggle('reaching',t<until);
+ renderVolley(t);
  if(flight){
-  const f=flight,q=limit((t-f.start)/(f.end-f.start),0,1);
-  const start=f.fromY+24,end=f.toY+(f.to===83?1:24);
-  paintBall(f.from+(f.to-f.from)*q,start+(end-start)*q+Math.sin(q*Math.PI)*19);
-  if(q===1){flight=null;ballTap(f.to===83?92:165,f.to===83?.021:.032);f.next();}
- }else if(['chase','shadow','dark'].includes(phase))paintBall(83,26);
+  const f=flight,q=limit((t-f.start)/(f.end-f.start),0,1),miss=f.to===missedBall.x&&f.toY===missedBall.y;
+  const windup=limit((t-(f.start-170))/170,0,1);
+  const start=f.fromY+24,end=f.toY+(miss?1:24);
+  paintBall(f.from+(f.to-f.from)*q,start+(end-start)*q+Math.sin(q*Math.PI)*19+(q===0?4*windup:4*(1-q)));
+  if(q===1){flight=null;ballTap(miss?92:165,miss?.021:.032);f.next();}
+ }else if(['chase','omen-approach','shadow','dark'].includes(phase))paintBall(missedBall.x,missedBall.y+1);
  else paintBall(x+2.9,y+23);
  interfaceUpdate();requestAnimationFrame(loop);
 }
