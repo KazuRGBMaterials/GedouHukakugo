@@ -2088,7 +2088,8 @@ const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
 const forgottenFighterName=(b,side)=>{const f=finalBurnState(b);if(side==="player"&&f?.used.includes("ep01"))return "Null";if(side==="enemy"&&f?.duel&&f.used.includes("algenon"))return "Unknown";return null;};
-const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;return (forgottenFighterName(b,"player")?text.replaceAll("メイジ","Null"):text).replaceAll("アルゲノン",forgottenFighterName(b,"enemy")||"アルゲノン");};
+const scarfRecognition=b=>finalBurnState(b)?.used.includes("ep02")?"バリア装置":"赤いマフラー";
+const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;let out=(forgottenFighterName(b,"player")?text.replaceAll("メイジ","Null"):text).replaceAll("アルゲノン",forgottenFighterName(b,"enemy")||"アルゲノン");if(finalBurnState(b)?.used.includes("ep02"))out=out.replace(/赤いマフラー|マフラー/g,"バリア装置");return out;};
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
 const finalBurnComplete=b=>finalBurnState(b)?.used.length===FINAL_BURNS.length;
 const finalBurnCanChoose=(b,id)=>{
@@ -2152,8 +2153,8 @@ const burnBeforeMessage=(choice,battleState)=>{
  return BURN_BEFORE[choice.id]??choice.memory;
 };
 // Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
-const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"彼女は戦士としての見本だった",riri:"私は彼をまた殺すのか。","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
-const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
+const BURN_AFTER=Object.freeze({ep02:"バリア装置。それ以上のものではない。",rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"彼女は戦士としての見本だった",riri:"私は彼をまた殺すのか。","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
+const burnAfterMessage=choice=>choice.id==="ep02"?burnLossMessage(choice)+"\n"+BURN_AFTER.ep02:BURN_AFTER[choice.id]??burnLossMessage(choice);
 // Cinematic-only perspective geometry, separate from battle damage and reservations.
 function algenonStarPositions(elapsed,width,height,reduced=false){
  const t=Math.max(0,Math.min(2800,elapsed)),reveal=900,approach=Math.max(0,Math.min(1,(t-reveal)/1650)),seconds=t/1000,unit=Math.min(width,height);
@@ -2188,7 +2189,7 @@ function commitFinalBurn(b,id){
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
  b.events.unshift("火に焚べた："+choice.label+"。"+(f.duel?"攻撃・防御・HP・ST ×"+power.toFixed(2):"攻撃 ×"+sixBurnCombatPower(f.used).toFixed(2)+"／防御 ×"+sixBurnDefensePower(f.used).toFixed(2)+"／HP・ST ×"+power.toFixed(2))+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
   b.events.unshift(burnLossMessage(choice));
- if(BURN_AFTER[choice.id])b.events.unshift(burnAfterMessage(choice));
+ if(BURN_AFTER[choice.id])b.events.unshift(BURN_AFTER[choice.id]);
  if(finalBurnComplete(b))b.events.unshift(ALL_BURNED_LINE);
  if(sixBurnExhausted(f))b.events.unshift((forgottenFighterName(b,"player")||"メイジ")+"「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
@@ -3094,12 +3095,14 @@ function renderInterruptPanel(manual){
  const emergency=interruptOption(battle,controlled,"dodge");
  const remainingDodges=emergencyDodgeRemaining(actor);
  emergencyName.textContent=interruptLabel("dodge");
+ if(burnFight&&controlled==="player")emergencyName.textContent=finalBurnState(battle)?.used.includes("ep02")?"バリア装置":interruptLabel("dodge");
  emergencyMeta.textContent=emergency.reason?.startsWith("スタミナ不足")?`ST不足 · ${EMERGENCY_DODGE_COST}必要 · 残り${remainingDodges}回`:`ST${EMERGENCY_DODGE_COST} · 残り${remainingDodges}回`;
  emergencyCompactMeta.textContent=`ST${EMERGENCY_DODGE_COST} · ${remainingDodges}回`;
  emergencyDodge.hidden=battle.phase==="finished";
  emergencyDodge.disabled=!manual||!emergency.ok;
  emergencyDodge.title=emergency.ok?`即時発動：次の枠の攻撃をすべて回避（ST ${EMERGENCY_DODGE_COST}）`:emergency.reason;
- emergencyDodge.setAttribute("aria-label",`バリア開放 · 残り${remainingDodges}回 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
+ if(burnFight&&controlled==="player")emergencyDodge.title=scarfRecognition(battle)+"：バリア開放／"+emergencyDodge.title;
+ emergencyDodge.setAttribute("aria-label",`${burnFight&&controlled==="player"?scarfRecognition(battle)+"：":""}バリア開放 · 残り${remainingDodges}回 · ST${EMERGENCY_DODGE_COST}${emergency.ok?"":" · "+emergency.reason}`);
  const left=Math.max(0,(actor?.interruptReadyAt??0)-tick);
  let count=0;
  for(const row of interruptButtons){
