@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
-if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
+if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","rain-memory-concern.webp","jessica-memory-farewell.webp","hellor-memory-gesture.webp","algenon-memory-farewell.png","patze-memory-farewell.png","roza-memory-farewell-turn.webp"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -98,10 +98,12 @@ function install(){
  @keyframes mem-roza-surprise{0%{transform:none}25%{transform:translateY(-7%) scale(1.05)}50%{transform:translateY(-2%) rotate(-3deg)}100%{transform:none}}
  @keyframes mem-roza-mark{0%,10%{opacity:0;transform:translateY(7px) scale(.7)}25%,80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0}}
  .mem-gesture .mem-figure{animation:mem-fade 1.35s ease-in both}
- .mem-gesture[data-gesture=rain] .mem-figure{animation:mem-rain-fade 2.1s ease-in both}
+ .mem-gesture[data-gesture=rain] .mem-figure{animation:mem-rain-fade 7s linear both}
  .mem-gesture[data-gesture=jessica] .mem-figure{animation:mem-jessica-sink 2.35s ease-in both}
- .mem-scene.mem-gesture[data-gesture=rain]::after,.mem-scene.mem-gesture[data-gesture=jessica]::after{animation-duration:2.35s}
- .mem-gesture[data-gesture=roza] .mem-figure{animation:mem-roza-fade 1.35s ease-in both}
+ .mem-scene.mem-gesture[data-gesture=rain]::after{animation-duration:7s;opacity:.3}
+ .mem-scene.mem-gesture[data-gesture=jessica]::after{animation-duration:2.35s}
+ .mem-scene.mem-gesture[data-gesture=roza]::after{animation-duration:2.85s}
+ .mem-gesture[data-gesture=roza] .mem-figure{animation:mem-roza-fade 2.85s ease-in both}
  .mem-gesture[data-gesture=nayuta] .mem-figure{animation:mem-nayuta-fade 1.35s ease-in both}
  .mem-gesture[data-gesture=patze] .mem-figure[data-person=パッツェ]{animation:mem-patze-fade 2.05s ease-in both}
  .mem-scene.mem-gesture[data-gesture=patze]::after{animation-duration:2.05s}
@@ -116,9 +118,9 @@ function install(){
  @keyframes mem-fade{0%,35%{opacity:1}100%{opacity:0;filter:brightness(.15) sepia(1)}}
  @keyframes mem-hellor-farewell{0%,65%{opacity:1;filter:none}80%{opacity:.7;filter:brightness(.7) sepia(.3)}100%{opacity:0;filter:brightness(.15)}}
  @keyframes mem-algenon-mirage{0%,14%{opacity:1;transform:none;filter:none}28%{transform:translateX(2%) skewX(2deg);filter:blur(.35px)}42%{transform:translateX(-2%) skewX(-2deg);filter:blur(.6px)}55%{transform:translateX(2%) skewX(3deg);opacity:.9}70%{transform:translateX(-3%) skewX(-4deg);filter:blur(1px);opacity:.72}85%{transform:translateX(2%) skewX(5deg);filter:blur(1.6px);opacity:.45}100%{transform:skewX(-5deg) scaleX(1.04);filter:blur(2.5px);opacity:0}}
- @keyframes mem-rain-fade{0%,68%{opacity:1;transform:none}100%{opacity:0;filter:brightness(.2)}}
+ @keyframes mem-rain-fade{0%,24%{opacity:1;filter:brightness(1)}38%{opacity:.84;filter:brightness(.96)}53%{opacity:.58;filter:brightness(.9)}70%{opacity:.28;filter:brightness(.8)}90%{opacity:.06;filter:brightness(.65)}100%{opacity:0;filter:brightness(.5)}}
  @keyframes mem-jessica-sink{0%,30%{opacity:1;transform:translateY(0)}82%{opacity:1;transform:translateY(73%)}100%{opacity:0;transform:translateY(112%);filter:brightness(.35)}}
- @keyframes mem-roza-fade{0%{transform:scaleX(1);opacity:1}18%{transform:scaleX(.04);opacity:1}30%,56%{transform:scaleX(1);opacity:1}75%{transform:scaleX(1);opacity:.68;filter:brightness(.57) sepia(.55)}100%{transform:scaleX(1);opacity:0;filter:brightness(.12) sepia(1)}}
+ @keyframes mem-roza-fade{0%,74%{opacity:1;transform:none;filter:none}88%{opacity:.62;filter:brightness(.7) sepia(.4)}100%{opacity:0;filter:brightness(.2) sepia(.8)}}
  @keyframes mem-nayuta-fade{0%,68%{opacity:1;filter:none}100%{opacity:0;filter:brightness(.2)}}
  @keyframes mem-patze-fade{0%,70%{opacity:1;filter:none}100%{opacity:0;filter:brightness(.3)}}
  @keyframes mem-hand{0%,20%{opacity:0;rotate:-30deg}35%,70%{opacity:1;rotate:15deg}100%{opacity:0}}
@@ -189,20 +191,26 @@ function animate(view,spec){
  field.dataset.gesture=kind;field.classList.add("mem-gesture");
  const target=field.querySelector(".mem-figure");
  if(kind==="roza"&&target){
-  const turn=()=>{if(!field.isConnected)return;target.style.backgroundImage=`url("${new URL("story-assets/roza-memory-farewell.webp?v=1226",base).href}")`;target.style.backgroundSize="100% 100%";target.style.backgroundPosition="center";target.dataset.pose="farewell";};
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)turn();else setTimeout(turn,240);
+  target.style.backgroundImage=`url("${new URL("story-assets/roza-memory-farewell-turn.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
+  const pose=i=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["front","eyes-closed-sigh","turning-away","farewell"][i];};
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),240);setTimeout(()=>pose(2),1000);setTimeout(()=>pose(3),1660);}
+  return 2870;
  }else if(kind==="nayuta"&&target){
   target.style.backgroundImage=`url("${new URL("story-assets/nayuta-memory-pout.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["neutral","self-point","puffed-cheeks","pouting-away"][i];};
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),120);setTimeout(()=>pose(2),460);setTimeout(()=>pose(3),820);}
  }else if((kind==="rain"||kind==="jessica")&&target){
-  const isRain=kind==="rain",file=isRain?"rain-memory-wind.webp":"jessica-memory-farewell.webp",reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const isRain=kind==="rain",file=isRain?"rain-memory-concern.webp":"jessica-memory-farewell.webp",reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   target.style.backgroundImage=`url("${new URL("story-assets/"+file+"?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=(isRain?"wind-":"thumb-")+i;};
   if(reduced)pose(3);
-  else if(isRain){pose(0);for(const [ms,i] of [[180,1],[360,2],[540,3],[720,2],[900,1],[1080,0],[1260,1],[1440,2],[1620,3],[1800,2],[1980,1]])setTimeout(()=>pose(i),ms);}
-  else{pose(0);setTimeout(()=>pose(1),140);setTimeout(()=>pose(2),360);setTimeout(()=>pose(3),620);}
-  return isRain?2120:2370;
+  else if(isRain){
+   const expression=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["steady","concerned","concealing-concern","resolute"][i];};
+   expression(0);setTimeout(()=>expression(1),180);setTimeout(()=>expression(2),610);setTimeout(()=>expression(3),1060);
+   const startWind=()=>{if(!field.isConnected)return;target.style.backgroundImage=`url("${new URL("story-assets/rain-memory-wind.webp?v=1226",base).href}")`;pose(0);};
+   setTimeout(startWind,1580);const wave=[0,1,2,3,2,1];for(let step=1;1580+step*180<7000;step++)setTimeout(()=>pose(wave[step%wave.length]),1580+step*180);
+  }else{pose(0);setTimeout(()=>pose(1),140);setTimeout(()=>pose(2),360);setTimeout(()=>pose(3),620);}
+  return isRain?7020:2370;
  }else if(kind==="patze"&&target){
   target.style.backgroundImage=`url("${new URL("story-assets/patze-memory-farewell.png?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["back","turning","smile","bright-smile"][i];};

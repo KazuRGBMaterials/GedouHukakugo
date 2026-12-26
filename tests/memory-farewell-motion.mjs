@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+const m=readFileSync(new URL('../docs/v1.7/v1.6.56/memory-collection.js',import.meta.url),'utf8');
+function simulate(id){
+ const callbacks=[],target={style:{},dataset:{},append(){}},field={dataset:{},classList:{remove(){},add(){}},isConnected:true,querySelector(){return target}},view={querySelector(){return field}};
+ const w={matchMedia:()=>({matches:false})};
+ new Function('document','window','URL','setTimeout',m)({currentScript:{src:'https://test/v1.6.56/memory-collection.js'}},w,URL,(f,ms)=>callbacks.push([f,ms]));
+ const duration=w.GedouMemoryCollection.animate(view,{id});let poses=[[0,target.dataset.pose,target.style.backgroundImage]];
+ for(const [f,ms] of callbacks.sort((a,b)=>a[1]-b[1])){f();poses.push([ms,target.dataset.pose,target.style.backgroundImage]);}
+ return {duration,poses};
+}
+const rain=simulate('rain'),roza=simulate('roza');
+if(rain.duration!==7020||rain.poses[1][1]!=='concerned'||rain.poses[2][1]!=='concealing-concern'||rain.poses[3][1]!=='resolute'||rain.poses[4][1]!=='wind-0'||rain.poses.at(-1)[0]<6800)throw Error('wrong Rain expression/wind timing');
+if(roza.duration!==2870||roza.poses[1][1]!=='eyes-closed-sigh'||roza.poses[2][0]-roza.poses[1][0]<700||roza.poses[3][1]!=='farewell')throw Error('wrong Roza farewell pacing');
+console.log('Rain and Roza farewell timing verified.');

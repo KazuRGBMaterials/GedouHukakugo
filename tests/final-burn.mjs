@@ -35,7 +35,7 @@ check(applyFinalBurnHits(b,[before])&&before.damage===0,"cannot kill while any m
 b.tick++;check(!!commitFinalBurn(b,rain)&&finalBurnComplete(b),"Rain accepted after all others");
 check(b.player.finalBurnPower===20,"exact 20x compound multiplier");
 const spec=FINAL_BURNS.find(c=>c.id==="rain"),art=H(html,bridge);
-check(art.burnBeforeMessage(spec)==="初めて私を名前で呼んでくれた人。……レイン。"&&art.burnAfterMessage(spec)==="","author's exact Rain pre and animation-only after");
+check(art.burnBeforeMessage(spec)==="初めて私を名前で呼んでくれた人。……レイン。"&&art.burnAfterMessage(spec)==="","author's exact Rain before and animation-only after");
 const rozaSpec=FINAL_BURNS.find(c=>c.id==="roza"),tachibanaSpec=FINAL_BURNS.find(c=>c.id==="tachibana");
 check(art.burnBeforeMessage(rozaSpec)==="震えながら、守るために立ち続けた男。"&&art.burnAfterMessage(rozaSpec)==="友と呼んだ男の背中が煤けていった。","author's exact Roza pre and post");
 check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった男。"&&art.burnAfterMessage(tachibanaSpec)==="あの男の言葉も、姿も、遠のいていく。","author's exact Tachibana pre and post");
