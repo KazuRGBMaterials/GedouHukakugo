@@ -115,8 +115,8 @@ function install(){
  .mem-gesture[data-gesture=tachibana] .mem-figure{animation:mem-tachibana-fade 2.35s ease-in both}
  .mem-scene.mem-gesture[data-gesture=tachibana]::after{animation-duration:2.35s}
  .mem-gesture[data-gesture=nanashi] .mem-figure{animation:mem-nanashi-ash 2.8s ease-out both}
- .mem-gesture[data-gesture=ange-mei-koro] .mem-figure{position:absolute;margin:0!important;height:var(--chase-size,42%)!important;aspect-ratio:192/220!important;left:24%;top:87%;transform-origin:center bottom;animation:mem-chase-fade 4.2s linear both,mem-chase-run 1.85s linear infinite;animation-delay:0s,var(--chase-phase,0s);will-change:transform,left,top,opacity}
- .mem-scene.mem-gesture[data-gesture=ange-mei-koro]::after{animation-duration:4.2s}
+ .mem-gesture[data-gesture=ange-mei-koro] .mem-figure{position:absolute;margin:0!important;height:var(--chase-size,42%)!important;aspect-ratio:192/220!important;left:24%;top:87%;transform-origin:center bottom;animation:mem-chase-fade 2.8s linear both,mem-chase-run 1.65s linear infinite;animation-delay:0s,var(--chase-phase,0s);will-change:transform,left,top,opacity}
+ .mem-scene.mem-gesture[data-gesture=ange-mei-koro]::after{animation-duration:2.8s}
  .mem-scene.mem-gesture[data-gesture=nanashi]::after{animation-duration:2.8s}
  .mem-gesture[data-gesture=algenon] .mem-figure{animation:mem-algenon-mirage 2.1s ease-in both;transform-origin:center center}
  .mem-scene.mem-gesture[data-gesture=hellor]::after,.mem-scene.mem-gesture[data-gesture=algenon]::after{animation-duration:2.1s}
@@ -241,9 +241,9 @@ function animate(view,spec){
    const actor=field.querySelector(`[data-person="${person}"]`);if(!actor)continue;
    actor.style.setProperty("--chase-size",size);actor.style.setProperty("--chase-phase",phase+"s");actor.style.backgroundImage=`url("${new URL("story-assets/"+file+"?v=1226",base).href}")`;actor.style.backgroundSize="400% 100%";
    const pose=i=>{if(!field.isConnected)return;actor.style.backgroundPosition=`${i*100/3}% 0%`;actor.dataset.pose="run-"+i;};pose(0);
-   if(!reduced)for(let step=1;step*120<4200;step++)setTimeout(()=>pose(step%4),step*120);
+   if(!reduced)for(let step=1;step*120<2800;step++)setTimeout(()=>pose(step%4),step*120);
   }
-  return 4220;
+  return 2820;
  }else if(kind==="nanashi"&&target){
   target.style.backgroundImage=`url("${new URL("story-assets/nanashi-memory-farewell.png?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=i=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["standing","collapsing","prone","ash"][i];};
