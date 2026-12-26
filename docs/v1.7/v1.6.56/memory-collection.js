@@ -119,6 +119,29 @@ function install(){
  .mem-figure[data-person=コロ][data-lost]::after{left:21%;top:13%;width:48%;height:50%}
  .mem-card{display:grid;gap:4px;padding:6px;border:1px solid #75615c;background:#201d2a;color:#ffe8c6;border-radius:7px;min-width:0;box-sizing:border-box}
  .mem-card h3{font-size:14px;margin:0}.mem-card p{font-size:12px;margin:0;line-height:1.55;color:#eee0d1}.mem-card .mem-quote{color:#d5b28d}
+ /* Episode text must never be clipped by the compact burn dialog. Keep the artwork
+    as large as space permits, reserving the quote and commentary's intrinsic height first.
+    Only this card type changes: person/sense posters and farewell animation stay intact. */
+ #burn-preview:has(>.mem-episode-preview){flex:1 1 0%;min-height:min-content;gap:5px}
+ #burn-preview>.mem-episode-preview{display:flex;flex:1 1 0%;flex-direction:column;min-height:min-content;min-width:0;gap:5px;overflow:visible}
+ #burn-preview>.mem-episode-preview>.mem-scene{flex:1 1 0%;height:auto!important;min-height:clamp(76px,19dvh,150px)!important;max-height:clamp(130px,37dvh,310px)}
+ #burn-preview>.mem-episode-preview>.mem-caption{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;max-width:100%;min-height:min-content;max-height:none;overflow:visible}
+ #burn-preview>.mem-episode-preview>.mem-caption p{display:block;font-size:clamp(11px,3.05vw,15px);line-height:1.35;margin:0;padding:0;min-width:0;max-width:100%;max-height:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-break:strict;text-overflow:clip;overflow:visible;-webkit-line-clamp:unset;line-clamp:unset}
+ #burn-preview>.mem-episode-preview>.mem-caption .mem-quote{color:#d5b28d}
+ #burn-dialog:has(.mem-episode-preview) #burn-card-position{line-height:1.25;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.9vw,12px)}
+ #burn-dialog:has(.mem-episode-preview) #burn-choice{font-size:clamp(11px,3.05vw,13px);line-height:1.3;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere}
+ @media(max-width:390px){
+  #burn-preview:has(>.mem-episode-preview){gap:4px;padding:5px}
+  #burn-preview>.mem-episode-preview>.mem-caption p{font-size:clamp(11px,3.1vw,13px)}
+ }
+ @media(orientation:landscape) and (max-height:460px){
+  #burn-preview>.mem-episode-preview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(min-content,1fr);align-items:stretch;gap:9px}
+  #burn-preview>.mem-episode-preview>.mem-scene{height:auto!important;min-height:clamp(78px,30dvh,130px)!important;max-height:none}
+  #burn-preview>.mem-episode-preview>.mem-caption{align-self:center;min-height:min-content}
+  #burn-preview>.mem-episode-preview>.mem-caption p{font-size:clamp(11px,3.2dvh,14px);line-height:1.35}
+  #burn-dialog:has(.mem-episode-preview) #burn-choice{font-size:11px;line-height:1.25}
+ }
+
  .mem-card[data-ash]{background:radial-gradient(ellipse,#30211d,#15131a);border-color:#58392b}.mem-card[data-ash] .mem-scene{filter:grayscale(1) brightness(.25);opacity:.4}.mem-card[data-ash] .mem-caption{color:transparent;text-shadow:0 0 8px #ac7757}
  .mem-sense{font:700 clamp(22px,7vw,46px) serif;color:#ffe3ac;text-shadow:0 0 15px #f38c44;}
  .mem-preview .mem-scene{height:clamp(92px,27dvh,192px)}
@@ -210,7 +233,7 @@ function card(id,{lost=[],fallback,ash=false,caption=true,displayText=text=>text
 }
 function preview(spec,{lost=[],fallback,displayText=text=>text}={}){
  const e=ep(spec.id);
- if(e){const div=card(e.id,{lost,fallback,displayText});div.classList.add("mem-preview");return div;}
+ if(e){const div=card(e.id,{lost,fallback,displayText});div.classList.add("mem-preview","mem-episode-preview");return div;}
  const d=make("div","mem-preview");d.append(scene({cast:spec.lost||[],sense:spec.sense,location:spec.sense?"sense":"room",lost,fallback}));return d;
 }
 // Selection (1.5) only: a pre-existing surprised pose, never consumes the memory.

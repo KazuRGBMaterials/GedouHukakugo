@@ -36,3 +36,7 @@ html[data-game-lock] input,html[data-game-lock] textarea,html[data-game-lock] [c
 
 /* No double-tap browser zoom on active game UI. Preserve native scroll, existing touch-none play surfaces and custom multi-taps. */
 html[data-game-lock] #ui,html[data-game-lock] .dialog,html[data-game-lock] .battle-command,html[data-game-lock] #bar{touch-action:manipulation}
+
+/* Game prose and controls are not selectable: repeated taps are gameplay, not text editing. */
+html[data-game-lock] body,html[data-game-lock] body *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+html[data-game-lock] body input,html[data-game-lock] body textarea,html[data-game-lock] body [contenteditable=true],html[data-game-lock] body [contenteditable=true] *{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
