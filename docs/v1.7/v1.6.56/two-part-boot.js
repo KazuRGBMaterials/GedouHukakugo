@@ -3283,8 +3283,8 @@ const kanzashiRows=[
   ['レイン｜私よ。レイン。……あなたの名前はわかる？','レイン｜私よ。レイン。\n……あなたの名前はわかる？'],
   ['療養室｜レインはゆっくり手を離す。その目から、先ほどまでの温かさが消えていった。','療養室｜レインはゆっくり手を離す。\nその目から、先ほどまでの温かさが消えていった。'],
   ['レイン｜立てる？　急がなくていいわ。まず、身体の反応を確かめましょう。','レイン｜立てる？急がなくていいわ。\nまず、身体の反応を確かめましょう。'],
-  ['端末｜生体反応、安定。素体、四谷吏理。移植したワーム細胞は定着。記憶応答、該当なし。','端末｜生体反応、安定。素体、四谷吏理。\n移植したワーム細胞は定着。記憶応答、該当なし。'],
-  ['レイン｜……そうよ。あなたの身体は……私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。','レイン｜……そうよ。あなたの身体は……\n私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。'],
+  ['端末｜生体反応、安定。素体、四谷吏理。移植したワーム細胞は定着。記憶応答、該当なし。','端末｜生体反応、安定。素体、四谷吏理。\n移植したワーム細胞は定着。\n記憶応答、該当なし。'],
+  ['レイン｜……そうよ。あなたの身体は……私の大切な人のもの。そこにワーム……特殊な細胞を植え付けたものよ。','レイン｜……そうよ。あなたの身体は……\n私の大切な人のもの。\nそこにワーム……特殊な細胞を植え付けたものよ。'],
   ['レイン｜ワームを発掘した時に表示されていた情報に、Ｍ‐ＡＧＥとあったの。……メイジ。これから、そう呼ぶわ。','レイン｜ワームを発掘した時に表示されていた情報に、M-AGEと書いてあったの。\n……メイジ。これから、そう呼ぶわ。'],
   ['ラボ｜レインは観測を続けた。メイジは、身体の動かし方を一つずつ確かめていった。','ラボ｜レインは観測を続けた。\nメイジは、身体の動かし方を一つずつ確かめていった。']
  ];
@@ -3580,7 +3580,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=earlyfield1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=stars1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=fieldtext1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=stars1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.6.56/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.6.56/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
