@@ -69,7 +69,8 @@ function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.p
 const sixTest=sixSetup();check(sixTest.grid.finalBurn.allowed.length===14&&!sx.finalBurnCanChoose(sixTest,"rain")&&!sx.finalBurnCanChoose(sixTest,"roza"),"six: only episodes and senses allowed");
 for(const id of ["ep01","ep02","ear","vision","balance"])check(!!sx.commitFinalBurn(sixTest,id),"six burn "+id);
 sixTest.tick++;
-check(sx.finalBurnCanChoose(sixTest,"ep03"),"six can burn more than five at any time");
+check(!sx.finalBurnCanChoose(sixTest,"ep03")&&!sx.commitFinalBurn(sixTest,"ep03"),"six rejects sixth even after new turn");
+check(sixTest.events.some(e=>e.includes("……これ以上、失うことはできない")),"six fifth burn refusal line");
 const foeHit={from:"player",to:"enemy2",damage:12,multiplier:1};check(!sx.applyFinalBurnHits(sixTest,[foeHit])&&foeHit.damage>12,"six boosted attack on second enemy, no final HP lock");
 const carried=H(html,{...bridge,burnedChoices:[...sixTest.grid.finalBurn.used]});
 const cb=carried.r.createBattle(true,{}, {players:1,enemies:1});cb.player.hp=cb.player.maxHp=220;cb.enemy.hp=cb.enemy.maxHp=145;carried.initializeFinalBurn(cb);carried.r.startBattle(cb);
@@ -82,7 +83,7 @@ for(const count of [0,3,5]){
  console.log("SIX AI",count,z.phase,z.outcome,"ticks",z.tick,"hp",z.player.hp,"enemies left",gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length);if(count===0)check(z.outcome==="敗北","six without sacrifices loses under CPU trial");else check(z.player.hp>0&&gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length<6,"six with "+count+" sacrifices survives and defeats multiple enemies under CPU trial");
 }
 
-const all=sixSetup();const candidates=all.grid.finalBurn.allowed;for(const id of candidates)check(!!sx.commitFinalBurn(all,id),"all six candidates selectable within same turn: "+id);check(all.grid.finalBurn.used.length===14&&!sx.finalBurnCanChoose(all,"rain"),"all 14 and no people");
+const all=sixSetup();const candidates=all.grid.finalBurn.allowed;for(const id of candidates){const fresh=sixSetup();check(!!sx.commitFinalBurn(fresh,id),"all 14 eligible individually: "+id);}for(const id of candidates.slice(-5))check(!!sx.commitFinalBurn(all,id),"five selectable within same turn: "+id);check(all.grid.finalBurn.used.length===5&&!sx.finalBurnCanChoose(all,"rain")&&!sx.commitFinalBurn(all,candidates[0]),"limit five; no people and no sixth");
 check(sx.burnLossMessage(sx.FINAL_BURNS.find(c=>c.id==="ep04"))==="メイジは勇気の意味を失った。","courage loss wording");
 const gift=sixSetup();gift.tick=6;for(const side of gg.FOE_SIDES.filter(id=>gift[id])){gift[side].actions=[];rr.reserve(gift,side,"quick",undefined,"player");}
 check(sx.canUseRozaGift(gift),"gift available midfight");const held=sx.useRozaGift(gift);check(held.length===5&&gift.enemy.giftStunUntil===undefined,"only five executives stunned");check(held.every(id=>gift[id].actions.length===0&&gift[id].giftStunUntil===16),"existing reservations cancelled, 10 slots");check(!sx.canUseRozaGift(gift),"single use");for(let i=6;i<16;i++){gift.tick=i;check(held.every(id=>!rr.canReserve(gift,id,"wait")),"hard stun tick "+i);}
