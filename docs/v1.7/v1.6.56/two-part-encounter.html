@@ -2060,15 +2060,16 @@ const FINAL_BURNS=Object.freeze([
  {id:"vision",label:"視覚",memory:"色の区別が、失われていく。",sense:"red"},
  {id:"balance",label:"三半規管",memory:"天地の感覚が、崩れていく。",sense:"tilt"}
 ]);
-// The final total is exactly 20x; Rain's singular weight closes the product.
-const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.17**6*1.20*1.20**3);
+// Preserve Rain's original weight. Share the new Riri weight equally across the other 23 memories.
+const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.17**6*1.23**3);
+const FINAL_RIRI_WEIGHT=1.20,FINAL_OTHER_SCALE=FINAL_RIRI_WEIGHT**(-1/23);
 function finalBurnWeight(id){
  if(id==="rain")return FINAL_RAIN_WEIGHT;
- if(id==="riri")return 1.20;
- if(/^ep(?:0[1-9]|1[01])$/.test(id))return 1.07;
- if(["hellor","nanashi","algenon"].includes(id))return 1.10;
- if(["ear","vision","balance"].includes(id))return 1.20;
- return 1.17;
+ if(id==="riri")return FINAL_RIRI_WEIGHT;
+ if(/^ep(?:0[1-9]|1[01])$/.test(id))return 1.07*FINAL_OTHER_SCALE;
+ if(["hellor","nanashi","algenon"].includes(id))return 1.10*FINAL_OTHER_SCALE;
+ if(["ear","vision","balance"].includes(id))return 1.23*FINAL_OTHER_SCALE;
+ return 1.17*FINAL_OTHER_SCALE;
 }
 const finalBurnFactor=ids=>ids.length===FINAL_BURNS.length?20:ids.reduce((power,id)=>power*finalBurnWeight(id),1);
 // Keep both occupied cells and a narrow surrounding margin in the clipped view.
@@ -2096,7 +2097,6 @@ const finalBurnCanChoose=(b,id)=>{
  const f=finalBurnState(b),choice=FINAL_BURNS.find(x=>x.id===id);
  if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id)||!f.allowed.includes(id)||f.used.length>=f.limit)return false;
  if(id==="rain"&&f.used.length!==FINAL_BURNS.length-1)return false;
- if(id==="riri"&&FINAL_BURNS.some(x=>x.id!=="rain"&&x.id!=="riri"&&!f.used.includes(x.id)))return false;
  return true;
 };
 function initializeFinalBurn(b){
@@ -2955,7 +2955,6 @@ const algenonBurnUI=burnFight?(()=>{
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
   confirm.disabled=burning||complete||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
-  confirm.title=chosen?.id==="riri"&&!used&&!finalBurnCanChoose(battle,"riri")?"今はまだ選べません。":"";
   // Final blank view is handled above; never reconstruct the last memory card.
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
