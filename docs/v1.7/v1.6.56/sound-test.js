@@ -28,6 +28,7 @@ for(const [kind,label] of [['slow','作者曲・スロー'],['fast','作者曲�
 add('battle',track('normal','通常戦闘',()=>new URL('../battle/battle-loop.wav',location.href).href));
 add('battle',track('mid','中ボス',()=>wav(renderBossWave(bossScore('那由多',''))),true));
 add('battle',track('hellor','ヘルオル',()=>wav(renderBossWave(bossScore('ヘルオル','hellor'))),true));
+add('battle',track('algenon-finale','十二星の残火（アルゲノン決戦）',()=>new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href));
 // Same author-owned MP3 and loop points as Rain's live game finale; no secondary attenuation.
 add('battle',track('rain-finale','ラストバトル（私たちの世界）',()=>new URL('./rain-finale-theme-v4-leadin.mp3',location.href).href,false,{start:39.58199546485261,end:186.556462585034}));
 add('field',track('shrine','Veiled Shrine（既存曲）',()=>new URL('../assets/audio/veiled-shrine-loop.wav',location.href).href));

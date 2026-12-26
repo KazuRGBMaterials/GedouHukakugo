@@ -2351,7 +2351,12 @@ const buttons = new Map();
 const bgmElement=el("battle-bgm");
 bgmElement.src=new URL('../battle/battle-loop.wav',location.href).href;bgmElement.preload='metadata';
 try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BGM generation unavailable; using existing battle music",error)}
+// The final Mage/Algernon duel alone uses the new original score throughout.
+const priorBossMusic=bgmElement.src;
+const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
+if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;}
 const audio = (finalDuel?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare});
+if(finalDuel)bgmElement.addEventListener('error',()=>{if(bgmElement.src===algenonMusicURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
  if(bridge.rainFinale){bgmElement.muted=true;bgmElement.preload="none";}
 const hearingLine=finalDuel?document.createElement('p'):null;
 let hearing=0,hearingSince=0;
@@ -2383,15 +2388,6 @@ function updateHearing(){
  }
  if(hearing===2&&(battle.tick-hearingSince)%2===0)audio.play('sensoryStatic');
 }
-const finalAuthorCue=!freeVersus&&boss==='アルゲノン'&&special==='last';
-const originalBossMusic=bgmElement.src;
-let authorBossURL=null,authorBossStarted=false;
-if(finalAuthorCue)window.GedouAuthorMusic?.prepare('fast').then(url=>{authorBossURL=url;switchFinalMusic();}).catch(e=>console.warn('Author boss music fallback',e));
-function switchFinalMusic(){
- if(!finalAuthorCue||!authorBossURL||authorBossStarted||battle.phase!=='running'||!battle.enemy?.hp||battle.enemy.hp>battle.enemy.maxHp/2)return;
- authorBossStarted=true;bgmElement.pause();bgmElement.src=authorBossURL;bgmElement.loop=true;audio.syncMusic();
-}
-
 // Reuse the original fanfare, but wait for WebKit's asynchronous audio unlock.
  // Do not drop the opening/result cue just because the AudioContext is resuming.
  function playBattleTransition(cue,delay=0){
@@ -3220,7 +3216,6 @@ function stepBattle() {
     if (teamOf(hit.to) === "player" && hit.damage > (largestHit?.damage ?? 0)) largestHit = hit;
   }
   presentBattleTick(processed,()=>{
-  switchFinalMusic();
   const impacted = playImpact();
   if (battle.phase === "finished") {
     clearTimeout(battleTimer);
@@ -3791,7 +3786,6 @@ el("reset").addEventListener("click", () => {
   if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))nayutaAttempt++;
   battle = newBattle();
   resetHearing();
-  if(authorBossStarted){authorBossStarted=false;bgmElement.src=originalBossMusic;}
   controlled = "player";
   targets = {};
   largestHit = null;
