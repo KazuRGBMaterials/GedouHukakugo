@@ -3526,7 +3526,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=stable1226b&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=finalburn1226c&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=stable1226b&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=memorycollection1226&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.6.56/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3720,6 +3720,7 @@ function faceOf(who){
 }
 function illustration(){
  const generation=++illustrationGeneration;
+ if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
  const alt=altIllustrations.get(state.c+'.'+state.i);
@@ -4543,18 +4544,23 @@ function pick(c){
 function gallery(){
  clear('gallery');art.hidden=true
  panel('<label>MEMORIES</label><h2>記憶の記録</h2><div id="entries"></div>')
- for(const c of data.slice(0,state.c+(state.complete?1:0))){
- const el=document.createElement('details'),sum=document.createElement('summary')
- const heading=routeDisplay('mage',c.id);
- sum.textContent=num(heading.id)+'　'+heading.title;el.append(sum)
- for(const [i,l] of c.events.entries()){if(!finaleVisible('mage',c.id,i)||'@!?+%'.includes(l[0]))continue
- let [a,s]=l.split('｜');a=speakerLabel(c,i,a);const p=document.createElement('p')
- for(const n of state.lost){const pattern=n==='メイ'?/メイ(?!ジ)/g:n;a=a.replaceAll(pattern,'■■■');s=s.replaceAll(pattern,'■■■')}
- p.textContent=a?a+'　'+s:s;el.append(p)}
- $('entries').append(el)
+ const album=window.GedouMemoryCollection,entries=$('entries'),lost=state.lost||[];
+ for(const e of album?.episodes||[]){
+  const chapters=e.number===11?[11,12]:[e.number];
+  if(!state.complete&&state.c<=chapters.at(-1)||state.lostEpisodes?.includes(e.number))continue;
+  const card=album.card(e.id,{lost,fallback:name=>gameDirector.assets.fieldFrame(name,1)});
+  if(card)entries.append(card);
+  const details=document.createElement('details'),sum=document.createElement('summary');sum.textContent="会話の記憶";details.append(sum);
+  for(const ch of chapters)for(const [i,l] of data[ch].events.entries()){
+   if(!finaleVisible("mage",ch,i)||'@!?+%'.includes(l[0]))continue;
+   let [a,s]=l.split('｜');a=speakerLabel(data[ch],i,a);const p=document.createElement('p');
+   for(const n of lost){const pattern=n==='メイ'?/メイ(?!ジ)/g:n;a=a.replaceAll(pattern,'■■■');s=s.replaceAll(pattern,'■■■')}
+   p.textContent=a?a+'　'+s:s;details.append(p);
+  }entries.append(details);
  }
- if(!$('entries').children.length)$('entries').textContent='章を終えると、ここに会話が残ります。'
+ if(!entries.children.length)entries.textContent='残っている思い出はない。'
 }
+
 function begin(c,test,i=0){
  preview=test||draftMode;state={c,i,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
  if(c===14)state.lost=['レイン']
@@ -4994,7 +5000,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>updateRainMusic(),groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,burnedChoices:[...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["ep08"]}[n]||[])))],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>updateRainMusic(),groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);
@@ -5003,8 +5009,10 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;if(!ready&&!field&&stageCfg)stageReceipt('battle');ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
  reached(j){if(failed||window.shakudo!==bridge)return;if(!linkedMap){state.point=j;save();}note(660)},
  done(giftUsed=false){if(failed||window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;
- if(!field&&!authorDone&&state.c===13&&event[0]==='アルゲノン'&&event[4]==='last'&&Array.isArray(bridge.finalBurnLost)){
-  state.lost=[...new Set([...(state.lost||[]),...bridge.finalBurnLost.filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ'].includes(n))])];
+ if(!field&&!authorDone&&state.c===13&&["last","six"].includes(event[4])&&Array.isArray(bridge.finalBurnUsed)){
+  state.burnedChoices=[...new Set([...(state.burnedChoices||[]),...bridge.finalBurnUsed])];
+  state.lostEpisodes=[...new Set([...(state.lostEpisodes||[]),...state.burnedChoices.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)))])];
+  state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ'].includes(n))])];
  }
  window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>authorDone?authorDone():forward(!!linkedMap),0)}}
  if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();

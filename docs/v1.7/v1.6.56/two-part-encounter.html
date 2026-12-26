@@ -1611,6 +1611,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
+<script src="./memory-collection.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2022,7 +2023,7 @@ const FINAL_BURNS=Object.freeze([
  {id:"ep05",label:"EP05",memory:"茜色の妖狐。剣を収めた男と、肩車された少女。"},
  {id:"ep06",label:"EP06",memory:"因果無き災厄 I。仲間を連れ戻すための戦い。"},
  {id:"ep07",label:"EP07",memory:"鳥籠の厳父。閉ざされた場所から、外へ。"},
- {id:"ep08",label:"EP08",memory:"無機の心。振り返って、にっこりと笑ったパッツェ。",lost:["パッツェ"]},
+ {id:"ep08",label:"EP08",memory:"無機の心。振り返って、にっこりと笑ったパッツェ。"},
  {id:"ep09",label:"EP09",memory:"蹂躙する人知。奪われた自由と、守ろうとしたもの。"},
  {id:"ep10",label:"EP10",memory:"因果無き災厄 II。もう戻らない日々。"},
  {id:"ep11",label:"EP11",memory:"あのあかりを横切って。帰るべき場所。"},
@@ -2044,21 +2045,27 @@ const finalBurnState=b=>b?.grid?.finalBurn;
 const finalBurnComplete=b=>finalBurnState(b)?.used.length===FINAL_BURNS.length;
 const finalBurnCanChoose=(b,id)=>{
  const f=finalBurnState(b),choice=FINAL_BURNS.find(x=>x.id===id);
- if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id))return false;
+ if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id)||!f.allowed.includes(id)||f.newCount>=f.limit)return false;
  if(id==="rain"&&f.used.length!==FINAL_BURNS.length-1)return false;
- return f.lastTick!==b.tick||(b.tick===0&&f.used.length<5);
+ return f.lastTick!==b.tick||(b.tick===0&&f.openingCount<5);
 };
 function initializeFinalBurn(b){
- if(!b.grid||!isFinalDuel(parent.shakudo))return b;
- b.grid.finalBurn={used:[],lastTick:-1,baseHp:b.player.maxHp,baseStamina:MAX_STAMINA};
- b.player.finalBurnPower=1;b.player.finalBurnStamina=MAX_STAMINA;
- b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
+ const duel=isFinalDuel(parent.shakudo),sixFight=executiveWaves;
+ if(!b.grid||!duel&&!sixFight)return b;
+ const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")).map(x=>x.id);
+ const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
+ const power=finalBurnFactor(used),baseHp=b.player.maxHp;
+ b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:5,openingCount:0,newCount:0,lastTick:-1,baseHp,baseStamina:MAX_STAMINA};
+ b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
+ b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
+ if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
+ else for(const id of Object.keys(b).filter(x=>/^enemy\d*$/.test(x)&&b[x]?.hp))b[id].hp=b[id].maxHp=Math.round(b[id].maxHp*1.25);
  return b;
 }
 function commitFinalBurn(b,id){
  if(!finalBurnCanChoose(b,id))return null;
  const f=finalBurnState(b),a=b.player,choice=FINAL_BURNS.find(x=>x.id===id),oldHp=a.maxHp,oldSt=a.finalBurnStamina;
- f.used.push(id);f.lastTick=b.tick;
+ f.used.push(id);f.lastTick=b.tick;f.newCount++;if(b.tick===0)f.openingCount++;
  const power=finalBurnFactor(f.used);
  a.finalBurnPower=power;
  a.maxHp=Math.round(f.baseHp*power);
@@ -2073,10 +2080,11 @@ function applyFinalBurnHits(b,hits){
  const power=b.player.finalBurnPower||1;
  for(const h of hits){
   if(h.damage<=0)continue;
-  const mult=h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?30/power:1;
+  const mult=f.duel?(h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?30/power:1):
+       (h.from==="player"&&h.to.startsWith("enemy")?power:h.from.startsWith("enemy")&&h.to==="player"?1.7/power:1);
   h.damage=Math.max(1,Math.round(h.damage*mult));h.multiplier=(h.multiplier||1)*mult;
  }
- if(finalBurnComplete(b))return false;
+ if(!f.duel||finalBurnComplete(b))return false;
  let remain=Math.max(0,b.enemy.hp-1),blocked=false;
  for(const h of hits.filter(h=>h.to==="enemy"&&h.damage>0)){
   if(h.damage>remain){h.damage=remain;blocked=true;}
@@ -2138,6 +2146,7 @@ el("battle-log-open").onclick=()=>{if(battleLogDialog.open)return;battleLogDialo
 el("battle-log-close").onclick=()=>battleLogDialog.close();
 battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.replaceChildren();delete list.dataset.key;});
 const finalDuel=isFinalDuel(bridge);
+const burnFight=finalDuel||executiveWaves;
 const supplyRules=(()=>{
   function enabled(bridge,requested){
     return Boolean(requested&&bridge?.rainFinale&&bridge?.c===11&&bridge.event?.[0]==="巨大魔法機械"&&
@@ -2441,31 +2450,29 @@ try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BG
 const priorBossMusic=bgmElement.src;
 const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
 if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;}
-const audio = (finalDuel?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare});
+const audio = (burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare});
 if(finalDuel)bgmElement.addEventListener('error',()=>{if(bgmElement.src===algenonMusicURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
  if(bridge.rainFinale){bgmElement.muted=true;bgmElement.preload="none";}
-const hearingLine=finalDuel?document.createElement('p'):null;
+const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0;
 if(hearingLine){
- installFinaleStyle();
- document.body.dataset.finaleHd='true';
- preloadFinaleArt();
+ if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent='十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。';
+ hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：ここではエピソードと感覚を最大5つまで焚べられる。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
  el('reset').addEventListener('click',()=>{hint.hidden=false;});
 }
 function resetHearing(){
- if(!finalDuel)return;
+ if(!burnFight)return;
  hearing=0;hearingSince=0;delete el('battle-main').dataset.hearing;
  hearingLine.hidden=true;hearingLine.textContent='';
- audio.setPerspective(0);
+ audio.setPerspective(0);updateHearing();
 }
 function updateHearing(){
- if(!finalDuel)return;
+ if(!burnFight)return;
  const next=finalBurnState(battle)?.used.includes("ear")?1:0;
  if(next!==hearing){
   hearing=next;hearingSince=battle.tick;el('battle-main').dataset.hearing=String(hearing);
@@ -2596,7 +2603,7 @@ function newBattle() {
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
-  if(finalDuel)initializeFinalBurn(state);
+  if(burnFight)initializeFinalBurn(state);
   if(finalSupplyEnabled&&rainBloodScene()){
     state.grid.rainFinalDefense={shield:20,barrier:20,disabled:false};
     state.events.unshift("巨大魔法機械：シールド／発生源不明のバリア。ロザと那由多で防御を破り、レインの血涙アナライザーとコアショットで決着を狙え！");
@@ -2642,7 +2649,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   el("commands").append(button);
 }
 
-const algenonBurnUI=finalDuel?(()=>{
+const algenonBurnUI=burnFight?(()=>{
  const main=el("battle-main"),style=document.createElement("style");
  style.textContent=`
  #burn-open,#burn-open-compact{white-space:pre-line;line-height:1.05;font-size:clamp(10px,2.7vw,13px);min-width:0;padding:3px 4px;color:#ffe7b2;background:linear-gradient(#67392a,#2d1924);border:1px solid #f2a965;font-weight:750}
@@ -2650,9 +2657,24 @@ const algenonBurnUI=finalDuel?(()=>{
  #burn-dialog{width:min(94vw,600px);max-height:min(91dvh,720px);overflow:auto;background:#20111a;color:#ffe6ce;border:1px solid #f39e62;border-radius:12px;padding:10px;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
  #burn-dialog::backdrop{background:#120814d9}
  #burn-dialog h2{font-size:18px;margin:0 0 5px} #burn-dialog p{margin:6px 0;font-size:13px;line-height:1.4}
- #burn-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #burn-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:40dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+ #burn-options h3{grid-column:1/-1;font-size:12px;margin:3px 0;color:#ddb796}
+ #burn-options button[hidden]{display:none!important}
+ #burn-options .mem-scene{height:clamp(42px,11vw,72px);border-color:#71524e}
+ #burn-options button[data-ash]{background:radial-gradient(ellipse,#4a2a20,#100d12);opacity:.7;color:#805743}
+ #burn-options button[data-ash] .mem-scene{filter:grayscale(1) brightness(.19);opacity:.4}
+ #burn-preview{min-height:0}
+ #burn-preview:empty{display:none}
+ #burn-preview .mem-preview .mem-scene{height:clamp(64px,17dvh,125px)}
+ #burn-preview .mem-card h3{font-size:12px}
+ #burn-preview .mem-card p{font-size:11px;line-height:1.3}
+ #burn-options button .mem-label{display:block;line-height:1.15;padding-top:2px}
+ #burn-dialog[data-burning] #burn-options{pointer-events:none}
+ #burn-actions{position:sticky;bottom:0;background:#20111ae8;padding:4px 0}
+ #burn-dialog[data-vision]{background:#391a26}
+ @media(max-height:460px){#burn-options{max-height:39dvh}#burn-preview .mem-preview .mem-scene{height:66px}}
  #burn-options button{min-width:0;min-height:38px;padding:4px;font-size:clamp(10px,3vw,14px);white-space:pre-line;line-height:1.12;background:#35202b;color:#fff1d0;border:1px solid #a06543;border-radius:5px}
- #burn-options button:disabled{opacity:.38;text-decoration:line-through}
+ #burn-options button:disabled{opacity:.5} #burn-options button[data-ash]{text-decoration:line-through}
  #burn-options button[data-rain]{border-color:#82c5fa;color:#bde5ff}
  #burn-options button[aria-pressed=true]{outline:2px solid #ffd37d;background:#75422f}
  #burn-choice{min-height:34px;color:#ffcc9b}
@@ -2669,19 +2691,31 @@ const algenonBurnUI=finalDuel?(()=>{
  const dialog=document.createElement("dialog");dialog.id="burn-dialog";dialog.setAttribute("aria-label","炎のさだめ：火に焚べるものを選ぶ");
  const heading=document.createElement("h2");heading.textContent="炎のさだめ";
  const stats=document.createElement("p"),options=document.createElement("div");options.id="burn-options";
- const choiceText=document.createElement("p");choiceText.id="burn-choice";choiceText.setAttribute("aria-live","polite");
+ const preview=document.createElement("div");preview.id="burn-preview";const choiceText=document.createElement("p");choiceText.id="burn-choice";choiceText.setAttribute("aria-live","polite");
  const actions=document.createElement("div");actions.id="burn-actions";
  const back=document.createElement("button");back.type="button";back.textContent="戦闘に戻る";
  const confirm=document.createElement("button");confirm.type="button";confirm.textContent="火に焚べる";confirm.disabled=true;
- actions.append(back,confirm);dialog.append(heading,stats,options,choiceText,actions);document.body.append(dialog);
- let chosen=null,resume=false,owner=null;
- const controls=FINAL_BURNS.map(spec=>{
-  const b=document.createElement("button");b.type="button";b.textContent=spec.label;b.dataset.burn=spec.id;
+ actions.append(back,confirm);dialog.append(heading,stats,preview,options,choiceText,actions);document.body.append(dialog);
+ let chosen=null,resume=false,owner=null,burning=false;const ash=new Set();
+ const album=window.GedouMemoryCollection;
+ const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
+ const fallback=name=>bridge.memoryFallback?.(name);
+ const visibleSpecs=FINAL_BURNS.filter(x=>finalDuel||x.sense||x.id.startsWith("ep"));
+ const sections=[];
+ let group="";
+ const controls=visibleSpecs.map(spec=>{
+  const section=spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
+  if(section!==group){group=section;const header=document.createElement("h3");header.textContent=group;options.append(header);sections.push({header,group,buttons:[]});}
+  const b=document.createElement("button");b.type="button";b.dataset.burn=spec.id;
+  sections.at(-1).buttons.push(b);
+  const episode=album?.ep(spec.id),thumb=album?.scene(episode?{...episode,lost:lostNames(),fallback}:{cast:spec.lost||[],location:spec.sense?"sense":"room",sense:spec.sense,lost:lostNames(),fallback});
+  const label=document.createElement("span");label.className="mem-label";
+  if(thumb)b.append(thumb);b.append(label);b._memoryLabel=label;b._memoryThumb=thumb;
   if(spec.id==="rain")b.dataset.rain="";
   b.onclick=()=>{
-   if(owner!==battle||battle.phase!=="running")return;
+   if(owner!==battle||battle.phase!=="running"||burning)return;
    if(spec.id==="rain"&&!finalBurnComplete(battle)&&finalBurnState(battle).used.length<FINAL_BURNS.length-1){
-    chosen=null;confirm.disabled=true;choiceText.textContent="……できない。";
+    chosen=null;preview.replaceChildren();confirm.disabled=true;choiceText.textContent="……できない。";
     dialog.dataset.reject="";audio.unlock();audio.play("burnReject");
     const sign=Math.random()<.5?-1:1;
     if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -2693,47 +2727,62 @@ const algenonBurnUI=finalDuel?(()=>{
     refresh();return;
    }
    if(!finalBurnCanChoose(battle,spec.id))return;
-   chosen=spec;choiceText.textContent=spec.memory+"　（この戦闘で取り戻せません）";refresh();
+   chosen=spec;const visual=album?.preview(spec,{lost:lostNames(),fallback});preview.replaceChildren(...(visual?[visual]:[]));
+   choiceText.textContent=spec.sense?spec.memory:"";refresh();
+   dialog.scrollTop=0;
   };options.append(b);return b;
  });
  function refresh(){
   const f=finalBurnState(battle);if(!f)return;
   const power=finalBurnFactor(f.used);
-  stats.textContent=`焚べたもの ${f.used.length}/${FINAL_BURNS.length}　攻防・HP・ST ×${power.toFixed(2)}`+(chosen?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
-  for(const b of controls){const id=b.dataset.burn,used=f.used.includes(id);b.disabled=used||id!=="rain"&&!finalBurnCanChoose(battle,id);b.textContent=used?"■■■（焼失）":FINAL_BURNS.find(x=>x.id===id).label+"\n×"+finalBurnWeight(id).toFixed(2);b.setAttribute("aria-pressed",String(chosen?.id===id));}
-  confirm.disabled=!chosen||!finalBurnCanChoose(battle,chosen.id);
+  stats.textContent=`焚べたもの ${f.used.length}/${FINAL_BURNS.length}　攻防・HP・ST ×${power.toFixed(2)}`+(!f.duel?`　六幹部戦 ${f.newCount}/5`:"")+(chosen?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
+  const gone=new Set(lostNames());
+  for(const b of controls){const id=b.dataset.burn,used=f.used.includes(id),ep=album?.ep(id),spec=FINAL_BURNS.find(x=>x.id===id);
+   b.hidden=used&&!ash.has(id);b.disabled=burning||used||id!=="rain"&&!finalBurnCanChoose(battle,id);b.toggleAttribute("data-ash",used&&ash.has(id));
+   b._memoryLabel.textContent=used?"焼け跡":spec.label+(ep?" "+ep.title:"")+"\n×"+finalBurnWeight(id).toFixed(2);
+   b.setAttribute("aria-label",used?"焼け跡":spec.label+(ep?" "+ep.title:"")+" ×"+finalBurnWeight(id).toFixed(2));
+   b.setAttribute("aria-pressed",String(chosen?.id===id));for(const sprite of b._memoryThumb?.querySelectorAll("[data-person]")||[])sprite.toggleAttribute("data-lost",gone.has(sprite.dataset.person));
+  }for(const part of sections)part.header.hidden=part.buttons.every(b=>b.hidden);
+  dialog.toggleAttribute("data-vision",f.used.includes("vision"));
+  confirm.disabled=burning||!chosen||!finalBurnCanChoose(battle,chosen.id);
  }
- function close(){if(dialog.open)dialog.close();}
+ function close(){if(dialog.open&&!burning)dialog.close();}
  dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
  dialog.addEventListener("close",()=>{const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();});
  back.onclick=close;
  confirm.onclick=()=>{
   if(owner!==battle||!chosen)return;
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
-  audio.play("burnCommit");updateHearing();chosen=null;confirm.disabled=true;refresh();render();
-  choiceText.textContent="炎へ消えた。";
-  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)dialog.animate?.([{boxShadow:"0 0 0 #ff9b45"},{boxShadow:"0 0 55px #ff9b45"},{boxShadow:"0 0 0 #ff9b45"}],{duration:340});
-  if(battle.tick!==0||finalBurnState(battle).used.length>=5)setTimeout(()=>{if(owner===battle)close()},360);
-  else choiceText.textContent+="　まだ開幕のうちに別のものを選べる。";
+  ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
+  audio.play("burnCommit");updateHearing();album?.animate(preview,result);chosen=null;confirm.disabled=true;refresh();render();choiceText.textContent="";
+  const current=battle;
+  setTimeout(()=>{
+    if(owner!==current||battle!==current)return;
+    burning=false;delete dialog.dataset.burning;back.disabled=false;preview.replaceChildren();choiceText.textContent="焼け跡だけが残った。";
+    refresh();const f=finalBurnState(battle);
+    if(battle.tick!==0||f.openingCount>=5||f.newCount>=f.limit)setTimeout(()=>{if(owner===current)close()},240);
+  },matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
-  owner=battle;chosen=null;resume=!paused;
+  owner=battle;chosen=null;burning=false;ash.clear();preview.replaceChildren();back.disabled=false;resume=!paused;
   if(resume){pauseClock();audio.setMusic(true);}
-  choiceText.textContent=battle.tick===0?"何を火に焚べる？　開幕は最大5つ。EPだけでは出力が足りない。仲間や感覚の記憶は大きな力になる。":"何を火に焚べる？　失ったものは戻らない。";
+  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚のうち、最大5つを火に焚べる。";
   refresh();dialog.showModal();
  };
  compactTrigger.onclick=trigger.onclick;
  function fitTilt(){
   const board=el("grid-playfield"),view=el("grid-viewport");
   if(!board||!view)return;
+  if(!main.hasAttribute("data-burn-tilt")){main.style.removeProperty("--burn-shift-x");main.style.removeProperty("--burn-shift-y");return;}
   const w=board.offsetWidth,h=board.offsetHeight;
   if(w&&h){const span=(w+h)/Math.sqrt(2);main.style.setProperty("--burn-tilt-scale",String(Math.min(1,view.clientWidth/span,view.clientHeight/span)*.95));const br=board.getBoundingClientRect(),vr=view.getBoundingClientRect();const sx=parseFloat(main.style.getPropertyValue("--burn-shift-x"))||0,sy=parseFloat(main.style.getPropertyValue("--burn-shift-y"))||0;main.style.setProperty("--burn-shift-x",(sx+(vr.left+vr.right-br.left-br.right)/2)+"px");main.style.setProperty("--burn-shift-y",(sy+(vr.top+vr.bottom-br.top-br.bottom)/2)+"px");}
  }
  if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(fitTilt);observer.observe(el("grid-viewport"));}
  function update(){
   const f=finalBurnState(battle);if(!f)return;
+  updateHearing();
   const running=battle.phase==="running";
   trigger.textContent=`火に焚べる\n${f.used.length}/${FINAL_BURNS.length} ×${finalBurnFactor(f.used).toFixed(2)}`;
   trigger.disabled=!running||!battle.player.hp||cutinActive||!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id));
@@ -2743,7 +2792,7 @@ const algenonBurnUI=finalDuel?(()=>{
   if(f.used.includes("balance"))fitTilt();
   if(dialog.open)refresh();
  }
- return {update,open:()=>trigger.click(),clear:()=>{resume=false;if(dialog.open)dialog.close();delete main.dataset.burnTilt;delete main.dataset.burnRed;}};
+ return {update,open:()=>trigger.click(),clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();delete main.dataset.burnTilt;delete main.dataset.burnRed;}};
 })():null;
 const interruptButtons=[];
 const emergencyDodge=document.createElement("button");
@@ -2847,7 +2896,7 @@ function launch() {
   playEnemyWarning(.26);
   paused=false;visibilityPause=false; armClock();
   render();
-  if(finalDuel)algenonBurnUI?.open();
+  if(burnFight)algenonBurnUI?.open();
 }
 
 function playEnemyWarning(delay = 0) {
@@ -3692,7 +3741,7 @@ function render(processed) {
     if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/20 ／ 発生源不明のバリア '+finale.barrier+'/20';}
     const charge=mageChargeNow(battle,side);
     if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
-    if(finalDuel&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${FINAL_BURNS.length}`;
+    if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${FINAL_BURNS.length}`;
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
@@ -3883,7 +3932,12 @@ function render(processed) {
   bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?'ロザからの餞別':'');
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter){
-      if(finalDuel&&won){if(!finalBurnComplete(battle))return;bridge.finalBurnLost=FINAL_BURNS.filter(x=>x.lost&&finalBurnState(battle).used.includes(x.id)).flatMap(x=>x.lost);}
+      if(burnFight&&won){
+        if(finalDuel&&!finalBurnComplete(battle))return;
+        bridge.finalBurnUsed=[...finalBurnState(battle).used];
+        bridge.finalBurnLost=FINAL_BURNS.filter(x=>x.lost&&finalBurnState(battle).used.includes(x.id)).flatMap(x=>x.lost);
+        if(finalDuel&&finalBurnComplete(battle))bridge.finalBurnLost.push("パッツェ");
+      }
       bridge.done(!!battle.gift);
     }else el('reset').click();return}
     if(gift){
@@ -5944,7 +5998,7 @@ function advanceGrid(battle, tick) {
        battle[id].hp=0;battle[id].actions=[];battle.grid[id].retired=true;
      }
    }
-    if(finalBurnState(battle)&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
+    if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
     const live=sides.filter(id=>battle[id].hp>0);
    const ffa=battle.grid.versusMode==='ffa';
    const ending=ffa?live.length<=1:!live.some(id=>teamOf(id)==='player')||!live.some(id=>teamOf(id)==='enemy');
@@ -5986,7 +6040,7 @@ function advanceGrid(battle, tick) {
      const alive=sides.filter(id=>battle[id].hp>0);
      if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
    }
-    if(finalBurnState(battle)&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
+    if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
     const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
    const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
    if(!ffa&&(!players||!enemies)){

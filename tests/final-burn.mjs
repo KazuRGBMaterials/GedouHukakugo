@@ -61,3 +61,23 @@ check(!!commitFinalBurn(full,"rain"),"actual battle accepts Rain after all other
 full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
 check(full.enemy.hp===0&&full.outcome==="勝利","actual grid attack defeats Algenon after all 23");
+const sixBridge={c:13,event:["六幹部",32,"メイジ",6,"six"]};
+const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
+function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
+ const z=rr.createBattle(true,{}, {players:1,enemies:4,columns:5,rows:5,automatic:{player:auto}});z.player.hp=z.player.maxHp=500;z.enemy5=structuredClone(z.enemy);z.enemy6=structuredClone(z.enemy);z.grid.enemy5={x:2,y:1};z.grid.enemy6={x:2,y:3};z.grid.manualEnemySides=[];gg.settleGridSpawnsOrFallback(z);
+ for(const id of gg.FOE_SIDES)if(z[id])z[id].hp=z[id].maxHp=32;z.grid.enemyName="六幹部";sx.initializeFinalBurn(z);rr.startBattle(z);return z;}
+const sixTest=sixSetup();check(sixTest.grid.finalBurn.allowed.length===14&&!sx.finalBurnCanChoose(sixTest,"rain")&&!sx.finalBurnCanChoose(sixTest,"roza"),"six: only episodes and senses allowed");
+for(const id of ["ep01","ep02","ear","vision","balance"])check(!!sx.commitFinalBurn(sixTest,id),"six burn "+id);
+sixTest.tick++;
+check(!sx.finalBurnCanChoose(sixTest,"ep03"),"six cap is five even across later ticks");
+const foeHit={from:"player",to:"enemy2",damage:12,multiplier:1};check(!sx.applyFinalBurnHits(sixTest,[foeHit])&&foeHit.damage>12,"six boosted attack on second enemy, no final HP lock");
+const carried=H(html,{...bridge,burnedChoices:[...sixTest.grid.finalBurn.used]});
+const cb=carried.r.createBattle(true,{}, {players:1,enemies:1});cb.player.hp=cb.player.maxHp=220;cb.enemy.hp=cb.enemy.maxHp=145;carried.initializeFinalBurn(cb);carried.r.startBattle(cb);
+check(cb.grid.finalBurn.used.length===5&&cb.grid.finalBurn.used.includes("ear")&&cb.player.maxHp===Math.round(220*sixTest.player.finalBurnPower),"same sacrifice state, senses and compounded power carried across battle");
+check(!carried.finalBurnCanChoose(cb,"ep01")&&carried.finalBurnCanChoose(cb,"roza"),"carried episodes locked; people newly unlocked");
+for(const count of [0,3,5]){
+ let z=sixSetup(true);
+ for(const id of ["ear","vision","balance","ep01","ep02"].slice(0,count))sx.commitFinalBurn(z,id);
+ while(z.tick<160&&z.phase==="running"){rr.prepareInterruptAI(z);rr.advanceBattle(z)}
+ console.log("SIX AI",count,z.phase,z.outcome,"ticks",z.tick,"hp",z.player.hp,"enemies left",gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length);if(count===0)check(z.outcome==="敗北","six without sacrifices loses under CPU trial");else check(z.player.hp>0&&gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length<6,"six with "+count+" sacrifices survives and defeats multiple enemies under CPU trial");
+}

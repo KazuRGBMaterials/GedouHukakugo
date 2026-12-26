@@ -13,6 +13,10 @@
   if(!s.choice||typeof s.choice!=='object'||Array.isArray(s.choice))return null;
   const choice={};for(const [k,v] of Object.entries(s.choice)){if(!/^\d{1,2}-\d{1,3}$/.test(k)||typeof v!=='string'||v.length>300)return null;choice[k]=v;}
   const clean={c:s.c,i:s.i,point:s.point,lost:[...new Set(s.lost)],slot:s.slot,choice,complete:s.complete};
+  if(s.burnedChoices!==undefined){
+    const allowed=new Set(["rain","roza","nayuta","tachibana","jessica","ange-mei-koro","hellor","nanashi","algenon","ear","vision","balance",...Array.from({length:11},(_,i)=>"ep"+String(i+1).padStart(2,"0"))]);
+    if(!Array.isArray(s.burnedChoices)||s.burnedChoices.some(x=>!allowed.has(x)))return null;clean.burnedChoices=[...new Set(s.burnedChoices)];
+  }
   if(s.lostEpisodes!==undefined){if(!Array.isArray(s.lostEpisodes)||s.lostEpisodes.some(x=>!Number.isInteger(x)||x<1||x>11))return null;clean.lostEpisodes=[...new Set(s.lostEpisodes)];}
   if(s.giftConsumed===true)clean.giftConsumed=true;
   if(['number','string'].includes(typeof s.timelineRev))clean.timelineRev=s.timelineRev;
