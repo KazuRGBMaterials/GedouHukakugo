@@ -30,6 +30,8 @@ add('battle',track('mid','中ボス',()=>wav(renderBossWave(bossScore('那由多
 add('battle',track('hellor','ヘルオル',()=>wav(renderBossWave(bossScore('ヘルオル','hellor'))),true));
 add('battle',track('cage-march','鉄の戒律（ＣＡＧＥ戦）',()=>new URL('./cage-march-theme.mp3?v=1226',location.href).href));
 add('battle',track('nanashi-ritual','名もなき者の祭儀（ナナシ戦）',()=>new URL('./nanashi-ritual-theme.mp3?v=1226',location.href).href));
+add('battle',track('pierrot-nightmare','夜の回転木馬（ピエロ戦）',()=>new URL('./pierrot-nightmare-theme.mp3?v=1226',location.href).href));
+add('battle',track('nayuta-duel','焔の奥のぬくもり（那由多戦）',()=>new URL('./nayuta-duel-theme.mp3?v=1226',location.href).href));
 add('battle',track('algenon-finale','十二星の残火（アルゲノン決戦）',()=>new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href));
 // Same author-owned MP3 and loop points as Rain's live game finale; no secondary attenuation.
 add('battle',track('rain-finale','ラストバトル（私たちの世界）',()=>new URL('./rain-finale-theme-v4-leadin.mp3',location.href).href,false,{start:39.58199546485261,end:186.556462585034}));

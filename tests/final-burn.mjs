@@ -16,7 +16,7 @@ function setup(){const b=r.createBattle(true,{}, {players:1,enemies:1,columns:5,
 const b=setup(),ids=FINAL_BURNS.filter(c=>c.id!=="rain").map(c=>c.id),rain="rain";
 check(ids.length===22&&FINAL_BURNS[0].id==="rain","23 exact options, Rain displayed first but committed last");
 check(!commitFinalBurn(b,rain),"Rain rejects initial choice");
-check(b.enemy.hp===1450&&b.player.hp===220,"boss x10 HP, Mage unbuffed");
+check(b.enemy.hp===1800&&b.player.hp===220,"boss HP1800, Mage unbuffed");
 const startEnemyHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[startEnemyHit]);
 check(startEnemyHit.damage===3154&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from a vastly stronger torrent");
 for(let i=0;i<5;i++)check(!!commitFinalBurn(b,ids[i]),"opening burn "+(i+1));

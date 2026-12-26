@@ -2100,7 +2100,7 @@ function initializeFinalBurn(b){
  if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
- if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
+ if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*(1800/145));
  else for(const [id,maxHp] of Object.entries(SIX_EXECUTIVE_HP))if(b[id]?.hp)b[id].hp=b[id].maxHp=maxHp;
  return b;
 }
@@ -2569,7 +2569,10 @@ const priorBossMusic=bgmElement.src;
 const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
 const cageMusicURL=new URL('./cage-march-theme.mp3?v=1226',location.href).href;
 const nanashiMusicURL=new URL('./nanashi-ritual-theme.mp3?v=1226',location.href).href;
-const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:null;
+const pierrotMusicURL=new URL('./pierrot-nightmare-theme.mp3?v=1226',location.href).href;
+const nayutaDuelMusic=parent.shakudo.event[0]==="那由多"&&parent.shakudo.c===5&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const nayutaMusicURL=new URL('./nayuta-duel-theme.mp3?v=1226',location.href).href;
+const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:chapterTen==="pierrot"?pierrotMusicURL:nayutaDuelMusic?nayutaMusicURL:null;
 if(authoredBossURL){bgmElement.src=authoredBossURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
 // Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.
 // The decoded-buffer fallback and panned/static sound effects remain available.
