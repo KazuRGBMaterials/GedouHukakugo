@@ -5525,6 +5525,11 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       battle.grid.enemy={x:battle.grid.columns-1,y:middle};
       battle.grid.ally2={x:0,y:nayutaAttempt===2?Math.max(0,middle-2):middle};
     }
+    // Azure Seeker: Rain stands to Mage's left for the first creature battle only.
+    if(!freeVersus&&!practice&&!fieldEncounter&&parent.shakudo.c===2&&parent.shakudo.event[0]==="クリーチャー"&&players===2&&enemies===1&&actorName("ally")==="レイン"){
+      const y=battle.grid.player.y,x=battle.grid.player.x;
+      battle.grid.ally={x:x-1,y};
+    }
     if(jessicaLesson){
       battle.grid.player={x:1,y:2};
       battle.grid.enemy={x:3,y:2};
