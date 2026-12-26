@@ -2085,8 +2085,8 @@ function commitFinalBurn(b,id){
  a.hp=Math.min(a.maxHp,a.hp+a.maxHp-oldHp);
  a.finalBurnStamina=Math.round(f.baseStamina*power*100)/100;
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
- b.events.unshift(burnLossMessage(choice));
-  b.events.unshift("火に焚べた："+choice.label+"。攻撃・防御・HP・ST ×"+power.toFixed(2)+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
+ b.events.unshift("火に焚べた："+choice.label+"。攻撃・防御・HP・ST ×"+power.toFixed(2)+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
+  b.events.unshift(burnLossMessage(choice));
  return choice;
 }
 function applyFinalBurnHits(b,hits){
@@ -2473,7 +2473,7 @@ if(hearingLine){
  if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：ここではエピソードと感覚を最大5つまで焚べられる。';
+ hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：エピソードと感覚をいつでも焚べられる（目安3〜5つ）。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
