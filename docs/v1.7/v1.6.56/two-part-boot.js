@@ -4544,14 +4544,14 @@ function gallery(){
  for(const e of album?.episodes||[]){
   const chapters=e.number===11?[11,12]:[e.number];
   if(!state.complete&&state.c<=chapters.at(-1)||state.lostEpisodes?.includes(e.number))continue;
-  const card=album.card(e.id,{lost,fallback:name=>gameDirector.assets.fieldFrame(name,1)});
+  const card=album.card(e.id,{lost,fallback:name=>gameDirector.assets.fieldFrame(name,1),displayText:storyMemoryText});
   if(card)entries.append(card);
   const details=document.createElement('details'),sum=document.createElement('summary');sum.textContent="会話の記憶";details.append(sum);
   for(const ch of chapters)for(const [i,l] of data[ch].events.entries()){
    if(!finaleVisible("mage",ch,i)||'@!?+%'.includes(l[0]))continue;
    let [a,s]=l.split('｜');a=speakerLabel(data[ch],i,a);const p=document.createElement('p');
    for(const n of lost){const pattern=n==='メイ'?/メイ(?!ジ)/g:n;a=a.replaceAll(pattern,'■■■');s=s.replaceAll(pattern,'■■■')}
-   p.textContent=a?a+'　'+s:s;details.append(p);
+   p.textContent=storyMemoryText(a?a+'　'+s:s);details.append(p);
   }entries.append(details);
  }
  if(!entries.children.length)entries.textContent='残っている思い出はない。'
@@ -4662,13 +4662,19 @@ function runAuthorExtras(list,complete){
   if(e.kind==='battle')return play('!',[e.enemy,String(e.hp),e.party.join(','),String(e.count),'','1'],null,next,e.rules);
   clear('dialogue');art.hidden=true;lastDialogueChapter=null;speaker=e.speaker;line=e.body;
   panel('<div class="row"><label>追加イベント</label></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name"></h2><article id="say"></article></div><div id="nav" class="row"></div>');
-  $('name').textContent=e.speaker;$('say').textContent=e.body;$('say').style.whiteSpace='pre-wrap';
+  $('name').textContent=storyMemoryText(e.speaker);$('say').textContent=storyMemoryText(e.body);$('say').style.whiteSpace='pre-wrap';
   faceOf(e.speaker);$('nav').append(btn('次へ　›',next,true));
  };
  next();
 }
 function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
+function storyMemoryText(text){
+ if(typeof text!=="string"||rainRoute||!state||state.c<13)return text;
+ const used=state.burnedChoices||[],lost=state.lostEpisodes||[];
+ return used.includes('ep01')||lost.includes(1)?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,'[Null]'):text;
+}
 function applyDirection(l,say,name,nav){
+ name.textContent=storyMemoryText(name.textContent);say.textContent=storyMemoryText(say.textContent);
  const d=currentDirection();if('@!?+%'.includes(l[0]))return;
  art.dataset.camera=d.camera;art.dataset.effect=d.effect;art.style.setProperty('--effect-ms',d.effectMs+'ms');playDirectionSE(d.se);
  if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;const reveal=btn('原文を見る',()=>{say.hidden=!say.hidden;name.hidden=say.hidden||name.hasAttribute('data-anonymous');reveal.textContent=say.hidden?'原文を見る':'原文を隠す';});$('line').append(reveal);}
@@ -5008,7 +5014,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  if(!field&&!authorDone&&state.c===13&&["last","six"].includes(event[4])&&Array.isArray(bridge.finalBurnUsed)){
   state.burnedChoices=[...new Set([...(state.burnedChoices||[]),...bridge.finalBurnUsed])];
   state.lostEpisodes=[...new Set([...(state.lostEpisodes||[]),...state.burnedChoices.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)))])];
-  state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ'].includes(n))])];
+  state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ','四谷吏理'].includes(n))])];
  }
  // The original four finishing narration rows are now presented in the battle cinematic.
  // Skip only that exact consecutive group when the cinematic completed; do not reindex saves or edited scenarios.

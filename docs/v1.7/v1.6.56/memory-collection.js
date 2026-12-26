@@ -172,17 +172,17 @@ function scene({id,cast=[],location="room",sense=null,lost=[],fallback}={}){
  else for(const n of cast)div.append(figure(n,lost,fallback));
  return div;
 }
-function card(id,{lost=[],fallback,ash=false,caption=true}={}){
+function card(id,{lost=[],fallback,ash=false,caption=true,displayText=text=>text}={}){
  const e=ep(id);if(!e)return null;
  const el=make("div","mem-card");if(ash)el.dataset.ash="";
  el.append(scene({...e,lost,fallback}));const row=make("div","mem-caption");
  row.append(make("h3",null,`EP${String(e.number).padStart(2,"0")}　${e.title}`));
- if(caption){const redact=t=>lost.reduce((out,n)=>out.replaceAll(n==="メイ"?/メイ(?!ジ)/g:n,"■■■"),t);row.append(make("p","mem-quote",redact(e.quote)),make("p",null,redact(e.comment)));}
+ if(caption){const redact=t=>lost.reduce((out,n)=>out.replaceAll(n==="メイ"?/メイ(?!ジ)/g:n,"■■■"),t);row.append(make("p","mem-quote",displayText(redact(e.quote))),make("p",null,displayText(redact(e.comment))));}
  el.append(row);return el;
 }
-function preview(spec,{lost=[],fallback}={}){
+function preview(spec,{lost=[],fallback,displayText=text=>text}={}){
  const e=ep(spec.id);
- if(e){const div=card(e.id,{lost,fallback});div.classList.add("mem-preview");return div;}
+ if(e){const div=card(e.id,{lost,fallback,displayText});div.classList.add("mem-preview");return div;}
  const d=make("div","mem-preview");d.append(scene({cast:spec.lost||[],sense:spec.sense,location:spec.sense?"sense":"room",lost,fallback}));return d;
 }
 // Selection (1.5) only: a pre-existing surprised pose, never consumes the memory.
