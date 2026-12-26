@@ -2950,13 +2950,14 @@ const algenonBurnUI=burnFight?(()=>{
  const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
  const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
  actions.append(prev,next,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions,intro);document.body.append(dialog);
- let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category=finalDuel?"人物":"エピソード",cursor=0,renderKey="";
+ let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category="感覚",cursor=0,renderKey="";
  const ash=new Set(),album=window.GedouMemoryCollection;
  const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
  const fallback=name=>bridge.memoryFallback?.(name);
  const visibleSpecs=FINAL_BURNS.filter(x=>finalDuel||x.sense||x.id.startsWith("ep"));
  const sectionOf=spec=>spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
- const sectionNames=[...new Set(visibleSpecs.map(sectionOf))];
+ const sectionNames=["感覚","エピソード","人物"].filter(name=>visibleSpecs.some(spec=>sectionOf(spec)===name));
+ const defaultBurnSection=f=>sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f?.used.includes(spec.id)))||"感覚";
  const candidates=()=>{const f=finalBurnState(battle);return visibleSpecs.filter(spec=>sectionOf(spec)===category&&(!f?.used.includes(spec.id)||ash.has(spec.id)));};
  const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning||finalBurnComplete(battle))return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
  function navigate(dir,wrap=false){
@@ -3043,8 +3044,8 @@ const algenonBurnUI=burnFight?(()=>{
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
   owner=battle;chosen=null;burning=false;finalMoment=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume)pauseClock(false,true);
-  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚から選ぶ。最大5つ。";
-  const f=finalBurnState(battle);if(!candidates().length)category=sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)))||category;
+  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"感覚・エピソードから選ぶ。最大5つ。";
+  const f=finalBurnState(battle);category=defaultBurnSection(f);
   cursor=0;refresh();dialog.showModal();showIntro();scroll.scrollTop=0;render();
  };
  compactTrigger.onclick=trigger.onclick;
