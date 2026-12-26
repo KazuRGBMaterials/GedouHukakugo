@@ -3668,7 +3668,8 @@ function faceOf(who){
  const box=$('speaker-picture');
  let view=portraitRenders.get(box);
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
- if(!who||streetVoices.has(who)||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
+ const streetFace=state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
+ if(!who||(streetVoices.has(who)&&!streetFace)||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
  const council=state.c===0?window.GedouCouncilArt:null;
@@ -3677,7 +3678,7 @@ function faceOf(who){
  if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const assigned=window.GedouPortraitStudio?.spec(currentDirection().facePortrait,identity);
- const standard=councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const standard=streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
