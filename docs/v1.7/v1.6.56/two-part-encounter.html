@@ -2729,7 +2729,7 @@ const algenonBurnUI=finalDuel?(()=>{
   const board=el("grid-playfield"),view=el("grid-viewport");
   if(!board||!view)return;
   const w=board.offsetWidth,h=board.offsetHeight;
-  if(w&&h){const span=(w+h)/Math.sqrt(2);main.style.setProperty("--burn-tilt-scale",String(Math.min(1,view.clientWidth/span,view.clientHeight/span)*.95));main.style.setProperty("--burn-shift-x",(view.clientWidth-w)/2+"px");main.style.setProperty("--burn-shift-y",(view.clientHeight-h)/2+"px");}
+  if(w&&h){const span=(w+h)/Math.sqrt(2);main.style.setProperty("--burn-tilt-scale",String(Math.min(1,view.clientWidth/span,view.clientHeight/span)*.95));const br=board.getBoundingClientRect(),vr=view.getBoundingClientRect();const sx=parseFloat(main.style.getPropertyValue("--burn-shift-x"))||0,sy=parseFloat(main.style.getPropertyValue("--burn-shift-y"))||0;main.style.setProperty("--burn-shift-x",(sx+(vr.left+vr.right-br.left-br.right)/2)+"px");main.style.setProperty("--burn-shift-y",(sy+(vr.top+vr.bottom-br.top-br.bottom)/2)+"px");}
  }
  if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(fitTilt);observer.observe(el("grid-viewport"));}
  function update(){
