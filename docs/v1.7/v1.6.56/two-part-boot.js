@@ -3177,8 +3177,8 @@ const ririOpening=reordered;
  const routeRanges={mage:{11:[[9,48],[59,71],[79,82]],14:[[25,36]]},rain:{11:[[0,8],[42,45],[49,58],[72,81],[83,data[11].events.length-1]],14:[[0,24],[37,38]]}};
  const finaleVisible=(part,c,i)=>!routeRanges[part]?.[c]||routeRanges[part][c].some(([a,b])=>i>=a&&i<=b);
  const routePart=()=>rainRoute?'rain':'mage';
- const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)))i++;return i;};
- const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)))i--;return i;};
+ const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)))i++;return i;};
+ const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
@@ -3319,6 +3319,17 @@ const blueFollowupRows=new Set([
 }
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
+}
+const hellorBarrierCutRow='円卓の間｜ヘルオルが那由多に向けて発砲した。';
+const hellorBarrierNarrationRow='円卓の間｜那由多の視界。迫った銃弾が、眼前に開いたバリアに弾かれた。先に潜入していたレインが、那由多を守っていた。';
+const hellorBarrierReplyRow='レイン｜されど、空の深さを知る。';
+// Keep the retired narration at its original saved position; the animation now shows its content.
+function skipHellorBarrierNarration(c,i){
+ const rows=data[c]?.events;
+ return c===6&&rows?.[i]===hellorBarrierNarrationRow&&rows[i-1]===hellorBarrierCutRow&&rows[i+1]===hellorBarrierReplyRow;
+}
+function hellorBarrierReplayIndex(c,i){
+ return c===6&&data[c].events[i]===hellorBarrierReplyRow&&skipHellorBarrierNarration(c,i-1)?i-2:-1;
 }
 const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
 function groundLoopOffset(v){return v<LOOP_END?Math.max(0,v):LOOP_START+(v-LOOP_START)%(LOOP_END-LOOP_START);}
@@ -3972,7 +3983,7 @@ let hellorCinematicSheet=null;
 function warmHellorCinematic(){
  if(hellorCinematicSheet)return hellorCinematicSheet;
  const im=new Image();im.decoding='async';
- im.src=new URL('./rain-bun/hellor-barrier-cinematic.png',location.href).href;
+ im.src=new URL('./rain-bun/hellor-barrier-cinematic-left.webp?v=1227',location.href).href;
  hellorCinematicSheet=im;return im;
 }
 function paintHellorCinematic(c,t){
@@ -4114,10 +4125,10 @@ function paintRescueCut(now){
  }
  ctx.restore();return true;
 }
-function startRescueCut(kind,advance,replay){
+function startRescueCut(kind,advance,replay,onFinish=null){
  const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};
  rescueCut=c;advance.disabled=true;replay.disabled=true;
- setTimeout(()=>{if(rescueCut!==c)return;advance.disabled=false;replay.disabled=false;},c.duration*1000);
+ setTimeout(()=>{if(rescueCut!==c||mode!=='dialogue'||!advance.isConnected)return;if(onFinish){onFinish();return;}advance.disabled=false;replay.disabled=false;},c.duration*1000);
 }
 // Preload the existing field art without blocking game startup.
 function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
@@ -4839,6 +4850,8 @@ function waitForCouncilFace(name){
  return true;
 }
 function show(){
+ // Old saves and direct trial/editor entry on the retired row resume at the actual reply.
+ if(skipHellorBarrierNarration(state.c,state.i)){state.i++;state.point=0;}
   if(fullRun||rainRoute||trialMode){
  const part=routePart(),next=routeNext(part,state.c,state.i);
  if(next!==state.i){state.i=next;state.point=0;}
@@ -4935,7 +4948,8 @@ function show(){
   say.textContent=params[0]==='レイン'?'……まだ、手放したくないものがある。':'動力を得るため、何を切り離すべきか。';
   nav.append(btn(params[0]==='レイン'?'戦いへ　›':'次へ　›',forward,true));
  }else{
- const prevIndex=routePrev(routePart(),state.c,state.i-1);
+ const replayBarrierIndex=hellorBarrierReplayIndex(state.c,state.i);
+ const prevIndex=routePrev(routePart(),state.c,replayBarrierIndex>=0?replayBarrierIndex-1:state.i-1);
  if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{state.i=prevIndex;show()}))
  let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
  if(shelterOpening&&!puppetMotion.matches){
@@ -4952,8 +4966,13 @@ function show(){
  }
  if(state.c===4&&evacBeats.has(l)&&['threat','fright','shield','retreat','leave'].includes(evacBeats.get(l))&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},970);}
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
+ if(replayBarrierIndex>=0)nav.append(btn('演出をもう一度',()=>{state.i=replayBarrierIndex;state.point=0;show()}));
  const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
- if(cut){illustrationGeneration++;stage.replaceChildren();const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay));nav.append(replay);startRescueCut(cut,advance,replay);}
+ if(cut){
+  illustrationGeneration++;stage.replaceChildren();
+  const autoFinish=cut==='barrier'&&skipHellorBarrierNarration(state.c,state.i+1)?()=>forward():null;
+  const replay=btn('演出をもう一度',()=>startRescueCut(cut,advance,replay,autoFinish));nav.append(replay);startRescueCut(cut,advance,replay,autoFinish);
+ }
  }
  // Keep canonical speaker/line for scripted animations; only the authored visible copy changes.
  const editedText=authorRuntime?.edit(state.c,state.i)?.text;
