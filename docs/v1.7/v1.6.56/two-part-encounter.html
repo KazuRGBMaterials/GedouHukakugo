@@ -2681,46 +2681,37 @@ const algenonBurnUI=burnFight?(()=>{
  style.textContent=`
  #burn-open,#burn-open-compact{white-space:pre-line;line-height:1.05;font-size:clamp(10px,2.7vw,13px);min-width:0;padding:3px 4px;color:#ffe7b2;background:linear-gradient(#67392a,#2d1924);border:1px solid #f2a965;font-weight:750}
  #burn-open-compact{display:none!important} #battle-main.battle-snug #burn-open-compact{display:block!important;flex:1.45 1 0;min-height:29px}
- #burn-dialog{width:min(94vw,600px);height:min(calc(var(--gedou-visible-height,100dvh) - 16px),720px);max-height:calc(var(--gedou-visible-height,100dvh) - 16px);overflow:hidden;background:#20111a;color:#ffe6ce;border:1px solid #f39e62;border-radius:12px;padding:10px;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
+ #burn-dialog{width:min(96vw,760px);height:min(calc(var(--gedou-visible-height,100dvh) - 8px),780px);max-height:calc(var(--gedou-visible-height,100dvh) - 16px);overflow:hidden;background:#20111a;color:#ffe6ce;border:1px solid #f39e62;border-radius:12px;padding:10px;box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y}
  #burn-dialog[open]{display:flex;flex-direction:column;gap:4px;margin:auto}
-  #burn-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #burn-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
   #burn-dialog h2,#burn-dialog>p,#burn-actions,#burn-categories{flex:0 0 auto}
   #burn-categories{display:flex;gap:4px;min-width:0;align-items:stretch}
   #burn-categories button{flex:1 1 0;min-width:0;min-height:34px;white-space:nowrap;font-size:clamp(11px,3vw,14px);color:#f5d3a2;padding:3px;background:#35202b;border:1px solid #a06543;border-radius:5px}
   #burn-categories button[aria-pressed=true]{background:#845039;outline:1px solid #ffd37d;color:#fff7e1}
   #burn-categories button:disabled{opacity:.55}
-  #burn-options h3[hidden],#burn-empty[hidden]{display:none!important}
-  #burn-scroll{touch-action:pan-y!important;scrollbar-width:thin;scrollbar-color:#af7653 #301f29}
-  #burn-scroll button,#burn-scroll button *{touch-action:pan-y!important}
-  #burn-actions .burn-page{min-width:32px;padding:4px 6px;flex:0 0 auto}
-  #burn-actions .burn-page:disabled{opacity:.4}
-  #burn-actions #burn-return,#burn-actions #burn-confirm{flex:1 1 auto;min-width:0;white-space:nowrap}
-  #burn-empty{grid-column:1/-1;color:#d8bca6;text-align:center;padding:18px 4px}
   #burn-dialog::backdrop{background:#120814d9}
- #burn-dialog h2{font-size:18px;margin:0 0 5px} #burn-dialog p{margin:6px 0;font-size:13px;line-height:1.4}
- #burn-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-height:0;overflow:visible;touch-action:pan-y}
- #burn-options h3{grid-column:1/-1;font-size:12px;margin:3px 0;color:#ddb796}
- #burn-options button[hidden]{display:none!important}
- #burn-options .mem-scene{height:clamp(42px,11vw,72px);border-color:#71524e}
- #burn-options button[data-ash]{background:radial-gradient(ellipse,#4a2a20,#100d12);opacity:.7;color:#805743}
- #burn-options button[data-ash] .mem-scene{filter:grayscale(1) brightness(.19);opacity:.4}
- #burn-preview{min-height:0}
- #burn-preview:empty{display:none}
- #burn-preview .mem-preview .mem-scene{height:clamp(64px,17dvh,125px)}
- #burn-preview .mem-card h3{font-size:12px}
- #burn-preview .mem-card p{font-size:11px;line-height:1.3}
- #burn-options button .mem-label{display:block;line-height:1.15;padding-top:2px}
- #burn-dialog[data-burning] #burn-options{pointer-events:none}
- #burn-actions{background:#20111a;padding:4px 0}
- #burn-dialog[data-vision]{background:#391a26}
- @media(max-height:460px){#burn-options{grid-template-columns:repeat(5,minmax(0,1fr))}#burn-preview .mem-preview .mem-scene{height:66px}#burn-dialog h2{font-size:14px}#burn-dialog p{margin:2px 0}#burn-choice{min-height:20px}}
- #burn-options button{min-width:0;min-height:38px;padding:4px;font-size:clamp(10px,3vw,14px);white-space:pre-line;line-height:1.12;background:#35202b;color:#fff1d0;border:1px solid #a06543;border-radius:5px}
- #burn-options button:disabled{opacity:.5} #burn-options button[data-ash]{text-decoration:line-through}
- #burn-options button[data-rain]{border-color:#82c5fa;color:#bde5ff}
- #burn-options button[aria-pressed=true]{outline:2px solid #ffd37d;background:#75422f}
- #burn-choice{min-height:34px;color:#ffcc9b;white-space:pre-line}
- #burn-actions{display:flex;gap:7px;justify-content:flex-end}
- #burn-actions button{min-height:35px;background:#522a26;color:#ffeac8;border:1px solid #d98f58;border-radius:5px;padding:4px 10px}
+  #burn-dialog h2{font-size:18px;margin:0 0 5px} #burn-dialog p{margin:4px 0;font-size:13px;line-height:1.4}
+  #burn-card-position{font-size:12px;color:#f1c8a2;display:flex;justify-content:space-between;align-items:center;margin:2px 0 4px}
+  #burn-preview{flex:1 0 auto;min-height:0;padding:5px;border:1px solid #936343;border-radius:8px;background:#261923;display:flex;flex-direction:column;gap:7px;touch-action:pan-y!important}
+  #burn-preview>*{min-width:0}
+  #burn-preview .mem-preview{display:flex;flex-direction:column;gap:6px;justify-content:flex-start;flex:1 0 auto}
+  #burn-preview .mem-scene{height:clamp(130px,37dvh,310px)!important;min-height:130px;width:100%;margin:0;justify-content:center}
+  #burn-preview .mem-figure{max-width:72%}
+  #burn-preview .mem-sense{font-size:clamp(58px,17vw,118px);margin:auto}
+  #burn-preview .mem-card{padding:0;border:0;background:transparent}
+  #burn-preview .mem-card h3,#burn-preview .burn-card-title{font-size:clamp(16px,4.5vw,22px)!important;line-height:1.3;margin:0;color:#ffdcad}
+  #burn-preview .mem-card p,#burn-preview .burn-card-copy{font-size:clamp(13px,3.6vw,17px);line-height:1.45;color:#e9dccb}
+  #burn-preview[data-ash] .mem-scene{filter:grayscale(1) brightness(.25);opacity:.5}
+  #burn-preview[data-ash]{background:radial-gradient(ellipse,#432d22,#18121b);border-color:#6a4437}
+  #burn-preview[data-rain]{border-color:#82c5fa}
+  #burn-choice{min-height:27px;color:#ffcc9b;white-space:pre-line}
+  #burn-actions{display:flex;gap:5px;justify-content:flex-end;background:#20111a;padding:4px 0}
+  #burn-actions button{min-height:40px;background:#522a26;color:#ffeac8;border:1px solid #d98f58;border-radius:5px;padding:4px 8px}
+  #burn-actions .burn-page{min-width:36px;padding:4px 6px;flex:0 0 auto}
+  #burn-actions .burn-page:disabled,#burn-actions button:disabled{opacity:.45}
+  #burn-actions #burn-return,#burn-actions #burn-confirm{flex:1 1 auto;min-width:0;white-space:nowrap}
+  #burn-dialog[data-vision]{background:#391a26}
+  @media(max-height:460px){#burn-preview .mem-scene{height:clamp(92px,34dvh,150px)!important;min-height:92px}#burn-dialog h2{font-size:14px;margin:0}#burn-dialog p{margin:2px 0}#burn-choice{min-height:18px}#burn-actions button{min-height:34px}#burn-categories button{min-height:28px}}
  #burn-dialog[data-reject]{box-shadow:0 0 25px #e64c3990}
  #battle-main[data-burn-focus] #grid-viewport{position:relative;overflow:hidden!important;overflow:clip!important;overscroll-behavior:none}
  #burn-open{font-size:clamp(9px,2.4vw,12px)!important;white-space:pre-line!important;line-height:1.04!important;overflow:hidden;padding:2px!important}
@@ -2737,115 +2728,93 @@ const algenonBurnUI=burnFight?(()=>{
  const heading=document.createElement("h2");heading.textContent="炎のさだめ";
  const cameraToggle=document.createElement("button");cameraToggle.type="button";cameraToggle.id="burn-camera-toggle";cameraToggle.hidden=true;cameraToggle.textContent="全体";cameraToggle.setAttribute("aria-label","盤面全体と拡大を切り替える");el("grid-viewport").append(cameraToggle);let tiltOverview=false;
  cameraToggle.onclick=()=>{tiltOverview=!tiltOverview;cameraToggle.textContent=tiltOverview?"拡大":"全体";fitTilt();};
- const stats=document.createElement("p"),options=document.createElement("div");options.id="burn-options";
- const preview=document.createElement("div");preview.id="burn-preview";const choiceText=document.createElement("p");choiceText.id="burn-choice";choiceText.setAttribute("aria-live","polite");
+ const stats=document.createElement("p");
+ const preview=document.createElement("div");preview.id="burn-preview";preview.setAttribute("role","group");preview.setAttribute("aria-label","現在の燃焼候補");
+ const position=document.createElement("div");position.id="burn-card-position";position.setAttribute("aria-live","polite");
+ const choiceText=document.createElement("p");choiceText.id="burn-choice";choiceText.setAttribute("aria-live","polite");
  const actions=document.createElement("div");actions.id="burn-actions";
- const back=document.createElement("button");back.type="button";back.id="burn-return";back.textContent="戦闘に戻る";
- const confirm=document.createElement("button");confirm.type="button";confirm.id="burn-confirm";confirm.textContent="火に焚べる";confirm.disabled=true;
- const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","燃焼候補・上下にスワイプ");scroll.append(preview,options);
-  const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
-  const pageUp=document.createElement("button"),pageDown=document.createElement("button");
-  for(const [b,label,dy] of [[pageUp,"上の候補",-1],[pageDown,"下の候補",1]]){b.type="button";b.className="burn-page";b.textContent=dy<0?"▲":"▼";b.setAttribute("aria-label",label);b.onclick=()=>{scroll.scrollTop+=dy*Math.max(60,scroll.clientHeight*.8);updatePageButtons();};}
-  function updatePageButtons(){pageUp.disabled=scroll.scrollTop<2;pageDown.disabled=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-2;}
-  scroll.addEventListener("scroll",updatePageButtons,{passive:true});
-  // A deliberate vertical swipe scrolls this bounded list even in iOS webviews
-  // where the global game swipe lock might otherwise prevent native scrolling.
-  let touch=null,dragEnded=0;
-  scroll.addEventListener("touchstart",e=>{const t=e.touches[0];touch=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY,last:t.clientY,drag:false}:null;},{passive:true});
-  scroll.addEventListener("touchmove",e=>{
-    if(!touch||e.touches.length!==1)return;
-    const t=[...e.touches].find(v=>v.identifier===touch.id);if(!t)return;
-    const dy=t.clientY-touch.y,dx=t.clientX-touch.x;
-    if(!touch.drag&&Math.abs(dy)<Math.max(7,Math.abs(dx)))return;
-    touch.drag=true;
-    if(e.cancelable){e.preventDefault();scroll.scrollTop+=touch.last-t.clientY;updatePageButtons();}
-    touch.last=t.clientY;e.stopPropagation();
-  },{passive:false});
-  const endTouch=()=>{if(touch?.drag)dragEnded=Date.now();touch=null;};
-  scroll.addEventListener("touchend",endTouch,{passive:true});scroll.addEventListener("touchcancel",endTouch,{passive:true});
-  scroll.addEventListener("click",e=>{if(Date.now()-dragEnded<250){e.preventDefault();e.stopImmediatePropagation();}},true);
-  actions.append(pageUp,pageDown,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions);document.body.append(dialog);
- let chosen=null,resume=false,owner=null,burning=false,category=finalDuel?"人物":"エピソード",listTop=0;const ash=new Set();
- const album=window.GedouMemoryCollection;
+ const button=(id,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.textContent=label;return b;};
+ const back=button("burn-return","戦闘に戻る"),confirm=button("burn-confirm","火に焚べる");
+ const prev=button("burn-previous","◀"),next=button("burn-next","▶");
+ prev.className=next.className="burn-page";prev.setAttribute("aria-label","前の候補");next.setAttribute("aria-label","次の候補");
+ const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
+ const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
+ actions.append(prev,next,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions);document.body.append(dialog);
+ let chosen=null,resume=false,owner=null,burning=false,category=finalDuel?"人物":"エピソード",cursor=0,renderKey="";
+ const ash=new Set(),album=window.GedouMemoryCollection;
  const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
  const fallback=name=>bridge.memoryFallback?.(name);
  const visibleSpecs=FINAL_BURNS.filter(x=>finalDuel||x.sense||x.id.startsWith("ep"));
- const sections=[];
- let group="";
- const controls=visibleSpecs.map(spec=>{
-  const section=spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
-  if(section!==group){group=section;const header=document.createElement("h3");header.textContent=group;options.append(header);const tab=document.createElement("button");tab.type="button";tab.dataset.category=group;categories.append(tab);tab.onclick=()=>{if(burning)return;category=section;chosen=null;preview.replaceChildren();choiceText.textContent="";listTop=0;scroll.scrollTop=0;refresh();};sections.push({header,group,buttons:[],tab});}
-  const b=document.createElement("button");b.type="button";b.dataset.burn=spec.id;b.dataset.category=section;
-  sections.at(-1).buttons.push(b);
-  const episode=album?.ep(spec.id),thumb=album?.scene(episode?{...episode,lost:lostNames(),fallback}:{cast:spec.lost||[],location:spec.sense?"sense":"room",sense:spec.sense,lost:lostNames(),fallback});
-  const label=document.createElement("span");label.className="mem-label";
-  if(thumb)b.append(thumb);b.append(label);b._memoryLabel=label;b._memoryThumb=thumb;
-  if(spec.id==="rain")b.dataset.rain="";
-  b.onclick=()=>{
-   if(owner!==battle||battle.phase!=="running"||burning)return;
-   if(spec.id==="rain"&&!finalBurnComplete(battle)&&finalBurnState(battle).used.length<FINAL_BURNS.length-1){
-    chosen=null;preview.replaceChildren();confirm.disabled=true;choiceText.textContent="……できない。";
-    dialog.dataset.reject="";audio.unlock();audio.play("burnReject");
-    const sign=Math.random()<.5?-1:1;
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-     dialog.animate?.([{translate:"0 0"},{translate:`${sign*9}px 0`},{translate:`0 0`}],{duration:200});
-    }
-    const i=controls.indexOf(b),n=controls.length;
-    const target=Array.from({length:n-1},(_,j)=>controls[(i+sign*(j+1)+n*n)%n]).find(x=>x&&!x.disabled&&!x.hidden);
-    if(target){target.focus({preventScroll:true});if(!matchMedia("(prefers-reduced-motion: reduce)").matches)target.animate?.([{translate:`${sign*18}px 0`,outline:"2px solid #f7d57c"},{translate:"0 0",outline:"2px solid #f7d57c"},{outline:"0 solid transparent"}],{duration:250});}setTimeout(()=>delete dialog.dataset.reject,220);
-    refresh();return;
-   }
-   if(!finalBurnCanChoose(battle,spec.id))return;
-   listTop=scroll.scrollTop;chosen=spec;const visual=album?.preview(spec,{lost:lostNames(),fallback});preview.replaceChildren(...(visual?[visual]:[]));
-   choiceText.textContent=spec.sense?spec.memory:"";refresh();
-   scroll.scrollTop=0;
-  };options.append(b);return b;
- });
+ const sectionOf=spec=>spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
+ const sectionNames=[...new Set(visibleSpecs.map(sectionOf))];
+ const candidates=()=>{const f=finalBurnState(battle);return visibleSpecs.filter(spec=>sectionOf(spec)===category&&(!f?.used.includes(spec.id)||ash.has(spec.id)));};
+ const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning)return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
+ function navigate(dir,wrap=false){
+  if(burning)return;
+  const items=candidates();if(items.length<2)return;
+  cursor=wrap?(cursor+dir+items.length)%items.length:Math.max(0,Math.min(items.length-1,cursor+dir));
+  renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;
+ }
+ prev.onclick=()=>navigate(-1);next.onclick=()=>navigate(1);
+ scroll.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();navigate(e.key==="ArrowLeft"?-1:1);}});
+ // One horizontal swipe advances exactly one card. Vertical swipes keep the caption scrollable.
+ let touch=null,dragEnded=0;
+ scroll.addEventListener("touchstart",e=>{const t=e.touches[0];touch=e.touches.length===1?{id:t.identifier,x:t.clientX,y:t.clientY,horizontal:false}:null;},{passive:true});
+ scroll.addEventListener("touchmove",e=>{if(!touch||e.touches.length!==1)return;const t=[...e.touches].find(v=>v.identifier===touch.id);if(!t)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.15)touch.horizontal=true;if(touch.horizontal){if(e.cancelable)e.preventDefault();e.stopPropagation();}},{passive:false});
+ scroll.addEventListener("touchend",e=>{if(touch?.horizontal){const t=[...e.changedTouches].find(v=>v.identifier===touch.id);if(t&&Math.abs(t.clientX-touch.x)>=30){dragEnded=Date.now();navigate(t.clientX<touch.x?1:-1);}e.stopPropagation();}touch=null;},{passive:true});
+ scroll.addEventListener("touchcancel",()=>{touch=null;},{passive:true});
+ scroll.addEventListener("click",e=>{if(Date.now()-dragEnded<250){e.preventDefault();e.stopImmediatePropagation();}},true);
  function refresh(){
   const f=finalBurnState(battle);if(!f)return;
-  const power=finalBurnFactor(f.used);
-  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　攻防・HP・ST ×${power.toFixed(2)}`+(!f.duel?`　六幹部戦・最大5`:"")+(chosen?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
-  const gone=new Set(lostNames());
-  for(const b of controls){const id=b.dataset.burn,used=f.used.includes(id),ep=album?.ep(id),spec=FINAL_BURNS.find(x=>x.id===id);
-   b.hidden=b.dataset.category!==category||used&&!ash.has(id);b.disabled=burning||used||id!=="rain"&&!finalBurnCanChoose(battle,id);b.toggleAttribute("data-ash",used&&ash.has(id));
-   b._memoryLabel.textContent=used?"焼け跡":spec.label+(ep?" "+ep.title:"")+"\n×"+finalBurnWeight(id).toFixed(2);
-   b.setAttribute("aria-label",used?"焼け跡":spec.label+(ep?" "+ep.title:"")+" ×"+finalBurnWeight(id).toFixed(2));
-   b.setAttribute("aria-pressed",String(chosen?.id===id));for(const sprite of b._memoryThumb?.querySelectorAll("[data-person]")||[])sprite.toggleAttribute("data-lost",gone.has(sprite.dataset.person));
-   }for(const part of sections){
-    const remaining=part.buttons.filter(b=>!f.used.includes(b.dataset.burn)).length;
-    part.header.hidden=part.group!==category||part.buttons.every(b=>b.hidden);
-    part.tab.textContent=part.group+" "+remaining;part.tab.setAttribute("aria-pressed",String(part.group===category));part.tab.disabled=burning;
-   }
-   let empty=el("burn-empty");if(!empty){empty=document.createElement("div");empty.id="burn-empty";empty.textContent="このカテゴリに残っている候補はありません。";options.append(empty);}
-   empty.hidden=controls.some(b=>!b.hidden);
-   requestAnimationFrame(updatePageButtons);
+  const items=candidates(),power=finalBurnFactor(f.used);
+  cursor=Math.max(0,Math.min(items.length-1,cursor));
+  chosen=items[cursor]||null;
+  const used=chosen&&f.used.includes(chosen.id);
+  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
+  for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning;}
+  position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
+  prev.disabled=burning||cursor<=0;next.disabled=burning||cursor>=items.length-1;
+  const key=JSON.stringify([chosen?.id,f.used,used]);
+  if(!burning&&key!==renderKey){
+   renderKey=key;preview.replaceChildren();preview.toggleAttribute("data-ash",!!used);preview.toggleAttribute("data-rain",chosen?.id==="rain");
+   if(chosen){
+    const title=document.createElement("h3");title.className="burn-card-title";
+    const e=album?.ep(chosen.id);title.textContent=used?"焼け跡":chosen.label+"　×"+finalBurnWeight(chosen.id).toFixed(2);
+    preview.append(title);
+    const visual=album?.preview(chosen,{lost:lostNames(),fallback});if(visual)preview.append(visual);
+    if(!e&&!used){const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent=chosen.memory;preview.append(copy);}
+   }else{const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent="このカテゴリに残っている候補はありません。";preview.append(copy);}
+  }
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
-  confirm.disabled=burning||!chosen||!finalBurnCanChoose(battle,chosen.id);
+  const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
+  confirm.disabled=burning||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
  dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
  dialog.addEventListener("close",()=>{const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();});
  back.onclick=close;
  confirm.onclick=()=>{
-  if(owner!==battle||!chosen)return;
+  if(owner!==battle||!chosen||burning)return;
+  if(chosen.id==="rain"&&!finalBurnCanChoose(battle,"rain")){
+    dialog.dataset.reject="";audio.unlock();audio.play("burnReject");const sign=Math.random()<.5?-1:1;
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)dialog.animate?.([{translate:"0 0"},{translate:`${sign*9}px 0`},{translate:"0 0"}],{duration:200});
+    navigate(sign,true);choiceText.textContent="……できない。";setTimeout(()=>delete dialog.dataset.reject,220);return;
+  }
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
-  audio.play("burnCommit");updateHearing();album?.animate(preview,result);chosen=null;confirm.disabled=true;refresh();render();choiceText.textContent=burnLossMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
-  const current=battle;
-  setTimeout(()=>{
-    if(owner!==current||battle!==current)return;
-    burning=false;delete dialog.dataset.burning;back.disabled=false;preview.replaceChildren();choiceText.textContent=burnLossMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
-    refresh();scroll.scrollTop=listTop;updatePageButtons();
-  },matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
+  audio.play("burnCommit");updateHearing();album?.animate(preview,result);refresh();render();
+  const message=burnLossMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
+  choiceText.textContent=message;const current=battle;
+  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
-  owner=battle;chosen=null;burning=false;ash.clear();preview.replaceChildren();back.disabled=false;resume=!paused;
+  owner=battle;chosen=null;burning=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume){pauseClock();audio.setMusic(true);}
   choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚から選ぶ。最大5つ。";
-  const f=finalBurnState(battle);if(!sections.find(p=>p.group===category)?.buttons.some(b=>!f.used.includes(b.dataset.burn)))category=sections.find(p=>p.buttons.some(b=>!f.used.includes(b.dataset.burn)))?.group||category;
-   listTop=0;refresh();dialog.showModal();scroll.scrollTop=0;updatePageButtons();
+  const f=finalBurnState(battle);if(!candidates().length)category=sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)))||category;
+  cursor=0;refresh();dialog.showModal();scroll.scrollTop=0;
  };
  compactTrigger.onclick=trigger.onclick;
  function fitTilt(){

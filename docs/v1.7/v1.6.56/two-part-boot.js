@@ -3346,7 +3346,7 @@ function beforeMageNaming(chapter,i){
  return namedAt<0||i<=namedAt;
 }
 function speakerLabel(chapter,i,name){
- if(chapter?.id===13)return window.GedouExecutiveCast?.speakerName(name,chapter.events[i]||"")??name;
+ if(chapter?.id===13){const text=chapter.events[i]||"";if(name==='狭間'&&text.includes('最後の一人が無言で武器を展開した。'))return '九龍（クーロン）';return window.GedouExecutiveCast?.speakerName(name,text)??name;}
  return name==='メイジ'&&beforeMageNaming(chapter,i)?'':name;
 }
 function awakeningCaption(chapter,i,label){
@@ -3676,19 +3676,20 @@ function faceOf(who){
  let view=portraitRenders.get(box);
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
  const streetFace=state.c===7&&who==='男A'&&line==='見ろよ、妖狐だぜ'?window.GedouPortraitStudio?.spec('festival-man-a-sneer','男A'):state.c===7&&who==='男B'&&line==='人間ヅラすんなよ'?window.GedouPortraitStudio?.spec('festival-man-b-contempt','男B'):state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
- if(!who||(streetVoices.has(who)&&!streetFace)||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
+ const silentExecutive=state.c===13&&who==='狭間'&&line.startsWith('九龍（クーロン）は無言');
+ if(!who||(streetVoices.has(who)&&!streetFace)||narration.has(who)&&!silentExecutive||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
  const council=state.c===0?window.GedouCouncilArt:null;
  const councilFace=council?.portrait(who);
  // Chapter zero portraits are only for actual people seated at the council.
  if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
- const executiveName=state.c===13?window.GedouExecutiveCast?.speakerName(who,line):null;
+ const executiveName=silentExecutive?'九龍':state.c===13?window.GedouExecutiveCast?.speakerName(who,line):null;
  const executiveFace=executiveName?window.GedouExecutiveCast?.portrait(executiveName):null;
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const assigned=window.GedouPortraitStudio?.spec(currentDirection().facePortrait,identity);
  const standard=executiveFace??streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
- const spec=assigned??standard;
+ const spec=executiveFace??assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
  const key=JSON.stringify([who,label,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
