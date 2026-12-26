@@ -1,14 +1,15 @@
-import './field-profile.js?v=1';
-import {sharedSkills} from './versus-story-skills.js?v=2';
+import './field-profile.js?v=2';
+import {sharedSkills} from './versus-story-skills.js?v=3';
+import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
-const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire'};
+const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',barrier:'land'};
 function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
 function storyEvent(f,side,kind,d,held=0){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,tick:f.tick,x:p.x,y:p.y});if(q.length>32)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
 export const WALLS=Object.freeze([[310,40,60,88],[310,272,60,88],[145,174,66,52],[469,174,66,52]]);
-export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire','fan1','fan2','fan3','fan4'];
+export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire','fan1','fan2','fan3','fan4','barrier'];
 export const FACES=['E','SE','S','SW','W','NW','N','NE'];
 export const facing=(dx,dy)=>FACES[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
 const rad=13,dt=STEP_MS/1000,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -21,7 +22,7 @@ export function makeField(roster,rule,arena=null){
  const p={},teams=[0,0],spawn=arena?.spawn||{};
  for(const [id,s] of Object.entries(roster)){
   const group=id.startsWith('enemy')?1:0,n=teams[group]++;
-  p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,air:0,wait:0,flash:0};
+  p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,barrier:createBarrier(),air:0,wait:0,flash:0};
  }
  const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];f.audioSerial=0;f.audioEvents=[];localSkills.set(f,sharedSkills(f));return f;
 }
@@ -80,7 +81,7 @@ function routeAround(f,p,goal){
 }
 function enemies(field,side){return Object.entries(field.p).filter(([id,p])=>p.hp>0&&eligible(field.rule,side,id));}
 function aim(p,e,d){const [x,y]=vec(d),len=gap(p,e);return len?((e.x-p.x)*x+(e.y-p.y)*y)/len:1;}
-function damage(e,n){e.hp=Math.max(0,e.hp-n);}
+function damage(e,n){e.hp=Math.max(0,e.hp-absorbBarrier(e.barrier,n));}
 function effect(f,p,kind,d,range){f.effects.push({x:p.x,y:p.y,kind,d,range,life:3});}
 function strike(f,side,kind,d,reach,power,arc=0.48,multi=false){
  const p=f.p[side];effect(f,p,kind,d,reach);
@@ -97,6 +98,7 @@ function cast(f,side,{kind,d}){
  const p=f.p[side],name=p.character;
  if(!ACTIONS.includes(kind)||!Number.isInteger(d)||d<0||d>7)return false;
  let held=0;if(/^fan[1-4]$/.test(kind)){held=PROFILE.fireChargeMax*Number(kind.slice(-1))/4;kind='fan';}
+ if(kind==='barrier'){return name==='レイン'&&p.hp>0&&activateBarrier(p.barrier);}
  if(kind==='jump'){if(p.air||p.rush)return false;p.air=Math.ceil(PROFILE.jumpSeconds/dt);return true;}
  if(kind==='steer'){
   const shared=localSkills.get(f)?.cast(side,kind,d);if(shared!=null){if(shared)storyEvent(f,side,kind,d);return shared;}
@@ -128,47 +130,46 @@ function cast(f,side,{kind,d}){
   case 'shot':case 'fire':case 'fox':shoot(f,side,d,kind);p.wait=kind==='shot'?3:5;break;
   case 'beam':strike(f,side,kind,d,168,25,.97,true);p.wait=8;break;
   case 'rush':p.rush=4;p.rushDir=d;p.hit=[];p.wait=9;break;
-  case 'dive':p.dive=d;p.air=Math.min(p.air,2);p.wait=5;break;
-  case 'slash':strike(f,side,kind,d,54,14,.30,true);break;
+  case 'dive':p.dive=d;p.diveTime=PROFILE.rozaDiveDuration;p.air=Math.ceil(PROFILE.rozaDiveDuration/dt);p.wait=Math.ceil(PROFILE.rozaDiveDuration/dt)+2;break;
+  case 'slash':strike(f,side,kind,d,54,14,.30,true);if(name==='ロザ'){p.slashChain=f.tick-(p.slashLast??-100)<=7?(p.slashChain||0)+1:1;p.slashLast=f.tick;if(p.slashChain>=PROFILE.rozaCombo){p.slashChain=0;p.wait=7;}else p.wait=3;}break;
  }
  return true;
 }
 export function advanceField(f,roster,input){
  if(f.phase!=='running')return false;
  f.tick++;
+ const bpBefore=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,p.barrier?.bp||0]));
  const hpBefore=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,p.hp]));
  let changed=f.effects.length>0||f.shots.length>0;
  f.effects=f.effects.filter(e=>--e.life>0);
  for(const [side,p] of Object.entries(f.p)){
   if(!p.hp)continue;
-  const row=roster[side];let v=input[side]||{};
+  const row=roster[side];if(!p.barrier)p.barrier=createBarrier();const hasCooldown=p.barrier.cooldown>0;tickBarrier(p.barrier,dt);if(hasCooldown)changed=true;let v=input[side]||{};
   if(!row.uid){
    if(p.character==='テストダミー')continue;
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
    if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character;
-    const kind=({レイン:'shot',那由多:'fox',メイジ:'punch',ロザ:'dive'})[name]||'slash';
-    const reach=kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?170:90):kind==='dive'?64:55;
+    const kind=name==='ロザ'?(gap(p,near)<=62?'slash':'dive'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
+    const reach=kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?240:55;
     const detour=solid(f,p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(f,p,near);
     const path=f.walls&&!inRange?routeAround(f,p,near):null;
-    v={dx:inRange?0:path?path.x-p.x:detour?0:dx,dy:inRange?0:path?path.y-p.y:detour?route-p.y:dy,actions:inRange&&!p.wait?(kind==='dive'&&!p.air?[{kind:'jump',d},{kind,d}]:[{kind,d}]):[]};
+    v={dx:inRange?0:path?path.x-p.x:detour?0:dx,dy:inRange?0:path?path.y-p.y:detour?route-p.y:dy,actions:name==='レイン'&&!p.barrier.cooldown&&!p.barrier.bp&&(gap(p,near)<145||p.hp<70)?[{kind:'barrier',d}]:inRange&&!p.wait?(kind==='dive'&&!p.air?[{kind:'jump',d},{kind,d}]:[{kind,d}]):[]};
    }
   }
-  const landing=p.air===1,rushEnding=p.rush===1;
+  const diving=p.dive!=null,landing=p.air===1&&!diving,rushEnding=p.rush===1;
   if(landing)audioEvent(f,side,'land');
   if(p.wait)p.wait--;if(p.flash){p.flash--;changed=true;}
-  if(p.air>0){
-   p.air--;changed=true;
-   if(p.air===0&&p.dive!=null){const d=p.dive,[dx,dy]=vec(d);delete p.dive;move(f,side,dx*30,dy*30,{rush:true});if(localSkills.has(f)){localSkills.get(f).land(side,d);storyEvent(f,side,'land',d);}else strike(f,side,'dive',d,67,25,-.2,true);}
-  }
+  if(diving){const d=p.dive,[dx,dy]=vec(d),step=Math.min(dt,p.diveTime),oldX=p.x,oldY=p.y;move(f,side,dx*PROFILE.rozaDiveSpeed*step,dy*PROFILE.rozaDiveSpeed*step,{rush:true});p.diveTime=Math.max(0,p.diveTime-step);p.air=Math.ceil(p.diveTime/dt);changed=true;if(p.diveTime<=1e-6||Math.hypot(p.x-oldX,p.y-oldY)<PROFILE.rozaDiveSpeed*step*.35){p.air=0;delete p.dive;delete p.diveTime;localSkills.get(f)?.land(side,d);storyEvent(f,side,'land',d);audioEvent(f,side,'land');settleOnGround(f,side);}}
+  else if(p.air>0){p.air--;changed=true;}
   if(p.rush>0){
    p.rush--;const d=p.rushDir,[dx,dy]=vec(d),before={x:p.x,y:p.y};
    move(f,side,dx*37,dy*37,{air:p.air>0,rush:true});
    effect(f,p,'rush',d,32);changed=true;
    const inRush=(a,e)=>gap(a,e)<=40&&aim(a,e,d)>=-.20&&ray(f,a,e);
    for(const [id,e] of enemies(f,side))if(!p.hit.includes(id)&&(inRush(before,e)||inRush(p,e))){p.hit.push(id);damage(e,23);}
-  }else{
+  }else if(!diving){
    let dx=Number(v.dx)||0,dy=Number(v.dy)||0;const mag=Math.hypot(dx,dy);
    if(mag>.025&&p.dive==null){
     const speed=(row.uid?(v.dash?PROFILE.dashSpeed:PROFILE.walkSpeed):105)*dt/Math.max(1,mag);
@@ -198,7 +199,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- localSkills.get(f)?.step();for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ localSkills.get(f)?.step();for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]||(p.barrier?.bp||0)<bpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}

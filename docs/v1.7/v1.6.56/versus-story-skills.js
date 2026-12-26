@@ -2,17 +2,18 @@
 // Their targets are the opposing arena actors rather than story enemies.
 import {createMageFieldUnarmed} from '../v1.6.54/mage-field-unarmed.js?v=5';
 import {createRainFieldShot} from '../v1.6.53/rain-field-shot.js?v=2';
-import {createNayutaFieldFox} from '../v1.6.53/nayuta-field-fox.js?v=1';
+import {createNayutaFieldFox} from './nayuta-field-fox-current.js?v=1';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from '../v1.6.52/mage-field-fan.js?v=1';
-import {makeRozaLanding,hitRozaLanding,drawRozaLanding,ROZA_DIVE} from '../v1.6.53/roza-field-dive.js?v=1';
-import {fireDamage,FIELD_DAMAGE} from '../next/runtime/field-combat.js?v=12';
+import {makeRozaLanding,hitRozaLanding,drawRozaLanding,ROZA_DIVE} from './roza-field-dive-current.js?v=1';
+import {fireDamage,FIELD_DAMAGE} from './field-combat-current.js?v=1';
+import {absorbBarrier} from './field-barrier.js?v=1';
 const faces=['E','SE','S','SW','W','NW','N','NE'];
 export function sharedSkills(f,{visualOnly=false}={}){
  const world={width:f.width||680,height:f.height||400,obstacles:(f.walls||[]).map(([x,y,w,h])=>({x,y,w,h,solid:true}))};
  const eligible=(side,id)=>side!==id&&(f.rule==='ffa'||side.startsWith('enemy')!==id.startsWith('enemy'));
  let seq=0;const actors={},fans=[],landings=[];
  const targets=side=>Object.entries(f.p).filter(([id,p])=>p.hp&&eligible(side,id)).map(([id,p])=>{
-  const combat={enabled:true,damagePerAttack:0,damageSource:null,get hp(){return p.hp},damage(a){const n=this.damagePerAttack|| (a.index===0?fireDamage(a.radius):FIELD_DAMAGE[a.index]||0);if(!visualOnly)p.hp=Math.max(0,p.hp-n);}};
+  const combat={enabled:true,damagePerAttack:0,damageSource:null,get hp(){return p.hp},damage(a){const n=this.damagePerAttack|| (a.index===0?fireDamage(a.radius):FIELD_DAMAGE[a.index]||0);if(!visualOnly)p.hp=Math.max(0,p.hp-absorbBarrier(p.barrier,n));}};
   return {id,x:p.x,y:p.y,get hp(){return p.hp},halfSize:13,combat};
  });
  function actorFor(side){const p=f.p[side];if(!p)return {};if(actors[side]?.character===p.character)return actors[side];

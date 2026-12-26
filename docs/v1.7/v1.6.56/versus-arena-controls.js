@@ -1,11 +1,14 @@
-import {JoystickInput,KeyboardInput,ActionState,ActionButtons} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=3';
+import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=4';
+import {ActionButtons} from './common-field-actions.js?v=2';
+import {JoystickInput} from './common-field-joystick.js?v=1';
+import {barrierLabel} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile;
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
  const state=new ActionState(),joy=new JoystickInput(id('joystick'),id('joystick-knob'),on=>state.setDashSource('touch',on)),keys=new KeyboardInput(window,on=>state.setDashSource('keys',on));
  const originalJump=state.jump.bind(state),p={facing:'S',x:0,y:0};
- let localAirUntil=0,active=true,lastMove='',sentAt=0,prev=performance.now(),roundName='';
+ let localAirUntil=0,active=true,lastMove='',sentAt=0,prev=performance.now(),roundName='',lastBarrier='';
  const direction=()=>{if(skills.fireCharge?.elapsed>=PROFILE.chargeStop)return {x:0,y:0};const a=joy.direction();if(Math.hypot(a.x,a.y)>.01)return a;return keys.direction();};
  const avatar=()=>{const row=player(),d=direction();p.facing=Math.hypot(d.x,d.y)>.025?facing(d.x,d.y):row?.face||'S';p.x=row?.x||0;p.y=row?.y||0;return p;};
  const chosen=()=>player()?.character;
@@ -30,7 +33,7 @@ export function makeFieldControls({root,send,player}){
   cancelFireCharge(){this.fireCharge=null;},
   beginLaserCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
   cancelLaserCharge(){this.laserCharge=null;},
-  get aerialSlash(){return chosen()==='ロザ'?{roza:true}:null;},
+  get aerialSlash(){return chosen()==='ロザ'&&airborne()?{roza:true}:null;},
   cast(index,player){const kind=index===1?(chosen()==='ロザ'&&airborne()?'dive':'slash'):index===2?'beam':'rush';
     return (kind!=='dive'||airborne())&&enqueue(kind,player.facing);}
  };
@@ -38,9 +41,13 @@ export function makeFieldControls({root,send,player}){
  const api={
   __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
   __gedouMageFanName:()=>chosen()==='メイジ'?'灼紅砲':null,
-  __gedouRozaAirName:()=>chosen()==='ロザ'?'落月斬':null,
+  __gedouRozaAirName:()=>chosen()==='ロザ'&&airborne()?'落月斬':null,
   __gedouRainShotActive:()=>chosen()==='レイン',
   __gedouRainFieldShot:()=>enqueue('shot'),
+  __gedouRainBarrierActive:()=>chosen()==='レイン',
+  __gedouRainFieldBarrier:()=>player()?.barrier?.cooldown>0?false:enqueue('barrier'),
+  __gedouRainBarrierLabel:()=>barrierLabel(player()?.barrier),
+  __gedouRozaActive:()=>chosen()==='ロザ',
   __gedouMageMelee:{active:()=>chosen()==='メイジ',inAir:airborne,busy:()=>false,
    use(kind,_,face){return enqueue(({punch:'punch',low:'low',air:'kick'})[kind],face)?({punch:'パンチ',low:'下段蹴り',air:'飛び蹴り'})[kind]:false;}},
   __gedouNayutaFoxInput:{active:()=>chosen()==='那由多',cast(kind){if(!enqueue(kind))return null;lastFoxDir=-1;lastAim=0;return kind;},aim(kind,dx,dy){
@@ -69,7 +76,7 @@ export function makeFieldControls({root,send,player}){
   frame=requestAnimationFrame(update);
  }
  frame=requestAnimationFrame(update);
- return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen();if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}},
+ return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen(),bp=name==='レイン'?barrierLabel(player()?.barrier):'';if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}else if(bp!==lastBarrier)actions.updateHud();lastBarrier=bp;},
   clear(){active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
    window.removeEventListener('blur',blur);ui.menu.hidden=true;}
  };

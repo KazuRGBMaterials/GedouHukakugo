@@ -1,5 +1,6 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=3';
-import {sharedSkills} from './versus-story-skills.js?v=2';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=4';
+import {drawBarrier} from './field-barrier.js?v=1';
+import {sharedSkills} from './versus-story-skills.js?v=3';
 import {createFieldBattleBodies} from '../v1.6.54/field-battle-bodies.js?v=3';
 import {createRainFieldBody} from './rain-bun-field.js?v=2';
 import {createFieldAuthored} from './field-authored-enemy.js?v=1';
@@ -39,7 +40,7 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
   for(const [side,p] of chars){
    const a=last[side]??={x:p.x,y:p.y};
    a.x+=(p.x-a.x)*.28;a.y+=(p.y-a.y)*.28;
-   const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.air?globalThis.GedouFieldProfile.jumpHeight*Math.sin((p.air/Math.ceil(globalThis.GedouFieldProfile.jumpSeconds/.1))*Math.PI):0;
+   const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.diveTime?globalThis.GedouFieldProfile.jumpHeight*p.diveTime/globalThis.GedouFieldProfile.rozaDiveDuration:p.air?globalThis.GedouFieldProfile.jumpHeight*Math.sin((p.air/Math.ceil(globalThis.GedouFieldProfile.jumpSeconds/.1))*Math.PI):0;
    const row=roster[side],own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
    if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);}
    ctx.save();ctx.fillStyle='#081216aa';ctx.beginPath();ctx.ellipse(x,y,18,6,0,0,Math.PI*2);ctx.fill();
@@ -52,11 +53,12 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
         window.GedouMobArt?.draw(p.character=== 'テストダミー'?'監視兵':p.character,p.face,pose,left,top,w,h,ctx))){
     ctx.fillStyle=team;ctx.fillRect(x-8,y-30,16,20);ctx.fillRect(x-5,y-37,10,9);
    }
+   if(p.character==='レイン')drawBarrier(ctx,x,y-jump,p.barrier);
    const labelY=y-jump-Math.max(61,fieldStature(p.character)+11);
    ctx.fillStyle='#081216';ctx.fillRect(x-24,labelY,48,5);
    ctx.fillStyle=team;ctx.fillRect(x-23,labelY+1,46*p.hp/p.maxHp,3);
    ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillStyle=own?'#ffe499':'#fff';
-   ctx.fillText(p.character+(row.uid?'':' CPU'),x,labelY-4);
+   ctx.fillText(p.character+(p.barrier?.bp?' BP'+Math.ceil(p.barrier.bp):'')+(row.uid?'':' CPU'),x,labelY-4);
   }
   id=requestAnimationFrame(frame);
  }
