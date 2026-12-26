@@ -74,7 +74,11 @@ check(full.enemy.hp===1&&full.phase==="running","actual grid damage cannot finis
 check(!!commitFinalBurn(full,"rain"),"actual battle accepts Rain after all others");
 full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
-check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick&&full.grid.finalWear.score===16,"actual grid attack triggers last bite and maximal wear after all 23");
+check(full.enemy.hp===1&&full.phase==="running"&&full.grid.finalBiteReady&&full.grid.finalSpeechTick===full.tick&&full.grid.finalWear.score===16,"normal lethal hit unlocks manual final bite, maximum wear");
+check(r.canReserve(full,"player","finalBite")&&!r.canReserve(full,"player","quick"),"final bite only available after last confrontation");
+check(r.reserve(full,"player","finalBite",undefined,"enemy"),"manually reserve bite");
+r.advanceBattle(full);r.advanceBattle(full);check(full.enemy.hp===1&&full.phase==="running","bite waits two turns");
+r.advanceBattle(full);check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick,"bite resolves on third turn and wins");
 const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
 const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
 function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
@@ -131,10 +135,10 @@ for(const [width,height,viewportWidth,viewportHeight] of [[360,165,360,165],[600
 const rainBridge={c:11,event:["巨大魔法機械",135,"レイン,那由多,ロザ",1],rainFinale:true,scenarioTitle:"私たちの世界",nayutaTrained:true};
 const rx=H(html,rainBridge),R=rx.r,G=rx.g;
 function groundBossSetup(){const z=R.createBattle(true,{}, {players:3,enemies:1,columns:7,rows:5,automatic:{player:false,ally:false,ally2:false},manualEnemySides:["enemy"]});z.grid.player={x:1,y:2};z.grid.ally={x:1,y:1};z.grid.ally2={x:2,y:2};z.grid.enemy={x:3,y:1,span:3};z.grid.elevation=Array.from({length:5},()=>Array(7).fill(0));z.player.hp=z.player.maxHp=105;z.ally.hp=z.ally.maxHp=90;z.ally2.hp=z.ally2.maxHp=90;rx.initializeRainFinalBattle(z);return z;}
-const gb=groundBossSetup();check(gb.enemy.hp===800&&gb.enemy.stamina===12&&gb.grid.rainFinalDefense.shield===40&&gb.grid.rainFinalDefense.barrier===40,"ground finale: stronger HP, stamina and two defenses");
+const gb=groundBossSetup();check(gb.enemy.hp===920&&gb.enemy.stamina===12&&gb.grid.rainFinalDefense.shield===40&&gb.grid.rainFinalDefense.barrier===40,"ground finale: stronger HP, stamina and two defenses");
 const otherRain=H(html,{...rainBridge,rainFinale:false});const ox=otherRain.r.createBattle(true,{}, {players:3,enemies:1});otherRain.initializeRainFinalBattle(ox);check(!ox.grid.rainFinalDefense&&ox.enemy.hp===100,"ground boss tuning does not leak to other modes");
-check(rx.characterCommand("巨大魔法機械","fire",R.COMMANDS.fire,"enemy").damage===43,"ground boss fire gains 65 percent attack power");
-check(rx.characterCommand("巨大魔法機械","heavy",R.COMMANDS.heavy,"enemy").damage===40,"ground boss heavy gains 65 percent attack power");
+check(rx.characterCommand("巨大魔法機械","fire",R.COMMANDS.fire,"enemy").damage===57,"ground boss fire strengthened");
+check(rx.characterCommand("巨大魔法機械","heavy",R.COMMANDS.heavy,"enemy").damage===53,"ground boss heavy strengthened");
 function tripleHits(tick,analyzed=true){return [{from:"player",to:"enemy",tick,damage:analyzed?56:28,rainCoreOwnDamage:analyzed?56:undefined,analyzed,attack:{id:"heavy",color:"blue"},multiplier:1},{from:"ally2",to:"enemy",tick,damage:analyzed?16:8,attack:{id:"heavy",color:"blue"},multiplier:1},{from:"ally",to:"enemy",tick,damage:analyzed?132:66,attack:{id:"fire",color:"red"},multiplier:1}]}
 const actions={player:{commandId:"heavy"},ally:{commandId:"fire"},ally2:{commandId:"heavy"}};
 const trial=groundBossSetup(),tr=tripleHits(13);
@@ -158,3 +162,5 @@ R.advanceBattle(live);
 console.log("ground actual",live.tick,live.enemy.hp,live.grid.rainTriple,live.grid.rainFinalQuotes,live.events.slice(0,8));
 check(live.grid.rainTriple?.tick===13&&live.grid.rainTriple.order.map(x=>x.side).join(",")==="ally,ally2,player","actual three simultaneous reservations resolve in requested order");
 check(live.grid.rainFinalQuotes.some(q=>q.line==="ロザ！つないで！")&&live.grid.rainFinalQuotes.some(q=>q.line==="ガラ空きになったぞ！レイン！決めてくれーーッ！"),"actual chained skill dialogue both appear");
+
+const wearLevelFn=new Function(html.match(/function mageWearLevel\(score\)\{[^}]+\}/)[0]+";return mageWearLevel")();check([0,1,4,5,8,9,12,13,16,99].map(wearLevelFn).join(",")==="0,1,1,2,2,3,3,4,4,4","five cut-in damage stages, clamped at stage four");

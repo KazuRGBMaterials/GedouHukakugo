@@ -1677,10 +1677,10 @@ const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
 const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
-const allowsCommand=(name,id)=>mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const allowsCommand=(name,id)=>id==="finalBite"?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
  if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
- if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest")return rejectUnauthorizedAction(name,action);
+ if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest"&&action?.commandId!=="finalBite")return rejectUnauthorizedAction(name,action);
  if(allowsCommand(name,action.commandId))return false;
  action.status="stopped";return true;
 };
@@ -1988,7 +1988,7 @@ const nanashiHarvestFight=authoredLateBattle&&parent.shakudo.c===6&&parent.shaku
 const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
 const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
 // Story ground finale only; the other giant machines and practice battles keep their original values.
-const RAIN_LAST_BOSS_HP=800,RAIN_LAST_BOSS_ST=12,RAIN_LAST_DEFENSE=40,RAIN_LAST_BOSS_ATTACK=1.65,RAIN_CHAIN_MULTIPLIER=3;
+const RAIN_LAST_BOSS_HP=920,RAIN_LAST_BOSS_ST=12,RAIN_LAST_DEFENSE=40,RAIN_LAST_BOSS_ATTACK=2.2,RAIN_CHAIN_MULTIPLIER=3;
 const rainFinalFight=!!parent.shakudo.rainFinale&&parent.shakudo.c===11&&parent.shakudo.event?.[0]==="巨大魔法機械"&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit&&!parent.shakudo.networkVersus&&!parent.shakudo.networkView;
 function initializeRainFinalBattle(b){
  if(!rainFinalFight||!b.grid||!b.enemy)return b;
@@ -2567,14 +2567,17 @@ try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BG
 // The final Mage/Algernon duel alone uses the new original score throughout.
 const priorBossMusic=bgmElement.src;
 const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
-if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
+const cageMusicURL=new URL('./cage-march-theme.mp3?v=1226',location.href).href;
+const nanashiMusicURL=new URL('./nanashi-ritual-theme.mp3?v=1226',location.href).href;
+const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:null;
+if(authoredBossURL){bgmElement.src=authoredBossURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
 // Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.
 // The decoded-buffer fallback and panned/static sound effects remain available.
 const appleMobileAudio=burnFight&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const localBattleAudio=(burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare,nativeMusic:appleMobileAudio});
 const groundMusicOwner=!!bridge.rainFinale&&typeof bridge.groundMusicLive==='function';
 const audio=groundMusicOwner?{...localBattleAudio,unlock(){bridge.groundMusicLive();return localBattleAudio.unlock();},setMusic(on,options){localBattleAudio.setMusic(false,{rewind:false});if(on)bridge.groundMusicLive();},syncMusic(){localBattleAudio.syncMusic();bridge.groundMusicLive();},setEnabled(on){localBattleAudio.setEnabled(on);bridge.groundMusicLive();}}:localBattleAudio;
-if(finalDuel)bgmElement.addEventListener('error',()=>{if(bgmElement.src===algenonMusicURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
+if(authoredBossURL)bgmElement.addEventListener('error',()=>{if(bgmElement.src===authoredBossURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
  if(groundMusicOwner){bgmElement.muted=true;bgmElement.preload="none";}
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
@@ -2757,7 +2760,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   if(id==="climb"||id==="nanashiHarvest")continue;
   const button = document.createElement("button");
   button.type = "button";
-  button.hidden=!allowsCommand(actorName(controlled),id);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
+  button.hidden=id==="finalBite"||!allowsCommand(actorName(controlled),id);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
   if (command.color) button.className = command.color;
   const caption=document.createElement("span");caption.className="command-name";
   const commandText=document.createTextNode(command.name);
@@ -3166,7 +3169,30 @@ function warmHarvestArt(){
 }
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
 const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
+// The four authored damage cells are arranged in reading order, separate from normal cut-ins.
+const mageWearArt=new Map();
+function mageWearLevel(score){return Math.min(4,Math.max(0,Math.ceil((Number(score)||0)/4)));}
+function loadMageWearSheet(key){
+ if(!["standing","charge","rush","fire"].includes(key))return Promise.reject(Error("unknown Mage cut-in"));
+ if(mageWearArt.has(key))return mageWearArt.get(key);
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),4500);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL("./mage-wear-1226/"+key+".webp",location.href).href;});
+ mageWearArt.set(key,p);p.catch(()=>mageWearArt.delete(key));return p;
+}
+function cropMageWear(im,level,key){
+ const c=document.createElement("canvas"),col=(level-1)%2,row=Math.floor((level-1)/2),x=Math.floor(im.naturalWidth*col/2)+2,y=Math.floor(im.naturalHeight*row/2)+2;
+ c.width=Math.floor(im.naturalWidth/2)-4;c.height=Math.floor(im.naturalHeight/2)-4;
+ c.getContext("2d").drawImage(im,x,y,c.width,c.height,0,0,c.width,c.height);
+ c.dataset.mageWearLevel=String(level);c.setAttribute("role","img");c.setAttribute("aria-label","メイジ "+key+" 損傷段階 "+level);return c;
+}
+async function mageCutinAsset(name,key){
+ const level=finalDuel&&name==="メイジ"?mageWearLevel(battle.grid?.finalWear?.score):0;
+ if(level&&["standing","charge","rush","fire"].includes(key)){
+  try{return cropMageWear(await loadMageWearSheet(key),level,key);}catch(e){console.warn(e);}
+ }
+ return loadCutinAsset(name,key);
+}
 function preloadCutinArt(){
+ if(finalDuel)for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3488,8 +3514,9 @@ function presentBattleTick(processed,done){
  const f=battle.grid?.rainFinalDefense?.finished;
  const finisher=finalSupplyEnabled&&battle.outcome==='勝利'&&f?.tick===battle.tick?f:null;
  const bite=finalDuel&&battle.outcome==="勝利"&&battle.grid.finalBiteTick===battle.tick;
+ const finalSpeech=finalDuel&&battle.grid.finalSpeechTick===battle.tick;
  const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
- let entries=bite?[{finalBite:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
+ let entries=bite?[{finalBite:true,biteOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
  const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
  const quotes=(battle.grid?.rainFinalQuotes||[]).filter(q=>q.tick===battle.tick);
  if(finalSupplyEnabled&&!bite&&(triple||quotes.length)){
@@ -3508,7 +3535,7 @@ function presentBattleTick(processed,done){
   if(!finisher)ordered.push(...ordinaryCuts.filter(p=>!consumed.has(p)));
   entries=ordered;
  }
- if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash||bite)entries.unshift(cut);else entries.push(cut);}
+ if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash||bite||finalSpeech)entries.unshift(cut);else entries.push(cut);}
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
  clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0;
@@ -3539,9 +3566,9 @@ function presentBattleTick(processed,done){
    stage.append(visual,caption,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
    const bossArt=cutinArt("アルゲノン");bossArt.classList.add("algenon-speaker");visual.append(bossArt);
    let page=0,ended=false,advanced=false;
-   const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);bridge.finalBitePresented=true;show().catch(fail);};
+   const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
-    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite.webp?v=1226",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
+    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-max.webp?v=1226",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent="最後にメイジはアルゲノンの喉元に噛みついた。";};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
@@ -3549,16 +3576,16 @@ function presentBattleTick(processed,done){
     visual.replaceChildren();const field=document.createElement("div");field.className="algenon-stars";
     for(let i=0;i<12;i++){const orb=document.createElement("i");orb.style.setProperty("--angle",i*30+"deg");orb.style.setProperty("--delay",i*36+"ms");field.append(orb);}
     const secret=document.createElement("i");secret.className="secret-star";field.append(secret);const ray=document.createElement("div");ray.className="algenon-last-ray";field.append(ray);visual.append(field);
-    audio.play("fireWarning");later(()=>{stage.dataset.moment="thirteenth";text.textContent="隠されていた十三個目の球体がメイジを撃った。";audio.play("red");audio.play("clash",.1);later(bite,1350)},1250);
+    audio.play("fireWarning");later(()=>{stage.dataset.moment="thirteenth";text.textContent="隠されていた十三個目の球体がメイジを撃った。";audio.play("red");audio.play("clash",.1);later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},1350)},1250);
    };
    const stance=()=>{if(advanced)return;advanced=true;stage.dataset.moment="stance";caption.hidden=true;visual.replaceChildren();
-    for(const actor of ["メイジ","アルゲノン"]){const pose=cutinArt(actor);pose.classList.add("algenon-braced");visual.append(pose);}
+    for(const actor of ["メイジ","アルゲノン"]){const pose=cutinArt(actor);pose.classList.add("algenon-braced");visual.append(pose);if(actor==="メイジ")mageCutinAsset(actor,"standing").then(im=>{if(valid()&&stage.dataset.moment==="stance"){im.classList.add("algenon-braced");pose.replaceWith(im);}}).catch(()=>{});}
     const mark=document.createElement("span");mark.className="algenon-stance-mark";mark.textContent="ザッ！";visual.append(mark);
     next.hidden=true;audio.play("finalStance");audio.play("finalStance",.19);later(ultimate,1050);
    };
    const showPage=()=>{text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;};
    next.onclick=()=>{if(!valid()||advanced)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
-   showPage();next.focus({preventScroll:true});return;
+   if(entry.biteOnly){bite();return;}showPage();next.focus({preventScroll:true});return;
   }
   if(entry.centaurClash&&centaurRules){
     const stage=document.createElement("section");stage.className="centaur-clash-stage";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","突撃激突");
@@ -3678,7 +3705,7 @@ function presentBattleTick(processed,done){
   const name=actorName(entry.side),plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
    display(message(name+'：カットイン準備中'));
-   const [standing,special]=await Promise.allSettled([loadCutinAsset(name,plan.standing),plan.skill?loadCutinAsset(name,plan.skill):Promise.resolve(null)]);
+   const [standing,special]=await Promise.allSettled([mageCutinAsset(name,plan.standing),plan.skill?mageCutinAsset(name,plan.skill):Promise.resolve(null)]);
    if(!valid()){discard();return;}
    const a=standing.status==='fulfilled'?standing.value:null,b=special.status==='fulfilled'?special.value:null;
    const showSpecial=()=>{if(!b){display(message(name+'：指定技画像を読み込めませんでした'));later(show,400);return;}display(b);b.animate?.([{transform:'translateX(35%)',opacity:.35},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'});later(show,650);};
@@ -3717,7 +3744,7 @@ function stepBattle() {
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
-  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&battle.phase==='finished'&&battle.enemy.hp<=0){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='obscured';}
+  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='obscured';}
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
     el("battle-main").dataset.finalSupply="delivered";
@@ -4152,7 +4179,7 @@ function render(processed) {
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
   const mageForecast=mageChargeBefore(battle,controlled);
   for (const [id, button] of buttons) {
-    const allowed=allowsCommand(actorName(controlled),id);
+    const allowed=allowsCommand(actorName(controlled),id)&&(battle.grid?.finalBiteReady?id==="finalBite":id!=="finalBite");
     button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));
     if(!allowed)continue;
     const baseSpec=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
@@ -4176,6 +4203,7 @@ function render(processed) {
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
       button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
     }
+    if(id==="finalBite"){button.children[1].textContent="3枠 ★3 · 最後の一撃";button.title="残された力でアルゲノンに食らいつく。";}
     if(id==="analyzer"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
@@ -4724,6 +4752,7 @@ function stagePatternCells(grid,origin,spec,axis){
 function attackTargets(battle, side, action) {
   const from = battle.grid[side];
   const spec=action.spec;
+  if(spec?.area==="finalBite")return battle.grid.finalBiteReady&&battle.enemy.hp>0?["enemy"]:[];
   if(spec?.area==="nanashiHarvest"){
     const to=action.targetSide;
     return battle[to]?.hp>0&&opposingSides(battle,side).includes(to)&&adjacent8(from,battle.grid[to])?[to]:[];
@@ -4807,6 +4836,7 @@ function attackPreviewCells(battle,side,action){
   const {grid}=battle,from=grid[side],spec=action?.spec;
   if(!from||!spec||!spec.damage)return [];
   const target=targetFor(battle,side,action.targetSide,from,true);
+  if(spec.area==="finalBite")return battle.grid.finalBiteReady?footprint(grid.enemy):[];
   if(spec.area==="nanashiHarvest")return footprint(from).flatMap(pos=>cellsAround(pos,nearOffsets,grid)).filter(p=>!overlap(from,p));
   if(spec.pattern)return stagePatternCells(grid,action.patternOrigin||from,spec,action.patternAxis);
   if(spec.area==="mageFan")return mageFanArea(battle,side,action,from).cells;
@@ -4993,6 +5023,7 @@ const COMMANDS = Object.freeze({
   barrier: { name: "高域バリア", tc: 3, impact: 3, sc: ANALYZER_SC, level: 0 },
   magnet: { name: "磁力引き寄せ", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
   repel: { name: "磁力排斥", tc: 2, impact: 1, sc: 2, level: 0, magnet: true },
+  finalBite: { name:"噛み付き",tc:3,impact:3,sc:0,level:5,color:"red",damage:1,area:"finalBite" },
   nanashiHarvest: { name:NANASHI_HARVEST, tc:4, impact:2, sc:4, level:2, color:"red", damage:52, area:"nanashiHarvest" },
   wait: { name: "待機", tc: 1, impact: 1, sc: 0, level: 0 }
 });
@@ -5143,6 +5174,8 @@ const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side
 function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)||battle.tick<(actor.giftStunUntil??0)) return false;
+  if(commandId==="finalBite")return side==="player"&&!!battle.grid?.finalBiteReady&&finalBurnComplete(battle)&&!actor.actions.some(a=>a.commandId==="finalBite"&&a.status==="pending");
+  if(battle.grid?.finalBiteReady)return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if(commandId==="nanashiHarvest"&&(!nanashiHarvestFight||side!=="enemy"||!battle.grid?.nanashiHarvestBooking))return false;
   if (commandId === "move"||commandId==="climb") {
@@ -5552,6 +5585,7 @@ function mercyOnEachTick(battle,tick,actions){
 }
 
 function planGridActor(battle, side) {
+  if(battle.grid?.finalBiteReady)return;
   if(battle.grid?.versusMode&&actorName(side)==='テストダミー')return false;
   const { grid } = battle;
   if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return;
@@ -5931,6 +5965,16 @@ function spawnPierrotArm(battle,tick){
   reportGrid(battle,`ピエロの腕が${cellName(cell)}に出現！`);
 }
 function advanceGrid(battle, tick) {
+  // The final blow is deliberately a player-selected three-slot action, never an automatic cutscene.
+  if(battle.grid.finalBiteReady){
+    const a=activeAction(battle.player,tick);battle.grid.roundHits=[];
+    if(a?.commandId==="finalBite"&&a.status==="pending"&&a.impact===tick){
+      a.status="resolved";const damage=battle.enemy.hp;battle.enemy.hp=0;battle.grid.finalBiteTick=tick;
+      battle.grid.roundHits=[{from:"player",to:"enemy",damage,tick,attack:a.spec}];battle.phase="finished";battle.outcome="勝利";
+      reportGrid(battle,"メイジはアルゲノンの喉元に食らいついた。");
+    }
+    return;
+  }
   battle.grid.moveFailures={};
   battle.grid.candleCutinTick=null;
   if(rainFinalFight){battle.grid.rainFinalQuotes=[];battle.grid.rainTriple=null;}
@@ -6392,7 +6436,11 @@ function advanceGrid(battle, tick) {
      if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
    }
     if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
-    if(finalBurnState(battle)?.duel&&finalBurnComplete(battle)&&battle.player.hp&&!battle.enemy.hp){battle.grid.finalBiteTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};reportGrid(battle,"メイジはアルゲノンの喉元に食らいついた。");}
+    if(finalBurnState(battle)?.duel&&finalBurnComplete(battle)&&battle.player.hp&&!battle.enemy.hp){
+      battle.enemy.hp=1;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
+      for(const side of ["player","enemy"]){battle[side].actions=[];battle[side].recoveryReserved=0;}
+      battle.player.automatic=false;reportGrid(battle,"残された最後の一撃。コマンド「噛み付き」を選択。");
+    }
     const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
    const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
    if(!ffa&&(!players||!enemies)){
