@@ -170,11 +170,17 @@ function preview(spec,{lost=[],fallback}={}){
  const d=make("div","mem-preview");d.append(scene({cast:spec.lost||[],sense:spec.sense,location:spec.sense?"sense":"room",lost,fallback}));return d;
 }
 // Selection (1.5) only: a pre-existing surprised pose, never consumes the memory.
+const rozaSelectionTokens=new WeakMap();
 function select(view,spec){
  const field=view?.querySelector(".mem-scene"),target=field?.querySelector(".mem-figure");
  if(!field||!target||spec.id!=="roza")return;
- field.dataset.selection="roza";field.classList.add("mem-selection");
- target.style.backgroundPosition="100% 100%"; // Dialogue atlas's lower-right surprised, chest-pointing pose.
+ // A deliberate beat of silence before Roza realizes he was selected.
+ const token={};rozaSelectionTokens.set(field,token);
+ setTimeout(()=>{
+  if(!field.isConnected||field.dataset.gesture||rozaSelectionTokens.get(field)!==token)return;
+  field.dataset.selection="roza";field.classList.add("mem-selection");
+  target.style.backgroundPosition="100% 100%"; // Surprise, self-pointing pose.
+ },440);
 }
 function animate(view,spec){
  const field=view?.querySelector(".mem-scene");if(!field)return;
