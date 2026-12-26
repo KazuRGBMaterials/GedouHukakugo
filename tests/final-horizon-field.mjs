@@ -14,7 +14,7 @@ const mod=JSON.parse(embedded[1])['/src/core/MovementSystem.ts'];
 const ex={};new Function('exports',mod)(ex);
 const mover=new ex.MovementSystem(68);
 let marks=[],paint=[];
-const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),stroke(){marks.push(this.strokeStyle)},drawImage(...a){paint.push(a)},fillRect(...a){paint.push(a)}},{get(o,k){return k in o?o[k]:(()=>{})}});
+const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),stroke(){marks.push({color:this.strokeStyle,width:this.lineWidth})},drawImage(...a){paint.push(a)},fillRect(...a){paint.push(a)}},{get(o,k){return k in o?o[k]:(()=>{})}});
 const trail=f.createFinalHorizonTrail(scene,()=>({getContext:()=>context}));
 let player={...scene.spawn,halfSize:10,moving:false};trail.update(player);
 for(let i=0;i<1800;i++){mover.update(player,{x:0,y:-1},1/60,scene.world);trail.update(player)}
@@ -26,7 +26,7 @@ const checks={
  tall:scene.height>scene.width,spawnSouth:scene.spawn.y>scene.height*.9,goalNorth:scene.targets[0].y<scene.height*.15,
  goalPreserved:scene.targets[0].name===orig.targets[0].name&&scene.targets[0].type===orig.targets[0].type,
  routeMatches:scene.route[0][1]===scene.targets[0].y,centerReached:player.y<scene.targets[0].y,
- skyCollision:player.y>=168,trailCount:n>100,bothColors:marks.includes('#17131bd6')&&marks.includes('#9d2929cf'),
+ skyCollision:player.y>=168,trailCount:n>100,bothColors:marks.some(m=>m.color==='#30212b39')&&marks.some(m=>m.color==='#842f3248'),thinAndTranslucent:marks.every(m=>m.width<=4.5&&parseInt(m.color.slice(-2),16)<=0x48),irregularMarks:marks.length>n&&marks.length<n*4,
  noBlockedMarks:blocked,otherUntouched:f.finalHorizonScene(other)===other,fallbackNoTrail:f.createFinalHorizonTrail(other)===null,
  groundAndSkyPaint:paint.length>40
 };

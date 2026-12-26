@@ -59,15 +59,23 @@ export function createFinalHorizonTrail(scene,makeCanvas=()=>document.createElem
  };
  function mark(x,y,ux,uy){
   const px=-uy,py=ux,n=count++;
-  const sway=(hash(n+10)-.5)*5,side=n%2===0?1:-1;
-  const bx=x+px*(sway+side*4),by=y+py*(sway+side*4);
-  const len=12+hash(n+76)*10;
-  // Layer charcoal and dried red pigment into an uneven drag mark, with sparse scuffs.
-  stroke(bx-ux*len,by-uy*len,bx,by,9+hash(n+1)*4,'#17131bd6');
-  stroke(bx-ux*(len+2)+px*2,by-uy*(len+2)+py*2,bx+px*2,by+py*2,4+hash(n+55)*2,'#9d2929cf');
-  stroke(bx-ux*len*.72-px*3,by-uy*len*.72-py*3,bx-ux*2-px*3,by-uy*2-py*3,1.5,'#d24d40ac');
-  const sx=x+px*(8+hash(n+3)*6),sy=y+py*(8+hash(n+3)*6);
-  stroke(sx-ux*6,sy-uy*6,sx,sy,1.4,'#38202ac0');
+  // Irregular seepage: two nearly transparent mixed pigments, a short trailing
+  // smear and occasional separated droplets instead of a continuous opaque stripe.
+  const side=hash(n+9)>.5?1:-1,sway=(hash(n+10)-.5)*5,offset=side*(2+hash(n+15)*4)+sway;
+  const bx=x+px*offset,by=y+py*offset;
+  const len=4+hash(n+76)*7;
+  if(hash(n+24)>.25){
+   stroke(bx-ux*len,by-uy*len,bx,by,2.2+hash(n+1)*2.2,'#30212b39');
+   stroke(bx-ux*len*.76+px*.8,by-uy*len*.76+py*.8,bx+px*.8,by+py*.8,1.2+hash(n+55)*1.4,'#842f3248');
+  }
+  // A tiny round-ended drip slightly to the side, varying density, size and bias.
+  const drift=side*(4+hash(n+3)*5),sx=bx+px*drift,sy=by+py*drift,jitter=(hash(n+19)-.5)*3;
+  if(hash(n+91)>.42){
+   stroke(sx-ux*jitter,sy-uy*jitter,sx+ux*.7,sy+uy*.7,1.3+hash(n+6)*2.2,'#30212b39');
+   stroke(sx+px*.45,sy+py*.45,sx+ux*.35+px*.45,sy+uy*.35+py*.45,.8+hash(n+11)*1.4,'#842f3248');
+  }
+  // Sparse, faint oily red-brown sheen at the end of an uneven smear.
+  if(hash(n+42)>.82)stroke(bx-ux*2,by-uy*2,bx+px*.3,by+py*.3,3.0,'#723a322a');
  }
  return {
   update(player){
