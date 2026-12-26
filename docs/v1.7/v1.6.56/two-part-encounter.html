@@ -3307,7 +3307,7 @@ async function mageCutinAsset(name,key){
  return loadCutinAsset(name,key);
 }
 function preloadCutinArt(){
- if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-sept-1226.webp?v=1226"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
+ if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-canon-1227.webp?v=1227"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3857,7 +3857,7 @@ function presentBattleTick(processed,done){
    let page=0,ended=false,advanced=false;
    const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
-    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-sept-1226.webp?v=1226",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
+    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite-canon-1227.webp?v=1227",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };

@@ -247,3 +247,5 @@ check(html.includes("ALGENON_RUSH_CHOREOGRAPHY")&&html.includes("mage-rush-strik
 check(html.includes('intro.textContent="人間性を火に焚べて、力に変えろ"')&&html.includes("dialog.showModal();showIntro();")&&html.includes("introTimer=setTimeout(hideIntro,1950)")&&html.includes("if(finalBurnComplete(battle))return;intro.hidden=false"),"temporary burn opening line without punctuation; does not appear on final empty memory screen");
 
 check(!html.includes("finalBurnWeight(chosen.id).toFixed(2)")&&!html.includes("nextPower.toFixed(2)")&&html.includes("攻防・HP・ST ×${power.toFixed(2)}")&&html.includes("finalBurnFactor(f.used).toFixed(2)"),"no individual or projected multiplier leak; actual cumulative stays visible");
+
+check((html.match(/algenon-final-bite-canon-1227\.webp\?v=1227/g)||[]).length===2,"style-consistent final bite artwork is preloaded and used at the last manual hit");
