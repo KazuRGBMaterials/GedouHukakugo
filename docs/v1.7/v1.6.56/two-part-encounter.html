@@ -972,7 +972,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v1.6.56/game-viewport-lock.css?v=1"><script defer src="../../v1.6.56/game-viewport-lock.js?v=1"></script></head>
+<link rel="stylesheet" href="../../v1.6.56/game-viewport-lock.css?v=1"><script defer src="../../v1.6.56/game-viewport-lock.js?v=1"></script><script src="../../v1.6.56/character-layer-model.js?v=1"></script><script src="../../v1.6.56/skill-motion-model.js?v=1"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -1621,7 +1621,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=finalblast1226',location.href);
+   const url=new URL('./battle-deps.js?v=layerSkills1226',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1640,11 +1640,12 @@ const interruptLabel=kind=>kind==="dodge"?"バリア開放":INTERRUPTS[kind].lab
 const emergencyDodging=(action,tick)=>action?.interrupt==="dodge"&&action.impact===tick&&action.status!=="stopped";
 const launchParams=new URLSearchParams(location.search);
 const steppedMotion=(launchParams.get('motion4')??'1')==='1';
-let authorCharacters=null;
+let authorCharacters=null,authorTechniques=null;
 const authorPartySides=new Set(["player","ally","ally2","ally3"]);
 const authorBridge=parent.shakudo;
 if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!authorBridge.practice&&!authorBridge.fieldEncounter&&!authorBridge.revisit){
  try{
+  if(authorBridge.authorTechniques)authorTechniques=window.GedouSkillMotion.validate(JSON.parse(JSON.stringify(authorBridge.authorTechniques)));
   if(authorBridge.authorBattle)authorCharacters=window.GedouAuthorBattle.validate(JSON.parse(JSON.stringify(authorBridge.authorBattle))).characters;
   else {const project=await window.GedouAuthorProject?.readRuntime({draft:launchParams.get('draft')==='1'});if(project?.battle)authorCharacters=window.GedouAuthorBattle.validate(project.battle).characters;}
  }catch{/* A failed or absent author project must never stop the default battle. */}
@@ -1767,7 +1768,7 @@ function actionTitle(state,side,action){
  return skill(side,id,action.spec?.name||COMMANDS[id]?.name||'');
 }
 function characterCommand(name,id,base,side){
- const d=originalCharacterCommand(name,id,base),custom=practice?.character;
+ let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
  if(side==="enemy"&&id==="fire"&&hellorPattern){
    return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3};
  }
@@ -1783,6 +1784,7 @@ function characterCommand(name,id,base,side){
  if(cyborgLesson&&side==="enemy"&&name==="サイボーグ"&&id==="heavy"){
    return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
  }
+ if(authorPartySides.has(side))d=window.GedouSkillMotion?.apply(d,window.GedouSkillMotion.binding(authorTechniques,name,id))||d;
  return damage===undefined?d:{...d,damage};
 }
 const moveNames={
@@ -1819,7 +1821,7 @@ function mageRushPath(from,to){
  while(x!==to.x||y!==to.y){const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}path.push({x,y});}return path;
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
-function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return '十二星の奔流';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return '十二星の奔流';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -5982,7 +5984,7 @@ factories["shared/modkit/layered-sprite.js"]=function(exports,use){
  * No imports from battle rules, characters, AI, maps, or storage.
  * All layers share direction, frame time, size and transform from their parent.
  */
-const DEFAULT_LAYER_ORDER = Object.freeze(["skin", "eyes", "clothes", "hair", "accessories"]);
+const DEFAULT_LAYER_ORDER = window.GedouCharacterLayers?.order||Object.freeze(["skin", "eyes", "clothes", "hair", "accessories"]);
 
 function createLayeredSpriteRenderer({
   createElement = tag => document.createElement(tag)
@@ -6028,8 +6030,9 @@ function createLayeredSpriteRenderer({
         part.style.backgroundImage = 'url("' + String(src).replaceAll('"', "%22") + '")';
       }
       part.style.backgroundSize = (width * columns) + "px " + (height * rows) + "px";
-      part.style.opacity = String(typeof source === "object" && source.opacity !== undefined
-        ? source.opacity : 1);
+      const pose=typeof source==='object'?window.GedouCharacterLayers?.pose(source.pose):null;
+      part.style.opacity=String(typeof source==='object'&&source.opacity!==undefined?source.opacity:pose?.opacity??1);
+      if(pose)part.style.transform='translate('+pose.x+'px,'+pose.y+'px) rotate('+pose.angle+'deg) scale('+pose.scaleX+','+pose.scaleY+')';
       sprite.append(part);
       parts.push(part);
     }
@@ -7103,7 +7106,8 @@ function bindGridMotion(layer, {
         x:currentTarget.x-from.x+((currentTarget.span||1)-(from.span||1))/2,
         y:currentTarget.y-from.y+((currentTarget.span||1)-(from.span||1))/2
       }:facing;
-      let artAction=down?"down":releasedFox?"fireBoss":performed?command.commandId:hurt?"hit":moved?"move":null;
+      const copiedMotion=performed&&authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,namedActor,command.commandId)?.motion:null;
+      let artAction=down?"down":releasedFox?"fireBoss":performed?(copiedMotion||command.commandId):hurt?"hit":moved?"move":null;
       if(namedActor==="メイジ"){
         if(artAction==="jump")artAction="charge";
         if(artAction==="jumpSlash")artAction="rush";
@@ -7134,7 +7138,7 @@ function bindGridMotion(layer, {
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
             if(!mageCharge)playAction(unit,command.commandId==="barrier"?"guard":command.commandId,facing);else node.dataset.acting="charge";
-            if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
+            if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,copiedMotion||command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
           }
         }
         if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
