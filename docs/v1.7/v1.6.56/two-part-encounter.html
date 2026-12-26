@@ -3519,7 +3519,7 @@ cutinStyle.textContent=`
 @keyframes algenon-star-impact{0%{transform:scale(1.02)}15%{transform:scale(1.06) translate(-1.2%,.7%)}32%{transform:scale(1.035) translate(1.1%,-.5%)}48%{transform:scale(1.02) translate(-.7%,.4%)}72%{transform:scale(1.012) translate(.35%,-.2%)}100%{transform:none}}
 .algenon-bite-art{width:100%;height:100%;object-fit:contain;display:block;animation:algenon-bite-shake 1.6s cubic-bezier(.15,.75,.3,1) both}
 @keyframes algenon-bite-shake{0%{transform:scale(.99) translateX(-1%)}15%{transform:scale(1.075) translateX(1%)}24%{transform:scale(1.055) translateX(-.5%)}34%{transform:scale(1.04)}100%{transform:scale(1.02)}}
-@media(prefers-reduced-motion:reduce){.algenon-last-stage *{animation-duration:.15s!important;animation-delay:0s!important}}
+@media(prefers-reduced-motion:reduce){.algenon-last-stage *{animation-duration:.15s!important;animation-delay:0s!important}.algenon-last-stage[data-moment="star-impact"] .algenon-starfield{animation:none!important}}
 
 
 #battle-main[data-final-shield="true"] .grid-unit[data-actor="巨大魔法機械"]{outline:2px solid #e9c283;outline-offset:2px;border-radius:12px}
@@ -3680,10 +3680,32 @@ const ALGENON_RUSH_CHOREOGRAPHY=Object.freeze([
  {move:"打ち上げ追撃",mage:18,boss:5,lead:1,space:.26,lift:.12,tilt:-.08,swap:true,kind:"launch"},
  {move:"最後の激突",mage:17,boss:11,lead:1,space:.30,lift:.02,tilt:0,kind:"lastdash"}
 ].map(Object.freeze));
-function makeAlgenonStarStorm(){
- const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label","十二の星と第十三の星が高速回転して迫る");c.setAttribute("role","img");
- const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
- const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
+// Shared cinematic clock: each entry is a different shot, not a repeated zoom.
+const ALGENON_STAR_SHOTS=Object.freeze({
+ finale:Object.freeze([
+  [0,"caster-eye"],[310,"caster-hand"],[610,"caster-wide"],[950,"ring-overhead"],[1400,"orbit-edge"],[1850,"secret-star"],
+  [2180,"projectile-pov"],[2530,"mage-guard"],[2940,"crossfire-side"],[3350,"impact-close"]
+ ].map(Object.freeze)),
+ ordinary:Object.freeze([[0,"caster-eye"],[260,"caster-hand"],[500,"orbit-edge"],[780,"mage-guard"],[1130,"impact-close"]].map(Object.freeze))
+});
+function algenonStarShotAt(t,finale=true,reduced=false){
+ const rows=ALGENON_STAR_SHOTS[finale?"finale":"ordinary"],duration=finale?3750:1480;
+ const el=Math.max(0,Math.min(duration,Number(t)||0));
+ // Reduced-motion keeps the key information, not the rapid camera cuts.
+ const shots=reduced?rows.filter(x=>!["caster-hand","orbit-edge","projectile-pov","crossfire-side"].includes(x[1])):rows;
+ let i=0;while(i+1<shots.length&&el>=shots[i+1][0])i++;
+ const [start,id]=shots[i],end=shots[i+1]?.[0]??duration;
+ return {id,start,end,progress:Math.min(1,(el-start)/Math.max(1,end-start)),elapsed:el};
+}
+function makeAlgenonStarStorm({finale=true}={}){
+ const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label",finale?"十二星の奔流、十三個目の球体が迫る":"十二星の奔流");c.setAttribute("role","img");
+ const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true,duration=finale?3750:1480;
+ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),ready=img=>!!img&&(img.naturalWidth||img.width)>0&&(!("complete" in img)||img.complete);
+ const image=path=>{const im=new Image();im.src=new URL(path,location.href).href;return im;};
+ const art=image(ALGENON_FINAL_ART),atlas=image(ALGENON_RUSH_ATLAS),transitions=image(ALGENON_MAGE_TRANSITIONS);
+ let currentMage=null,mageFallback=null;
+ if(!finale)try{mageFallback=cutinArt("メイジ");}catch{}
+ if(!finale)Promise.resolve(mageCutinAsset("メイジ","standing")).then(im=>{currentMage=im?.tagName==="IMG"||im?.tagName==="CANVAS"?im:null;}).catch(()=>{});
  const texture=(secret=false,small=false)=>{
   const s=document.createElement("canvas");s.width=s.height=128;const x=s.getContext("2d"),g=x.createRadialGradient(64,64,0,64,64,62);
   g.addColorStop(0,"#ffffff");g.addColorStop(.12,"#fff7d6");g.addColorStop(.29,secret?"#ffc8f4":"#cab7ff");g.addColorStop(.48,secret?"#f664e8":"#8755ff");g.addColorStop(.76,secret?"rgba(213,44,214,.22)":"rgba(100,57,255,.3)");g.addColorStop(1,"rgba(80,30,180,0)");
@@ -3692,28 +3714,97 @@ function makeAlgenonStarStorm(){
   return s;
  };
  const orb=texture(),hidden=texture(true),dust=texture(false,true);
+ function cover(im,w,h,crop=[0,0,1,1]){
+  if(!ready(im))return false;const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+  let [x,y,bw,bh]=crop;let sw=iw*bw,sh=ih*bh,sx=iw*x,sy=ih*y,aspect=w/h;
+  if(sw/sh>aspect){const newW=sh*aspect;sx+=(sw-newW)/2;sw=newW;}else{const newH=sw/aspect;sy+=(sh-newH)/2;sh=newH;}
+  ctx.drawImage(im,sx,sy,sw,sh,0,0,w,h);return true;
+ }
+ function sprite(im,cols,rows,col,row,x,y,size,alpha=1){
+  if(!ready(im))return false;const cw=(im.naturalWidth||im.width)/cols,ch=(im.naturalHeight||im.height)/rows;
+  ctx.globalAlpha=alpha;ctx.drawImage(im,cw*col,ch*row,cw,ch,x-size*.5,y-size*.5,size,size);ctx.globalAlpha=1;return true;
+ }
+ function boss(x,y,z){return sprite(atlas,4,2,2,1,x,y,z);}
+ function mage(x,y,z,impact=false){
+  if(!finale){const im=ready(currentMage)?currentMage:mageFallback;if(ready(im)){const sw=im.naturalWidth||im.width,sh=im.naturalHeight||im.height,scale=z/Math.max(sw,sh);ctx.drawImage(im,x-sw*scale/2,y-sh*scale/2,sw*scale,sh*scale);return true;}}
+  if(!finale)return false; // do not display final damage art before it is earned
+  return sprite(transitions,4,2,impact?0:3,impact?1:0,x,y,z)||sprite(atlas,4,2,impact?3:0,0,x,y,z);
+ }
+ function stars(t,w,h){
+  if(finale)return algenonStarPositions(Math.max(0,t-950),w,h,reduced);
+  const s=Math.min(w,h),p=clamp((t-500)/980),spin=reduced?0:t*.005;
+  return Array.from({length:12},(_,i)=>{const a=spin+i*Math.PI/6,z=.65+.35*Math.sin(a);return{x:w*.57+Math.cos(a)*s*(.16+.22*p),y:h*.43+Math.sin(a)*s*.18,size:s*(.065+.055*p)*(1+.65*z),depth:z,secret:false,angle:a};});
+ }
+ function paintOrb(o,x,y,size,alpha=.95){
+  ctx.globalAlpha=alpha;ctx.drawImage(o.secret?hidden:orb,x-size/2,y-size/2,size,size);
+ }
  function frame(t){
   if(!ctx)return;const rect=c.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(1.6,window.devicePixelRatio||1);
   const W=Math.round(w*dpr),H=Math.round(h*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H;}ctx.setTransform(dpr,0,0,dpr,0,0);
-  const s=Math.min(w,h),p=clamp((t-900)/1650),centerX=w*(.57-.07*p),centerY=h*(.43+.03*p);
-  const bg=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,Math.max(w,h)*.65);
-  bg.addColorStop(0,"#59318e");bg.addColorStop(.36,"#241040");bg.addColorStop(1,"#060410");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const s=Math.min(w,h),shot=algenonStarShotAt(t,finale,reduced),id=shot.id,p=reduced?.5:shot.progress;
+  const pos=stars(t,w,h);c.dataset.starCount=String(pos.length);c.dataset.cameraCut=id;
+  const bg=ctx.createRadialGradient(w*.56,h*.43,0,w*.56,h*.43,Math.max(w,h)*.74);
+  bg.addColorStop(0,"#59318e");bg.addColorStop(.36,"#241040");bg.addColorStop(1,"#060410");ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  if(id.startsWith("caster-")){
+   // The regular technique only shows close details: the entire formation is reserved for the final shot.
+   const crop=id==="caster-eye"?[.235,.075,.30,.40]:id==="caster-hand"?[.505,.43,.43,.52]:[0,0,1,1];
+   if(!cover(art,w,h,crop))boss(w*.51,h*.53,s*.95);
+   const vignette=ctx.createRadialGradient(w*.45,h*.45,s*.18,w*.5,h*.5,Math.max(w,h)*.66);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(4,0,16,.65)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);return;
+  }
+  // Fixed seeded particles; reduced motion disables the moving trails and the impact shake.
   ctx.globalCompositeOperation="lighter";
-  // Layered sprite particles form the incoming spiral, with a restrained reduced-motion fallback.
   const secs=t/1000;
-  for(let i=0;i<64;i++){const seed=(i*73%137)/137,a=i*2.39996+(reduced?0:secs*(.8+seed*1.6)),r=s*(.10+seed*.88)*(.65+.55*p),x=centerX+Math.cos(a)*r*1.2,y=centerY+Math.sin(a)*r*.9,sz=2+seed*(5+11*p);ctx.globalAlpha=.14+seed*.34;ctx.drawImage(dust,x-sz,y-sz,sz*2,sz*2);}
-  ctx.globalAlpha=.24+.2*p;ctx.strokeStyle="#c9a7ff";ctx.lineWidth=Math.max(1,s*.003);for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(centerX,centerY,s*(.12+i*.075+p*.4),s*(.08+i*.052+p*.31),reduced?0:secs*.2+i*.18,secs*.7,secs*.7+Math.PI*1.55);ctx.stroke();}
-  const pos=algenonStarPositions(t,w,h,reduced);
-  if(!reduced)for(let j=8;j>=1;j--){const old=algenonStarPositions(Math.max(0,t-j*19),w,h,false);for(const o of old){const size=o.size*(.45+.055*(8-j));ctx.globalAlpha=(1-j/9)*.23;ctx.drawImage(o.secret?hidden:orb,o.x-size/2,o.y-size/2,size,size);}}
-  for(const o of pos.slice().sort((a,b)=>a.depth-b.depth)){ctx.globalAlpha=.95;ctx.drawImage(o.secret?hidden:orb,o.x-o.size/2,o.y-o.size/2,o.size,o.size);}
-  if(t>=900&&t<1130){ctx.globalAlpha=reduced?.18:.4*(1-(t-900)/230);ctx.drawImage(hidden,centerX-s*.17,centerY-s*.17,s*.34,s*.34);}
-  if(t>=2400){const u=clamp((t-2400)/400);ctx.globalAlpha=(1-u)*(reduced?.22:.70);const shock=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,s*(.15+u*.85));shock.addColorStop(0,"#fff");shock.addColorStop(.25,"#fff0f8");shock.addColorStop(.54,"#bb7cff");shock.addColorStop(1,"rgba(160,60,255,0)");ctx.fillStyle=shock;ctx.fillRect(0,0,w,h);ctx.globalAlpha=(1-u)*.6;ctx.strokeStyle="#eee4ff";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(centerX,centerY,s*(.05+u*.7),s*(.05+u*.48),0,0,2*Math.PI);ctx.stroke();}
-  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;c.dataset.starCount=String(pos.length);
+  for(let i=0;i<(reduced?20:48);i++){
+   const seed=(i*73%137)/137,a=i*2.39996+(reduced?0:secs*(.8+seed*1.6)),r=s*(.12+seed*.81),x=w*.55+Math.cos(a)*r*1.25,y=h*.45+Math.sin(a)*r;
+   ctx.globalAlpha=.13+seed*.31;const d=2+seed*(5+8*p);ctx.drawImage(dust,x-d,y-d,d*2,d*2);
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  if(id==="ring-overhead"){
+   boss(w*.52,h*.52,s*.73);ctx.globalCompositeOperation="lighter";
+   const cx=w*.52,cy=h*.48,rx=Math.min(w*.43,s*.66),ry=s*.35;
+   ctx.strokeStyle="#d4adff";ctx.lineWidth=Math.max(1,s*.004);
+   for(let j=0;j<3;j++){ctx.globalAlpha=.2-j*.035;ctx.beginPath();ctx.ellipse(cx,cy,rx*(1+j*.045),ry*(1+j*.08),-.12,0,Math.PI*2);ctx.stroke();}
+   for(const o of pos)paintOrb(o,cx+Math.cos(o.angle)*rx,cy+Math.sin(o.angle)*ry,s*(.105+.07*o.depth));
+  }else if(id==="orbit-edge"){
+   // Low-angle, close cropped sweep past the foreground ring.
+   boss(w*.70,h*.64,s*1.08);ctx.globalCompositeOperation="lighter";
+   const cx=w*.78,cy=h*.40,rx=s*.76,ry=s*.23,rotation=-.40;
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);ctx.strokeStyle="#d8c4ff";ctx.lineWidth=Math.max(2,s*.007);ctx.globalAlpha=.58;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.stroke();
+   for(const o of pos){const x=Math.cos(o.angle)*rx,y=Math.sin(o.angle)*ry,z=s*(.13+.12*o.depth);paintOrb(o,x,y,z);if(!reduced)paintOrb(o,x-s*.07,y,z*.62,.22);}ctx.restore();
+  }else if(id==="secret-star"){
+   // A single new, visibly different color glows among the pre-existing twelve.
+   ctx.globalCompositeOperation="lighter";for(const o of pos.filter(o=>!o.secret)){paintOrb(o,w*.5+Math.cos(o.angle)*w*.39,h*.46+Math.sin(o.angle)*h*.29,s*.10,.31);}
+   const r=s*(.4+.18*p);paintOrb({secret:true},w*.5,h*.48,r,.98);
+   ctx.globalAlpha=.34;ctx.strokeStyle="#ffcbe9";ctx.lineWidth=Math.max(1,s*.008);ctx.beginPath();ctx.ellipse(w*.5,h*.48,r*.46,r*.19,-.34,0,Math.PI*2);ctx.stroke();
+  }else if(id==="projectile-pov"){
+   // Projectile's-eye camera: luminous star sprites rush past the viewer in perspective.
+   ctx.globalCompositeOperation="lighter";for(const o of pos){
+    const z=.29+.71*((o.depth+(reduced?.2:p*.85))%1),radius=s*(.23+z*.9),x=w*.5+Math.cos(o.angle)*radius,y=h*.48+Math.sin(o.angle)*radius*.62,d=s*(.045+.26*z);
+    if(!reduced){ctx.globalAlpha=.47;ctx.strokeStyle=o.secret?"#ff8bdc":"#bd98ff";ctx.lineWidth=Math.max(1,d*.08);ctx.beginPath();ctx.moveTo(w*.5+(x-w*.5)*.35,h*.48+(y-h*.48)*.35);ctx.lineTo(x,y);ctx.stroke();}
+    paintOrb(o,x,y,d);
+   }
+  }else if(id==="mage-guard"){
+   // Reverse angle from behind the incoming stars, Mage's armor and scarf in the foreground.
+   mage(w*.30,h*.61,s*1.04);ctx.globalCompositeOperation="lighter";
+   for(const o of pos){const a=o.angle,spread=s*(.27+.19*Math.cos(a)),x=w*(.87-.43*p)+Math.cos(a)*spread*.75,y=h*.45+Math.sin(a)*spread,d=s*(.11+.12*o.depth);if(!reduced){ctx.globalAlpha=.34;ctx.strokeStyle=o.secret?"#ff8ee3":"#c2a1ff";ctx.lineWidth=Math.max(1,d*.06);ctx.beginPath();ctx.moveTo(w*1.03,y-s*.06);ctx.lineTo(x,y);ctx.stroke();}paintOrb(o,x,y,d);}
+  }else if(id==="crossfire-side"){
+   // Two actors in one side-on shot: the whole barrage travels right to left.
+   boss(w*.80,h*.57,s*.72);mage(w*.19,h*.61,s*.75);ctx.globalCompositeOperation="lighter";
+   for(const o of pos){const x=w*(.76-.57*clamp(p+.15*Math.sin(o.angle))),y=h*.48+Math.sin(o.angle)*s*.24*(1-p*.55),d=s*(.105+.06*o.depth);ctx.globalAlpha=.52;ctx.strokeStyle=o.secret?"#ff9ce1":"#c4a4ff";ctx.lineWidth=Math.max(1,d*.07);ctx.beginPath();ctx.moveTo(w*.81,h*.45+Math.sin(o.angle)*s*.08);ctx.lineTo(x,y);ctx.stroke();paintOrb(o,x,y,d);}
+  }else{
+   // Impact: no full-screen strobe; one localized expanding shock and a held damaged pose.
+   mage(w*.44,h*.55,s*1.06,true);ctx.globalCompositeOperation="lighter";
+   const cx=w*.49,cy=h*.46,r=s*(.21+.56*p),alpha=reduced?.16:.64*(1-p*.48);
+   for(const o of pos){const d=s*(.085+.08*o.depth),x=cx+Math.cos(o.angle)*s*.15*(1-p),y=cy+Math.sin(o.angle)*s*.11*(1-p);paintOrb(o,x,y,d,.58*(1-p));}
+   ctx.globalAlpha=alpha;const shock=ctx.createRadialGradient(cx,cy,0,cx,cy,r);shock.addColorStop(0,"#fff");shock.addColorStop(.25,"#fff0f8");shock.addColorStop(.54,"#bb7cff");shock.addColorStop(1,"rgba(160,60,255,0)");ctx.fillStyle=shock;ctx.fillRect(cx-r,cy-r,r*2,r*2);ctx.globalAlpha=alpha*.8;ctx.strokeStyle="#eee4ff";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx,cy,r*.74,r*.50,-.15,0,2*Math.PI);ctx.stroke();
+  }
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
  }
  let raf=0,stopped=false,startTime=0;
  const stop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf);raf=0;};
- const start=valid=>{startTime=performance.now();const tick=now=>{if(stopped||!valid()||!c.isConnected){stop();return;}const t=Math.min(2800,Math.max(0,now-startTime));frame(t);if(t<2800)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
- return {canvas:c,start,stop};
+ const cues=finale?[[950,"orbit"],[1850,"thirteenth"],[3350,"impact"]]:[[500,"orbit"],[1130,"impact"]];
+ const start=(valid,onCue)=>{startTime=performance.now();let index=0;const tick=now=>{if(stopped||!valid()||!c.isConnected){stop();return;}const t=Math.min(duration,Math.max(0,now-startTime));while(index<cues.length&&t>=cues[index][0])onCue?.(cues[index++][1]);frame(t);if(t<duration)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
+ return {canvas:c,start,stop,duration};
 }
 
 function algenonSurgeHP(elapsed,from,to,fastDuration=850){const mark=Math.min(to,from+499),ms=Math.max(0,elapsed);return Math.min(to,ms<=fastDuration?Math.floor(from+(mark-from)*ms/fastDuration):mark+Math.floor((ms-fastDuration)*.08));}
@@ -3867,18 +3958,16 @@ function presentBattleTick(processed,done){
    };
    const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},ALGENON_RUSH_DURATION+60);};
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
-    visual.replaceChildren();const art=document.createElement("img");art.className="algenon-ultimate-art";art.src=new URL(ALGENON_FINAL_ART,location.href).href;art.alt="アルゲノンが十二星の奔流を発動する";visual.append(art);audio.play("fireWarning");
-    later(()=>{
-     if(!valid())return;stage.dataset.moment="star-orbit";caption.hidden=true;visual.replaceChildren();
-     const storm=makeAlgenonStarStorm();visual.append(storm.canvas);storm.start(valid);
-     audio.play("fireWarning");
-     later(()=>{stage.dataset.moment="thirteenth";audio.play("red");},900);
-     // This is a presentation-only sequence. It never changes the resolved battle damage.
-     setTimeout(()=>{if(!valid())return;stage.dataset.moment="star-impact";audio.play("clash");audio.play("critical",.1);},2400);
-     setTimeout(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"隠されていた十三個目の球体がメイジを撃った。");
-      later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},850);
-     },2800);
-    },950);
+    visual.replaceChildren();const storm=makeAlgenonStarStorm({finale:true});visual.append(storm.canvas);audio.play("fireWarning");
+    storm.start(valid,cue=>{
+     if(cue==="orbit"){stage.dataset.moment="star-orbit";caption.hidden=true;audio.play("fireWarning");}
+     else if(cue==="thirteenth"){stage.dataset.moment="thirteenth";audio.play("red");}
+     else if(cue==="impact"){stage.dataset.moment="star-impact";audio.play("clash");audio.play("critical",.1);}
+    });
+    // Same 950 + 2800 + 850 ms presentation as before. Never changes resolved battle damage or monitor state.
+    later(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"隠されていた十三個目の球体がメイジを撃った。");
+     later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},850);
+    },storm.duration);
    };
    const stance=()=>{if(advanced)return;advanced=true;stage.dataset.moment="stance";caption.hidden=true;visual.replaceChildren();
     for(const side of ["mage","boss"]){const pose=document.createElement("span");pose.className="algenon-stance-sprite";pose.dataset.side=side;pose.style.backgroundImage=`url("${new URL(ALGENON_RUSH_ATLAS,location.href).href}")`;pose.style.backgroundPosition=side==="mage"?"0% 0%":"0% 100%";pose.setAttribute("aria-hidden","true");visual.append(pose);}
@@ -4015,8 +4104,10 @@ function presentBattleTick(processed,done){
   }
   const name=actorName(entry.side);
   if(finalDuel&&name==="アルゲノン"&&entry.id==="fire"){
-   // Close crop of the caster for ordinary red attacks; only the final cinematic reveals the whole ring.
-   const image=document.createElement("img");image.className="algenon-ordinary-art";image.src=new URL(ALGENON_FINAL_ART,location.href).href;image.alt="アルゲノンの攻撃";image.onerror=()=>{if(valid())display(cutinArt(name));};display(image);later(show,830);return;
+   // Ordinary red attacks get separate close-camera cuts; the hidden thirteenth star remains exclusive to the finale.
+   const storm=makeAlgenonStarStorm({finale:false});display(storm.canvas);audio.play("fireWarning");
+   storm.start(valid,cue=>{if(cue==="impact"){audio.play("clash");}else if(cue==="orbit")audio.play("fireWarning");});
+   later(()=>{storm.stop();show();},storm.duration);return;
   }
   const plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
