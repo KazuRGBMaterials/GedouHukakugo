@@ -189,7 +189,7 @@ check(art.burnBeforeMessage(pp,pu)==="私たちの、娘。","unrelated episode 
 
 commitFinalBurn(pe,"roza");check(art.burnBeforeMessage(pp,pe)==="誰かが、私たちの娘のようだと言っていた。","Patze Roza-loss wording takes precedence when both memories are lost");
 
-const lastRain=setup();for(const id of ids)commitFinalBurn(lastRain,id);check(art.burnBeforeMessage(spec,lastRain)==="初めて私を名前で呼んでくれた人。……私の名前は……","name lost Rain wording takes precedence");const earlyRain=setup();commitFinalBurn(earlyRain,"patze");check(art.burnBeforeMessage(spec,earlyRain)==="初めて私を名前で呼んでくれた人。……レイン。","earlier Rain wording stays intact");
+const lastRain=setup();for(const id of ids)commitFinalBurn(lastRain,id);check(art.burnBeforeMessage(spec,lastRain)==="レイン。忘れたくない。","last Rain wording takes precedence over loss of name");const earlyRain=setup();commitFinalBurn(earlyRain,"patze");check(art.burnBeforeMessage(spec,earlyRain)==="初めて私を名前で呼んでくれた人。……レイン。","earlier Rain wording stays intact");
 
 check(art.burnDisplayCount(lastRain)==="24/25"&&art.burnDisplayCount(b)==="0/0","UI counts reset to zero only after all memories, mechanics preserve 25");
 check(art.emptyMemoryMessage(true)==="私には忘れてはならないものがあった気がする"&&art.emptyMemoryMessage(false)==="まだ、火に焚べる記憶がない","first empty screen differs from reopened empty screen");
@@ -239,3 +239,5 @@ check(html.includes('stage.dataset.moment!=="energy-surge"')&&html.includes('bat
 check(html.includes('const rushBattered=!!finalBurnState(battle)?.duel')&&!html.includes('const rushBattered=finalDuel')&&!html.includes('unit.rushWorn.style.backgroundImage=`url("${new URL(ALGENON_RUSH_ATLAS'),"grid-motion factory uses shared battle state and local asset path, never entry-only variables");
 
 const near=setup();for(const id of ids)commitFinalBurn(near,id);commitFinalBurn(near,"rain");near.enemy.hp=240;check(art.finalDuelNearFinish(near),"one ordinary attack of 20x power triggers finale before actual zero HP");near.enemy.hp=241;check(!art.finalDuelNearFinish(near),"above one-hit threshold ordinary combat continues");near.grid.roundHits=[{from:"player",to:"enemy",damage:520}];near.enemy.hp=500;check(art.finalDuelNearFinish(near),"one more attack matching actual previous damage is sufficient");const beforeAll=setup();beforeAll.enemy.hp=1;check(!art.finalDuelNearFinish(beforeAll),"all memories still required before final sequence");
+
+check(retryEngine.burnBeforeMessage(spec,{grid:{finalBurn:{used:retryBridge.burnedChoices}}})==="レイン。忘れたくない。","third-attempt checkpoint also restores the exact final Rain wording");
