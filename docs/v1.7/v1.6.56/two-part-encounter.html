@@ -2354,11 +2354,11 @@ const supplyRules=(()=>{
   }
   function resolve(battle,maxStamina){
     if(battle?.phase!=="running"||battle.finalSupply||!battle.grid||battle.tick<9||battle.grid.finalMonitorTick===battle.tick)return null;
-    const foe=battle.enemy,allies=PARTY_SIDES.filter(side=>battle[side]?.hp>0&&!battle.grid?.[side]?.retired).map(side=>[side,battle[side]]);
+    const foe=battle.enemy,allies=PARTY_SIDES.filter(side=>battle[side]&&battle.grid?.[side]&&!battle.grid[side].retired).map(side=>[side,battle[side]]);
     if(!allies.length||!foe?.hp)return null;
     const need=allies.some(([,a])=>a.maxHp-a.hp>=Math.ceil(a.maxHp*.2)||maxStamina-a.stamina>=3);
     if(!need&&foe.hp>foe.maxHp*.62&&battle.tick<16)return null;
-    const received=allies.map(([side,a])=>{const hp=Math.max(0,a.maxHp-a.hp),stamina=Math.round(Math.max(0,maxStamina-a.stamina)*100)/100;a.hp=a.maxHp;a.stamina=maxStamina;return {side,hp,stamina};});
+    const received=allies.map(([side,a])=>{const revived=a.hp===0,target=revived?Math.ceil(a.maxHp/2):a.maxHp,hp=Math.max(0,target-a.hp),stamina=Math.round(Math.max(0,maxStamina-a.stamina)*100)/100;a.hp=target;a.stamina=maxStamina;if(revived){a.actions=[];a.recoveryReserved=0;}return {side,hp,stamina,revived};});
     return battle.finalSupply={tick:battle.tick,rain:true,received,hp:received.reduce((n,a)=>n+a.hp,0),stamina:received.reduce((n,a)=>n+a.stamina,0)};
   }
   function sprite(name,file,rect,width,height){
@@ -2388,10 +2388,10 @@ const supplyRules=(()=>{
       tag.textContent=name;line.append(tag,document.createTextNode("「"+words+"」"));lines.append(line);
     }
     const handoff=document.createElement("p");handoff.className="final-supply-arrival";
-    handoff.textContent="住人が救急箱を差し出し、メイが予備電源を運んできた。戦闘中の仲間のHP・STが全回復した。";
+    handoff.textContent="住人が救急箱を差し出し、メイが予備電源を運んできた。立っていた仲間のHP・STが全回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分・ST全回復で復帰した。":"");
     const recovered=document.createElement("p");recovered.className="final-supply-recovery";
     const effects=[supply.hp?"HP ＋"+supply.hp:"",supply.stamina?"ST ＋"+supply.stamina:""].filter(Boolean);
-    recovered.textContent=supply.received.map(a=>fighterName(battle,a.side)+"："+([a.hp?"HP ＋"+a.hp:"",a.stamina?"ST ＋"+a.stamina:""].filter(Boolean).join("　")||"満タン")).join("　");
+    recovered.textContent=supply.received.map(a=>fighterName(battle,a.side)+"："+([a.revived?"復帰（HP50%）":"",a.hp?"HP ＋"+a.hp:"",a.stamina?"ST ＋"+a.stamina:""].filter(Boolean).join("　")||"満タン")).join("　");
     recovered.setAttribute("role","status");
     const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="戦闘に戻る";
     wrap.append(title,cast,arrival,lines,handoff,recovered,next);return {node:wrap,next};
@@ -4062,7 +4062,7 @@ function stepBattle() {
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
     el("battle-main").dataset.finalSupply="delivered";
-    battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェ・メイ・コロ、避難民が地上の仲間を支援した。HP・ST全回復。"+
+    battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェ・メイ・コロ、避難民が地上の仲間を支援した。HP・ST回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
   }
