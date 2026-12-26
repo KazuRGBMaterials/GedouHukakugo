@@ -64,8 +64,13 @@ check(full.enemy.hp===0&&full.outcome==="勝利","actual grid attack defeats Alg
 const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
 const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
 function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
- const z=rr.createBattle(true,{}, {players:1,enemies:4,columns:5,rows:5,automatic:{player:auto}});z.player.hp=z.player.maxHp=500;z.enemy5=structuredClone(z.enemy);z.enemy6=structuredClone(z.enemy);z.grid.enemy5={x:2,y:1};z.grid.enemy6={x:2,y:3};z.grid.manualEnemySides=[];gg.settleGridSpawnsOrFallback(z);
+ const z=rr.createBattle(true,{}, {players:1,enemies:4,columns:5,rows:5,automatic:{player:auto}});z.player.hp=z.player.maxHp=310;z.enemy5=structuredClone(z.enemy);z.enemy6=structuredClone(z.enemy);z.grid.enemy5={x:2,y:1};z.grid.enemy6={x:2,y:3};z.grid.manualEnemySides=[];gg.settleGridSpawnsOrFallback(z);
  for(const id of gg.FOE_SIDES)if(z[id])z[id].hp=z[id].maxHp=32;z.grid.enemyName="六幹部";sx.initializeFinalBurn(z);rr.startBattle(z);return z;}
+const sixInitial=sixSetup();check(sixInitial.player.hp===310&&sixInitial.player.maxHp===310,"six: Mage starts at 310");
+check(gg.FOE_SIDES.map(id=>sixInitial[id]?.maxHp).join(",")==="80,68,92,74,84,72","six: six distinct high HP enemies");
+const mixed=sixSetup();for(const id of ["ep01","ep02","ep03","ep04","ear"]){mixed.player.hp-=10;const before=mixed.player.hp,cap=mixed.player.maxHp;sx.commitFinalBurn(mixed,id);check(mixed.player.hp-before===mixed.player.maxHp-cap,"six: current HP gains exactly the maximum increase "+id);}
+check(mixed.player.maxHp===500&&mixed.player.hp===450,"six: four episodes and one sense yield HP 500, preserve 50 damage");
+const raw={from:"player",to:"enemy",damage:20,multiplier:1};sx.applyFinalBurnHits(mixed,[raw]);check(raw.damage===73,"six: offensive scaling catches up with executives");
 const sixTest=sixSetup();check(sixTest.grid.finalBurn.allowed.length===14&&!sx.finalBurnCanChoose(sixTest,"rain")&&!sx.finalBurnCanChoose(sixTest,"roza"),"six: only episodes and senses allowed");
 for(const id of ["ep01","ep02","ear","vision","balance"])check(!!sx.commitFinalBurn(sixTest,id),"six burn "+id);
 sixTest.tick++;

@@ -2058,6 +2058,10 @@ function finalTiltCamera({width,height,viewportWidth,viewportHeight,columns,rows
  const scale=Math.min(2.5,Math.min(viewportWidth/(dx+2*pad),viewportHeight/(dy+2*pad))*.96);
  return {scale,x:(a.x+b.x)/2*scale,y:(a.y+b.y)/2*scale};
 }
+// Six-executive tuning is isolated from the Algenon duel and all shared encounters.
+const SIX_BASE_HP=310;
+const SIX_EXECUTIVE_HP=Object.freeze({enemy:80,enemy2:68,enemy3:92,enemy4:74,enemy5:84,enemy6:72});
+const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
@@ -2073,12 +2077,12 @@ function initializeFinalBurn(b){
  if(!b.grid||!duel&&!sixFight)return b;
  const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")).map(x=>x.id);
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
- const power=finalBurnFactor(used),baseHp=b.player.maxHp;
+ const power=finalBurnFactor(used),baseHp=sixFight?SIX_BASE_HP:b.player.maxHp;
  b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:5,newCount:0,baseHp,baseStamina:MAX_STAMINA};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
  if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
- else for(const id of Object.keys(b).filter(x=>/^enemy\d*$/.test(x)&&b[x]?.hp))b[id].hp=b[id].maxHp=Math.round(b[id].maxHp*1.25);
+ else for(const [id,maxHp] of Object.entries(SIX_EXECUTIVE_HP))if(b[id]?.hp)b[id].hp=b[id].maxHp=maxHp;
  return b;
 }
 const BURN_MEANINGS=Object.freeze({ep01:"自分という存在の意味",ep02:"思いやりの意味",ep03:"仲間の意味",ep04:"勇気の意味",ep05:"受け入れることの意味",ep06:"ただいまという言葉の意味",ep07:"自由の意味",ep08:"幸福の意味",ep09:"喪失の意味",ep10:"愛の意味",ep11:"帰る場所の意味"});
@@ -2097,7 +2101,7 @@ function commitFinalBurn(b,id){
  a.hp=Math.min(a.maxHp,a.hp+a.maxHp-oldHp);
  a.finalBurnStamina=Math.round(f.baseStamina*power*100)/100;
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
- b.events.unshift("火に焚べた："+choice.label+"。攻撃・防御・HP・ST ×"+power.toFixed(2)+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
+ b.events.unshift("火に焚べた："+choice.label+"。"+(f.duel?"攻撃・防御・HP・ST ×"+power.toFixed(2):"攻防 ×"+sixBurnCombatPower(f.used).toFixed(2)+"／HP・ST ×"+power.toFixed(2))+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
   b.events.unshift(burnLossMessage(choice));
  if(sixBurnExhausted(f))b.events.unshift("メイジ「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
@@ -2108,7 +2112,7 @@ function applyFinalBurnHits(b,hits){
  for(const h of hits){
   if(h.damage<=0)continue;
   const mult=f.duel?(h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?30/power:1):
-       (h.from==="player"&&h.to.startsWith("enemy")?power:h.from.startsWith("enemy")&&h.to==="player"?1.7/power:1);
+       (h.from==="player"&&h.to.startsWith("enemy")?sixBurnCombatPower(f.used):h.from.startsWith("enemy")&&h.to==="player"?1.7/sixBurnCombatPower(f.used):1);
   h.damage=Math.max(1,Math.round(h.damage*mult));h.multiplier=(h.multiplier||1)*mult;
  }
  if(!f.duel||finalBurnComplete(b))return false;
@@ -2630,7 +2634,7 @@ function newBattle() {
   }
   for(const id of gridSides(state)){
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
-       six?500:special==='last'?220:team[0]==='メイジ'?135:105;
+       six?SIX_BASE_HP:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
@@ -2774,7 +2778,9 @@ const algenonBurnUI=burnFight?(()=>{
   cursor=Math.max(0,Math.min(items.length-1,cursor));
   chosen=items[cursor]||null;
   const used=chosen&&f.used.includes(chosen.id);
-  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${(power*finalBurnWeight(chosen.id)).toFixed(2)}`:"");
+  const nextIds=chosen&&!used?[...f.used,chosen.id]:f.used;
+  const nextPower=finalBurnFactor(nextIds);
+  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""):`攻防 ×${sixBurnCombatPower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnCombatPower(nextIds).toFixed(2)}`:"")+` ／ HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""));
   for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning;}
   position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
   prev.disabled=burning||cursor<=0;next.disabled=burning||cursor>=items.length-1;
@@ -3875,7 +3881,7 @@ function render(processed) {
   if(advancePair&&battle.phase==="planning")el("battle-status").textContent="先遣隊が一直線。レインの貫通射撃にロザの一閃を合わせられる。";
   if(stagedStory&&battle.phase==="planning"){
     if(intersticeLane)el("battle-status").textContent="正面に2体。力溜めから、その奥の空きマスへ突撃するとまとめて当たる。";
-    if(executiveWaves)el("battle-status").textContent="まずグスタフ、次いで幹部が二手に分かれて動く。攻める相手を選べる。";
+    if(executiveWaves)el("battle-status").textContent="グスタフに続いて幹部が二手に分かれて動く。火に焚べて攻防を強化し、攻める相手を選べ。";
     if(finalDuel)el("battle-status").textContent="通常の力では勝てない。戦闘開始後、火に焚べるものを選べ。";
   }
   if(guardSquad&&battle.phase==="planning")el("battle-status").textContent="前に接近役が2体、奥に射撃役が1体。狙う相手を選ぶ。";
