@@ -49,7 +49,7 @@
 .intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform .78s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
 .field.intruder-rise .intruder-rising{opacity:1}.field.intruder-rise .intruder-rising svg{transform:translateY(4%)}
 .field.intruder-rise #rita{z-index:1}
-.field.cinema .field-pad{display:none}.field.cinema #rain{width:clamp(72px,20vw,150px);transition:width .6s ease}
+.field.cinema .field-pad{display:none}.field.cinema #rain{z-index:4;transition:none}.field.cinema #rain .tag{opacity:0}
 .nameless-pov{position:absolute;inset:0;z-index:4;width:100%;height:100%;object-fit:cover;object-position:66% 50%;opacity:0;pointer-events:none;transition:opacity .45s ease;visibility:hidden}
 .field.pov-reveal .nameless-pov{visibility:visible;opacity:1}.field.pov-reveal .intruder-rising,.field.pov-reveal .actor,.field.pov-reveal .ball,.field.pov-reveal .shadow{visibility:hidden}
 .field.cinema .shadow{visibility:hidden}.field.cinema::before{z-index:6}
@@ -61,11 +61,11 @@
 .field .ball{--ball-size:clamp(20px,4.7vw,36px);width:var(--ball-size)}
 .field.cinema #ball{z-index:5}
 .field.close-pickup #ball{--ball-size:clamp(54px,13vw,100px);z-index:5}
-.field.close-pickup #rain{visibility:hidden}
+.field.close-pickup #rain{opacity:0;transition:opacity .28s ease}
 .field.close-pickup #riri{z-index:5}
-.rain-pickup-close{position:absolute;left:43%;bottom:-2%;height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;overflow:visible}
+.rain-pickup-close{position:absolute;left:43%;bottom:-2%;height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:block;visibility:hidden;opacity:0;transition:opacity .28s ease;pointer-events:none;overflow:visible}
 .rain-pickup-close svg{width:100%;height:100%;overflow:hidden}
-.field.close-pickup .rain-pickup-close{display:block}
+.field.close-pickup .rain-pickup-close{visibility:visible;opacity:1}
 .nameless-near{position:absolute;left:auto;right:51%;bottom:-13%;height:152%;width:auto;max-width:none;aspect-ratio:667/1000;object-fit:contain;object-position:right bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(-100%);transition:transform .92s linear,opacity .18s linear}
 .field.near-intruder .nameless-near{opacity:1;transform:translateX(0)}
 .field.close-pickup #rita{z-index:1}
@@ -246,7 +246,7 @@ function mountAtlas(el){
  }
  if(el.id==='riri'){
   const rush=document.createElementNS(NS,'image');rush.setAttribute('width','448');rush.setAttribute('height','144');rush.setAttribute('preserveAspectRatio','none');rush.style.display='none';sight.append(rush);artCfg[el.id].rush=rush;
-  rush.addEventListener('load',()=>{artCfg[el.id].rushReady=true;},{once:true});rush.setAttribute('href','./courtyard-sprites/riri-rush.webp');
+  rush.addEventListener('load',()=>{artCfg[el.id].rushReady=true;},{once:true});rush.setAttribute('href','./courtyard-sprites/riri-rush-front.webp?v=1');
  }
  bitmap.addEventListener('load',()=>el.classList.add('has-art'),{once:true});
  bitmap.setAttribute('href','./courtyard-sprites/'+el.id+'.webp');
@@ -276,7 +276,7 @@ let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
 const volleyMotions=new Map();
 const missedBall={x:43,y:10};
-let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0;
+let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0;
 let yardMusic=null,yardMusicStopped=false;
 const pickupWarm=new Image();let pickupReady=false;pickupWarm.onload=()=>{pickupReady=true;};pickupWarm.src='./courtyard-sprites/rain-pickup-close.webp';if(pickupWarm.complete&&pickupWarm.naturalWidth)pickupReady=true;
 function beginIntruder(now){if(intruderAt===null){intruderAt=now;phase='behind-rita';$('field').classList.add('intruder-rise');interfaceUpdate();}}
@@ -296,13 +296,15 @@ function renderVolley(t){
  }
 }
 function startOmen(t){
- target=null;releaseMoves();phase='omen-approach';omenAt=t;omenOrigin={x,y};$('field').classList.add('cinema');
+ target=null;releaseMoves();phase='omen-approach';omenAt=t;omenOrigin={x,y};
+ const f=$('field').getBoundingClientRect(),close=$('rain-pickup-close').getBoundingClientRect();
+ omenStartWidth=rain.getBoundingClientRect().width||90;omenEndWidth=Math.max(omenStartWidth,Math.min(close.width||f.width*.84,close.height||f.height*.97)*.76);
+ rain.style.width=omenStartWidth+'px';$('field').classList.add('cinema');
  say('','');
 }
 function beginPickup(t){
  phase='pickup';pickupAt=t;if(pickupReady)$('field').classList.add('close-pickup');
- // Close-up framing leaves Riri visible on Rain's right, clear of the foreground cloak.
- riri.style.setProperty('--x','76%');riri.style.setProperty('--y','14%');
+
 }
 function renderPickup(t){
  const age=limit(t-pickupAt,0,1100),f=motionPreference.matches?3:Math.min(3,Math.floor(age/275));
@@ -313,7 +315,7 @@ function beginNearIntruder(t){
  phase='near-intruder';nearAt=t;$('field').classList.add('near-intruder','omen');
 }
 function warning(t){
- phase='warning';warningAt=t;
+ phase='warning';warningAt=t;ririWarningStartWidth=riri.getBoundingClientRect().width||90;
  stopYardMusic();$('riri-warning-face').hidden=false;say('リリ','レイン。……待って。');
  interfaceUpdate();
 }
@@ -328,10 +330,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)yardMusic?.
 window.addEventListener('pagehide',()=>{yardMusic?.dispose();yardMusic=null;});
 function renderRiriRush(t,q){
  const a=artCfg.riri,elapsed=t-warningAt;
- riri.style.setProperty('--x',String(76-8*q)+'%');riri.style.setProperty('--y',String(14-3*q)+'%');
- if(a?.rushReady){const f=motionPreference.matches?1:elapsed<130?0:elapsed<270?1:2+Math.floor((elapsed-270)/110)%2;
+ riri.style.setProperty('--x',String(72-3*q)+'%');riri.style.setProperty('--y',String(14-13*q)+'%');riri.style.width=(ririWarningStartWidth*(1+.57*q))+'px';riri.classList.remove('facing-left');
+ if(a?.rushReady){const f=motionPreference.matches?1:elapsed<85?0:1+Math.floor((elapsed-85)/105)%3;
   a.bitmap.style.display='none';if(a.volley)a.volley.style.display='none';a.rush.style.display='';a.rush.setAttribute('x',String(-112*f));a.rush.setAttribute('y','0');a.flip.setAttribute('transform','');a.key='';
- }else{riri.classList.add('facing-left','moving');paintActor(riri,1,elapsed<130?0:1+Math.floor(elapsed/110)%2,true);}
+ }else{riri.classList.add('moving');paintActor(riri,0,elapsed<130?0:1+Math.floor(elapsed/110)%2,false);}
 }
 function revealOmen(){
  phase='shadow';interfaceUpdate();
@@ -382,8 +384,8 @@ function press(){
    say('ニナ','お姉ちゃん、こっち！');
    shoot(54,46,performance.now(),()=>{shoot(46,x+3,performance.now(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri');
   } else {
-   say('レイン','あっ、ボール……！');
-   shoot(54,missedBall.x,performance.now(),()=>{phase='rollaway';rollAt=performance.now();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},14,missedBall.y,'riri');
+   say('','');
+   shoot(54,46,performance.now(),()=>{say('レイン','あっ、ボール……！');shoot(46,missedBall.x,performance.now(),()=>{phase='rollaway';rollAt=performance.now();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},29,missedBall.y,'nina');},14,29,'riri');
   }
  },y,14,'rain');
 }
@@ -407,8 +409,9 @@ function loop(t){
 
  if(phase==='rollaway'&&t-rollAt>=620){phase='chase';}
  if(phase==='omen-approach'){
-  const q=motionPreference.matches?1:limit((t-omenAt)/780,0,1),e=q*q*(3-2*q);
-  x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(2-omenOrigin.y)*e;
+  const q=motionPreference.matches?1:limit((t-omenAt)/1200,0,1),e=q*q*(3-2*q);
+  x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(-2-omenOrigin.y)*e;
+  rain.style.width=(omenStartWidth+(omenEndWidth-omenStartWidth)*e)+'px';riri.style.setProperty('--x',String(57+15*e)+'%');
   if(q>=1)beginPickup(t);
  }
  if(phase==='pickup'){renderPickup(t);if(t-pickupAt>=1100)beginIntruder(t);}
