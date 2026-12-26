@@ -80,7 +80,7 @@ check(r.canReserve(full,"player","finalFight")&&!r.canReserve(full,"player","fin
 check(r.reserve(full,"player","finalFight",undefined,"enemy"),"manually reserve 戦う");
 r.advanceBattle(full);r.advanceBattle(full);check(full.enemy.hp===500&&full.phase==="running","戦う waits two turns, surge stops at the chosen HP");
 r.advanceBattle(full);check(full.phase==="running"&&full.enemy.hp===1&&full.player.hp===1&&full.player.stamina===0&&full.enemy.stamina===0&&full.grid.finalRushTick===full.tick&&!full.grid.finalBiteTick,"戦う resolves into rush, both exhausted and no victory");
-check(r.canReserve(full,"player","finalBite")&&r.reserve(full,"player","finalBite",undefined,"enemy"),"噛み付き requires explicit manual selection after rush");r.advanceBattle(full);r.advanceBattle(full);check(full.player.hp===1&&full.enemy.hp===1&&full.player.stamina===0&&full.enemy.stamina===0&&full.phase==="running","exhaustion remains without recovery before second bite");r.advanceBattle(full);check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick,"only the second bite wins on third slot");
+check(r.canReserve(full,"player","finalBite")&&r.reserve(full,"player","finalBite",undefined,"enemy"),"食らいつく requires explicit manual selection after rush");r.advanceBattle(full);r.advanceBattle(full);check(full.player.hp===1&&full.enemy.hp===1&&full.player.stamina===0&&full.enemy.stamina===0&&full.phase==="running","exhaustion remains without recovery before second bite");r.advanceBattle(full);check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick,"only the second bite wins on third slot");
 const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
 const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
 function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
@@ -202,7 +202,7 @@ check(forgetGift.rozaGiftName(fg)==="スタングレネード"&&forgetGift.rozaG
 check(forgetGift.canUseRozaGift(fg),"stun still available after Roza loss");const beforeFG=fg.enemy.hp;forgetGift.useRozaGift(fg);check(fg.gift&&fg.enemy.giftStunUntil===5&&fg.enemy.hp===beforeFG&&fg.giftReaction.effect==="スタングレネード！ アルゲノンが5ターン怯んだ。","renamed grenade retains original effect and use");
 
 check(html.includes('rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen()')&&html.includes('&&!giftDialog?.open&&!algenonBurnUI?.isOpen()'),"stun grenade hidden and unavailable while burn modal open");
-check(html.includes('cursor=0;refresh();dialog.showModal();scroll.scrollTop=0;render();'),"open modal rerenders external gift controls immediately");
+check(html.includes('cursor=0;refresh();dialog.showModal();showIntro();scroll.scrollTop=0;render();'),"open modal rerenders external gift controls immediately");
 
 const riri=FINAL_BURNS.find(x=>x.id==="riri");check(art.burnBeforeMessage(riri)==="レインを守ってくれた男。彼が死んだ日、私は生まれた。"&&art.burnAfterMessage(riri)==="私は彼をまた殺すのか。","Riri exact messages");check(art.finalBurnCanChoose(setup(),"riri"),"Riri selectable freely in the final duel");check(art.finalBurnWeight("rain")>art.finalBurnWeight("riri")&&art.finalBurnWeight("riri")>art.finalBurnWeight("roza"),"Riri high, Rain highest");const lostNamesBattle=setup();check(art.forgottenFighterName(lostNamesBattle,"player")===null&&art.forgottenFighterName(lostNamesBattle,"enemy")===null,"normal names before loss");commitFinalBurn(lostNamesBattle,"algenon");check(art.forgottenFighterName(lostNamesBattle,"enemy")==="Unknown"&&art.forgottenFighterName(lostNamesBattle,"player")===null,"only Algenon renamed after loss");commitFinalBurn(lostNamesBattle,"ep01");check(art.forgottenFighterName(lostNamesBattle,"player")==="[Null]"&&art.burnBeforeMessage(spec,lostNamesBattle)==="初めて私を名前で呼んでくれた人。……私の名前は……","Mage name lost and Rain message changes");check(art.forgottenCombatText(lostNamesBattle,"メイジがアルゲノンに攻撃") === "[Null]がUnknownに攻撃","combat display conversion");check(art.actorName("player")==="メイジ"&&art.actorName("enemy")==="アルゲノン","mechanical identities stay unchanged");check(!art.finalBurnCanChoose(lastRain,"riri")&&art.finalBurnCanChoose(lastRain,"rain"),"Riri consumed, Rain last");
 
@@ -232,7 +232,7 @@ check(art.ALGENON_FINAL_SPEECH[0]==="Unknownのエネルギー出力が増大し
 
 const surgeFn=new Function(html.match(/function algenonSurgeHP[^\n]+/)[0]+";return algenonSurgeHP")();check(surgeFn(0,1,1800)===1&&surgeFn(850,1,1800)===500&&surgeFn(1850,1,1800)===580&&surgeFn(18000,1,1800)===1800,"integer count reaches 500 quickly and full HP only if left waiting");check(html.includes("data-final-rush-battered")&&html.includes("final-rush-worn"),"actual grid shows battered sprites after the rush");
 
-check(html.includes('finalFight: { name:"戦う"')&&html.includes('finalBite: { name:"噛み付き"'),"distinct first and second player-facing commands");
+check(html.includes('finalFight: { name:"戦う"')&&html.includes('finalBite: { name:"食らいつく"'),"distinct first and second player-facing commands");
 
 check(html.includes('stage.dataset.moment!=="energy-surge"')&&html.includes('battle.enemy.hp=value')&&html.includes('if(value>=mark)next.disabled=false'),"surge updates actual HP, unlocks next at 500, stops on advancing");
 
@@ -243,3 +243,5 @@ const near=setup();for(const id of ids)commitFinalBurn(near,id);commitFinalBurn(
 check(retryEngine.burnBeforeMessage(spec,{grid:{finalBurn:{used:retryBridge.burnedChoices}}})==="レイン。忘れたくない。","third-attempt checkpoint also restores the exact final Rain wording");
 
 check(html.includes("ALGENON_RUSH_CHOREOGRAPHY")&&html.includes("mage-rush-strikes.webp")&&html.includes("mage-rush-transitions.webp")&&html.includes("algenon-rush-variety.webp"),"distinct enriched motion assets are wired into final cinematic");
+
+check(html.includes('intro.textContent="人間性を火に焚べて、力に変えろ"')&&html.includes("dialog.showModal();showIntro();")&&html.includes("introTimer=setTimeout(hideIntro,1950)")&&html.includes("if(finalBurnComplete(battle))return;intro.hidden=false"),"temporary burn opening line without punctuation; does not appear on final empty memory screen");
