@@ -2243,7 +2243,7 @@ const rev15Rows={
    "レイン｜父はジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。",
    "after",
    [
-    "レイン｜父と母の仕事は、今でも誇りに思っているわ。"
+    "レイン｜そうよ。\n父と母の仕事は、今でも誇りに思っているわ。"
    ],
    [
     "メイジ",
@@ -3299,7 +3299,7 @@ const blueFollowupRows=new Set([
 ]);
 {
  const c=data[2],old=c.events.slice(),find=(prefix)=>{const i=old.findIndex(row=>row.startsWith(prefix));if(i<0)throw Error('蒼髪の探究者の会話位置がありません：'+prefix);return i;};
- const father=find('レイン｜父はジオ・バラード。'),parents=find('レイン｜父と母の仕事は'),obs=find('レイン｜観測器を見てから'),body=find('メイジ｜この身体なら、多少の攻撃は耐えられる。'),end=find('レイン｜分かっているなら、無茶はしないことね。');
+ const father=find('レイン｜父はジオ・バラード。'),parents=find('レイン｜そうよ。\n父と母の仕事は'),obs=find('レイン｜観測器を見てから'),body=find('メイジ｜この身体なら、多少の攻撃は耐えられる。'),end=find('レイン｜分かっているなら、無茶はしないことね。');
  if(body!==obs+1||parents!==father+1||end<body)throw Error('蒼髪の探究者の会話順が変わっています。');
  const rows=old.map((text,i)=>({text,i})),newRows=[];
  for(const row of rows){
