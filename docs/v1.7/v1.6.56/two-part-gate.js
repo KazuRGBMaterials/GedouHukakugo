@@ -1,10 +1,15 @@
 /* Production 1.6.56. Separate from v1.6.54 and the non-saving trial. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
- const OLD='gedou.shakudo.production.v1.6.56.record.v1',SAVE='gedou.shakudo.production.v1.6.56.two-part.record.v1',RUN='gedou.shakudo.production.v1.6.56.two-part.run.v1',SCHEMA='gedou.shakudo.production.v1.6.56';
- const bounds=[12,39,44,41,61,76,73,67,136,54,44,109,18,35,39];
+ // Only an explicit QA query opts in; ordinary users use the unchanged production keys.
+ const qa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qa')==='1',scope=qa?'.qa':'';
+ const OLD='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v1.6.56.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
+ // Current author timeline revision 26 (max index is the chapter-end checkpoint).
+ const bounds=[12,39,44,41,61,74,73,74,138,54,44,109,18,35,39];
+ // Earlier chapter 5 versions retained two dialogue rows now removed.
+ const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:bounds[s.c];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ']);
  function progress(s){
-  if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>bounds[s.c]||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
+  if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
   if(!s.choice||typeof s.choice!=='object'||Array.isArray(s.choice))return null;
   const choice={};for(const [k,v] of Object.entries(s.choice)){if(!/^\d{1,2}-\d{1,3}$/.test(k)||typeof v!=='string'||v.length>300)return null;choice[k]=v;}
   const clean={c:s.c,i:s.i,point:s.point,lost:[...new Set(s.lost)],slot:s.slot,choice,complete:s.complete};
@@ -34,6 +39,6 @@
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==14||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- return Object.freeze({SCHEMA,SAVE,RUN,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain});
+ return Object.freeze({SCHEMA,SAVE,RUN,qa,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain});
 });
 

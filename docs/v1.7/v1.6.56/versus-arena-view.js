@@ -1,20 +1,40 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=5';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=6';
 import {drawRozaDive} from './roza-field-dive-current.js?v=1';
 import {drawBarrier} from './field-barrier.js?v=1';
-import {sharedSkills} from './versus-story-skills.js?v=4';
+import {sharedSkills} from './versus-story-skills.js?v=5';
 import {createFieldBattleBodies} from '../v1.6.54/field-battle-bodies.js?v=3';
 import {createRainFieldBody} from './rain-bun-field.js?v=2';
 import {createFieldAuthored} from './field-authored-enemy.js?v=1';
+import {createFieldStoryBodies} from './field-story-bodies.js?v=1';
 import {fieldStature} from '../v1.6.54/field-stature.js?v=1';
 import {paintCinematicField} from '../v1.6.39/field-cinematic.js?v=1';
 import {drawCampaignGround} from '../v1.6.9/field-maps.js?v=1';
-const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true});
+const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true}),storyBodies=createFieldStoryBodies(window);
 export function makeFieldView(canvas,self,activeSide,scene=null){
  const width=scene?.width||WIDTH,height=scene?.height||HEIGHT;canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{alpha:false});rain.ensure();authored.ensure();
  const last={},warm=new Set();
  let id=0,state=null,ground=null,mirror=null,mirrorField=null,lastEvent=0,lastTick=0;
- function mirrorFor(f){if(!mirror){mirrorField={...f,p:{}};mirror=sharedSkills(mirrorField,{visualOnly:true});lastEvent=0;lastTick=f.tick;}mirrorField.p=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,{...p}]));for(const e of f.storyEvents||[]){if(e.id<=lastEvent)continue;lastEvent=e.id;if(!mirrorField.p[e.side])continue;const p={...mirrorField.p[e.side],x:e.x,y:e.y};if(e.kind==='land')mirror.land(e.side,e.d,p);else mirror.cast(e.side,e.kind,e.d,p,e.held||0,e.combo||1);}const steps=Math.min(3,Math.max(0,f.tick-lastTick));for(let i=0;i<steps;i++)mirror.step();lastTick=f.tick;return mirror;}
+ // Replay only still-live recent effects. A late or skipped network snapshot must
+ // not start attacks from seconds ago, and host-confirmed projectile hits stop guest FX.
+ function mirrorFor(f){
+  if(!mirror||f.tick-lastTick>20){mirrorField={...f,p:{}};mirror=sharedSkills(mirrorField,{visualOnly:true});lastEvent=0;lastTick=Math.max(0,f.tick-20);}
+  mirrorField.p=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,{...p}]));
+  const recent=(f.storyEvents||[]).filter(e=>e.id>lastEvent).sort((a,b)=>a.id-b.id);
+  const play=e=>{lastEvent=Math.max(lastEvent,e.id);if(!mirrorField.p[e.side])return;
+    if(e.kind==='fireStop'){mirror.stopFire(e.side,e.castId);return;}
+    const p={...mirrorField.p[e.side],x:e.x,y:e.y};
+    if(e.kind==='land')mirror.land(e.side,e.d,p);else mirror.cast(e.side,e.kind,e.d,p,e.held||0,e.combo||1,e.id);
+  };
+  for(const e of recent.filter(e=>e.tick<=lastTick)){if(f.tick-e.tick<=20)play(e);else lastEvent=Math.max(lastEvent,e.id);}
+  for(let tick=lastTick+1;tick<=f.tick;tick++){
+    const row=recent.filter(e=>e.tick===tick);
+    for(const e of row)if(e.kind!=='fireStop')play(e);
+    mirror.step();
+    for(const e of row)if(e.kind==='fireStop')play(e);
+  }
+  lastTick=f.tick;return mirror;
+ }
  if(scene){ground=document.createElement('canvas');ground.width=width;ground.height=height;const g=ground.getContext('2d');try{if(!paintCinematicField(g,scene))drawCampaignGround(g,scene)}catch{drawCampaignGround(g,scene)}}
  function frame(ts){
   if(!state)return;
@@ -43,12 +63,13 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
    a.x+=(p.x-a.x)*.28;a.y+=(p.y-a.y)*.28;
    const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.diveTime?globalThis.GedouFieldProfile.jumpHeight*p.diveTime/globalThis.GedouFieldProfile.rozaDiveDuration:p.air?globalThis.GedouFieldProfile.jumpHeight*Math.sin((p.air/Math.ceil(globalThis.GedouFieldProfile.jumpSeconds/.1))*Math.PI):0;
    const row=roster[side],own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
-   if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);}
+   if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);storyBodies.ensure(p.character);}
    ctx.save();ctx.fillStyle='#081216aa';ctx.beginPath();ctx.ellipse(x,y,18,6,0,0,Math.PI*2);ctx.fill();
    if(own){ctx.strokeStyle='#ffe499';ctx.stroke();}
    ctx.restore();
    const w=scene?44:32,h=scene?62:45,left=x-w/2,top=y-h-jump;
-   if(!(shared?.drawActor(ctx,side,x,y,h,-jump)||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
+   if(!(shared?.drawActor(ctx,side,x,y,h,-jump)||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+        (p.character==='コロ'&&window.GedouKoroArt?.draw(ctx,x,y-jump,h*.62,{direction:p.face}))||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         window.GedouMobArt?.draw(p.character=== 'テストダミー'?'監視兵':p.character,p.face,pose,left,top,w,h,ctx))){

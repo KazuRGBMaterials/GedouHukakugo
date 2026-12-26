@@ -22,7 +22,7 @@ export function sharedSkills(f,{visualOnly=false}={}){
   if(p.character==='那由多')a.fox=createNayutaFieldFox(world,{targets:target});return a;
  }
  for(const side of Object.keys(f.p))actorFor(side);
- function cast(side,kind,d,origin=null,held=0,combo=1){const a=actorFor(side),p=origin||f.p[side],face=faces[d],actor={x:p.x,y:p.y,facing:face};
+ function cast(side,kind,d,origin=null,held=0,combo=1,eventId=0){const a=actorFor(side),p=origin||f.p[side],face=faces[d],actor={x:p.x,y:p.y,facing:face};
   if(a.mage&&['punch','low','kick'].includes(kind))return !!a.mage.start(kind==='kick'?'air':kind,actor,face);
   if(a.mage&&kind==='fan'){const fan=createMageFieldFan({x:p.x,y:p.y,angle:d*Math.PI/4,held,radius:globalThis.GedouFieldProfile.fireRadius(held)},world);hitMageFieldFan(fan,targets(side),{source:side,seq:++seq});fans.push(fan);return true;}
   if(a.rain&&kind==='shot')return a.rain.fire(actor,{source:side,seq:++seq});
@@ -32,7 +32,7 @@ export function sharedSkills(f,{visualOnly=false}={}){
   if(index===undefined)return null;
   const dx=Math.cos(d*Math.PI/4),dy=Math.sin(d*Math.PI/4),packet=attackPacket({index,x:p.x,y:p.y,dx,dy,facing:face,combo,radius:index===0?globalThis.GedouFieldProfile.fireRadius(held):undefined});
   if(!packet)return false;
-  const serial=++seq;visuals.receive(packet,{visualOnly:true,source:side,seq:serial});
+  const serial=eventId||++seq;visuals.receive(packet,{visualOnly:true,source:side,seq:serial});
   if(!visualOnly){
    if(index===0)fires.push({...packet,x:packet.x+dx*24,y:packet.y+dy*24,life:1.25,source:side,seq:serial,hit:false});
    else for(const [id,t] of Object.entries(f.p))if(t.hp>0&&eligible(side,id))combatFor(id).receive(packet,{source:side,seq:serial});
@@ -50,19 +50,21 @@ export function sharedSkills(f,{visualOnly=false}={}){
  function actorMotion(id){return actors[id]?.mage?.airMotion()||null;}
  function land(side,d,origin=null){const p=origin||f.p[side],impact=makeRozaLanding(p,{dx:Math.cos(d*Math.PI/4),dy:Math.sin(d*Math.PI/4)},world,++seq);hitRozaLanding(impact,targets(side),side);landings.push(impact);}
  function step(){
+  const fireStops=[];
   for(let i=0;i<2;i++){
    for(const side of Object.keys(f.p)){const a=actorFor(side),p=f.p[side],actor={x:p.x,y:p.y,facing:p.face};if(p.hp)a.mage?.step(.05,actor);a.rain?.step(.05);a.fox?.tick(.05);}
    if(!visualOnly){
     for(const fire of fires){if(fire.life<=0)continue;const enemies=Object.entries(f.p).filter(([id,p])=>p.hp&&eligible(fire.source,id)).map(([id,p])=>({id,x:p.x,y:p.y,halfSize:13,hp:p.hp}));
-     const hit=stepEnemyFire(fire,.05,world,enemies);if(hit){const p=f.p[hit.id],c=combatFor(hit.id);c.damage(fire,hit);p.hp=c.hp;visuals.stopFire(fire.source,fire.seq);}}
+     const hit=stepEnemyFire(fire,.05,world,enemies);if(hit){const p=f.p[hit.id],c=combatFor(hit.id);c.damage(fire,hit);p.hp=c.hp;visuals.stopFire(fire.source,fire.seq);fireStops.push({side:fire.source,castId:fire.seq});}}
     for(let j=fires.length-1;j>=0;j--)if(fires[j].life<=0)fires.splice(j,1);
     for(const id of incoming.keys()){const p=f.p[id];if(!p?.hp)continue;const c=combatFor(id),cooldown=p.barrier.cooldown; c.tick(.05,world,{x:p.x,y:p.y,halfSize:13});p.barrier.cooldown=cooldown;p.hp=c.hp;}
    }
    visuals.tick(.05,world,{x:-10000,y:-10000,halfSize:1});
   }
+  return fireStops;
  }
  function busy(){return !!(fires.length||visuals.effects.length||[...incoming.values()].some(c=>c.effects.length||c.knockback));}
  let last=0;function draw(ctx,ts){const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;visuals.draw(ctx,{x:-10000,y:-10000});for(const a of Object.values(actors)){a.rain?.draw(ctx);a.fox?.draw(ctx);}for(let i=fans.length-1;i>=0;i--)if(!renderMageFieldFan(fans[i],ctx,dt))fans.splice(i,1);for(let i=landings.length-1;i>=0;i--){const p=landings[i];if(!drawRozaLanding(ctx,p,dt))landings.splice(i,1);}}
  function drawActor(ctx,side,x,y,height,footOffset){const a=actors[side],p=f.p[side];return a?.mage?.draw(ctx,{x,y,facing:p.face},height,footOffset)||false}
- return {cast,land,step,draw,drawActor,busy,applyKnockback,actorMotion};
+ return {cast,land,step,draw,drawActor,busy,applyKnockback,actorMotion,stopFire:(side,castId)=>visuals.stopFire(side,castId)};
 }

@@ -1,11 +1,11 @@
 import './field-profile.js?v=2';
-import {sharedSkills} from './versus-story-skills.js?v=4';
+import {sharedSkills} from './versus-story-skills.js?v=5';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
 const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land'};
 function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
-function storyEvent(f,side,kind,d,held=0,combo=1){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,combo,tick:f.tick,x:p.x,y:p.y});if(q.length>32)q.shift();}
+function storyEvent(f,side,kind,d,held=0,combo=1,extra={}){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,combo,tick:f.tick,x:p.x,y:p.y,...extra});if(q.length>32)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
 export const WALLS=Object.freeze([[310,40,60,88],[310,272,60,88],[145,174,66,52],[469,174,66,52]]);
@@ -107,7 +107,7 @@ function cast(f,side,{kind,d}){
  p.face=FACES[d];p.flash=2;p.wait=3;
  const comboLimit=name==='ロザ'?PROFILE.rozaCombo:3;
  let combo=1;if(kind==='slash')combo=f.tick-(p.slashLast??-100)<=7?(p.slashChain||0)+1:1;
- const shared=localSkills.get(f)?.cast(side,kind,d,null,held,combo);
+ const shared=localSkills.get(f)?.cast(side,kind,d,null,held,combo,f.storySerial+1);
  if(shared!=null){
   if(!shared){p.wait=0;return false;}
   storyEvent(f,side,kind,d,held,combo);
@@ -170,10 +170,12 @@ export function advanceField(f,roster,input){
   }
   if(!(v.dash&&(Math.abs(Number(v.dx)||0)+Math.abs(Number(v.dy)||0)>.025)))p.dashSound=false;
   if((landing||rushEnding)&&settleOnGround(f,side))changed=true;
-  const action=v.actions?.[0];
-  // Don't discard a legitimate next punch while the preceding punch recovers.
-  if(action&&(!p.wait||action.kind==='jump'||action.kind==='steer')){
-   v.actions.shift();if(cast(f,side,action)){audioEvent(f,side,castSound[action.kind]);changed=true;}
+  // A barrier is independent of attack cooldown, just as in the campaign.
+  // Preserve FIFO for attacks while allowing immediate defensive/steering input.
+  const actionIndex=p.wait?(v.actions||[]).findIndex(a=>['jump','steer','barrier'].includes(a.kind)):0;
+  const action=actionIndex>=0?v.actions?.[actionIndex]:null;
+  if(action){
+   v.actions.splice(actionIndex,1);if(cast(f,side,action)){audioEvent(f,side,castSound[action.kind]);changed=true;}
   }
  }
  const shots=[];
@@ -189,7 +191,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- localSkills.get(f)?.step();if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]||(p.barrier?.bp||0)<bpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]||(p.barrier?.bp||0)<bpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}

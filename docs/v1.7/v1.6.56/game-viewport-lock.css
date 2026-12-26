@@ -1,14 +1,19 @@
 /* Lock the document; only bounded UI content may scroll. */
 html[data-game-lock]{width:100%;height:100%;max-width:100%;overflow:hidden!important;overscroll-behavior:none!important}
-html[data-game-lock] body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;min-height:0!important;max-width:100%!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:auto;-webkit-text-size-adjust:100%}
-html[data-game-lock] body>main,html[data-game-lock] #setup{max-height:100%;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0}
+html[data-game-lock] body{position:fixed!important;inset:0!important;width:var(--gedou-visible-width,100%)!important;height:100%!important;height:var(--gedou-visible-height,100dvh)!important;min-height:0!important;max-width:100%!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:auto;-webkit-text-size-adjust:100%}
+html[data-game-lock] body>main,html[data-game-lock] #setup{max-height:100%;max-height:var(--gedou-visible-height,100dvh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0}
 html[data-game-lock] iframe{max-width:100%;min-width:0}
-html[data-game-lock] #play,html[data-game-lock] #game,html[data-game-lock] #app{max-width:100%;max-height:100%;max-height:100dvh;overscroll-behavior:none;overflow:hidden}
-html[data-game-lock] #duel-canvas,html[data-game-lock] #joystick,html[data-game-lock] .stick,html[data-game-lock] .field,html[data-game-lock] .control-panel,html[data-game-lock] .action-panel,html[data-game-lock] .game-frame,html[data-game-lock] #field-controls{touch-action:none}
+html[data-game-lock] #play,html[data-game-lock] #game,html[data-game-lock] #app{max-width:100%;max-height:100%;max-height:var(--gedou-visible-height,100dvh);overscroll-behavior:none;overflow:hidden}
+html[data-game-lock] #duel-canvas,html[data-game-lock] #joystick,html[data-game-lock] .stick,html[data-game-lock] .field,html[data-game-lock] .control-panel,html[data-game-lock] .action-panel,html[data-game-lock] #field,html[data-game-lock] #field-controls{touch-action:none}
 html[data-game-lock] .grid-viewport,html[data-game-lock] .timeline,html[data-game-lock] .battle-compact-sheet,html[data-game-lock] .note-content{overscroll-behavior:contain}
-html[data-game-lock="battle"] #battle-main{max-height:100%;max-height:100dvh;overflow:auto;overscroll-behavior:contain;touch-action:auto}
+html[data-game-lock="battle"] #battle-main{max-height:100%;max-height:var(--gedou-visible-height,100dvh);overflow:auto;overscroll-behavior:contain;touch-action:auto}
 html[data-game-lock="battle"] .grid-viewport,html[data-game-lock="battle"] .timeline{touch-action:pan-x pan-y}
-html[data-game-lock="field"] body,html[data-game-lock="field"] #app{touch-action:none}
+/* Scrollable overlays are not play surfaces. An ancestor touch-action:none
+   also blocks their native swipes, even when the overlay itself says pan-y. */
+html[data-game-lock="field"],html[data-game-lock="field"] body,html[data-game-lock="field"] #app,html[data-game-lock="field"] .game-frame{touch-action:auto!important}
+html[data-game-lock="field"] #app,html[data-game-lock="field"] #app.game-expanded .game-area{width:var(--gedou-visible-width,100%)!important;height:var(--gedou-visible-height,100dvh)!important;max-height:var(--gedou-visible-height,100dvh)!important}
+html[data-game-lock="field"] #game-menu:not([hidden]),html[data-game-lock="field"] #field-dialogue p{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html[data-game-lock="field"] .audio-options input[type="range"]{touch-action:pan-x}
 html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{overflow:hidden;min-height:0}
 html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 @media(orientation:portrait){html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{height:100%;display:flex;flex-direction:column;gap:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}html[data-game-lock="story"] body[data-story-mode="dialogue"] #art{flex:0 1 auto;min-height:0}html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{flex:0 1 auto}html[data-game-lock="story"] body[data-story-mode="dialogue"] footer{flex:none;margin-top:6px}}
@@ -16,7 +21,15 @@ html[data-game-lock] button,html[data-game-lock] a{-webkit-tap-highlight-color:t
 
 /* Do not apply visualViewport offsets a second time to the fixed document.
    In landscape the safe-area padding is kept inside the real DOM hit targets. */
-html[data-game-lock] #play:not([hidden]),html[data-game-lock] #game:not([hidden]){position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;max-height:none!important;transform:none!important}
-html[data-game-lock="story"] body>main:not([hidden]):has(#line){top:0!important;left:0!important;right:0!important;margin:0 auto!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;transform:none!important}
+html[data-game-lock] #play:not([hidden]),html[data-game-lock] #game:not([hidden]){position:fixed!important;inset:0!important;width:var(--gedou-visible-width,100%)!important;height:100%!important;height:var(--gedou-visible-height,100dvh)!important;max-height:none!important;transform:none!important}
+html[data-game-lock="story"] body>main:not([hidden]):has(#line){top:0!important;left:0!important;right:0!important;margin:0 auto!important;width:var(--gedou-visible-width,100%)!important;height:var(--gedou-visible-height,100dvh)!important;max-height:var(--gedou-visible-height,100dvh)!important;transform:none!important}
 html[data-game-lock="versus"] body,html[data-game-lock="battle"] body,html[data-game-lock] #field-controls,html[data-game-lock] button,html[data-game-lock] button *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none}
 html[data-game-lock] input,html[data-game-lock] textarea,html[data-game-lock] [contenteditable=true]{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default}
+
+/* The prologue is a real playfield as well. Keep its controls inside the available
+   area instead of the physical screen. The text pane may scroll independently. */
+@media(orientation:landscape) and (max-height:480px){html[data-game-lock="yard"] body>main{height:var(--gedou-visible-height,100dvh);display:grid;grid-template-columns:minmax(0,61fr) minmax(0,39fr);grid-template-rows:auto minmax(0,1fr) auto;gap:3px;min-height:0}html[data-game-lock="yard"] .field{height:100%;min-height:0}html[data-game-lock="yard"] .dialog{min-height:0;overflow-y:auto;touch-action:pan-y;justify-content:flex-start}html[data-game-lock="yard"] .yard-actions{--key-size:clamp(30px,calc(var(--gedou-visible-height,100dvh)*.13),44px)}html[data-game-lock="yard"] .stick{width:clamp(49px,calc(var(--gedou-visible-height,100dvh)*.22),68px)}}
+
+/* The arena has more header actions in network mode than just the story
+   encounter bar. Wrap the actual buttons rather than shrinking/clipping hit areas. */
+@media(max-width:600px){html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar{flex-wrap:wrap;gap:3px 5px;min-height:0;padding-block:3px}html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar>button{flex:none;min-height:32px;padding:2px 6px;white-space:nowrap;font-size:11px}html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar>#status{flex:1 0 100%;order:2;line-height:1.2;min-width:0;white-space:normal;overflow-wrap:anywhere}}

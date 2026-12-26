@@ -1938,7 +1938,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
+ const mapping=ch=>s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
   const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[mapped===undefined?key:ch+'-'+mapped]=value;}
@@ -3156,7 +3156,7 @@ const ririOpening=reordered;
  const trialMode=finaleParams.get('view')==='trial'||!!authorMode;
  let fullRun=false,rainRoute=false,rainMusic=null,rainMusicStarted=false,rainCueSeen=new Set(),groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false;
  const LOOP_START=39.58199546485261,LOOP_END=186.556462585034;
- const rainTitle=()=>location.assign(new URL(authorMode?('./live-author.html'+(finaleParams.get('qa')==='1'?'?qa=1':'')):'./two-part-index.html',location.href).href);
+ const rainTitle=()=>{const u=new URL(authorMode?'./live-author.html':'./two-part-index.html',location.href);if(finaleParams.get('qa')==='1')u.searchParams.set('qa','1');location.assign(u.href);};
  const startGround=()=>data[11].events.findIndex(e=>e.startsWith('時系列｜一方、地上'));
  // Keep all legacy coordinates unchanged for portraits, maps, rules, and saved indices.
  const mageReflections={
@@ -3551,7 +3551,12 @@ function save(){
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
  if(preview||draftMode||!fullRun){$('save').textContent='本編の記録は変わりません';return;}
  state.timelineRev=TIMELINE_REV;
- try{$('save').textContent=gate.save(localStorage,state)?'端末に保存済み':'保存不可'}catch{$('save').textContent='保存不可'}
+ try{
+  const saved=gate.save(localStorage,state);$('save').textContent=saved?'端末に保存済み':'保存不可';
+  // A new-game launch token is deliberately single-use. Once its initial save is durable,
+  // reload/back-forward must reopen Continue instead of trying the consumed token again.
+  if(saved&&finaleParams.has('run')){try{const url=new URL(location.href);url.searchParams.delete('run');url.searchParams.set('continue','1');history.replaceState(null,'',url.href);finaleParams.delete('run');}catch(error){console.warn('Continue URL',error);}}
+ }catch{$('save').textContent='保存不可'}
 }
 function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
 // Coordinates in the uncropped illustration, measured in its preview space.
@@ -3756,7 +3761,7 @@ function clear(m,{keepStage=false}={}){
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -4553,6 +4558,7 @@ function gallery(){
 function begin(c,test,i=0){
  preview=test||draftMode;state={c,i,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
  if(c===14)state.lost=['レイン']
+ if(fullRun&&!preview&&c===1&&i===0)save();
  show()
 }
 let councilOpeningTimer=0, councilOpeningArmed=false;
@@ -4764,13 +4770,13 @@ function show(){
  if(!l){
   if(trialMode){trialEnd();return;}
   if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';panel('<label>第二部　決戦を終えて</label><h2>日はまた昇る</h2><div id="nav" class="row"></div>');$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
- if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));return;}
+ if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
   clear('end');cover.innerHTML='<strong>CHAPTER '+num(shown.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+shown.title+'</h1><span>'+shown.english+'</span>'
  const final=state.c===data.length-1
  if(final){state.complete=true;
     if(fullRun){const ok=gate.finish(localStorage,fullRun,state,c.events.length);fullRun=false;
-      panel('<label>おわり</label><h2>青い髪の……</h2><div class="row" id="nav"></div>'+(ok?'':'<p>クリア記録を保存できませんでした。</p>'));
-      $('nav').append(btn('表題へ（再起動）',rainTitle,true));return;}
+      panel('<label>おわり</label><h2>青い髪の……</h2><div class="row" id="nav"></div>'+(ok?'<p>新たな物語が解放されました。表題へ戻ると選べます。</p>':'<p>クリア記録を保存できませんでした。表題へ戻る前に端末の保存設定をご確認ください。</p>'));
+      $('nav').append(btn('表題へ（再起動）',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;fullRun=true;show()},false));return;}
   }
  const reflection=fullRun&&!rainRoute?mageReflections[c.id]:null;
  panel('<label>'+(final?'灼道　終':'第'+num(shown.id)+'章　完')+'</label><h2>'+(final?'日はまた昇る':routeDisplay(routePart(),c.id+1).title)+'</h2>'+(reflection?'<div class="chapter-reflection"><small>回想</small><p id="reflection-memory"></p><h3>メイジ</h3><article id="reflection-thought"></article></div>':'')+'<div class="row" id="nav"></div>');
@@ -4994,10 +5000,10 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  let ready=false,failed=false,watch
  function run(){bridge.act?.();f.focus()}
  function fail(reason){
-  if(failed||window.shakudo!==bridge||(!field&&ready))return
+  if(failed||window.shakudo!==bridge)return
   failed=true;clearTimeout(watch)
   h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
-  if(field)f.remove()
+  f.remove()
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
   action.onclick=()=>play(kind,event,linkedMap,authorDone,authorLocalRules)
  }
@@ -5011,8 +5017,8 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  },
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),
  hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;if(!ready&&!field&&stageCfg)stageReceipt('battle');ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
- reached(j){if(!linkedMap){state.point=j;save();}note(660)},
- done(giftUsed=false){if(window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>authorDone?authorDone():forward(!!linkedMap),0)}}
+ reached(j){if(failed||window.shakudo!==bridge)return;if(!linkedMap){state.point=j;save();}note(660)},
+ done(giftUsed=false){if(failed||window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>authorDone?authorDone():forward(!!linkedMap),0)}}
  if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();
  action.onclick=run
  {watch=setTimeout(()=>fail('読込時間超過'),15000)

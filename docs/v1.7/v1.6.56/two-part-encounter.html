@@ -972,7 +972,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v1.6.56/game-viewport-lock.css?v=2"><script defer src="../../v1.6.56/game-viewport-lock.js?v=2"></script><script src="../../v1.6.56/character-layer-model.js?v=1"></script><script src="../../v1.6.56/skill-motion-model.js?v=1"></script></head>
+<link rel="stylesheet" href="../../v1.6.56/game-viewport-lock.css?v=3"><script defer src="../../v1.6.56/game-viewport-lock.js?v=3"></script><script src="../../v1.6.56/character-layer-model.js?v=1"></script><script src="../../v1.6.56/skill-motion-model.js?v=1"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -4078,23 +4078,61 @@ function plannedPosition(battle, side = "player") {
   return position;
 }
 
-// Use only legal reservations that resolve before the selected impact.
-function plannedImpactOrigin(battle, side, selectedAction) {
-  let from = battle.grid[side];
-  const actions = battle[side].actions;
-  const prior = actions.filter(a => a.status === "pending" && a.impact > battle.tick && a.impact < selectedAction.impact)
-    .sort((a, b) => a.impact - b.impact);
-  for (const action of prior) {
-    if (action.commandId === "move" || action.commandId === "climb") {
-      const legal = action.commandId === "climb" ? canClimb : canStep;
-      if (legal(battle, side, from, action.destination)) from=stepArrival(battle,side,from,action.destination,action.commandId==="move");
-    } else if (action.commandId === "jumpSlash" && !actions.some(a => a.id === action.requiresId && a.status === "stopped")) {
-      if(action.spec?.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,action.impact))continue;
-      const target = targetFor(battle, side, action.targetSide, from,true);
-      from = jumpLanding(battle, side, target, from, action.landing, action.manualLanding) ?? from;
+// Project already-booked movement through the same collision/ice resolver
+// as execution. This is a read-only forecast: future AI choices, damage,
+// interrupts not yet booked and cancelled commands can change it on later frames.
+function magneticDestination(battle,side,target,kind="magnet",caster=battle.grid[side],initial=battle.grid[target]){
+ if(!caster||!initial)return null;
+ const direction=kind==="repel"?-1:1;
+ let pos={...initial};
+ for(let i=0;i<2;i++){
+  const candidates=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({...pos,x:pos.x+x,y:pos.y+y})).filter(p=>canStep(battle,target,pos,p)&&direction*(distance(p,caster)-distance(pos,caster))<0);
+  candidates.sort((a,b)=>direction*(distance(a,caster)-distance(b,caster)));if(!candidates.length)break;pos=candidates[0];
+ }
+ return pos.x===initial.x&&pos.y===initial.y?null:pos;
+}
+function plannedImpactBattle(battle, selectedAction, beforeMagnetSide=null) {
+  const result={...battle,grid:{...battle.grid,moveFailures:{}}};
+  const sides=gridSides(battle);
+  for(const id of sides)result.grid[id]={...battle.grid[id]};
+  const impact=selectedAction?.impact;
+  if(!Number.isSafeInteger(impact)||impact<=battle.tick||impact-battle.tick>24)return result;
+  for(let tick=battle.tick+1;tick<=impact;tick++){
+    result.tick=tick;
+    const actions=Object.fromEntries(sides.filter(id=>battle[id].hp>0).flatMap(id=>{
+      const a=battle[id].actions.find(a=>a.status==="pending"&&a.impact===tick&&a.start<=tick&&a.end>=tick);
+      return a?[[id,a]]:[];
+    }));
+    const immediate=Object.fromEntries(Object.entries(actions).filter(([,a])=>a.interrupt==="move"));
+    if(Object.keys(immediate).length)resolveMovement(result,immediate,new Map(),()=>{});
+    // Magnetic motion, like an emergency move, resolves before normal attacks.
+    for(const id of sides){
+      if(tick===impact&&id===beforeMagnetSide)break;
+      const a=actions[id];
+      if(!isMagneticAction(a?.commandId)||!allowsCommand(actorName(id),a.commandId))continue;
+      const target=a.targetSide,response=actions[target];
+      if(!opposingSides(result,id).includes(target)||!result.grid.magneticMarks?.[id]?.[target]||emergencyDodging(response,tick))continue;
+      if(nanashiMagnetDamage(actorName(id))&&response?.commandId==="dodge"&&!response.interrupt)continue;
+      const to=magneticDestination(result,id,target,a.commandId);
+      if(to)result.grid[target]=to;
     }
+    if(tick===impact)break; // Ordinary moves and landings happen *after* impact.
+    const moves=Object.fromEntries(Object.entries(actions).filter(([,a])=>a.interrupt!=="move"));
+    const landings=new Map();
+    for(const [id,a] of Object.entries(moves)){
+      if(a.commandId!=="jumpSlash"||battle[id].actions.some(p=>p.id===a.requiresId&&p.status==="stopped"))continue;
+      if(a.spec?.area==="mageRush"&&actorName(id)==="メイジ"&&!mageChargeBefore(battle,id,a.impact))continue;
+      const from=result.grid[id],target=targetFor(result,id,a.targetSide,from,true);
+      const landing=jumpLanding(result,id,target,from,a.landing,a.manualLanding);
+      if(landing)landings.set(id,landing);
+    }
+    resolveMovement(result,moves,landings,()=>{});
   }
-  return from;
+  result.tick=battle.tick;
+  return result;
+}
+function plannedImpactOrigin(battle, side, selectedAction) {
+  return plannedImpactBattle(battle,selectedAction).grid[side];
 }
 
 function fireCells(from, grid) {
@@ -4222,32 +4260,39 @@ function resolveMovement(battle, actions, landings, report) {
   }
 }
 
-function enemyThreats(battle, perspective = "player") {
-  if (battle.phase === "finished") return [];
-  const { grid, tick } = battle;
-  return opposingSides(battle, perspective).flatMap(side => {
-    const action = battle[side].actions.find(item => item.status === "pending" && item.start <= tick + 1 && item.impact > tick);
-    if(action?.spec?.area==="nanashiHarvest")return [{side,action,cells:footprint(plannedImpactOrigin(battle,side,action)).flatMap(pos=>cellsAround(pos,nearOffsets,grid))}];
-    if(action?.spec?.pattern)return [{side,action,cells:stagePatternCells(grid,action.patternOrigin||plannedImpactOrigin(battle,side,action),action.spec,action.patternAxis)}];
-    if(action?.spec?.area==='mageFan')return [{side,action,cells:mageFanArea(battle,side,action,plannedImpactOrigin(battle,side,action)).cells}];
-    if(action?.spec?.area==="ray"){
-      const from=grid[side],target=targetFor(battle,side,action.targetSide,from,true);
-      const aim=target&&footprint(grid[target]).filter(p=>straight(from,p,action.spec.range)).sort((a,b)=>distance(a,from)-distance(b,from))[0];
-      return [{side,action,cells:aim?(action.spec.concentrated?footprint(grid[target]):rayCells(from,aim,grid,action.spec.range)):[]}];
-    }
-    if(action?.spec?.area==='mageRush'){const from=plannedImpactOrigin(battle,side,action),target=targetFor(battle,side,action.targetSide,from,true);return [{side,action,cells:mageRushPath(from,jumpLanding(battle,side,target,from,action.landing,action.manualLanding))}];}
-    // Foxfire covers the full square, not the standard flame offsets.
-    if(action?.spec?.area==="fox")return [{side,action,cells:foxCells(plannedImpactOrigin(battle,side,action),grid,action.spec.radius)}];
-    if(action?.spec?.nayutaEmbers)return [{side,action,cells:nayutaEmberCells(plannedImpactOrigin(battle,side,action),grid)}];
-    if (action?.commandId === "fire") return [{ side, action, cells: fireCells(grid[side], grid) }];
-    if (action?.commandId === "heavy" || action?.commandId === "quick") {
-      return [{ side, action, cells: footprint(grid[side]).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(grid[side],p)) }];
-    }
-    return [];
+// All previews below consume the same geometric helpers as attackTargets.
+// Ranged single-target attacks warn the actual target footprint, not adjacent cells.
+function attackPreviewCells(battle,side,action){
+  const {grid}=battle,from=grid[side],spec=action?.spec;
+  if(!from||!spec||!spec.damage)return [];
+  const target=targetFor(battle,side,action.targetSide,from,true);
+  if(spec.area==="nanashiHarvest")return footprint(from).flatMap(pos=>cellsAround(pos,nearOffsets,grid)).filter(p=>!overlap(from,p));
+  if(spec.pattern)return stagePatternCells(grid,action.patternOrigin||from,spec,action.patternAxis);
+  if(spec.area==="mageFan")return mageFanArea(battle,side,action,from).cells;
+  if(spec.area==="mageRush")return mageRushPath(from,jumpLanding(battle,side,target,from,action.landing,action.manualLanding));
+  if(spec.area==="fox")return foxCells(from,grid,spec.radius);
+  if(spec.nayutaEmbers)return nayutaEmberCells(from,grid);
+  if(spec.area==="ray"||spec.range){
+    const aim=target&&footprint(grid[target]).filter(p=>straight(from,p,spec.range)).sort((a,b)=>distance(from,a)-distance(from,b))[0];
+    if(!aim)return [];
+    return spec.area==="ray"&&!spec.concentrated?rayCells(from,aim,grid,spec.range):footprint(grid[target]);
+  }
+  if(action.commandId==="fire")return fireCells(from,grid);
+  if(action.commandId==="jumpSlash")return target&&jumpLanding(battle,side,target,from,action.landing,action.manualLanding)?footprint(grid[target]):[];
+  if(action.commandId==="heavy"||action.commandId==="quick")return footprint(from).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(from,p));
+  return [];
+}
+function enemyThreats(battle,perspective="player"){
+  if(battle.phase==="finished")return [];
+  return opposingSides(battle,perspective).flatMap(side=>{
+    const action=battle[side].actions.find(a=>a.status==="pending"&&a.start<=battle.tick+1&&a.impact>battle.tick);
+    if(!action?.spec?.damage)return [];
+    const projected=plannedImpactBattle(battle,action);
+    return [{side,action,cells:attackPreviewCells(projected,side,action)}];
   });
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,mageFanArea,fireCells,fireReaches,attackTargets,resolveMovement,enemyThreats,patternAxis,stagePatternCells});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,plannedImpactBattle,mageFanArea,fireCells,fireReaches,attackTargets,attackPreviewCells,magneticDestination,resolveMovement,enemyThreats,patternAxis,stagePatternCells});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -4358,7 +4403,7 @@ function rainFinalProtectFromEmbers(b,tick){
 }
 
 const { footprint, overlap, cellName,
-  MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, PARTY_SIDES, FOE_SIDES,
+  MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, plannedImpactBattle, magneticDestination, PARTY_SIDES, FOE_SIDES,
   clearCell, canStep, canClimb, attackTargets, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
@@ -4507,16 +4552,7 @@ function setAutomatic(battle, side, automatic) {
 }
 
 function markedTargets(battle,side){return opposingSides(battle,side).filter(id=>battle.grid.magneticMarks?.[side]?.[id]);}
-function magneticDestination(battle,side,target,kind="magnet",caster=battle.grid[side],initial=battle.grid[target]){
- if(!caster||!initial)return null;
- const direction=kind==="repel"?-1:1;
- let pos={...initial};
- for(let i=0;i<2;i++){
-  const candidates=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>({...pos,x:pos.x+x,y:pos.y+y})).filter(p=>canStep(battle,target,pos,p)&&direction*(distance(p,caster)-distance(pos,caster))<0);
-  candidates.sort((a,b)=>direction*(distance(a,caster)-distance(b,caster)));if(!candidates.length)break;pos=candidates[0];
- }
- return pos.x===initial.x&&pos.y===initial.y?null:pos;
-}
+
 function magneticForecasts(battle){
  if(battle.phase==="finished")return [];
  const forecasts=[];
@@ -4524,8 +4560,10 @@ function magneticForecasts(battle){
   if(!battle[side].hp)continue;
   const a=battle[side].actions.find(x=>isMagneticAction(x.commandId)&&x.status==="pending"&&x.impact>battle.tick);
   if(!a||!markedTargets(battle,side).includes(a.targetSide))continue;
-  const caster=plannedImpactOrigin(battle,side,a),from=plannedImpactOrigin(battle,a.targetSide,a);
-  const to=magneticDestination(battle,side,a.targetSide,a.commandId,caster,from);
+  const response=battle[a.targetSide].actions.find(x=>x.status==="pending"&&x.impact===a.impact);
+  if(emergencyDodging(response,a.impact)||nanashiMagnetDamage(actorName(side))&&response?.commandId==="dodge"&&!response.interrupt)continue;
+  const projected=plannedImpactBattle(battle,a,side),caster=projected.grid[side],from=projected.grid[a.targetSide];
+  const to=magneticDestination(projected,side,a.targetSide,a.commandId,caster,from);
   const damage=nanashiMagnetDamage(actorName(side));
   if(to||damage)forecasts.push({side,target:a.targetSide,to:to||from,blocked:!to,damage,kind:a.commandId,impact:a.impact});
  }
@@ -4635,7 +4673,8 @@ function setQueuedTarget(battle, side, target) {
   action.targetSide = target;
   if (action.commandId === "jumpSlash" && action.spec?.area!=="mageRush") {
     action.manualLanding = false;
-    action.landing = jumpLanding(battle, side, target);
+    const projected=plannedImpactBattle(battle,action);
+    action.landing = jumpLanding(projected,side,target);
   }
   return true;
 }
@@ -4644,9 +4683,9 @@ function setQueuedLanding(battle, side, destination) {
   const action = editableAttack(battle, side);
   if (action?.commandId !== "jumpSlash" || !destination) return false;
   const rush = action.spec?.area === "mageRush";
-  const from = rush ? plannedImpactOrigin(battle, side, action) : battle.grid[side];
-  const target = targetFor(battle, side, action.targetSide, from,true);
-  if ((!rush && !target) || !jumpLandingCandidates(battle, side, target, from)
+  const projected=plannedImpactBattle(battle,action),from=projected.grid[side];
+  const target = targetFor(projected, side, action.targetSide, from,true);
+  if ((!rush && !target) || !jumpLandingCandidates(projected, side, target, from)
     .some(cell => cell.x === destination.x && cell.y === destination.y)) return false;
   action.landing = { x: destination.x, y: destination.y };
   action.manualLanding = true;
@@ -4704,7 +4743,7 @@ function interruptThreats(battle,side,tick,windup=false){
    const action=activeAction(battle[id],tick);
    if(!action||action.interrupt||action.status!=="pending"||!(action.spec||COMMANDS[action.commandId])?.damage||
       (windup?action.impact<=tick:action.impact!==tick))return [];
-   if(!windup&&!attackTargets(battle,id,action).includes(side))return [];
+   if(!windup&&!attackTargets(plannedImpactBattle(battle,action),id,action).includes(side))return [];
    return [{id,action,damage:(action.spec||COMMANDS[action.commandId]).damage}];
  });
 }
@@ -5735,8 +5774,8 @@ function advanceGrid(battle, tick) {
    const rushLandings=new Map([...landings].filter(([id])=>actions[id]?.spec?.area==='mageRush'));
    const jessicaOrigin=jessicaLesson?battle.grid.player:null;
    if(!ending||practice?.unlimited)resolveMovement(battle,postMoves,landings,message=>reportGrid(battle,message));
-   if(jessicaLesson&&battle.grid.jessicaMovementTick===tick&&(jessicaOrigin.x!==battle.grid.player.x||jessicaOrigin.y!==battle.grid.player.y))battle.grid.jessicaMoved=true;
    else if(rushLandings.size)resolveMovement(battle,Object.fromEntries([...rushLandings.keys()].map(id=>[id,actions[id]])),rushLandings,message=>reportGrid(battle,message));
+   if(jessicaLesson&&battle.grid.jessicaMovementTick===tick&&(jessicaOrigin.x!==battle.grid.player.x||jessicaOrigin.y!==battle.grid.player.y))battle.grid.jessicaMoved=true;
    if(battle.grid.nayutaEmbers){
      const embers=battle.grid.nayutaEmbers;
      for(const side of sides){
@@ -6117,7 +6156,7 @@ function chooseEnemyAction(view, canChoose) {
 };
 factories["battle/grid-ui.js"]=function(exports,use){
 const {
-  GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, plannedImpactOrigin, mageFanArea,
+  GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, plannedImpactOrigin, plannedImpactBattle, attackPreviewCells, mageFanArea,
   gridSides, teamOf, footprint, jumpLandingCandidates, jumpLanding, targetFor, cellName:rangeCellName
 }=use("battle/grid-rules.js");
 const { COMMANDS, canReserve, isManual, magneticForecasts,editableAttack }=use("battle/rules.js");
@@ -6226,25 +6265,28 @@ function bindBattleGrid({
     if(battle.phase==="finished"&&!feedback.hidden)showMove("");
     const editing = manual ? editableAttack(battle, controlled) : null;
     const rush = editing?.spec?.area === "mageRush";
-    const landingOrigin = rush ? plannedImpactOrigin(battle, controlled, editing) : battle.grid[controlled];
-    // A future committed cone can be previewed even during the earlier
-    // movement; this does not make it retargetable outside the current rule.
+    // A future committed cone can be previewed even during earlier moves.
+    // Predict both the actor and the target at the actual impact slot.
     const fanAction=(editing?.spec?.area==="mageFan"?editing:null)??(manual&&!editing?
       battle[controlled].actions.find(a=>a.status==="pending"&&a.impact>battle.tick&&a.spec?.area==="mageFan"):null);
-    const fan=fanAction?mageFanArea(battle,controlled,fanAction,plannedImpactOrigin(battle,controlled,fanAction)):null;
+    const projected=editing||fanAction?plannedImpactBattle(battle,editing||fanAction):battle;
+    const landingOrigin=projected.grid[controlled];
+    const fan=fanAction?mageFanArea(projected,controlled,fanAction,landingOrigin):null;
     const previewTarget = fan ? fan.target :
-      targetFor(battle,controlled,editing?.targetSide||selected,landingOrigin,!editing||editing.spec?.damage>0);
+      targetFor(projected,controlled,editing?.targetSide||selected,landingOrigin,!editing||editing.spec?.damage>0);
     const previewing = !!(editing||fan);
     const imminent = previewing && battle.phase === "running" && (editing||fanAction).impact === battle.tick + 1;
     const landingOptions = editing?.commandId === "jumpSlash" && (rush || previewTarget)
-      ? jumpLandingCandidates(battle, controlled, previewTarget, landingOrigin) : [];
+      ? jumpLandingCandidates(projected, controlled, previewTarget, landingOrigin) : [];
     const landing = landingOptions.length
-      ? jumpLanding(battle, controlled, previewTarget, landingOrigin, editing.landing, editing.manualLanding) : null;
+      ? jumpLanding(projected, controlled, previewTarget, landingOrigin, editing.landing, editing.manualLanding) : null;
     const landingKey = landing && cellName(landing);
     const candidateKeys = new Set(landingOptions.map(cellName));
     const queued=battle[controlled].actions.find(a=>a.status==="pending"&&a.spec?.area==="fox");
     const profile=actorName(controlled),from=plannedPosition(battle,controlled),to=previewTarget&&battle.grid[previewTarget];
-    const aimCells=new Set((editing?.spec?.nayutaEmbers?nayutaEmberCells(plannedImpactOrigin(battle,controlled,editing),battle.grid):fan?fan.cells:rush?mageRushPath(landingOrigin,landing):profile==="那由多"&&queued?foxCells(from,battle.grid,3):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
+    const committed=editing?.spec?.damage?editing:fanAction??queued;
+    const aimProjected=committed?(committed===editing||committed===fanAction?projected:plannedImpactBattle(battle,committed)):battle;
+    const aimCells=new Set((committed?attackPreviewCells(aimProjected,controlled,committed):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
