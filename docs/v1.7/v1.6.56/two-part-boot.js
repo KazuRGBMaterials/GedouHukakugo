@@ -3591,7 +3591,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=ep01sprite1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=challenge1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.6.56/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=ep01sprite1227&t='+t+draft}return '../v1.6.56/two-part-encounter.html?grid=1&rev=kanzashi1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.6.56/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.6.56/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3713,11 +3713,12 @@ const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
  if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
- if(hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}}
+ if(n==='那由多'&&!maskFace&&!nayutaHasKanzashi(data,state)&&window.GedouDedicatedDialogueCast?.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,nayutaKanzashi:false}))return;
+ if((n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}}
  const expression=n===speaker?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,expression,'bust');
- if(spec?.transparent&&!maskFace){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
- const key=n+'|neutral';
- const smallSprite=['コロ','メイ','クリーチャー'].includes(n);
+ if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent&&!maskFace){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
+ const key=n+'|neutral'+(n==='那由多'&&!nayutaHasKanzashi(data,state)?'|no-kanzashi':'');
+ const smallSprite=['コロ','メイ','クリーチャー'].includes(n)||n==='那由多'&&!nayutaHasKanzashi(data,state);
  if(!sprites.has(key)){const im=new Image();im.src=smallSprite?gameDirector.assets.fieldFrame(n,1):gameDirector.assets.standing(n,'neutral');sprites.set(key,im)}
  const im=sprites.get(key);if(!im.complete||!im.naturalWidth)return;
  ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;
@@ -3983,7 +3984,7 @@ let hellorCinematicSheet=null;
 function warmHellorCinematic(){
  if(hellorCinematicSheet)return hellorCinematicSheet;
  const im=new Image();im.decoding='async';
- im.src=new URL('./rain-bun/hellor-barrier-cinematic-left.webp?v=1227',location.href).href;
+ im.src=new URL('./rain-bun/hellor-barrier-cinematic-left-no-kanzashi.webp?v=1227',location.href).href;
  hellorCinematicSheet=im;return im;
 }
 function paintHellorCinematic(c,t){
@@ -4468,15 +4469,15 @@ function cast(t){
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
-   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
+   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
   const miniRetort=!dedicated&&n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
   const animated=councilDrawn||special||miniRetort||dedicated||(
-    hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1)
+    (n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1)
   );
-  if(!animated){if(spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
+  if(!animated){if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
@@ -5087,10 +5088,20 @@ function visitField(place){
  $('exit').textContent='元の場面へ';$('travel-field').textContent='ワールドマップ';$('travel-field').hidden=false;
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
- const bridge={revisit:true,event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
+ const bridge={revisit:true,nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
+}
+// The kanzashi is a story costume, derived from the gift event rather than a save flag.
+function nayutaHasKanzashi(chapters, progress){
+ if(!progress||!Number.isInteger(progress.c)||progress.c<7)return false;
+ if(progress.c>7)return true;
+ const rows=chapters[7]?.events||[];
+ const awarded=rows.findIndex(row=>row.includes('ロザは何度も射的に挑戦した。')&&/簪|かんざし/.test(row)&&row.includes('手に入れた'));
+ const callback=rows.findIndex(row=>row==='時系列｜夏祭りの後　／　居住区');
+ const acquire=awarded>=0?awarded:callback;
+ return acquire>=0&&progress.i>=acquire;
 }
 function nayutaTrainingComplete(chapters,progress){
  const chapter=chapters[11];
@@ -5117,7 +5128,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);

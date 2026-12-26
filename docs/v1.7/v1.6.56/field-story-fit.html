@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#101a20" />
   <script src="../v1.6.54/mob-art.js"></script>
   <script src="../v1.6.56/koro-scene-art.js?v=1"></script>
-  <script src="../v1.6.56/nayuta-dialogue-scene.js?v=3"></script>
+  <script src="../v1.6.56/nayuta-dialogue-scene.js?v=kanzashi1227"></script>
   <script src="../v1.6.54/author-field-data.js?v=1"></script>
   
   <base href="../" />
@@ -491,7 +491,7 @@ import { createFieldVisualPort, setupFieldControls, installFieldLayeredRenderers
 import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=17';
 import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1';
-import {createFieldAuthored} from './v1.6.56/field-authored-enemy.js?v=1';
+import {createFieldAuthored} from './v1.6.56/field-authored-enemy.js?v=kanzashi1227';
  import {createFieldStoryBodies} from './v1.6.56/field-story-bodies.js?v=1';
 import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=3';
 import {createFieldEnemyGait} from './v1.6.56/field-enemy-walk.js?v=1';
@@ -511,7 +511,7 @@ import {campaignMap,drawCampaignGround} from './v1.6.9/field-maps.js?v=1';
 import {finalHorizonScene,paintFinalHorizon,createFinalHorizonTrail,paintFinalHorizonLight} from './v1.6.56/final-horizon-field.js?v=dawn1227';
 import {STORY_RUNWAY,prepareRunwayApproach,paintRunwayTile,paintRunwayApproach} from './v1.6.56/field-runway.js?v=earlyfield1227';
 import {createProximityTracker,fieldBattleMap} from './v1.6.31/field-engagement.js';
-import {createFieldBattlePort} from './v1.6.56/field-battle-port.js?v=common1226';
+import {createFieldBattlePort} from './v1.6.56/field-battle-port.js?v=kanzashi1227';
 import {loadFieldTextures,paintFieldHD} from './v1.6.31/field-hd.js';
 import {fieldArtScale,paintCinematicField} from './v1.6.39/field-cinematic.js?v=1';
 import {createJessicaTrainingStation} from './v1.6.54/jessica-training-station.js?v=1';
@@ -772,7 +772,14 @@ function drawCast(ctx,player,options={}){
  const walking=player.moving&&!options.airborne;
  const pose=walking?WALK_SPEC.poses[Math.floor(Math.max(0,t)*10)%3]:0;
  const x=Math.round(player.x-w/2),y=Math.round(player.y-h+FIELD_AVATAR_SIZE.baselineOffset);
- if(carryingNayuta&&window.GedouNayutaScene?.drawWalk(ctx,x+w/2,y+h,h,player.facing,{walking,time:t,rozaHeight:h/45*fieldStature('ロザ',47)}))return true;
+ if(carryingNayuta){
+  if(window.GedouNayutaScene?.drawWalk(ctx,x+w/2,y+h,h,player.facing,{walking,time:t,rozaHeight:h/45*fieldStature('ロザ',47)}))return true;
+  // The safe temporary drawing also keeps the rider visible while the paired sheet loads.
+  if(frameFor('ロザ',player.facing,pose,x,y,w,h,ctx,walking?t:null)){
+   const riderH=h*.68,riderW=w*.68,riderX=x+(w-riderW)*.5+(player.facing.includes('W')?-1:1)*w*.07,riderFeet=y+h*.24;
+   frameFor('那由多',player.facing,0,riderX,riderFeet-riderH,riderW,riderH,ctx);return true;
+  }
+ }
  if(heroName==='メイジ'){
   if(oldPort.isLayered()&&mageUnarmedVisual?.draw(ctx,player,h,FIELD_AVATAR_SIZE.baselineOffset))return true;
   const drawn=(awakeMageVisual&&options.combatPose!==true&&awakeMageVisual.draw(ctx,player.facing,pose,x,y,w,h,walking?t:null,player.y+FIELD_AVATAR_SIZE.baselineOffset))||(oldPort.isLayered()&&battleBodies.draw(ctx,heroName,player.facing,pose,x,y,w,h,walking?t:null,{feet:player.y+FIELD_AVATAR_SIZE.baselineOffset,combat:options.combatPose===true}))||oldPort.draw(ctx,player,options);

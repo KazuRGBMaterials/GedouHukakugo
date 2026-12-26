@@ -61,7 +61,7 @@ export function createFieldAuthored(win=window,{stableHeight=false}={}){
  }
  function sheet(f){
   if(!f||!/^[-.a-zA-Z0-9_]+\.webp$/.test(f.file))return null;
-  if(!images.has(f.file)){const im=new win.Image();im.decoding='async';im.src=new URL(f.file,url).href;images.set(f.file,im);}
+  if(!images.has(f.file)){const im=new win.Image();im.decoding='async';const file=win.parent?.shakudo?.nayutaKanzashi===false&&/^nayuta-one-tail-(stand|actions|victory)\.webp$/.test(f.file)?new URL('../v1.6.54/sprite-art/'+f.file.replace(/\.webp$/,'-no-kanzashi.webp'),import.meta.url):new URL(f.file,url);im.src=file.href;images.set(f.file,im);}
   const im=images.get(f.file);
   return im.complete&&im.naturalWidth>=f.x+f.w&&im.naturalHeight>=f.y+f.h?im:null;
  }
