@@ -217,3 +217,5 @@ check(html.includes("const occupant = forgottenFighterName(battle,id) ??"),"grid
 check(art.forgottenCombatText(lostNamesBattle,"メイジ MAGE ［メイジ］ [M-AGE]") === "[Null] [Null] [Null] [Null]","all Japanese/English name variants converted without duplicate brackets");check(art.forgottenCombatText(setup(),"メイジ MAGE")==="メイジ MAGE","fresh battle names stay unchanged");
 
 check(art.forgottenCombatText(lostNamesBattle,"IMAGE MAGE")==="IMAGE [Null]","English name replacement does not change unrelated words");
+
+check(html.includes("applyForgottenLabels(battle,dialog);"),"burn animation card and captions refresh forgotten names immediately");

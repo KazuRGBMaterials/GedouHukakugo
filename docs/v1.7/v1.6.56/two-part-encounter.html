@@ -2094,10 +2094,12 @@ const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;let o
 
 // Presentation only. Preserve canonical actor IDs, mechanics, and underlying dialogue.
 // Reversible even on retry; static labels restore if the memory is no longer lost.
-const forgottenLabelOriginals=new WeakMap(),forgottenAttributeOriginals=new WeakMap();
+const forgottenLabelOriginals=new WeakMap(),forgottenAttributeOriginals=new WeakMap(),forgottenRoots=new WeakSet();
 function applyForgottenLabels(battle,root){
  if(!root||!document.createTreeWalker)return;
  const active=!!forgottenFighterName(battle,"player")||!!forgottenFighterName(battle,"enemy")||finalBurnState(battle)?.used.includes("ep02");
+ if(!active&&!forgottenRoots.has(root))return;
+ if(active)forgottenRoots.add(root);else forgottenRoots.delete(root);
  const walk=document.createTreeWalker(root,4);let n;
  while((n=walk.nextNode())){
   if(n.parentElement?.closest("script,style"))continue;
@@ -2982,6 +2984,7 @@ const algenonBurnUI=burnFight?(()=>{
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
   confirm.disabled=burning||complete||!chosen||used||!(finalBurnCanChoose(battle,chosen.id)||canTryRain);
+  applyForgottenLabels(battle,dialog);
   // Final blank view is handled above; never reconstruct the last memory card.
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
@@ -3007,7 +3010,7 @@ const algenonBurnUI=burnFight?(()=>{
   audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
   const message=forgottenCombatText(battle,burnAfterMessage(result))+(sixBurnExhausted(finalBurnState(battle))?"\n"+fighterName(battle,"player")+"「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
-  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";finalMoment=!!finalBurnComplete(battle);refresh();if(!finalMoment)choiceText.textContent=message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
+  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";finalMoment=!!finalBurnComplete(battle);refresh();if(!finalMoment)choiceText.textContent=message;applyForgottenLabels(battle,dialog);},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;

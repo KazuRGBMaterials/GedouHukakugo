@@ -4671,7 +4671,8 @@ function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}e
 function storyMemoryText(text){
  if(typeof text!=="string"||rainRoute||!state||state.c<13)return text;
  const used=state.burnedChoices||[],lost=state.lostEpisodes||[];
- return used.includes('ep01')||lost.includes(1)?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,'[Null]'):text;
+ let out=used.includes('ep01')||lost.includes(1)?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,'[Null]'):text;
+ if(used.includes('algenon')||(state.lost||[]).includes('アルゲノン'))out=out.replaceAll('アルゲノン','Unknown');return out;
 }
 function applyDirection(l,say,name,nav){
  name.textContent=storyMemoryText(name.textContent);say.textContent=storyMemoryText(say.textContent);
