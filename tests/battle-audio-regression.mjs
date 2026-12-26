@@ -1,0 +1,30 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const root=process.argv[2]||'docs/v1.7/v1.6.56/';
+const b=readFileSync(root.replace(/\/$/,'')+'/two-part-boot.js','utf8');
+const d=readFileSync(root.replace(/\/$/,'')+'/battle-deps.js','utf8');
+const groundPatch=b.slice(b.indexOf('function groundLoopOffset('),b.indexOf('const draftMode=',b.indexOf('function groundLoopOffset(')));
+const q1Patch=d.slice(d.indexOf('function Q1('),d.indexOf('var g2=',d.indexOf('function Q1(')));
+assert(groundPatch.includes('function finishRainMusic'));assert(q1Patch.includes('function Q1'));
+const groundMock=`const LOOP_START=39.58199546485261,LOOP_END=186.556462585034;
+let rainRoute=true,rainMusic=null,rainMusicStarted=false,groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false,rainNativePending=false,audible=true,mode='battle',ac;
+const document={hidden:false,body:{dataset:{}}},location={href:'https://example.com/boot.html'},URL=function(input){this.href=input;};
+let allowPlay=false,starts=[],plays=0,sources=0;
+class Audio{constructor(){this.paused=true;this.currentTime=0;this.events={}}setAttribute(){}addEventListener(k,f){this.events[k]=f;}play(){plays++;if(!allowPlay)return Promise.reject(Error('NotAllowedError'));this.paused=false;return Promise.resolve();}pause(){this.paused=true;}}
+const fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(10)});
+let makeAC=()=>({state:'suspended',currentTime:0,decodeAudioData:async()=>({duration:200}),createGain:()=>({gain:{},connect(){},disconnect(){}}),createBufferSource:()=>({connect(){},disconnect(){},start(t,o){starts.push(o);sources++},stop(){sources--}})});
+const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
+let results=[];function check(k,v){results.push([k,!!v]);}`;
+const groundTest=`startRainMusic();await flush();check('initial blocked then remains retryable',!rainSource&&rainMusic.paused&&plays===1);
+allowPlay=true;ac=makeAC();startRainMusic();await flush();check('native plays while decoded context suspended',!!rainBuffer&&!rainSource&&!rainMusic.paused);
+rainMusic.currentTime=55;ac.state='running';updateRainMusic();await flush();check('transfer to WebAudio at exact time, no overlap',sources===1&&rainMusic.paused&&starts.at(-1)===55);
+ac.currentTime=10;groundPaused=true;updateRainMusic();check('manual pause offset',sources===0&&rainOffset===65);groundPaused=false;updateRainMusic();check('resume not rewind',sources===1&&starts.at(-1)===65);
+audible=false;updateRainMusic();check('sound off',sources===0&&rainMusic.paused);audible=true;updateRainMusic();check('sound on',sources===1);document.hidden=true;updateRainMusic();check('visibility hidden',sources===0);document.hidden=false;updateRainMusic();check('visible resumes',sources===1);
+ac.state='interrupted';ac.currentTime+=5;updateRainMusic();await flush();check('interrupted context native fallback',sources===0&&!rainMusic.paused&&rainMusic.currentTime===70);
+rainMusic.currentTime=187;rainMusic.events.timeupdate();check('fallback loops at correct marker',rainMusic.currentTime===LOOP_START);
+finishRainMusic();check('end resets track',!rainMusicStarted&&sources===0&&rainMusic.paused&&rainMusic.currentTime===0&&rainOffset===0);return results;`;
+const q1Mock=`let allow=false,starts=0,active=0,decodeResolve;const document={hidden:false,getElementById:()=>null};const console={warn(){}};const t={src:'existing.wav',paused:true,readyState:3,currentTime:0,addEventListener(){},play(){if(!allow)return Promise.reject(new Error('NotAllowedError'));this.paused=false;return Promise.resolve()},pause(){this.paused=true}};const window={AudioContext:class {constructor(){this.state='running';this.sampleRate=100;this.destination={}}createGain(){return {gain:{},connect(){}}}createBuffer(){return{getChannelData(){return new Float32Array(10)}}}createBufferSource(){return{connect(){},start(){starts++;active++},stop(){active--}}}decodeAudioData(data,ok){decodeResolve=ok}resume(){this.state='running';return Promise.resolve()}}};const fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)});const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};`;
+const q1Test=`const a=Q1(t);a.setMusic(true);a.unlock();await flush();let result=[['blocked initially',t.paused&&!active&&typeof decodeResolve==='function']];allow=true;a.unlock();await flush();result.push(['trusted retry native plays',!t.paused&&!active]);decodeResolve({duration:100});await flush();result.push(['no double after decode',!t.paused&&!active]);a.setEnabled(false);result.push(['mute stops',t.paused&&!active]);a.setEnabled(true);await flush();result.push(['enable resumes',!t.paused&&!active]);document.hidden=true;a.syncMusic();result.push(['hidden stops',t.paused&&!active]);document.hidden=false;a.syncMusic();await flush();result.push(['visible resumes',!t.paused&&!active]);return result;`;
+const results=[...await new Function(`return (async()=>{${groundMock}\n${groundPatch}\n${groundTest}})()`)(),...await new Function(`return (async()=>{${q1Mock}\n${q1Patch}\n${q1Test}})()`)()];
+for(const [label,ok] of results){console.log((ok?'PASS ':'FAIL ')+label);assert.equal(ok,true,label);}
+console.log(`${results.length}/${results.length} PASS`);

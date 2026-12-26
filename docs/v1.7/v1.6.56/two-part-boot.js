@@ -3156,6 +3156,7 @@ const ririOpening=reordered;
  const authorCatalogOnly=finaleParams.get('view')==='author-catalog';
  const trialMode=finaleParams.get('view')==='trial'||!!authorMode;
  let fullRun=false,rainRoute=false,rainMusic=null,rainMusicStarted=false,rainCueSeen=new Set(),groundPaused=false,rainBytes=null,rainBuffer=null,rainSource=null,rainGain=null,rainOffset=0,rainAt=0,rainFallback=false,rainDecoding=false;
+ let rainNativePending=false;
  const LOOP_START=39.58199546485261,LOOP_END=186.556462585034;
  const rainTitle=()=>{const u=new URL(authorMode?'./live-author.html':'./two-part-index.html',location.href);if(finaleParams.get('qa')==='1')u.searchParams.set('qa','1');location.assign(u.href);};
  const startGround=()=>data[11].events.findIndex(e=>e.startsWith('時系列｜一方、地上'));
@@ -3259,28 +3260,12 @@ const kanzashiRows=[
  }
 }
 const rainClear=()=>{try{return gate.cleared(localStorage)}catch{return false}};
- function prepareRainTrack(){
-  if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);
-  rainMusic=new Audio(url.href);rainMusic.preload='auto';rainMusic.volume=.62;
-  rainMusic.addEventListener('ended',()=>{if(rainMusicStarted&&rainFallback){rainMusic.currentTime=LOOP_START;updateRainMusic()}});
-  rainMusic.addEventListener('timeupdate',()=>{if(rainMusicStarted&&rainFallback&&rainMusic.currentTime>=LOOP_END)rainMusic.currentTime=LOOP_START;});
-  rainBytes=fetch(url).then(r=>{if(!r.ok)throw Error('BGM '+r.status);return r.arrayBuffer()}).catch(()=>null);
- }
- function pauseRainTrack(){
-  if(rainSource){const offset=rainOffset+(ac.currentTime-rainAt);rainOffset=offset<LOOP_END?offset:LOOP_START+(offset-LOOP_START)%(LOOP_END-LOOP_START);try{rainSource.stop()}catch{}rainSource.disconnect();rainSource=null;}rainMusic?.pause();
- }
- function updateRainMusic(){
-  if(!rainMusicStarted)return;
-  if(!audible||document.hidden||groundPaused||!rainRoute||mode==='end'){pauseRainTrack();return;}
-  if(rainBuffer&&ac?.state==='running'){
-    if(!rainSource){rainGain??=ac.createGain();rainGain.gain.value=.62;rainGain.disconnect();rainGain.connect(ac.destination);rainSource=ac.createBufferSource();rainSource.buffer=rainBuffer;rainSource.loop=true;rainSource.loopStart=LOOP_START;rainSource.loopEnd=Math.min(LOOP_END,rainBuffer.duration);rainSource.connect(rainGain);rainAt=ac.currentTime;rainSource.start(0,Math.min(rainOffset,rainBuffer.duration-.01));}
-  }else if(rainFallback&&rainMusic?.paused){rainMusic.play().catch(()=>{});}
- }
- function startRainMusic(){
-  prepareRainTrack();rainMusicStarted=true;
-  if(!rainDecoding&&!rainBuffer&&!rainFallback){rainDecoding=true;rainBytes.then(async bytes=>{try{if(!bytes||!ac)throw Error('WebAudio unavailable');rainBuffer=await ac.decodeAudioData(bytes.slice(0));if(rainBuffer.duration<LOOP_END-0.1)throw Error('BGM duration');}catch{rainFallback=true;}finally{rainDecoding=false;updateRainMusic();}});}
-  updateRainMusic();
- }
+function groundLoopOffset(v){return v<LOOP_END?Math.max(0,v):LOOP_START+(v-LOOP_START)%(LOOP_END-LOOP_START);}
+function rainAllowed(){return rainMusicStarted&&audible&&!document.hidden&&!groundPaused&&rainRoute&&mode!=='end';}
+function prepareRainTrack(){if(rainBytes)return;const url=new URL('./rain-finale-theme-v4-leadin.mp3',location.href);rainMusic=new Audio(url.href);rainMusic.preload='auto';rainMusic.volume=.62;rainMusic.setAttribute('playsinline','');rainMusic.addEventListener('ended',()=>{if(rainAllowed()&&!rainSource){rainOffset=LOOP_START;rainMusic.currentTime=LOOP_START;updateRainMusic();}});rainMusic.addEventListener('timeupdate',()=>{if(rainAllowed()&&!rainSource&&rainMusic.currentTime>=LOOP_END)rainMusic.currentTime=LOOP_START;});rainBytes=fetch(url).then(r=>{if(!r.ok)throw Error('BGM '+r.status);return r.arrayBuffer()}).catch(()=>null);}
+function pauseRainTrack(){document.body.dataset.groundBgm='paused';if(rainSource){rainOffset=groundLoopOffset(rainOffset+ac.currentTime-rainAt);try{rainSource.stop()}catch{}rainSource.disconnect();rainSource=null;}else if(rainMusic&&!rainMusic.paused){rainOffset=groundLoopOffset(rainMusic.currentTime);}rainMusic?.pause();}
+function updateRainMusic(){if(!rainMusicStarted)return;if(!rainAllowed()){pauseRainTrack();return;}if(rainBuffer&&ac?.state==='running'){if(!rainSource){if(rainMusic&&!rainMusic.paused)rainOffset=groundLoopOffset(rainMusic.currentTime);rainMusic?.pause();rainGain??=ac.createGain();rainGain.gain.value=.62;rainGain.disconnect();rainGain.connect(ac.destination);rainSource=ac.createBufferSource();rainSource.buffer=rainBuffer;rainSource.loop=true;rainSource.loopStart=LOOP_START;rainSource.loopEnd=Math.min(LOOP_END,rainBuffer.duration);rainSource.connect(rainGain);rainAt=ac.currentTime;rainSource.start(0,Math.min(rainOffset,rainBuffer.duration-.01));}document.body.dataset.groundBgm='webaudio';document.body.dataset.groundBgmOffset=String(rainOffset);return;}if(rainSource)pauseRainTrack();if(rainMusic?.paused&&!rainNativePending){try{rainMusic.currentTime=rainOffset;}catch{}rainNativePending=true;document.body.dataset.groundBgm='starting';try{Promise.resolve(rainMusic.play()).then(()=>{if(!rainAllowed()||rainSource)rainMusic.pause();else{document.body.dataset.groundBgm='native';document.body.dataset.groundBgmOffset=String(rainMusic.currentTime);}}).catch(()=>{if(rainAllowed()&&!rainSource)document.body.dataset.groundBgm='retry';}).finally(()=>{rainNativePending=false;});}catch{rainNativePending=false;}}}
+function startRainMusic(){prepareRainTrack();rainMusicStarted=true;if(ac&&!rainDecoding&&!rainBuffer&&!rainFallback){rainDecoding=true;rainBytes.then(async bytes=>{try{if(!bytes)throw Error('BGM unavailable');const decoded=await ac.decodeAudioData(bytes.slice(0));if(decoded.duration<LOOP_END-.1)throw Error('BGM duration');rainBuffer=decoded;}catch{rainFallback=true;}finally{rainDecoding=false;updateRainMusic();}});}updateRainMusic();}
  function finishRainMusic(){rainMusicStarted=false;pauseRainTrack();rainOffset=0;if(rainMusic)rainMusic.currentTime=0;}
 const draftMode=!!authorMode;
 const studioPreview=null;
@@ -3401,9 +3386,9 @@ function syncStoryAudio(){
  }
 function unlockStoryAudio(){
  if(!audible)return;
- try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state==='suspended')ac.resume().catch(()=>{});}}catch{}
+ try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state!=='running')ac.resume().then(()=>{if(rainMusicStarted)updateRainMusic();}).catch(()=>{});}}catch{}
  if(mode==='opening-montage')silentOpening?.sound(true);
- else if(rainMusicStarted)updateRainMusic();else storyMusic?.retry(true);
+ else if(rainMusicStarted)startRainMusic();else storyMusic?.retry(true);
 }
 
 function note(f,d=.14,time=0){
@@ -5005,7 +4990,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,burnedChoices:[...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["ep08"]}[n]||[])))],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>updateRainMusic(),groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,burnedChoices:[...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["ep08"]}[n]||[])))],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);
@@ -5018,6 +5003,12 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   state.burnedChoices=[...new Set([...(state.burnedChoices||[]),...bridge.finalBurnUsed])];
   state.lostEpisodes=[...new Set([...(state.lostEpisodes||[]),...state.burnedChoices.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)))])];
   state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ'].includes(n))])];
+ }
+ // The original four finishing narration rows are now presented in the battle cinematic.
+ // Skip only that exact consecutive group when the cinematic completed; do not reindex saves or edited scenarios.
+ if(!field&&!authorDone&&!linkedMap&&state.c===13&&event[4]==="last"&&bridge.finalBitePresented){
+  const moved=["狭間｜十二の球体がひとつずつ光を失っていく。","狭間｜隠されていた十三個目の球体がメイジを撃った。","狭間｜互いに傷だらけだった。露出した機械の身体で、メイジはなおアルゲノンに迫った。","狭間｜最後にメイジはアルゲノンの喉元に噛みついた。"];
+  if(moved.every((line,j)=>data[13].events[state.i+1+j]===line))state.i+=moved.length;
  }
  window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>authorDone?authorDone():forward(!!linkedMap),0)}}
  if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();

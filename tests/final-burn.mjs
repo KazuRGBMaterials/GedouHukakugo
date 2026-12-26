@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const game=new URL('../docs/v1.7/v1.6.56/',import.meta.url);
 const html=readFileSync(new URL('two-part-encounter.html',game),'utf8');
 const deps=readFileSync(new URL('battle-deps.js',game),'utf8');
-const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,ALL_BURNED_LINE,finalTiltCamera};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
+const H=new Function("DEPS","return "+"(html,bridge,query={})=>{\nconst U=class {constructor(v,base){this.href='https://test/'+String(v);this.pathname=String(v);this.searchParams={get:k=>query[k]??null}}};\nconst P=class{get(k){return query[k]??null}};\nconst window={},location={href:\"https://test/two-part-encounter.html\",search:\"\"};\nconst dep=new Function(\"window\",\"location\",\"URL\",DEPS+\";return GedouBattleDeps;\")(window,location,U);\nconst depDecl=html.slice(html.indexOf(\"  const {isFinalClash\"),html.indexOf(\"  if(self===parent||!parent.shakudo)return;\"));\nconst p=html.slice(html.indexOf(\"// Emergency dodge is\"),html.indexOf(\"const authorBridge=parent.shakudo;\"));\nconst body=html.slice(html.indexOf(\"// Ver1.7 only: Rain\"),html.indexOf('use(\"next/battle/entry.js\");'));\nconst source=depDecl+p+body+\"\\nreturn {r:use('battle/rules.js'),g:use('battle/grid-rules.js'),actorName,characterCommand,MAX_STAMINA,emergencyDodgeRemaining,EMERGENCY_DODGE_COST,magneticForecasts:use('battle/rules.js').magneticForecasts,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery,canUseRozaGift,useRozaGift,burnLossMessage,burnBeforeMessage,burnAfterMessage,rejectRainDestination,ALL_BURNED_LINE,finalTiltCamera,finalTiltMageCamera,finalBurnIncomingMultiplier,advanceFinalWear,ALGENON_FINAL_SPEECH};\";\nreturn new Function(\"dependencies\",\"window\",\"location\",\"URL\",\"URLSearchParams\",\"Image\",\"parent\",source)(dep,window,location,U,P,class{}, {shakudo:bridge});\n}")(deps);
 
 const bridge={c:13,event:["アルゲノン",145,"メイジ",1,"last"]};
 const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,finalBurnComplete,finalBurnFactor,finalBurnWeight,applyFinalBurnHits,finalBurnState,finalBurnRecovery}=H(html,bridge);
@@ -18,14 +18,14 @@ check(ids.length===22&&FINAL_BURNS[0].id==="rain","23 exact options, Rain displa
 check(!commitFinalBurn(b,rain),"Rain rejects initial choice");
 check(b.enemy.hp===1450&&b.player.hp===220,"boss x10 HP, Mage unbuffed");
 const startEnemyHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[startEnemyHit]);
-check(startEnemyHit.damage===780&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from one torrent");
+check(startEnemyHit.damage===3154&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from a vastly stronger torrent");
 for(let i=0;i<5;i++)check(!!commitFinalBurn(b,ids[i]),"opening burn "+(i+1));
 check(finalBurnCanChoose(b,ids[5]),"sixth opening burn remains available");
 check(b.player.maxHp===Math.round(220*1.2**5)&&b.player.finalBurnStamina===Math.round(12*1.2**5*100)/100,"HP/ST compound without rounding drift");
 check(!commitFinalBurn(b,ids[0]),"a consumed option cannot repeat");
 check(!commitFinalBurn(b,rain),"Rain still refuses");
 const hit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[hit]);
-check(hit.damage<b.player.hp,"five opening burns survive torrent");
+check(hit.damage>b.player.hp,"five ally burns are no longer enough to tank torrent");
 for(let i=5;i<22;i++){b.tick++;check(!!commitFinalBurn(b,ids[i]),"burn "+(i+1));}
 check(!finalBurnComplete(b),"not yet complete without Rain");
 check(Math.abs(b.player.finalBurnPower-12.972425181165455)<1e-9,"all 22 non-Rain choices reach 12.97x");
@@ -46,6 +46,9 @@ const seen=new Set(Array.from({length:8},(_,i)=>art.rejectRainDestination(FINAL_
 check(seen.size===8&&!seen.has("rain")&&[...seen].every(id=>!id.startsWith("ep")),"rejection selects random other people rather than adjacent only");
 check(art.rejectRainDestination([spec,possible.find(x=>x.id==="ep01")],"rain",()=>0).id==="ep01","rejection fallback when all other people already lost");
 check(b.player.maxHp===4400&&b.player.finalBurnStamina===240,"final maxima at 20x");
+const powerHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[powerHit]);check(powerHit.damage===832,"Algenon remains dangerous even after all 23 sacrifices");
+const wear=H(html,bridge),wearBattle=wear.r.createBattle(true,{}, {players:1,enemies:1});wearBattle.player.hp=wearBattle.player.maxHp=220;wearBattle.enemy.hp=wearBattle.enemy.maxHp=145;wear.initializeFinalBurn(wearBattle);wear.advanceFinalWear(wearBattle,[{side:"player",damage:26}],[],1);check(wearBattle.grid.finalWear.score===2,"own missed attack wears Mage");wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[{to:"player",damage:100}],2);check(wearBattle.grid.finalWear.score>=5,"Algenon attack and hit deepen damage");const beforeWear=wearBattle.grid.finalWear.score;wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[],2);check(wearBattle.grid.finalWear.score===beforeWear,"wear only increments once per slot");wear.advanceFinalWear(wearBattle,[],[],3);check(wearBattle.grid.finalWear.score===beforeWear,"no wear on idle slot");
+check(wear.ALGENON_FINAL_SPEECH.includes("守ってみろよ英雄ッ"),"author original monologue included");
 const after={from:"player",to:"enemy",damage:26,multiplier:1};check(!applyFinalBurnHits(b,[after])&&after.damage===520,"last memory breaks killing barrier");
 b.player.stamina=80;b.player.recoveryReserved=0; b.player.actions=[];
 check(r.reserve(b,"player","guard"),"enhanced stamina supports reservation");
@@ -57,9 +60,9 @@ const real=setup();real.enemy.actions=[];real.player.actions=[];r.reserve(real,"
 while(real.tick<3&&real.phase==="running")r.advanceBattle(real);
 console.log("Actual unburnt",real.phase,real.outcome,real.player.hp,real.events.slice(0,5));
 check(real.phase==="finished"&&real.outcome==="敗北","real rules: unburnt opening lethal");
-const real2=setup();for(let i=0;i<5;i++)commitFinalBurn(real2,ids[i]);real2.enemy.actions=[];real2.player.actions=[];r.reserve(real2,"enemy","fire",undefined,"player");while(real2.tick<3&&real2.phase==="running")r.advanceBattle(real2);
-console.log("Actual five burns",real2.phase,real2.player.hp,real2.player.maxHp,real2.events.slice(0,5));
-check(real2.phase==="running"&&real2.player.hp>0,"real rules: five burns survive");
+const real2=setup();for(let i=0;i<12;i++)commitFinalBurn(real2,ids[i]);real2.enemy.actions=[];real2.player.actions=[];r.reserve(real2,"enemy","fire",undefined,"player");while(real2.tick<3&&real2.phase==="running")r.advanceBattle(real2);
+console.log("Actual twelve burns",real2.phase,real2.player.hp,real2.player.maxHp,real2.events.slice(0,5));
+check(real2.phase==="running"&&real2.player.hp>0,"real rules: twelve opening burns survive torrent");
 console.log(checks+" final burn assertions passed.");
 const full=setup();full.enemy.actions=[];full.player.actions=[];
 for(let i=0;i<5;i++)commitFinalBurn(full,ids[i]);
@@ -71,7 +74,7 @@ check(full.enemy.hp===1&&full.phase==="running","actual grid damage cannot finis
 check(!!commitFinalBurn(full,"rain"),"actual battle accepts Rain after all others");
 full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
-check(full.enemy.hp===0&&full.outcome==="勝利","actual grid attack defeats Algenon after all 23");
+check(full.enemy.hp===0&&full.outcome==="勝利"&&full.grid.finalBiteTick===full.tick&&full.grid.finalWear.score===16,"actual grid attack triggers last bite and maximal wear after all 23");
 const sixBridge={giftAvailable:true,c:13,event:["六幹部",32,"メイジ",6,"six"]};
 const sx=H(html,sixBridge),rr=sx.r,gg=sx.g;
 function sixSetup(auto=false){if(!gg.FOE_SIDES.includes("enemy5"))gg.FOE_SIDES.push("enemy5","enemy6");
@@ -99,6 +102,7 @@ for(const count of [0,3,5]){
  console.log("SIX AI",count,z.phase,z.outcome,"ticks",z.tick,"hp",z.player.hp,"enemies left",gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length);if(count===0)check(z.outcome==="敗北","six without sacrifices loses under CPU trial");else check(z.player.hp>0&&gg.FOE_SIDES.filter(id=>z[id]?.hp>0).length<6,"six with "+count+" sacrifices survives and defeats multiple enemies under CPU trial");
 }
 
+const tiltMage=sx.finalTiltMageCamera({width:350,height:350,viewportWidth:350,viewportHeight:350,columns:5,rows:5,player:{x:0,y:4}});check(tiltMage.scale>1.6&&tiltMage.x<0&&Math.abs(tiltMage.y)<.01,"final tilt follows Mage and magnifies 3x3 rather than fitting both");
 const all=sixSetup();const candidates=all.grid.finalBurn.allowed;for(const id of candidates){const fresh=sixSetup();check(!!sx.commitFinalBurn(fresh,id),"all 14 eligible individually: "+id);}for(const id of candidates.slice(-5))check(!!sx.commitFinalBurn(all,id),"five selectable within same turn: "+id);check(all.grid.finalBurn.used.length===5&&!sx.finalBurnCanChoose(all,"rain")&&!sx.commitFinalBurn(all,candidates[0]),"limit five; no people and no sixth");
 check(sx.burnLossMessage(sx.FINAL_BURNS.find(c=>c.id==="ep04"))==="メイジは勇気の意味を失った。","courage loss wording");
 for(const choice of sx.FINAL_BURNS){check(sx.burnBeforeMessage(choice).length>0&&sx.burnBeforeMessage(choice)!==sx.burnLossMessage(choice),"separate before/after messages: "+choice.id);}

@@ -1623,7 +1623,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=finalemusic1226b',location.href);
+   const url=new URL('./battle-deps.js?v=finalwear1226',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2085,6 +2085,7 @@ function initializeFinalBurn(b){
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
  const power=finalBurnFactor(used),baseHp=sixFight?SIX_BASE_HP:b.player.maxHp;
  b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:5,newCount:0,baseHp,baseStamina:MAX_STAMINA};
+ if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
  if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*10);
@@ -2146,12 +2147,46 @@ function commitFinalBurn(b,id){
  if(sixBurnExhausted(f))b.events.unshift("メイジ「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
 }
+// Algenon only: his power is lethal early and remains a large threat at full burn.
+// The second term captures the escalating output of the duel after Mage releases his limit.
+const finalBurnIncomingMultiplier=power=>120/Math.max(1,power)+26*Math.max(1,power)/20;
+const FINAL_WEAR_CAP=16;
+function advanceFinalWear(b,releases,hits,tick){
+ if(!finalBurnState(b)?.duel)return;
+ const w=b.grid.finalWear??={score:0,tick:-1};
+ if(w.tick===tick)return;
+ const own=releases.find(r=>r.side==="player"),foe=releases.find(r=>r.side==="enemy");
+ const damage=hits.filter(hit=>hit.to==="player"&&hit.damage>0).reduce((n,hit)=>n+hit.damage,0);
+ const add=(own?(own.damage>=24?2:1):0)+(foe?1:0)+(damage?Math.min(3,1+Math.floor(damage/Math.max(1,b.player.maxHp)*8)):0);
+ if(!add)return;
+ const previous=w.score;w.score=Math.min(FINAL_WEAR_CAP,w.score+add);w.tick=tick;
+ if(previous<4&&w.score>=4)b.events.unshift("メイジの装甲に亀裂が走った。");
+ if(previous<8&&w.score>=8)b.events.unshift("装甲が剥がれ、内部機構が露出していく。");
+ if(previous<12&&w.score>=12)b.events.unshift("メイジの身体が、出力に耐えきれず軋んでいる。");
+ if(previous<16&&w.score>=16)b.events.unshift("満身創痍。残された身体で戦い続ける。");
+}
+function finalTiltMageCamera({width,height,viewportWidth,viewportHeight,columns,rows,player}){
+ const cw=width/columns,ch=height/rows,k=Math.SQRT1_2;
+ // Three cells across before rotation; diagonal corners intentionally extend beyond the rectangular viewport.
+ const scale=Math.min(4,Math.min(viewportWidth/(cw*3),viewportHeight/(ch*3))*1.08);
+ const x=(player.x+.5)*cw-width/2,y=(player.y+.5)*ch-height/2;
+ return {scale,x:(x-y)*k*scale,y:(x+y)*k*scale};
+}
+const ALGENON_FINAL_SPEECH=Object.freeze([
+ "昔昔あるところにお姫様とその従者がいました……",
+ "一つの物語が終わり幾年の年月が流れた。",
+ "俺達だけが時を超越してここにいるという",
+ "永遠に背を向け泡沫の思い出に殉ずるならばそれもよかろう",
+ "最後に立っているのが貴様ならばな",
+ "守ってみろよ英雄ッ",
+ "過去も未来も飛び越えてすべてが無に還る"
+]);
 function applyFinalBurnHits(b,hits){
  const f=finalBurnState(b);if(!f)return false;
  const power=b.player.finalBurnPower||1;
  for(const h of hits){
   if(h.damage<=0)continue;
-  const mult=f.duel?(h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?30/power:1):
+  const mult=f.duel?(h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?finalBurnIncomingMultiplier(power):1):
        (h.from==="player"&&h.to.startsWith("enemy")?sixBurnCombatPower(f.used):h.from.startsWith("enemy")&&h.to==="player"?1.7/sixBurnDefensePower(f.used):1);
   h.damage=Math.max(1,Math.round(h.damage*mult));h.multiplier=(h.multiplier||1)*mult;
  }
@@ -2524,9 +2559,11 @@ if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;bgmElement.pre
 // Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.
 // The decoded-buffer fallback and panned/static sound effects remain available.
 const appleMobileAudio=burnFight&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const audio = (burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare,nativeMusic:appleMobileAudio});
+const localBattleAudio=(burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare,nativeMusic:appleMobileAudio});
+const groundMusicOwner=!!bridge.rainFinale&&typeof bridge.groundMusicLive==='function';
+const audio=groundMusicOwner?{...localBattleAudio,unlock(){bridge.groundMusicLive();return localBattleAudio.unlock();},setMusic(on,options){localBattleAudio.setMusic(false,{rewind:false});if(on)bridge.groundMusicLive();},syncMusic(){localBattleAudio.syncMusic();bridge.groundMusicLive();},setEnabled(on){localBattleAudio.setEnabled(on);bridge.groundMusicLive();}}:localBattleAudio;
 if(finalDuel)bgmElement.addEventListener('error',()=>{if(bgmElement.src===algenonMusicURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
- if(bridge.rainFinale){bgmElement.muted=true;bgmElement.preload="none";}
+ if(groundMusicOwner){bgmElement.muted=true;bgmElement.preload="none";}
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
 if(hearingLine){
@@ -2890,7 +2927,7 @@ const algenonBurnUI=burnFight?(()=>{
    const opponents=Object.keys(grid||{}).filter(id=>/^enemy\d*$/.test(id)&&battle[id]?.hp>0&&Number.isFinite(grid[id]?.x));
    const distance=p=>Math.hypot(p.x-grid.player.x,p.y-grid.player.y);
    const nearest=finalDuel?grid?.enemy:opponents.map(id=>grid[id]).sort((a,b)=>distance(a)-distance(b))[0];
-   const focus=!tiltOverview&&grid?.player&&nearest?finalTiltCamera({width:w,height:h,viewportWidth:view.clientWidth,viewportHeight:view.clientHeight,columns:grid.columns,rows:grid.rows,player:grid.player,enemy:nearest}):{scale:Math.min(1,view.clientWidth/span,view.clientHeight/span)*.95,x:0,y:0};
+   const focus=finalDuel&&grid?.player?finalTiltMageCamera({width:w,height:h,viewportWidth:view.clientWidth,viewportHeight:view.clientHeight,columns:grid.columns,rows:grid.rows,player:grid.player}):!tiltOverview&&grid?.player&&nearest?finalTiltCamera({width:w,height:h,viewportWidth:view.clientWidth,viewportHeight:view.clientHeight,columns:grid.columns,rows:grid.rows,player:grid.player,enemy:nearest}):{scale:Math.min(1,view.clientWidth/span,view.clientHeight/span)*.95,x:0,y:0};
    view.scrollLeft=0;view.scrollTop=0;
    main.style.setProperty("--burn-tilt-scale",String(focus.scale));
    const br=board.getBoundingClientRect(),vr=view.getBoundingClientRect(),sx=parseFloat(main.style.getPropertyValue("--burn-shift-x"))||0,sy=parseFloat(main.style.getPropertyValue("--burn-shift-y"))||0;
@@ -3010,7 +3047,7 @@ function renderInterruptPanel(manual){
 function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet","repel"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function ensureFinaleMusic(){
- if(!finalDuel||battle.phase==="finished"||battle.phase==="running"&&paused)return;
+ if(battle.phase==="finished"||battle.phase==="running"&&paused)return;
  // Request music before unlock within the same trusted activation; never rewind an active track.
  audio.setMusic(true,{rewind:false});audio.unlock();
 }
@@ -3048,7 +3085,7 @@ function launch() {
   if(cyborgLesson&&!cyborgIntroSeen){openCyborgIntro();return;}
   startBattle(battle);
   audio.setMusic(true);
-  if(burnFight)audio.unlock();
+  audio.unlock();
   playBattleTransition("start");
   playEnemyWarning(.26);
   paused=false;visibilityPause=false; armClock();
@@ -3274,6 +3311,33 @@ cutinStyle.textContent=`
 #battle-cutin{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#100b18;isolation:isolate;touch-action:none}
 #battle-cutin[hidden]{display:none!important}
 #battle-cutin>img,#battle-cutin>canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+/* Finale-only wear and last confrontation; leaves the board geometry and normal battle art unchanged. */
+#battle-main .grid-unit[data-final-wear]>.grid-unit-sprite{filter:brightness(var(--final-wear-light,1)) saturate(.68) drop-shadow(0 0 2px #c86d38)!important}
+#battle-main .grid-unit[data-final-wear]>.authored-battle-sprite{filter:drop-shadow(0 0 2px #48221d)}
+.final-wear-fx{position:absolute;inset:9% 13%;pointer-events:none;display:none;z-index:9}
+.grid-unit[data-final-wear-level="3"] .final-wear-fx,.grid-unit[data-final-wear-level="4"] .final-wear-fx{display:block;background:radial-gradient(circle at 25% 39%,#ffb44b 0 1.5%,transparent 3%),radial-gradient(circle at 66% 70%,#d35c2b 0 1.5%,transparent 3%),radial-gradient(ellipse at 45% 26%,#31313a30,transparent 60%);opacity:.52}
+.algenon-last-stage{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;background:radial-gradient(ellipse at 50% 35%,#3f2b52,#0b0a15 78%);overflow:hidden;color:#fff1d9;isolation:isolate}
+.algenon-last-visual{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.algenon-last-visual .algenon-speaker{width:min(65vw,400px);height:76%;object-fit:contain;image-rendering:auto;opacity:.9;margin-bottom:80px;filter:drop-shadow(0 0 18px #9470cc66)}
+.algenon-last-caption{position:absolute;bottom:10%;width:min(90vw,680px);border:1px solid #a886cb;border-radius:10px;background:#171124ec;padding:12px 16px;box-sizing:border-box;min-height:76px;z-index:2;white-space:pre-line}
+.algenon-last-caption strong{color:#d2b7fb;font-size:15px}.algenon-last-caption p{font-size:clamp(17px,4.2vw,24px);line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+.algenon-last-stage>button{position:absolute;bottom:2%;right:4%;padding:6px 14px;z-index:4;font-size:14px;border:1px solid #d3bfe9;background:#30263f;color:#fff;border-radius:5px}
+.algenon-last-stage[data-moment="stance"] .algenon-braced{width:44%;height:68%;object-fit:contain;filter:drop-shadow(0 5px 5px #0b080e);animation:algenon-brace .5s cubic-bezier(.2,.9,.35,1) both}
+.algenon-last-stage[data-moment="stance"] .algenon-braced:nth-child(2){animation-delay:.19s}
+.algenon-stance-mark{position:absolute;left:43%;top:36%;font-size:clamp(28px,8vw,60px);font-weight:900;color:#ffebbc;text-shadow:0 3px 6px #000;animation:algenon-stance-mark .65s both}
+@keyframes algenon-brace{0%{transform:translateY(-8%) scale(1)}45%{transform:translateY(3%) rotate(-3deg) scale(1.035)}100%{transform:translateY(0) scale(1)}}
+@keyframes algenon-stance-mark{0%,5%{opacity:0;transform:scale(.8)}22%,70%{opacity:1;transform:scale(1.15)}100%{opacity:0}}
+.algenon-stars{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 38%,#583884,#170c2b 52%,#0a0814);overflow:hidden}
+.algenon-stars i{position:absolute;left:66%;top:43%;width:clamp(12px,3vw,26px);aspect-ratio:1;border-radius:50%;transform:rotate(var(--angle)) translateX(clamp(70px,22vw,180px));transform-origin:0 0;background:radial-gradient(circle,#fff9e6,#b5a3ff 36%,#6e49fa 66%,transparent 74%);box-shadow:0 0 12px #9c6bff;animation:algenon-orbit .8s ease both;animation-delay:var(--delay)}
+.algenon-stars i.secret-star{left:9%;top:16%;display:none;transform:none;background:radial-gradient(circle,#fff,#ffcaff 35%,#8b38fb 70%);box-shadow:0 0 30px #de93ff}
+.algenon-last-ray{display:none;position:absolute;left:-10%;top:44%;width:120%;height:clamp(20px,9vw,72px);transform:rotate(13deg);background:linear-gradient(90deg,transparent,#fff 15%,#efd4ff 65%,transparent);box-shadow:0 0 40px #b46fff}
+.algenon-last-stage[data-moment="thirteenth"] .secret-star,.algenon-last-stage[data-moment="thirteenth"] .algenon-last-ray{display:block;animation:algenon-ray .6s ease-out both}
+.algenon-last-stage[data-moment="thirteenth"] .algenon-stars i:not(.secret-star){opacity:0;transition:opacity .28s ease-out}
+@keyframes algenon-orbit{0%{opacity:0;scale:.3}100%{opacity:1;scale:1}}@keyframes algenon-ray{0%{opacity:0;scale:.7}24%{opacity:.95;scale:1.15}100%{opacity:.22;scale:1}}
+.algenon-bite-art{width:100%;height:100%;object-fit:contain;display:block;animation:algenon-bite-shake 1.6s cubic-bezier(.15,.75,.3,1) both}
+@keyframes algenon-bite-shake{0%{transform:scale(.99) translateX(-1%)}15%{transform:scale(1.075) translateX(1%)}24%{transform:scale(1.055) translateX(-.5%)}34%{transform:scale(1.04)}100%{transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.algenon-last-stage *{animation-duration:.15s!important;animation-delay:0s!important}}
+
 
 #battle-main[data-final-shield="true"] .grid-unit[data-actor="巨大魔法機械"]{outline:2px solid #e9c283;outline-offset:2px;border-radius:12px}
 #battle-main[data-final-barrier="true"] .grid-unit[data-actor="巨大魔法機械"]{box-shadow:0 0 8px 3px #a88bfa,inset 0 0 12px #a88bfa55;border-radius:12px}
@@ -3405,8 +3469,9 @@ function harvestSlashSound(index){
 function presentBattleTick(processed,done){
  const f=battle.grid?.rainFinalDefense?.finished;
  const finisher=finalSupplyEnabled&&battle.outcome==='勝利'&&f?.tick===battle.tick?f:null;
- const entries=finisher?[{rainFinish:finisher}]:selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
- if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash)entries.unshift(cut);else entries.push(cut);}
+ const bite=finalDuel&&battle.outcome==="勝利"&&battle.grid.finalBiteTick===battle.tick;
+ const entries=bite?[{finalBite:true}]:finisher?[{rainFinish:finisher}]:selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
+ if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash||bite)entries.unshift(cut);else entries.push(cut);}
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
  clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0;
@@ -3420,6 +3485,36 @@ function presentBattleTick(processed,done){
   if(!valid()){discard();return;}
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
+  if(entry.finalBite){
+   const stage=document.createElement("section");stage.className="algenon-last-stage";stage.dataset.moment="speech";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","アルゲノンとの最後の攻防");
+   const visual=document.createElement("div");visual.className="algenon-last-visual";
+   const caption=document.createElement("div");caption.className="algenon-last-caption";const name=document.createElement("strong");name.textContent="アルゲノン";
+   const text=document.createElement("p");text.setAttribute("aria-live","polite");caption.append(name,text);
+   const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="次へ";
+   stage.append(visual,caption,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
+   const bossArt=cutinArt("アルゲノン");bossArt.classList.add("algenon-speaker");visual.append(bossArt);
+   let page=0,ended=false,advanced=false;
+   const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);bridge.finalBitePresented=true;show().catch(fail);};
+   const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
+    const image=document.createElement("img");image.src=new URL("./story-assets/algenon-final-bite.webp?v=1226",location.href).href;image.alt="満身創痍のメイジがアルゲノンの喉元に食らいつく";image.className="algenon-bite-art";visual.append(image);
+    image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent="最後にメイジはアルゲノンの喉元に噛みついた。";};
+    audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
+   };
+   const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
+    visual.replaceChildren();const field=document.createElement("div");field.className="algenon-stars";
+    for(let i=0;i<12;i++){const orb=document.createElement("i");orb.style.setProperty("--angle",i*30+"deg");orb.style.setProperty("--delay",i*36+"ms");field.append(orb);}
+    const secret=document.createElement("i");secret.className="secret-star";field.append(secret);const ray=document.createElement("div");ray.className="algenon-last-ray";field.append(ray);visual.append(field);
+    audio.play("fireWarning");later(()=>{stage.dataset.moment="thirteenth";text.textContent="隠されていた十三個目の球体がメイジを撃った。";audio.play("red");audio.play("clash",.1);later(bite,1350)},1250);
+   };
+   const stance=()=>{if(advanced)return;advanced=true;stage.dataset.moment="stance";caption.hidden=true;visual.replaceChildren();
+    for(const actor of ["メイジ","アルゲノン"]){const pose=cutinArt(actor);pose.classList.add("algenon-braced");visual.append(pose);}
+    const mark=document.createElement("span");mark.className="algenon-stance-mark";mark.textContent="ザッ！";visual.append(mark);
+    next.hidden=true;audio.play("finalStance");audio.play("finalStance",.19);later(ultimate,1050);
+   };
+   const showPage=()=>{text.textContent=ALGENON_FINAL_SPEECH[page];next.textContent="次へ";next.hidden=false;};
+   next.onclick=()=>{if(!valid()||advanced)return;if(++page<ALGENON_FINAL_SPEECH.length)showPage();else stance();};
+   showPage();next.focus({preventScroll:true});return;
+  }
   if(entry.centaurClash&&centaurRules){
     const stage=document.createElement("section");stage.className="centaur-clash-stage";stage.setAttribute("role","dialog");stage.setAttribute("aria-label","突撃激突");
     const art=document.createElement("div");art.className="centaur-clash-art";
@@ -4137,7 +4232,7 @@ el("start").addEventListener("click", () => {
 // Compact skill sheets may be opened before any command is actually reserved.
 function finaleCommandGesture(event){
  const target=event.target?.closest?.("button");
- if(finalDuel&&target?.closest("#commands,.battle-skill-menu,#battle-skill-sheet,#start,#interrupt-actions,#interrupt-move")&&!target.disabled)ensureFinaleMusic();
+ if(target?.closest("#commands,.battle-skill-menu,#battle-skill-sheet,#start,#interrupt-actions,#interrupt-move")&&!target.disabled)ensureFinaleMusic();
 }
 document.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch'){finaleCommandGesture(event);audio.unlock();}},{capture:true,passive:true});
 document.addEventListener('touchend',event=>{finaleCommandGesture(event);audio.unlock();},{capture:true,passive:true});
@@ -4150,8 +4245,8 @@ soundButton.addEventListener("click", () => {
   const enabled = soundButton.getAttribute("aria-pressed") !== "true";
   soundButton.setAttribute("aria-pressed", String(enabled));
   el("battle-sound-state").textContent = enabled ? "ON" : "OFF";
-  audio.setEnabled(enabled);if(finalDuel&&enabled)audio.unlock();
   try{localStorage.setItem(audioPreference,enabled?"on":"off")}catch{}
+  audio.setEnabled(enabled);if(finalDuel&&enabled)audio.unlock();
   if (enabled) audio.unlock();
 });
 document.addEventListener("visibilitychange", audio.syncMusic);
@@ -5763,6 +5858,7 @@ function advanceGrid(battle, tick) {
   const fallenAtStart=new Set(gridSides(battle).filter(id=>battle[id].hp===0&&battle.grid[id]&&!battle.grid[id].retired));
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
   const attacks = new Map();
+  const wearReleases=[];
   const pendingEmbers=[];
   if(cageShieldCycle&&battle.enemy.hp>0){
     const phase=cageShieldAt(tick),previous=cageShieldAt(tick-1);
@@ -5873,6 +5969,7 @@ function advanceGrid(battle, tick) {
       action.status="stopped";reportGrid(battle,"ケンタウロス型の突撃は到達地点がふさがり不発。");continue;
     }
     if(command!==base)action.spec=command;
+    if(finalBurnState(battle)?.duel)wearReleases.push({side,damage:command.damage??0});
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
     if (targets.length||foxRelease||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
@@ -6104,6 +6201,7 @@ function advanceGrid(battle, tick) {
     event(battle,`${fighterName(battle,hit.to)}のバリアが${absorbed}ダメージを吸収。`);
   }
   rainFinalDefense(battle,hits,actions,tick);
+  advanceFinalWear(battle,wearReleases.filter(r=>!stopped.has(r.side)),hits,tick);
   const removed=new Set(hits.filter(h=>!h.evading&&h.attack?.damage>0&&fallenAtStart.has(h.to)).map(h=>h.to));
   for(const side of removed){
     battle.grid[side]={...battle.grid[side],retired:true};
@@ -6211,6 +6309,7 @@ function advanceGrid(battle, tick) {
      if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
    }
     if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
+    if(finalBurnState(battle)?.duel&&finalBurnComplete(battle)&&battle.player.hp&&!battle.enemy.hp){battle.grid.finalBiteTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};reportGrid(battle,"メイジはアルゲノンの喉元に食らいついた。");}
     const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
    const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
    if(!ffa&&(!players||!enemies)){
@@ -7462,7 +7561,8 @@ function bindGridMotion(layer, {
     node.className = `grid-unit grid-unit-${side}${side.startsWith("enemy") ? " grid-unit-enemy" : side.startsWith("ally") ? " grid-unit-ally" : ""}`;
     sprite.className = "grid-unit-sprite";
     effect.className = "grid-unit-effect";
-    node.append(effect, sprite,chargeBadge,magnetBadge);
+    const wearFx=document.createElement("span");wearFx.className="final-wear-fx";wearFx.setAttribute("aria-hidden","true");
+    node.append(effect, sprite,chargeBadge,magnetBadge,wearFx);
     if(side==="enemy"&&cageShieldCycle){
       const shutter=document.createElement("span");
       shutter.className="cage-shutter";
@@ -7474,7 +7574,7 @@ function bindGridMotion(layer, {
       node.append(shutter);
     }
     layer.append(node);
-    return { node, sprite, effect,chargeBadge };
+    return { node, sprite, effect,chargeBadge,wearFx };
   });
   const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const authoredDeck=createBattleSpriteDeck(document,window);
@@ -7517,6 +7617,9 @@ function bindGridMotion(layer, {
       if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){
         node.dataset.cageShield=cageShieldAt(battle.tick+1).open?"open":"closed";
       }else delete node.dataset.cageShield;
+      const wear=side==="player"&&finalBurnState(battle)?.duel?(battle.grid.finalWear?.score||0):0;
+      node.toggleAttribute("data-final-wear",wear>0);if(wear){node.dataset.finalWearLevel=String(Math.min(4,Math.ceil(wear/4)));node.style.setProperty("--final-wear-light",String(1-.025*wear));}else{delete node.dataset.finalWearLevel;node.style.removeProperty("--final-wear-light");}
+      if(wear&&processed&&battle.grid.finalWear.tick===battle.tick&&!motionPreference?.matches)unit.wearFx.animate?.([{opacity:.95,scale:1.14},{opacity:.7,offset:.25},{opacity:.25,scale:1}],{duration:420});
       const charge=mageChargeNow(battle,side);
       unit.chargeBadge.hidden=!charge;
       if(charge){
@@ -7569,7 +7672,7 @@ function bindGridMotion(layer, {
       const artHeading=releasedFox&&battle.grid.nayutaBlastAim?battle.grid.nayutaBlastAim:chargingFox?battle.grid.nayutaAim:moved&&movementArt?travel:artAim;
       if(mood&&!down)artAction=poseHeading?'victory':null;
       const authoredVisible=authoredDeck.update(node,{enabled:authoredOn,name:namedActor,heading:poseHeading||artHeading,action:artAction,
-        event:artAction?String(battle.tick)+":"+artAction:null,reset,down,clearAction:!!mood&&!poseHeading,reduced:!!motionPreference?.matches});
+        event:artAction?String(battle.tick)+":"+artAction:null,finalWear:wear,reset,down,clearAction:!!mood&&!poseHeading,reduced:!!motionPreference?.matches});
       if ((reset || processed)&&!unit.motionActive) {
         face(sprite,side==='enemy'&&nayutaBoost&&nayutaPattern(battle.tick)==='front'&&(nayutaCharging(battle,battle.tick)||battle.grid.nayutaBlastTick===battle.tick)&&battle.grid.nayutaAim?battle.grid.nayutaAim:moved ? travel : facing,isHellor,graphics,layerRenderer);
         node.dataset.acting = "";
