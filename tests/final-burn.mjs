@@ -211,3 +211,5 @@ const scarfBattle=setup();check(art.scarfRecognition(scarfBattle)==="赤いマ�
 check(html.includes('#roza-gift[data-long-label] .gift-label{font-size:clamp(8px,calc(100cqi / 8.4),11px)}')&&html.includes('overflow-wrap:anywhere')&&html.includes('rozaGiftButton.firstElementChild.textContent=label'),"gift label fits width and wraps rather than overflowing");
 
 check(Math.abs(finalBurnWeight("rain")-20/(1.07**11*1.10**3*1.17**6*1.23**3))<1e-12,"Rain retains original pre-Riri multiplier");check(FINAL_BURNS.reduce((p,c)=>p*finalBurnWeight(c.id),1)>19.999999999&&FINAL_BURNS.reduce((p,c)=>p*finalBurnWeight(c.id),1)<20.000000001,"actual multiplication of all 25 weights remains 20");check(!sx.finalBurnCanChoose(sixSetup(),"riri"),"Six executives still forbid person memories");
+
+check(html.includes("const occupant = forgottenFighterName(battle,id) ??"),"grid occupancy display uses forgotten name before ordinary enemy labels");

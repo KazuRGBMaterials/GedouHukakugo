@@ -7046,8 +7046,8 @@ function bindBattleGrid({
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
-      const occupant = online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
-        ? (battle.grid.enemyName || "見張り") : isPierrotArm(id)?"腕":chapterTen==="pierrot"&&id==="enemy"?"ピエロ":guardRoleName(id)||shortNames[id];
+      const occupant = forgottenFighterName(battle,id) ?? (online || (id && teamOf(id)==="player") ? (id ? nameFor(id) : null) : id === "enemy" && !battle.enemy2
+        ? (battle.grid.enemyName || "見張り") : isPierrotArm(id)?"腕":chapterTen==="pierrot"&&id==="enemy"?"ピエロ":guardRoleName(id)||shortNames[id]);
       const blastWarning=!!blast&&!nayutaSafe(position,battle.grid,blast.impact,blast.origin,blast.aim);
       const foxWarning=foxDanger.has(label);
       button.dataset.fireWarning=foxWarning&&blastWarning?'both':foxWarning?'fox':blastWarning?'blast':'';
