@@ -1612,6 +1612,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
 <script src="../../v1.6.56/memory-collection.js?v=1226"></script>
+<script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2010,7 +2011,7 @@ function useRozaGift(b){
  if(!canUseRozaGift(b))return [];
  const affected=["enemy2","enemy3","enemy4","enemy5","enemy6"].filter(id=>b[id]?.hp>0); b.gift=true;
  for(const id of affected){const a=b[id];a.actions=[];a.recoveryReserved=0;a.giftStunUntil=b.tick+10;}
- b.events.unshift("ロザからの餞別！ 武人以外の"+affected.length+"人が10ターン硬直。");return affected;
+ b.events.unshift("ロザからの餞別！ グスタフ以外の"+affected.length+"人が10ターン硬直。");return affected;
 }
 // Chapter 13 only: each sacrifice is a distinct, irreversible choice for this attempt.
 const FINAL_BURNS=Object.freeze([
@@ -2241,7 +2242,7 @@ const fighterName = (battle,side) => {
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
   if(team[PARTY_SIDES.indexOf(side)])return team[PARTY_SIDES.indexOf(side)];
-  if(six&&FOE_SIDES.includes(side))return side==='enemy'?'武人':'幹部'+FOE_SIDES.indexOf(side);
+  if(six&&FOE_SIDES.includes(side))return window.GedouExecutiveCast?.bySide(side)?.name??actorName(side);
   if(onlineMode&&onlineState?.roster?.[side])return onlineState.roster[side].label;
   const label=coreFighterName(battle,side);
   return side.startsWith("enemy") && !battle.grid?.enemyName
@@ -2485,7 +2486,7 @@ if(hearingLine){
  if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：エピソードと感覚をいつでも焚べられる（目安3〜5つ）。';
+ hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：エピソードと感覚から最大5つ、戦闘中いつでも焚べられる。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
@@ -2885,13 +2886,13 @@ const algenonBurnUI=burnFight?(()=>{
 const rozaGiftButton=executiveWaves?document.createElement("button"):null;
  if(rozaGiftButton){
   rozaGiftButton.type="button";rozaGiftButton.id="roza-gift";rozaGiftButton.textContent="ロザの餞別";
-  rozaGiftButton.title="武人以外の幹部を10ターン硬直。1回限り";
+  rozaGiftButton.title="グスタフ以外の幹部を10ターン硬直。1回限り";
   rozaGiftButton.style.cssText="font-size:11px;min-width:0;padding:3px 5px;color:#ffe4ba;border-color:#d8ac66;white-space:nowrap";
   el("start").after(rozaGiftButton);
  }
  function activateRozaGift(){
   if(cutinActive||!useRozaGift(battle).length)return;
-  el("input-status").textContent="臆病者の一撃！ 武人以外の幹部が10ターン硬直した。";
+  el("input-status").textContent="臆病者の一撃！ グスタフ以外の幹部が10ターン硬直した。";
   render();
  }
  if(rozaGiftButton)rozaGiftButton.onclick=activateRozaGift;
@@ -3844,7 +3845,7 @@ function render(processed) {
     if(side==='enemy'&&finale&&!finale.disabled){el(`${side}-resources`).textContent+=` · 盾${finale.shield}／障${finale.barrier}`;el(`${side}-resources`).title='シールド '+finale.shield+'/20 ／ 発生源不明のバリア '+finale.barrier+'/20';}
     const charge=mageChargeNow(battle,side);
     if(charge)el(`${side}-resources`).textContent+=` · 力溜め保持${charge.guardReady?"（防御強化可）":""}`;
-    if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${FINAL_BURNS.length}`;
+    if(burnFight&&side==="player")el("player-resources").title=`攻撃・防御 ×${(battle.player.finalBurnPower||1).toFixed(2)}　焚べたもの ${finalBurnState(battle).used.length}/${finalBurnState(battle).limit}`;
     renderFighter(side);
     el(`${side}-belt`).replaceChildren(...makeTrack(battle[side], battle.tick,side));
   }
@@ -3854,6 +3855,7 @@ function render(processed) {
     el(`${side}-belt-label`).hidden = !battle[side];
   }
   el("enemy-belt-label").textContent = battle.enemy2 ? "敵1" : "敵";
+  if(executiveWaves)for(const side of FOE_SIDES){const c=window.GedouExecutiveCast?.bySide(side),label=el(`${side}-belt-label`);if(c&&label&&battle[side]){label.textContent=c.short;label.title=c.name+(c.reading?"（"+c.reading+"）":"");label.setAttribute("aria-label",label.title);}}
   if(chapterTen==="pierrot")for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=isPierrotArm(side)?"腕":"ピエロ";
   if(guardSquad)for(const side of FOE_SIDES)if(battle[side])el(`${side}-belt-label`).textContent=guardRoleName(side);
   if(onlineMode)for(const side of sides){el(`${side}-belt-label`).textContent=fighterName(battle,side);el(`${side}-belt`).classList.toggle("party-belt",side===onlineSide);el(`${side}-belt-label`).classList.toggle("party-belt-label",side===onlineSide);}
@@ -3900,7 +3902,7 @@ function render(processed) {
   if(advancePair&&battle.phase==="planning")el("battle-status").textContent="先遣隊が一直線。レインの貫通射撃にロザの一閃を合わせられる。";
   if(stagedStory&&battle.phase==="planning"){
     if(intersticeLane)el("battle-status").textContent="正面に2体。力溜めから、その奥の空きマスへ突撃するとまとめて当たる。";
-    if(executiveWaves)el("battle-status").textContent="まず武人、次いで幹部が二手に分かれて動く。攻める相手を選べる。";
+    if(executiveWaves)el("battle-status").textContent="まずグスタフ、次いで幹部が二手に分かれて動く。攻める相手を選べる。";
     if(finalDuel)el("battle-status").textContent="通常の力では勝てない。戦闘開始後、火に焚べるものを選べ。";
   }
   if(guardSquad&&battle.phase==="planning")el("battle-status").textContent="前に接近役が2体、奥に射撃役が1体。狙う相手を選ぶ。";
@@ -5223,6 +5225,7 @@ function fighterName(battle, side) {
   if(chapterTen==="pierrot"&&side==="enemy")return "ピエロ";
   if(guardRoleName(side))return `監視兵・${guardRoleName(side)}`;
   if(freeVersus&&versusRoster[side])return versusMode==='ffa'?`${Object.keys(versusRoster).indexOf(side)+1}P ${versusRoster[side]}`:versusRoster[side];
+  if(executiveWaves&&side.startsWith("enemy"))return window.GedouExecutiveCast?.bySide(side)?.name??actorName(side);
   if(actorName(side)&&!side.startsWith("enemy"))return actorName(side);
   if (side === "player") return readableName.player;
   if (PARTY_SIDES.includes(side)) return side === "ally" ? "味方" : `味方${side.slice(4)}`;

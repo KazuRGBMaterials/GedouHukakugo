@@ -700,6 +700,7 @@ const useAdoptedPortraits=new URLSearchParams(location.search).get('faceArt')!==
 function artworkFor(name,expression='neutral',kind='face',context=null){
  const who=identityFor(name);
  if(kind==='face'){
+  const executive=window.GedouExecutiveCast?.portrait(who);if(executive)return executive;
   if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
   if(who==='レイン'){
    const bunKey=context?.rainPrank?'startled':({neutral:'neutral',smile:'smile',laugh:'laugh',sad:'sad',anger:'anger',pain:'cry',surprise:'surprise',relief:'relief',shame:'tease',fear:'startled'}[expression]||'neutral');
@@ -751,7 +752,7 @@ function makeFaceImage(spec,who,prepared=null){
  pic.style.cssText='position:absolute;max-width:none;height:auto;width:'+spec.width/spec.w*100+'%;left:'+(-spec.x/spec.w*100)+'%;top:'+(-spec.y/spec.h*100)+'%;';
  return pic;
 }
-const artworkNames=[...Object.keys(main),...npc.keys(),'社会的責任担当','四谷'];
+const artworkNames=[...Object.keys(main),...npc.keys(),'社会的責任担当','四谷',...(window.GedouExecutiveCast?.entries.map(e=>e.name)||[])];
 const artSourceNotes={
  ange:'山上ラボの九人、記念写真.png（前列左端）。ジオとリタが家事全般用に製作。背景透過の上半身切り出しは暫定素材。',
  principal:'既存ゲームで使用していた造形資料の実画像から切り出した顔・上半身。表情の異なる別カットがない場合は通常の顔を維持。',
@@ -3345,6 +3346,7 @@ function beforeMageNaming(chapter,i){
  return namedAt<0||i<=namedAt;
 }
 function speakerLabel(chapter,i,name){
+ if(chapter?.id===13)return window.GedouExecutiveCast?.speakerName(name,chapter.events[i]||"")??name;
  return name==='メイジ'&&beforeMageNaming(chapter,i)?'':name;
 }
 function awakeningCaption(chapter,i,label){
@@ -3681,9 +3683,11 @@ function faceOf(who){
  const councilFace=council?.portrait(who);
  // Chapter zero portraits are only for actual people seated at the council.
  if(state.c===0&&!councilFace){view.request=null;box.hidden=true;return;}
+ const executiveName=state.c===13?window.GedouExecutiveCast?.speakerName(who,line):null;
+ const executiveFace=executiveName?window.GedouExecutiveCast?.portrait(executiveName):null;
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const assigned=window.GedouPortraitStudio?.spec(currentDirection().facePortrait,identity);
- const standard=streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const standard=executiveFace??streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
@@ -4796,7 +4800,7 @@ function show(){
  const priorPortrait=sameDialogue?$('speaker-picture'):null;
  clear('dialogue',{keepStage:sameDialogue});
  lastDialogueChapter=state.c;
- const [a,b]=l.split('｜');speaker=a;line=b||'';puppetStart=performance.now();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
+ const [a,b]=l.split('｜');speaker=a;line=b||'';if(state.c===13&&a==='狭間'){if(line==='最後の一人が無言で武器を展開した。')line='九龍（クーロン）は無言で武器を展開した。';else if(line.startsWith('武人は、')||line.startsWith('武人はニヤリ'))line=line.replace(/^武人/,'グスタフ');}puppetStart=performance.now();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
  const earthOpening=state.c===0&&state.i===0&&a==='時系列';
  const shelterOpening=state.c===1&&state.i===0&&a==='時系列'&&!!window.GedouWasteland;
  if(shelterOpening)shelterPanSkipped=false;
