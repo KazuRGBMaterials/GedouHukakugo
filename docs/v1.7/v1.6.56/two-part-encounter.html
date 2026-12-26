@@ -2019,6 +2019,8 @@ const enemyOpeningDelay=(battle,side)=>Math.max(battle.grid?.addedRules?.enemyOp
   executiveWaves&&Object.hasOwn(executiveDelays,side)?executiveDelays[side]:0,battle[side]?.giftStunUntil??0);
 
 const rozaGiftTargets=b=>isFinalDuel(parent.shakudo)?["enemy"]:(executiveWaves?["enemy2","enemy3","enemy4","enemy5","enemy6"]:[]);
+const rozaGiftName=(b,long=false)=>finalBurnState(b)?.used.includes("roza")?"スタングレネード":long?"ロザからの餞別":"ロザの餞別";
+const forgetRozaGiftName=text=>String(text).replaceAll("ロザからの餞別","スタングレネード").replaceAll("ロザの餞別","スタングレネード");
 function canUseRozaGift(b){return !!parent.shakudo.giftAvailable&&b.phase!=="finished"&&b.player.hp>0&&!b.gift&&rozaGiftTargets(b).some(id=>b[id]?.hp>0);}
 function useRozaGift(b){
  if(!canUseRozaGift(b))return [];
@@ -2027,7 +2029,7 @@ function useRozaGift(b){
  // Venom is the natural speaker; do not make the taciturn Nine Dragon speak.
  const speaker=duel?"アルゲノン":b.enemy4?.hp?"ヴェノム":b.enemy2?.hp?"ギルバート":b.enemy5?.hp?"ピークス":b.enemy?.hp?"グスタフ":"敵";
  const line=duel?"……！":"こんなカスみたいな兵器ッ！";
- const effect=duel?"ロザからの餞別！ アルゲノンが5ターン怯んだ。":"ロザからの餞別！ グスタフ以外の"+affected.length+"人が10ターン硬直。";
+ const item=rozaGiftName(b,true),effect=duel?item+"！ アルゲノンが5ターン怯んだ。":item+"！ グスタフ以外の"+affected.length+"人が10ターン硬直。";
  b.giftReaction={speaker,line,effect};b.events.unshift(effect);b.events.unshift(speaker+"「"+line+"」");return affected;
 }
 // Chapter 13 only: each sacrifice is a distinct, irreversible choice for this attempt.
@@ -2159,6 +2161,7 @@ function commitFinalBurn(b,id){
  if(!finalBurnCanChoose(b,id))return null;
  const f=finalBurnState(b),a=b.player,choice=FINAL_BURNS.find(x=>x.id===id),oldHp=a.maxHp,oldSt=a.finalBurnStamina;
  f.used.push(id);f.newCount++;
+ if(id==="roza"){b.events=b.events.map(forgetRozaGiftName);if(b.giftReaction?.effect)b.giftReaction.effect=forgetRozaGiftName(b.giftReaction.effect);}
  const power=finalBurnFactor(f.used);
  a.finalBurnPower=power;
  a.maxHp=Math.round(f.baseHp*power);
@@ -3005,7 +3008,7 @@ const giftDialog=burnFight?document.createElement("dialog"):null;let giftResume=
   rozaGiftButton.title=finalDuel?"アルゲノンを5ターン怯ませる。1回限り":"グスタフ以外の幹部を10ターン硬直。1回限り";
   rozaGiftButton.style.cssText="font-size:11px;min-width:0;padding:3px 5px;color:#ffe4ba;border-color:#d8ac66;white-space:nowrap";
   el("start").after(rozaGiftButton);
-  giftDialog.id="roza-gift-dialog";giftDialog.setAttribute("aria-label","ロザの餞別");giftDialog.style.cssText="width:min(92vw,500px);max-height:92dvh;overflow:auto;border:1px solid #d8ac66;border-radius:8px;background:#211925;color:#ffebd4;padding:12px";
+  giftDialog.id="roza-gift-dialog";giftDialog.setAttribute("aria-label",rozaGiftName(battle));giftDialog.style.cssText="width:min(92vw,500px);max-height:92dvh;overflow:auto;border:1px solid #d8ac66;border-radius:8px;background:#211925;color:#ffebd4;padding:12px";
   document.body.append(giftDialog);
   giftDialog.addEventListener("close",()=>{const was=giftResume;giftResume=false;if(was&&battle.phase==="running")resumeClock();});
  }
@@ -3819,7 +3822,7 @@ function slot(className, text) {
 function makeTrack(actor, tick, side) {
   return Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
-    if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目：ロザの餞別による硬直";return node;}
+    if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目："+rozaGiftName(battle)+"による硬直";return node;}
     const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
     if (!action) return slot("beat", "·");
     if(action.interrupt){
@@ -4290,8 +4293,8 @@ function render(processed) {
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open:bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
-   if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable;rozaGiftButton.disabled=!gift;rozaGiftButton.textContent=battle.gift?'餞別済':'ロザの餞別';}
-  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?'ロザからの餞別':'');
+   if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable;rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);rozaGiftButton.textContent=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
+  bridge.hint(finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過'),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?rozaGiftName(battle,true):'');
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter){
       if(burnFight&&won){
