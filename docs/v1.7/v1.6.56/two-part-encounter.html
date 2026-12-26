@@ -2436,7 +2436,7 @@ function armClock(delay=intervalMs){
     stepBattle();
   },delay);
 }
-function pauseClock(byVisibility=false){
+function pauseClock(byVisibility=false,keepMusic=false){
   if(onlineMode||paused||battle.phase!=="running")return;
   remaining=cutinActive||battleTimer===null?intervalMs:Math.max(30,deadline-performance.now());
   visibilityPause=byVisibility===true;
@@ -2444,7 +2444,7 @@ function pauseClock(byVisibility=false){
   battleTimer=null;
   paused=true;
   if(bridge.rainFinale)bridge.groundPause?.(true);
-  audio.setMusic(false,{rewind:false});
+  if(!keepMusic)audio.setMusic(false,{rewind:false});
   render();
 }
 function resumeClock(){
@@ -2480,8 +2480,11 @@ try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BG
 // The final Mage/Algernon duel alone uses the new original score throughout.
 const priorBossMusic=bgmElement.src;
 const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
-if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;}
-const audio = (burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare});
+if(finalDuel){bgmElement.src=algenonMusicURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
+// Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.
+// The decoded-buffer fallback and panned/static sound effects remain available.
+const appleMobileAudio=burnFight&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const audio = (burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare,nativeMusic:appleMobileAudio});
 if(finalDuel)bgmElement.addEventListener('error',()=>{if(bgmElement.src===algenonMusicURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
  if(bridge.rainFinale){bgmElement.muted=true;bgmElement.preload="none";}
 const hearingLine=burnFight?document.createElement('p'):null;
@@ -2821,7 +2824,7 @@ const algenonBurnUI=burnFight?(()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
   owner=battle;chosen=null;burning=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
-  if(resume){pauseClock();audio.setMusic(true);}
+  if(resume)pauseClock(false,true);
   choiceText.textContent=finalDuel?"思い出を火にくべろ。":"エピソード・感覚から選ぶ。最大5つ。";
   const f=finalBurnState(battle);if(!candidates().length)category=sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)))||category;
   cursor=0;refresh();dialog.showModal();scroll.scrollTop=0;
@@ -2973,6 +2976,7 @@ function launch() {
   if(cyborgLesson&&!cyborgIntroSeen){openCyborgIntro();return;}
   startBattle(battle);
   audio.setMusic(true);
+  if(burnFight)audio.unlock();
   playBattleTransition("start");
   playEnemyWarning(.26);
   paused=false;visibilityPause=false; armClock();
