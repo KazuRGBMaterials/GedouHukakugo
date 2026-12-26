@@ -2122,6 +2122,21 @@ function applyForgottenLabels(battle,root){
 
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
 const finalBurnComplete=b=>finalBurnState(b)?.used.length===FINAL_BURNS.length;
+function finalBurnRetryCheckpoint(b){
+ const f=finalBurnState(b);if(!f?.duel||!finalBurnComplete(b)||!f.used.includes("rain")||b.phase!=="finished"||!["敗北","相打ち"].includes(b.outcome))return null;
+ const used=FINAL_BURNS.filter(x=>x.id!=="rain").map(x=>x.id),lost=FINAL_BURNS.filter(x=>x.id!=="rain"&&x.lost).flatMap(x=>x.lost);
+ return {used,lost};
+}
+function rememberFinalBurnRetry(b,bridge){
+ const checkpoint=finalBurnRetryCheckpoint(b);if(!checkpoint)return false;
+ if(!b.grid.finalBurn.retryCounted){
+  b.grid.finalBurn.retryCounted=true;
+  const losses=Math.min(2,Math.max(0,Number(bridge.finalBurnRainLosses)||0)+1);bridge.finalBurnRainLosses=losses;
+  bridge.saveFinalBurnRetryCount?.(losses);
+  if(losses>=2){bridge.burnedChoices=[...checkpoint.used];bridge.saveFinalBurnRetry?.(checkpoint);b.grid.finalBurn.retrySaved=true;}
+ }
+ return !!b.grid.finalBurn.retrySaved;
+}
 const finalBurnCanChoose=(b,id)=>{
  const f=finalBurnState(b),choice=FINAL_BURNS.find(x=>x.id===id);
  if(!f||!choice||b.phase!=="running"||!b.player.hp||f.used.includes(id)||!f.allowed.includes(id)||f.used.length>=f.limit)return false;
@@ -4198,6 +4213,7 @@ function renderBattleIntroQuip(){
 }
 function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
 function render(processed) {
+  rememberFinalBurnRetry(battle,bridge);
   publishFieldResult();
   if(cutinActive)return;
   renderBattleIntroQuip();
@@ -4508,14 +4524,16 @@ el("reset").addEventListener("click", () => {
   if(bridge.rainFinale)bridge.groundPause?.(false);
   preparation = planningSeconds;
   if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))nayutaAttempt++;
+  const restoredLastMemory=rememberFinalBurnRetry(battle,bridge);
   battle = newBattle();
   resetHearing();
   algenonBurnUI?.clear();
   controlled = "player";
   targets = {};
   largestHit = null;
-  el("input-status").textContent = "";
+  el("input-status").textContent = restoredLastMemory?"レインの記憶を失う直前から再開。":"";
   render();
+  if(restoredLastMemory)launch();
 });
 if(fieldEncounter){el("reset").hidden=true;el("reset").disabled=true;}
 visualSelect?.addEventListener("change",()=>render());

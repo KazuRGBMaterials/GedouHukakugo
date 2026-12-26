@@ -1,0 +1,10 @@
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../docs/v1.7/v1.6.56/two-part-gate.js',import.meta.url),'utf8');
+const module={exports:{}};new Function('module',source)(module);const gate=module.exports,map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+const assert=(v,m)=>{if(!v)throw Error(m);console.log('PASS',m)};
+let p={c:13,i:28,point:0,slot:"qa-save",choice:{},complete:false,lost:[],finalBurnRainLosses:1};
+assert(gate.save(storage,p)&&gate.read(storage).finalBurnRainLosses===1,'first qualifying loss persists without checkpoint');
+p={...p,finalBurnRainLosses:2,burnedChoices:["roza","nayuta","tachibana","jessica","riri","patze","ange-mei-koro","hellor","nanashi","algenon","ear","vision","balance",...Array.from({length:11},(_,i)=>"ep"+String(i+1).padStart(2,"0"))],lost:["ロザ","那由多","タチバナ","ジェシカ","四谷吏理","パッツェ","アンジェ","メイ","コロ","ヘルオル","ナナシ","アルゲノン"],lostEpisodes:Array.from({length:11},(_,i)=>i+1)};
+assert(gate.save(storage,p)&&gate.read(storage).burnedChoices.length===24&&gate.read(storage).finalBurnRainLosses===2,'third attempt checkpoint stores all but Rain');
+assert(gate.importRecord(storage,gate.exportRecord(storage))&&!gate.read(storage).lost.includes('レイン'),'checkpoint round-trip preserves Rain');
+assert(!gate.save(storage,{...p,finalBurnRainLosses:3}),'reject invalid retry count');

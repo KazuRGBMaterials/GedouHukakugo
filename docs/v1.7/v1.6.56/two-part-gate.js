@@ -7,17 +7,18 @@
  const bounds=[12,39,44,41,61,74,73,74,138,54,44,109,18,35,39];
  // Earlier chapter 5 versions retained two dialogue rows now removed.
  const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:bounds[s.c];
- const memories=new Set(['レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン']);
+ const memories=new Set(['レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','四谷吏理']);
  function progress(s){
   if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
   if(!s.choice||typeof s.choice!=='object'||Array.isArray(s.choice))return null;
   const choice={};for(const [k,v] of Object.entries(s.choice)){if(!/^\d{1,2}-\d{1,3}$/.test(k)||typeof v!=='string'||v.length>300)return null;choice[k]=v;}
   const clean={c:s.c,i:s.i,point:s.point,lost:[...new Set(s.lost)],slot:s.slot,choice,complete:s.complete};
   if(s.burnedChoices!==undefined){
-    const allowed=new Set(["rain","roza","nayuta","tachibana","jessica","ange-mei-koro","hellor","nanashi","algenon","ear","vision","balance",...Array.from({length:11},(_,i)=>"ep"+String(i+1).padStart(2,"0"))]);
+    const allowed=new Set(["rain","roza","nayuta","tachibana","jessica","patze","riri","ange-mei-koro","hellor","nanashi","algenon","ear","vision","balance",...Array.from({length:11},(_,i)=>"ep"+String(i+1).padStart(2,"0"))]);
     if(!Array.isArray(s.burnedChoices)||s.burnedChoices.some(x=>!allowed.has(x)))return null;clean.burnedChoices=[...new Set(s.burnedChoices)];
   }
   if(s.lostEpisodes!==undefined){if(!Array.isArray(s.lostEpisodes)||s.lostEpisodes.some(x=>!Number.isInteger(x)||x<1||x>11))return null;clean.lostEpisodes=[...new Set(s.lostEpisodes)];}
+  if(s.finalBurnRainLosses!==undefined){if(!Number.isInteger(s.finalBurnRainLosses)||s.finalBurnRainLosses<0||s.finalBurnRainLosses>2)return null;clean.finalBurnRainLosses=s.finalBurnRainLosses;}
   if(s.giftConsumed===true)clean.giftConsumed=true;
   if(['number','string'].includes(typeof s.timelineRev))clean.timelineRev=s.timelineRev;
   return clean;
