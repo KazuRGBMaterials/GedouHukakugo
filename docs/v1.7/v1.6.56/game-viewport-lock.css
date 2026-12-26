@@ -1,0 +1,15 @@
+/* Lock the document; only bounded UI content may scroll. */
+html[data-game-lock]{width:100%;height:100%;max-width:100%;overflow:hidden!important;overscroll-behavior:none!important}
+html[data-game-lock] body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;min-height:0!important;max-width:100%!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:auto;-webkit-text-size-adjust:100%}
+html[data-game-lock] body>main,html[data-game-lock] #setup{max-height:100%;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0}
+html[data-game-lock] iframe{max-width:100%;min-width:0}
+html[data-game-lock] #play,html[data-game-lock] #game,html[data-game-lock] #app{max-width:100%;max-height:100%;max-height:100dvh;overscroll-behavior:none;overflow:hidden}
+html[data-game-lock] #duel-canvas,html[data-game-lock] #joystick,html[data-game-lock] .stick,html[data-game-lock] .field,html[data-game-lock] .control-panel,html[data-game-lock] .action-panel,html[data-game-lock] .game-frame,html[data-game-lock] #field-controls{touch-action:none}
+html[data-game-lock] .grid-viewport,html[data-game-lock] .timeline,html[data-game-lock] .battle-compact-sheet,html[data-game-lock] .note-content{overscroll-behavior:contain}
+html[data-game-lock="battle"] #battle-main{max-height:100%;max-height:100dvh;overflow:auto;overscroll-behavior:contain;touch-action:auto}
+html[data-game-lock="battle"] .grid-viewport,html[data-game-lock="battle"] .timeline{touch-action:pan-x pan-y}
+html[data-game-lock="field"] body,html[data-game-lock="field"] #app{touch-action:none}
+html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{overflow:hidden;min-height:0}
+html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+@media(orientation:portrait){html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{height:100%;display:flex;flex-direction:column;gap:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}html[data-game-lock="story"] body[data-story-mode="dialogue"] #art{flex:0 1 auto;min-height:0}html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{flex:0 1 auto}html[data-game-lock="story"] body[data-story-mode="dialogue"] footer{flex:none;margin-top:6px}}
+html[data-game-lock] button,html[data-game-lock] a{-webkit-tap-highlight-color:transparent}

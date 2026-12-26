@@ -138,7 +138,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.6.56/encounter-fit.html',win.location.href);
+  const url=new URL('../v1.6.56/two-part-encounter.html',win.location.href);
   url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaLogNotice1220':'fieldLogNotice1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;

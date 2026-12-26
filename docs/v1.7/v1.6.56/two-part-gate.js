@@ -1,7 +1,7 @@
 /* Production 1.6.56. Separate from v1.6.54 and the non-saving trial. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
  const OLD='gedou.shakudo.production.v1.6.56.record.v1',SAVE='gedou.shakudo.production.v1.6.56.two-part.record.v1',RUN='gedou.shakudo.production.v1.6.56.two-part.run.v1',SCHEMA='gedou.shakudo.production.v1.6.56';
- const bounds=[12,39,44,41,61,76,73,66,136,54,44,109,18,35,39];
+ const bounds=[12,39,44,41,61,76,73,67,136,54,44,109,18,35,39];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ']);
  function progress(s){
   if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>bounds[s.c]||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;

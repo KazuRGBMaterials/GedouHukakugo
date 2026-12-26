@@ -1,0 +1,7 @@
+(function(){'use strict';const root=document.documentElement;if(!root.hasAttribute('data-game-lock'))return;let start=null;
+const scrollable=(el,axis)=>{const r=axis==='x'?'scrollWidth':'scrollHeight',c=axis==='x'?'clientWidth':'clientHeight',p=axis==='x'?'overflowX':'overflowY';return el&&el!==document.body&&el!==root&&el[r]>el[c]+2&&/(auto|scroll)/.test(getComputedStyle(el)[p])};
+const gameSurface=el=>el instanceof Element&&!!el.closest('#duel-canvas,#joystick,.stick,.field,.control-panel,.action-panel,.game-frame,#field-controls,canvas');
+document.addEventListener('touchstart',e=>{const t=e.touches[0];start=t&&e.touches.length===1?{x:t.clientX,y:t.clientY,target:e.target}:null},{passive:true});
+document.addEventListener('touchmove',e=>{if(!start||!e.cancelable||e.touches.length!==1)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.max(Math.abs(dx),Math.abs(dy))<7||gameSurface(start.target))return;const axis=Math.abs(dx)>Math.abs(dy)?'x':'y',delta=axis==='x'?dx:dy;for(let el=start.target;el instanceof Element&&el!==document.body;el=el.parentElement){if(!scrollable(el,axis))continue;const pos=axis==='x'?el.scrollLeft:el.scrollTop,max=axis==='x'?el.scrollWidth-el.clientWidth:el.scrollHeight-el.clientHeight;if(delta<0?pos<max-1:pos>1)return;}e.preventDefault();},{passive:false});
+const end=()=>{start=null};document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
+})();

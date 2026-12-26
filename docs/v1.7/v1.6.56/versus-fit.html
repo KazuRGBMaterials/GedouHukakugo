@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ja"><head><base href="../v1.6.54/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜自由対戦</title>
+<html lang="ja" data-game-lock="versus"><head><base href="../v1.6.54/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>外道不覚悟｜自由対戦</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101924;color:#f1eadc}*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,input,a{font:inherit}button,select,input{min-height:44px;padding:7px 12px;background:#24374a;color:#fff;border:1px solid #72889d;border-radius:7px}button:disabled{opacity:.5}a{color:#b7d9ec}#setup{max-width:620px;margin:auto;padding:20px}h1{font-size:1.45rem;margin:8px 0}p{line-height:1.5;color:#bfcbd6}label{display:grid;gap:5px;margin:12px 0}select{width:100%}#launch{width:100%;background:#e8bb75;color:#241a0b;font-weight:bold}#play{height:100dvh;display:flex;flex-direction:column}#play[hidden],#setup[hidden],[hidden]{display:none!important}#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 12px}#counts{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bar{display:flex;align-items:center;gap:6px;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));border-bottom:1px solid #546272}#bar button{min-height:36px;font-size:.85rem;padding:4px 9px}#status{flex:1;min-width:0;font-size:.75rem}#frame{border:0;flex:1;min-height:0;width:100%}small{color:#bfcbd6}#network-room{border:1px solid #546272;border-radius:9px;padding:10px;margin:12px 0}#network-room input{width:100%}.netrow{display:flex;gap:8px;flex-wrap:wrap}#net-status,#net-members{font-size:.9rem;overflow-wrap:anywhere}
 #local-stage-box{border:1px solid #546272;border-radius:9px;padding:10px;margin:10px 0}.arena-row{display:flex;gap:6px;flex-wrap:wrap}.arena-row button{flex:1;min-width:80px;font-size:.86rem}.arena-row label{flex:1;min-width:100px;margin:4px 0}.arena-row input{width:100%}#arena-grid{display:grid;gap:2px;margin:6px 0}#arena-grid button{min-height:19px;padding:0;border-radius:2px;aspect-ratio:1;background:#405c56;font-size:10px}#arena-grid button[data-wall=true]{background:#828a98;color:#17212e}#arena-message{min-height:1rem;color:#f4d098;font-size:.85rem}#arena-label,#growth-state{font-size:.8rem;overflow-wrap:anywhere}#arena-editor{margin:8px 0;border-top:1px solid #586877;padding-top:8px}#growth-box summary{cursor:pointer;padding:8px 0}
 </style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
-<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v1.6.56/versus-picker.css?v=2"><script src="../v1.6.56/portrait-studio.js?v=bun1224"></script><script src="../v1.6.56/battle-deps.js?v=bun1224"></script></head><body>
+<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v1.6.56/versus-picker.css?v=2"><script src="../v1.6.56/portrait-studio.js?v=bun1224"></script><script src="../v1.6.56/battle-deps.js?v=bun1224"></script><link rel="stylesheet" href="../v1.6.56/game-viewport-lock.css?v=1"><script defer src="../v1.6.56/game-viewport-lock.js?v=1"></script></head><body>
 <main id="setup"><a href="../v1.6.56/two-part-index.html">‹ 正式トップへ</a><h1>自由対戦・キャラクター選択</h1><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
@@ -42,7 +42,7 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script src="../v1.6.56/two-part-gate.js?v=evac1225b"></script><script type="module">
+<script src="../v1.6.56/two-part-gate.js?v=lock1226"></script><script type="module">
 import {localArena,expFor,refreshArena} from "../v1.6.56/versus-arena-ui.js?v=1";
 import {campaignChoices,campaignScene,arenaFor} from "../v1.6.56/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
@@ -131,7 +131,7 @@ function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v1.6.56/encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=chargeBadge1220&t='+Date.now();
+ $('frame').src='../v1.6.56/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=common1226&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -301,7 +301,7 @@ function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v1.6.56/encounter-fit.html?grid=1&rozaFast=1&motion4=1&rev=chargeBadge1220&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v1.6.56/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=common1226&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 function cleanIntent(raw){
