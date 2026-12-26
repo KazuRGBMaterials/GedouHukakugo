@@ -8018,7 +8018,7 @@ function bindGridMotion(layer, {
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
-      const rushBattered=finalDuel&&battle.grid.finalRushDone&&battle[side]?.hp>0;node.toggleAttribute("data-final-rush-battered",!!rushBattered);if(rushBattered){unit.rushWorn.style.backgroundImage=`url("${new URL(ALGENON_RUSH_ATLAS,location.href).href}")`;unit.rushWorn.style.backgroundPosition=side==="player"?"100% 0%":"100% 100%";}
+      const rushBattered=!!finalBurnState(battle)?.duel&&battle.grid.finalRushDone&&battle[side]?.hp>0;node.toggleAttribute("data-final-rush-battered",!!rushBattered);if(rushBattered){unit.rushWorn.style.backgroundImage=`url("${new URL("./story-assets/algenon-final-rush-atlas.webp?v=1226",location.href).href}")`;unit.rushWorn.style.backgroundPosition=side==="player"?"100% 0%":"100% 100%";}
       node.toggleAttribute("data-magnet-mark",hasLiveMagneticMark(battle,side));
       if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){
         node.dataset.cageShield=cageShieldAt(battle.tick+1).open?"open":"closed";

@@ -235,3 +235,5 @@ const surgeFn=new Function(html.match(/function algenonSurgeHP[^\n]+/)[0]+";retu
 check(html.includes('finalFight: { name:"戦う"')&&html.includes('finalBite: { name:"噛み付き"'),"distinct first and second player-facing commands");
 
 check(html.includes('stage.dataset.moment!=="energy-surge"')&&html.includes('battle.enemy.hp=value')&&html.includes('if(value>=mark)next.disabled=false'),"surge updates actual HP, unlocks next at 500, stops on advancing");
+
+check(html.includes('const rushBattered=!!finalBurnState(battle)?.duel')&&!html.includes('const rushBattered=finalDuel')&&!html.includes('unit.rushWorn.style.backgroundImage=`url("${new URL(ALGENON_RUSH_ATLAS'),"grid-motion factory uses shared battle state and local asset path, never entry-only variables");
