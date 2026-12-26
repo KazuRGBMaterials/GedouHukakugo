@@ -245,3 +245,5 @@ check(retryEngine.burnBeforeMessage(spec,{grid:{finalBurn:{used:retryBridge.burn
 check(html.includes("ALGENON_RUSH_CHOREOGRAPHY")&&html.includes("mage-rush-strikes.webp")&&html.includes("mage-rush-transitions.webp")&&html.includes("algenon-rush-variety.webp"),"distinct enriched motion assets are wired into final cinematic");
 
 check(html.includes('intro.textContent="人間性を火に焚べて、力に変えろ"')&&html.includes("dialog.showModal();showIntro();")&&html.includes("introTimer=setTimeout(hideIntro,1950)")&&html.includes("if(finalBurnComplete(battle))return;intro.hidden=false"),"temporary burn opening line without punctuation; does not appear on final empty memory screen");
+
+check(!html.includes("finalBurnWeight(chosen.id).toFixed(2)")&&!html.includes("nextPower.toFixed(2)")&&html.includes("攻防・HP・ST ×${power.toFixed(2)}")&&html.includes("finalBurnFactor(f.used).toFixed(2)"),"no individual or projected multiplier leak; actual cumulative stays visible");

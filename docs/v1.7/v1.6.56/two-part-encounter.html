@@ -2987,9 +2987,7 @@ const algenonBurnUI=burnFight?(()=>{
   chosen=items[cursor]||null;
   const used=chosen&&f.used.includes(chosen.id);
   const complete=finalBurnComplete(battle);
-  const nextIds=chosen&&!used?[...f.used,chosen.id]:f.used;
-  const nextPower=finalBurnFactor(nextIds);
-  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""):`攻撃 ×${sixBurnCombatPower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnCombatPower(nextIds).toFixed(2)}`:"")+` ／ 防御 ×${sixBurnDefensePower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnDefensePower(nextIds).toFixed(2)}`:"")+` ／ HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""));
+  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`:`攻撃 ×${sixBurnCombatPower(f.used).toFixed(2)} ／ 防御 ×${sixBurnDefensePower(f.used).toFixed(2)} ／ HP・ST ×${power.toFixed(2)}`);
   for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning||complete;}
   position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
   prev.disabled=burning||complete||cursor<=0;next.disabled=burning||complete||cursor>=items.length-1;
@@ -2998,7 +2996,7 @@ const algenonBurnUI=burnFight?(()=>{
    renderKey=key;preview.replaceChildren();preview.toggleAttribute("data-ash",!!used);preview.toggleAttribute("data-rain",chosen?.id==="rain");
    if(chosen){
     const title=document.createElement("h3");title.className="burn-card-title";
-    const e=album?.ep(chosen.id);title.textContent=used?"焼け跡":chosen.label+(e?"　"+e.title:"")+"　×"+finalBurnWeight(chosen.id).toFixed(2);
+    const e=album?.ep(chosen.id);title.textContent=used?"焼け跡":chosen.label+(e?"　"+e.title:"");
     preview.append(title);
     const visual=album?.preview(chosen,{lost:lostNames(),fallback,displayText:text=>forgottenCombatText(battle,text)});if(visual){preview.append(visual);if(!used)album.select?.(preview,chosen);}
    }else{const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent="このカテゴリに残っている候補はありません。";preview.append(copy);}
