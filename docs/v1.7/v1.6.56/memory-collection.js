@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
-if(typeof Image==="function"){const sheet=new Image();sheet.src=new URL("story-assets/nayuta-memory-pout.webp?v=1226",base).href;}
+if(typeof Image==="function")for(const path of ["nayuta-memory-pout.webp","rain-memory-wind.webp","jessica-memory-farewell.webp"]){const sheet=new Image();sheet.src=new URL("story-assets/"+path+"?v=1226",base).href;}
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -98,7 +98,9 @@ function install(){
  @keyframes mem-roza-surprise{0%{transform:none}25%{transform:translateY(-7%) scale(1.05)}50%{transform:translateY(-2%) rotate(-3deg)}100%{transform:none}}
  @keyframes mem-roza-mark{0%,10%{opacity:0;transform:translateY(7px) scale(.7)}25%,80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0}}
  .mem-gesture .mem-figure{animation:mem-fade 1.35s ease-in both}
- .mem-gesture[data-gesture=rain] .mem-figure{animation:mem-rain-fade 1.35s ease-in both}
+ .mem-gesture[data-gesture=rain] .mem-figure{animation:mem-rain-fade 2.1s ease-in both}
+ .mem-gesture[data-gesture=jessica] .mem-figure{animation:mem-jessica-sink 2.35s ease-in both}
+ .mem-scene.mem-gesture[data-gesture=rain]::after,.mem-scene.mem-gesture[data-gesture=jessica]::after{animation-duration:2.35s}
  .mem-gesture[data-gesture=roza] .mem-figure{animation:mem-roza-fade 1.35s ease-in both}
  .mem-gesture[data-gesture=nayuta] .mem-figure{animation:mem-nayuta-fade 1.35s ease-in both}
  .mem-gesture[data-gesture=patze] .mem-figure[data-person=パッツェ]{animation:mem-patze-fade 1.35s ease-in both}
@@ -109,7 +111,8 @@ function install(){
  .mem-gesture[data-gesture=hellor] .mem-hand::before{content:"";width:25%;height:70%;background:#be947a;position:absolute;bottom:90%;left:37%;border-radius:2px}
  .mem-scene.mem-gesture::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#ff9f50ab,transparent 70%);animation:mem-flame 1.35s both}
  @keyframes mem-fade{0%,35%{opacity:1}100%{opacity:0;filter:brightness(.15) sepia(1)}}
- @keyframes mem-rain-fade{0%,58%{opacity:1;transform:none}100%{opacity:0;filter:brightness(.2)}}
+ @keyframes mem-rain-fade{0%,68%{opacity:1;transform:none}100%{opacity:0;filter:brightness(.2)}}
+ @keyframes mem-jessica-sink{0%,30%{opacity:1;transform:translateY(0)}82%{opacity:1;transform:translateY(73%)}100%{opacity:0;transform:translateY(112%);filter:brightness(.35)}}
  @keyframes mem-roza-fade{0%{transform:scaleX(1);opacity:1}18%{transform:scaleX(.04);opacity:1}30%,56%{transform:scaleX(1);opacity:1}75%{transform:scaleX(1);opacity:.68;filter:brightness(.57) sepia(.55)}100%{transform:scaleX(1);opacity:0;filter:brightness(.12) sepia(1)}}
  @keyframes mem-nayuta-fade{0%,68%{opacity:1;filter:none}100%{opacity:0;filter:brightness(.2)}}
  @keyframes mem-patze-fade{0%{transform:scaleX(-1)}40%,65%{transform:scaleX(1);opacity:1}100%{opacity:0}}
@@ -181,7 +184,16 @@ function animate(view,spec){
   target.style.backgroundImage=`url("${new URL("story-assets/nayuta-memory-pout.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
   const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["neutral","self-point","puffed-cheeks","pouting-away"][i];};
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),120);setTimeout(()=>pose(2),460);setTimeout(()=>pose(3),820);}
+ }else if((kind==="rain"||kind==="jessica")&&target){
+  const isRain=kind==="rain",file=isRain?"rain-memory-wind.webp":"jessica-memory-farewell.webp",reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  target.style.backgroundImage=`url("${new URL("story-assets/"+file+"?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
+  const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=(isRain?"wind-":"thumb-")+i;};
+  if(reduced)pose(3);
+  else if(isRain){pose(0);for(const [ms,i] of [[180,1],[360,2],[540,3],[720,2],[900,1],[1080,0],[1260,1],[1440,2],[1620,3],[1800,2],[1980,1]])setTimeout(()=>pose(i),ms);}
+  else{pose(0);setTimeout(()=>pose(1),140);setTimeout(()=>pose(2),360);setTimeout(()=>pose(3),620);}
+  return isRain?2120:2370;
  }else if(kind==="hellor"&&target)target.append(make("span","mem-hand"));
+ return 1370;
 }
 window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,select,animate});
 })();

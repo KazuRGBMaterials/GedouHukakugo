@@ -35,7 +35,7 @@ check(applyFinalBurnHits(b,[before])&&before.damage===0,"cannot kill while any m
 b.tick++;check(!!commitFinalBurn(b,rain)&&finalBurnComplete(b),"Rain accepted after all others");
 check(b.player.finalBurnPower===20,"exact 20x compound multiplier");
 const spec=FINAL_BURNS.find(c=>c.id==="rain"),art=H(html,bridge);
-check(art.burnBeforeMessage(spec)==="初めて私を名前で呼んでくれた人。……レイン。"&&art.burnAfterMessage(spec)==="ただ、まっすぐにこちらを見ている。","author's exact Rain pre and post message");
+check(art.burnBeforeMessage(spec)==="初めて私を名前で呼んでくれた人。……レイン。"&&art.burnAfterMessage(spec)==="","author's exact Rain pre and animation-only after");
 const rozaSpec=FINAL_BURNS.find(c=>c.id==="roza"),tachibanaSpec=FINAL_BURNS.find(c=>c.id==="tachibana");
 check(art.burnBeforeMessage(rozaSpec)==="震えながら、守るために立ち続けた男。"&&art.burnAfterMessage(rozaSpec)==="友と呼んだ男の背中が煤けていった。","author's exact Roza pre and post");
 check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった男。"&&art.burnAfterMessage(tachibanaSpec)==="あの男の言葉も、姿も、遠のいていく。","author's exact Tachibana pre and post");
@@ -171,3 +171,5 @@ const patze=FINAL_BURNS.find(x=>x.id==="patze");check(patze&&patze.lost.join()==
 const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.includes("patze")&&!finalBurnState(mem).used.includes("ep08")&&!finalBurnState(mem).used.includes("ep10"),"burning Patze does not silently consume episode memories");
 
 check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="","Nayuta after is animation only, no generic UI caption");
+
+const jess=FINAL_BURNS.find(x=>x.id==="jessica"),family=FINAL_BURNS.find(x=>x.id==="ange-mei-koro");check(art.burnBeforeMessage(jess)==="何も分からなかった私に、戦い方を教えてくれた。"&&art.burnAfterMessage(jess)==="","author Jessica text + animation-only after");check(art.burnBeforeMessage(family)==="姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。"&&art.burnAfterMessage(family)==="もう、何も思い出せない。","author Ange Mei Koro exact before/after");

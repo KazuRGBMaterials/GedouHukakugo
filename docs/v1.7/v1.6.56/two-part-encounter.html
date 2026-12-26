@@ -1611,7 +1611,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.6.56/memory-collection.js?v=authorfloor1226"></script>
+<script src="../../v1.6.56/memory-collection.js?v=memoryfarewell1226"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2112,8 +2112,8 @@ const BURN_BEFORE=Object.freeze({
  roza:"震えながら、守るために立ち続けた男。",
  nayuta:"かつて敵だった少女が、同じ食卓に座っていた。",
  tachibana:"私に未来を託していった男。",
- jessica:"何も知らなかった私に、戦い方を教えた。",
- "ange-mei-koro":"姉妹の笑顔と、小さな犬の鳴き声。",
+ jessica:"何も分からなかった私に、戦い方を教えてくれた。",
+ "ange-mei-koro":"姉妹の笑顔と、小さな犬の鳴き声。私たちの日常を作ってくれた。",
  hellor:"仲間を脅かし、私たちの前に立ちはだかった男。",
  nanashi:"磁力と大鎌。十三連撃の記憶。",
  algenon:"今、私の眼前に立つ者の名。",
@@ -2134,7 +2134,7 @@ const BURN_BEFORE=Object.freeze({
 });
 const burnBeforeMessage=choice=>BURN_BEFORE[choice.id]??choice.memory;
 // Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
-const BURN_AFTER=Object.freeze({rain:"ただ、まっすぐにこちらを見ている。",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"",tachibana:"あの男の言葉も、姿も、遠のいていく。"});
+const BURN_AFTER=Object.freeze({rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"","ange-mei-koro":"もう、何も思い出せない。"});
 const burnAfterMessage=choice=>BURN_AFTER[choice.id]??burnLossMessage(choice);
 const ALL_BURNED_LINE="私には忘れてはならないものがあった気がする";
 function rejectRainDestination(candidates,currentId,rng=Math.random){const other=candidates.filter(x=>x.id!==currentId),people=other.filter(x=>!x.sense&&!x.id.startsWith("ep"));const pool=people.length?people:other;return pool.length?pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]:null;}
@@ -2922,10 +2922,10 @@ const algenonBurnUI=burnFight?(()=>{
   }
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
-  audio.play("burnCommit");updateHearing();album?.animate(preview,result);refresh();render();
+  audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
   const message=burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
-  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=finalBurnComplete(battle)?ALL_BURNED_LINE:message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
+  setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=finalBurnComplete(battle)?ALL_BURNED_LINE:message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
  };
  trigger.onclick=()=>{
   if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
