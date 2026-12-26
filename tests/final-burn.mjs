@@ -186,3 +186,5 @@ check(art.burnBeforeMessage(pp,pr)==="誰かが、私たちの娘のようだと
 check(art.burnBeforeMessage(pp,pu)==="私たちの、娘。","unrelated episode does not change Patze before");
 
 commitFinalBurn(pe,"roza");check(art.burnBeforeMessage(pp,pe)==="誰かが、私たちの娘のようだと言っていた。","Patze Roza-loss wording takes precedence when both memories are lost");
+
+const lastRain=setup();for(const id of FINAL_BURNS.filter(x=>x.id!=="rain").map(x=>x.id))commitFinalBurn(lastRain,id);check(art.burnBeforeMessage(spec,lastRain)==="レイン。忘れたくない。","author last Rain-only wording");const earlyRain=setup();commitFinalBurn(earlyRain,"patze");check(art.burnBeforeMessage(spec,earlyRain)==="初めて私を名前で呼んでくれた人。……レイン。","earlier Rain wording stays intact");

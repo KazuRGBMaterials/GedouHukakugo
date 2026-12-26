@@ -2135,6 +2135,7 @@ const BURN_BEFORE=Object.freeze({
 });
 const burnBeforeMessage=(choice,battleState)=>{
  const used=finalBurnState(battleState)?.used||[];
+ if(choice.id==="rain"&&used.length===FINAL_BURNS.length-1&&!used.includes("rain"))return "レイン。忘れたくない。";
  if(choice.id==="patze"){
   if(used.includes("roza"))return "誰かが、私たちの娘のようだと言っていた。";
   if(used.includes("ep08"))return "ロザが、彼女は私とレインの娘のようだと言っていた。";
