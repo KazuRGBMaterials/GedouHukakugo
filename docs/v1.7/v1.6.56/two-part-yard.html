@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja" data-game-lock="yard"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<title>外道不覚悟｜灼道・ある日の中庭</title><link rel="stylesheet" href="../v1.6.56/game-viewport-lock.css?v=3"><script defer src="../v1.6.56/game-viewport-lock.js?v=3"></script>
+<title>外道不覚悟｜灼道・ある日の中庭</title><link rel="stylesheet" href="../v1.6.56/game-viewport-lock.css?v=4"><script defer src="../v1.6.56/game-viewport-lock.js?v=3"></script>
 <style>
 *{box-sizing:border-box}html{background:#111923;color:#ffeeda;color-scheme:dark}body{margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}header,footer,.ctl{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:0 0 8px}h1{font-size:16px;letter-spacing:.1em;margin:0}small{color:#c6bfaf}.field{height:clamp(210px,49svh,510px);position:relative;overflow:hidden;isolation:isolate;border-radius:9px 9px 0 0;background:#776648 url('riri-courtyard.webp') 50% 50%/100% 100% no-repeat}.field::before{content:"";position:absolute;inset:0;z-index:5;background:#070b1b;opacity:0;pointer-events:none;transition:opacity .6s}.field.omen::before{opacity:.22}.field.black::before{opacity:1}.actor{position:absolute;left:var(--x);bottom:var(--y,14%);transform:translateX(-50%);width:clamp(55px,15vw,122px);height:auto;filter:drop-shadow(0 3px 3px #131316a0);overflow:visible}.actor .body{transform-origin:50% 84%;transform-box:fill-box}.actor.facing-left .body{scale:-1 1}.actor.moving{animation:bob .29s infinite alternate ease-in-out}.actor.moving .feet{animation:stride .29s infinite alternate;transform-origin:center;transform-box:fill-box}.actor.reaching .arm{transform:rotate(-42deg);transform-origin:50% 15%;transform-box:fill-box}.actor.fam{z-index:-1;width:clamp(44px,11vw,90px)}.actor#rain{z-index:2}.actor#riri{z-index:1}.tag{font:bold 12px system-ui;fill:#fff9d4;paint-order:stroke;stroke:#202036;stroke-width:3px;text-anchor:middle}.shadow{position:absolute;bottom:27%;left:84%;width:10%;height:40%;transform:translateX(-50%);opacity:0;transition:opacity .5s;z-index:1}.omen .shadow{opacity:.94}.ball{position:absolute;left:0;bottom:0;z-index:4;width:clamp(20px,4.7vw,36px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 29%,#fff3c8,#daa153 42%,#835110 85%);box-shadow:0 2px 6px #381c18ad;transform:translateX(-50%);pointer-events:none}.dialog{background:#1a2431;border:1px solid #424c5e;border-radius:0 0 8px 8px;padding:9px 12px 10px}.line{margin:0 0 8px;min-height:3.1em;line-height:1.55;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(16px,3vw,21px)}.who{margin:0;color:#ffce9b;font-size:13px;font-weight:700;min-height:1.5em}.ctl{align-items:stretch}.move{display:flex;gap:6px}.ctl button{font:inherit;min-width:51px;min-height:45px;border-radius:7px;border:1px solid #66738a;background:#26374b;color:#fff3df;padding:4px 11px;touch-action:none;user-select:none}.ctl #act{min-width:125px;background:#f5c087;color:#231812;font-weight:700;border-color:#efcb9f}.ctl button:disabled{opacity:.42}.ctl button:active{filter:brightness(1.25)}:focus-visible{outline:2px solid #fff;outline-offset:2px}a{color:#d8c0a9;font-size:13px;text-underline-offset:4px}footer{margin-top:8px;flex-wrap:wrap}.onlypc{display:block;font-size:12px;margin:5px 0 0}@media(pointer:coarse){.onlypc{display:none}}@keyframes bob{to{transform:translate(-50%,-4px)}}@keyframes stride{to{scale:1.18 1}}@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media(orientation:landscape) and (max-height:480px){main{display:grid;grid-template-columns:61% 39%}header,footer{grid-column:1/-1}.field{height:calc(100svh - 83px);min-height:135px;border-radius:8px 0 0 8px}.dialog{display:flex;flex-direction:column;justify-content:center;border-radius:0 8px 8px 0}.actor{width:clamp(50px,10vw,92px)}.actor.fam{width:clamp(36px,7vw,60px)}.line{font-size:16px}}
@@ -62,10 +62,11 @@
 .field.cinema #ball{z-index:5}
 .field.close-pickup #ball{--ball-size:clamp(54px,13vw,100px);z-index:5}
 .field.close-pickup #rain{visibility:hidden}
+.field.close-pickup #riri{z-index:5}
 .rain-pickup-close{position:absolute;left:43%;bottom:-2%;height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;overflow:visible}
 .rain-pickup-close svg{width:100%;height:100%;overflow:hidden}
 .field.close-pickup .rain-pickup-close{display:block}
-.nameless-near{position:absolute;right:-7%;bottom:-7%;height:114%;width:57%;object-fit:contain;object-position:right bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(39%) scale(.92);transition:transform .58s cubic-bezier(.18,.76,.23,1),opacity .26s ease}
+.nameless-near{position:absolute;right:-13%;bottom:-7%;height:114%;width:57%;object-fit:contain;object-position:right bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(39%) scale(.92);transition:transform .58s cubic-bezier(.18,.76,.23,1),opacity .26s ease}
 .field.near-intruder .nameless-near{opacity:1;transform:translateX(0) scale(1)}
 .field.close-pickup #rita{z-index:1}
 .field.close-pickup::before{z-index:7}
@@ -92,7 +93,7 @@
 <section class="dialog"><div role="status" aria-live="polite"><img id="riri-warning-face" class="riri-warning-face" src="./courtyard-sprites/riri-alert-face.webp" alt="険しい顔の吏理" hidden><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Space または Enter でアクション</small></section>
 <footer><a href="./two-part-index.html">正式トップへ</a><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
-<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial#awakening':'./two-part-story.html?run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=zoom1227#awakening':'./two-part-story.html?run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -282,6 +283,8 @@ function startOmen(t){
 }
 function beginPickup(t){
  phase='pickup';pickupAt=t;if(pickupReady)$('field').classList.add('close-pickup');
+ // Close-up framing leaves Riri visible at Rain's right, behind the foreground cloak.
+ riri.style.setProperty('--x','76%');riri.style.setProperty('--y','14%');
 }
 function renderPickup(t){
  const age=limit(t-pickupAt,0,1100),f=motionPreference.matches?3:Math.min(3,Math.floor(age/275));
@@ -307,7 +310,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)yardMusic?.
 window.addEventListener('pagehide',()=>{yardMusic?.dispose();yardMusic=null;});
 function renderRiriRush(t,q){
  const a=artCfg.riri,elapsed=t-warningAt;
- riri.style.setProperty('--x',String(57-11*q)+'%');riri.style.setProperty('--y',String(14-3*q)+'%');
+ riri.style.setProperty('--x',String(76-8*q)+'%');riri.style.setProperty('--y',String(14-3*q)+'%');
  if(a?.rushReady){const f=motionPreference.matches?1:elapsed<130?0:elapsed<270?1:2+Math.floor((elapsed-270)/110)%2;
   a.bitmap.style.display='none';if(a.volley)a.volley.style.display='none';a.rush.style.display='';a.rush.setAttribute('x',String(-112*f));a.rush.setAttribute('y','0');a.flip.setAttribute('transform','');a.key='';
  }else{riri.classList.add('facing-left','moving');paintActor(riri,1,elapsed<130?0:1+Math.floor(elapsed/110)%2,true);}
@@ -319,6 +322,11 @@ const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
 function say(w,t){$('who').textContent=w;$('line').textContent=t}
 function paintBall(px,py){$('ball').style.left=px+'%';$('ball').style.bottom=py+'%';}
+function ballPerspective(depth,lift=0,width=$('field').getBoundingClientRect().width||375){
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),base=clamp(width*.047,20,36),foreground=clamp(width*.34,100,200),held=clamp(width*.23,74,132);
+ const size=(base+(foreground-base)*clamp(depth,0,1))*(1-clamp(lift,0,1))+held*clamp(lift,0,1);
+ $('ball').style.setProperty('--ball-size',size+'px');return size;
+}
 function interfaceUpdate(){
  const end=['rollaway','omen-approach','pickup','near-intruder','warning','shadow','dark'].includes(phase);
  $('stick').setAttribute('aria-disabled',String(end||phase==='flight'));
@@ -411,11 +419,11 @@ function loop(t){
   if(q===1){flight=null;ballTap(miss?92:165,miss?.021:.032);f.next();}
  }else if(phase==='rollaway'){
   const q=limit((t-rollAt)/620,0,1),e=1-(1-q)*(1-q);
-  paintBall(missedBall.x,missedBall.y+1);$('ball').style.bottom='calc('+((1-e)*(missedBall.y+1))+'% - '+(e*.70)+' * var(--ball-size))';$('ball').style.transform='translateX(-50%) rotate('+Math.round(e*260)+'deg)';
+  ballPerspective(e);paintBall(missedBall.x,missedBall.y+1);$('ball').style.bottom='calc('+((1-e)*(missedBall.y+1))+'% - '+(e*.70)+' * var(--ball-size))';$('ball').style.transform='translateX(-50%) rotate('+Math.round(e*260)+'deg)';
  }else if(['chase','omen-approach'].includes(phase)){
-  paintBall(missedBall.x,0);$('ball').style.bottom='calc(-.70 * var(--ball-size))';$('ball').style.transform='translateX(-50%)';
+  ballPerspective(1);paintBall(missedBall.x,0);$('ball').style.bottom='calc(-.70 * var(--ball-size))';$('ball').style.transform='translateX(-50%)';
  }else if(['pickup','near-intruder','warning','shadow','dark'].includes(phase)){
-  const age=t-pickupAt,raise=limit((age-520)/580,0,1),field=$('field').getBoundingClientRect(),b=$('rain-pickup-close').getBoundingClientRect(),ball=$('ball'),size=ball.getBoundingClientRect().width;
+  const age=t-pickupAt,raise=limit((age-520)/580,0,1),field=$('field').getBoundingClientRect(),b=$('rain-pickup-close').getBoundingClientRect(),ball=$('ball'),size=ballPerspective(1,raise,field.width||375);
   if(pickupReady&&field.width&&field.height&&b.width&&b.height){
    const side=Math.min(b.width,b.height),left=b.left+(b.width-side)/2-field.left,top=b.bottom-side-field.top;
    const handX=left+side*(.59-.01*raise),handY=top+side*(.91-.29*raise);
