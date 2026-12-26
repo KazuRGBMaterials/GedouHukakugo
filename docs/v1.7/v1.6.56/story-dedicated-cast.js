@@ -23,6 +23,7 @@
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
  const adjustment={file:'dialogue-cast-adjustments-1655.webp',cols:3,rows:1};
  const hellorGlasses={file:'hellor-glasses-taunt-1227.webp',cols:4,rows:1};
+ const rainProtect={file:'rain-hellor-confrontation-1227.webp',cols:2,rows:1};
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
@@ -37,6 +38,15 @@
   return pack.image;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true}={}){
+  if((name==='レイン'&&action==='rain-protect-right')||(name==='ヘルオル'&&action==='hellor-face-left')){
+   const im=imageFor(rainProtect);
+   if(im.naturalWidth===W*2&&im.naturalHeight===H){
+    const k=Math.min(width/146,height/190),index=name==='レイン'?0:1;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
+    ctx.restore();return true;
+   }
+  }
   if(name==='レイン'&&rainBunBody.naturalWidth===384&&rainBunWeapon.naturalWidth===384&&!showStudy){
    const armed=['rain-drawgun','rain-aim-right','rain-aim-left'].includes(action);
    const k=Math.min(width/146,height/190),sx=armed?192:0;
@@ -188,6 +198,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);imageFor(rainProtect);}});
  window.GedouDedicatedDialogueCast.warm();
 })();

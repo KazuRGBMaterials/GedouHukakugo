@@ -4409,7 +4409,9 @@ function cast(t){
  if(afterNayutaFight&&!state?.lost?.some(n=>['レイン','メイジ','ロザ','那由多'].includes(n))&&window.GedouNayutaScene?.drawAftermath(ctx,{beat:state.i-nayutaBattleAt-1,age:Math.max(0,t-puppetStart),reduced:puppetMotion.matches,active:speaker}))return;
  const departure=mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0];
  const departAge=Math.max(0,t-puppetStart),departP=puppetMotion.matches?1:Math.min(1,departAge/1150);
- const names=(afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
+ const protectStart=c===6?data[6].events.indexOf('レイン｜されど、空の深さを知る。'):-1,protectEnd=c===6?data[6].events.indexOf('円卓の間｜ドガァン！'):-1;
+ const rainProtectFormation=mode==='dialogue'&&c===6&&protectStart>=0&&protectEnd>protectStart&&state.i>=protectStart&&state.i<protectEnd;
+ const names=(rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
  const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
@@ -4419,7 +4421,8 @@ function cast(t){
  const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
  names.forEach((n,i)=>{
   const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
-  const x=200-(count*w+(count-1)*gap)/2+idx*(w+gap),y=rows===1?17:10+row*(h+10),active=n===speaker;
+  const standardX=200-(count*w+(count-1)*gap)/2+idx*(w+gap),protectCenters={'那由多':76,'レイン':112,'ヘルオル':252,'アルゲノン':348};
+  const x=rainProtectFormation?protectCenters[n]-w/2:standardX,y=rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10),active=n===speaker;
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
   if(afterNayutaFight){
    const cx=x+w/2,feet=y+h-17,age=Math.max(0,t-puppetStart);
@@ -4457,7 +4460,7 @@ function cast(t){
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
-  const cue=n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?'rain-drawgun':n==='ロザ'&&rozaRetortLine()?'roza-retort':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?'rain-drawgun':n==='ロザ'&&rozaRetortLine()?'roza-retort':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=cue==='rain-drawgun'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;
