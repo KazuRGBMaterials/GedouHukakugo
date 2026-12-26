@@ -3906,7 +3906,7 @@ function cast(t){
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
-  const cue=n==='レイン'&&gunHoldLine()?'rain-drawgun':n==='ロザ'&&rozaRetortLine()?'roza-retort':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const cue=n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?'rain-drawgun':n==='ロザ'&&rozaRetortLine()?'roza-retort':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=cue==='rain-drawgun'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;

@@ -22,6 +22,7 @@
  const angeApproved={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
  const others={file:'dialogue-cast-others-1655.webp',cols:4,rows:2};
  const adjustment={file:'dialogue-cast-adjustments-1655.webp',cols:3,rows:1};
+ const hellorGlasses={file:'hellor-glasses-taunt-1227.webp',cols:4,rows:1};
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
@@ -52,7 +53,10 @@
   const revisedImage=revised>=0?imageFor(adjustment):null;
   const candidate=showStudy&&neutralPreview&&!pose&&Object.hasOwn(studySlots,name)?imageFor(study):null;
   const studyReady=candidate?.naturalWidth===W*study.cols&&candidate?.naturalHeight===H*study.rows;
-  const frame=name==='那由多'&&!nayutaKanzashi?[nayutaUnadorned,0]:studyReady?[study,studySlots[name]]:revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
+  const glassPose=name==='ヘルオル'&&pose==='hellor-glasses';
+  const glassFrame=glassPose?(reduced?2:age<135?0:age<285?1:age<590?2:age<810?3:-1):-1;
+  const glassImage=glassFrame>=0?imageFor(hellorGlasses):null;
+  const frame=glassImage?.naturalWidth===W*4&&glassImage.naturalHeight===H?[hellorGlasses,glassFrame]:name==='那由多'&&!nayutaKanzashi?[nayutaUnadorned,0]:studyReady?[study,studySlots[name]]:revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
   if(!frame)return false;
   const [pack,index]=frame,im=imageFor(pack);
   if(im.naturalWidth!==W*pack.cols||im.naturalHeight!==H*pack.rows)return false;
@@ -184,6 +188,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);}});
  window.GedouDedicatedDialogueCast.warm();
 })();
