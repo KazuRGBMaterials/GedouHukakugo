@@ -3668,7 +3668,7 @@ function faceOf(who){
  const box=$('speaker-picture');
  let view=portraitRenders.get(box);
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
- const streetFace=state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
+ const streetFace=state.c===7&&who==='男A'&&line==='見ろよ、妖狐だぜ'?window.GedouPortraitStudio?.spec('festival-man-a-sneer','男A'):state.c===7&&who==='男B'&&line==='人間ヅラすんなよ'?window.GedouPortraitStudio?.spec('festival-man-b-contempt','男B'):state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
  if(!who||(streetVoices.has(who)&&!streetFace)||narration.has(who)||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
