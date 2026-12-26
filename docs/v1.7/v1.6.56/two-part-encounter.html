@@ -2060,8 +2060,9 @@ function finalTiltCamera({width,height,viewportWidth,viewportHeight,columns,rows
 }
 // Six-executive tuning is isolated from the Algenon duel and all shared encounters.
 const SIX_BASE_HP=310;
-const SIX_EXECUTIVE_HP=Object.freeze({enemy:80,enemy2:68,enemy3:92,enemy4:74,enemy5:84,enemy6:72});
-const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
+const SIX_EXECUTIVE_HP=Object.freeze({enemy:180,enemy2:155,enemy3:210,enemy4:165,enemy5:190,enemy6:160});
+const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.65*ids.length);
+const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
@@ -2101,7 +2102,7 @@ function commitFinalBurn(b,id){
  a.hp=Math.min(a.maxHp,a.hp+a.maxHp-oldHp);
  a.finalBurnStamina=Math.round(f.baseStamina*power*100)/100;
  a.stamina=Math.min(a.finalBurnStamina,Math.round((a.stamina+a.finalBurnStamina-oldSt)*100)/100);
- b.events.unshift("火に焚べた："+choice.label+"。"+(f.duel?"攻撃・防御・HP・ST ×"+power.toFixed(2):"攻防 ×"+sixBurnCombatPower(f.used).toFixed(2)+"／HP・ST ×"+power.toFixed(2))+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
+ b.events.unshift("火に焚べた："+choice.label+"。"+(f.duel?"攻撃・防御・HP・ST ×"+power.toFixed(2):"攻撃 ×"+sixBurnCombatPower(f.used).toFixed(2)+"／防御 ×"+sixBurnDefensePower(f.used).toFixed(2)+"／HP・ST ×"+power.toFixed(2))+(finalBurnComplete(b)?"。すべてを犠牲にした。最後の防壁を貫ける。":""));
   b.events.unshift(burnLossMessage(choice));
  if(sixBurnExhausted(f))b.events.unshift("メイジ「"+SIX_BURN_LIMIT_LINE+"」");
  return choice;
@@ -2112,7 +2113,7 @@ function applyFinalBurnHits(b,hits){
  for(const h of hits){
   if(h.damage<=0)continue;
   const mult=f.duel?(h.from==="player"&&h.to==="enemy"?power/(finalBurnComplete(b)?1:2):h.from==="enemy"&&h.to==="player"?30/power:1):
-       (h.from==="player"&&h.to.startsWith("enemy")?sixBurnCombatPower(f.used):h.from.startsWith("enemy")&&h.to==="player"?1.7/sixBurnCombatPower(f.used):1);
+       (h.from==="player"&&h.to.startsWith("enemy")?sixBurnCombatPower(f.used):h.from.startsWith("enemy")&&h.to==="player"?1.7/sixBurnDefensePower(f.used):1);
   h.damage=Math.max(1,Math.round(h.damage*mult));h.multiplier=(h.multiplier||1)*mult;
  }
  if(!f.duel||finalBurnComplete(b))return false;
@@ -2783,7 +2784,7 @@ const algenonBurnUI=burnFight?(()=>{
   const used=chosen&&f.used.includes(chosen.id);
   const nextIds=chosen&&!used?[...f.used,chosen.id]:f.used;
   const nextPower=finalBurnFactor(nextIds);
-  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""):`攻防 ×${sixBurnCombatPower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnCombatPower(nextIds).toFixed(2)}`:"")+` ／ HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""));
+  stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""):`攻撃 ×${sixBurnCombatPower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnCombatPower(nextIds).toFixed(2)}`:"")+` ／ 防御 ×${sixBurnDefensePower(f.used).toFixed(2)}`+(chosen&&!used?` → ×${sixBurnDefensePower(nextIds).toFixed(2)}`:"")+` ／ HP・ST ×${power.toFixed(2)}`+(chosen&&!used?` → ×${nextPower.toFixed(2)}`:""));
   for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning;}
   position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
   prev.disabled=burning||cursor<=0;next.disabled=burning||cursor>=items.length-1;
