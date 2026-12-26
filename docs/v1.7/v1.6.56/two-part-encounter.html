@@ -3278,6 +3278,11 @@ function selectBattleCutins(hits,processed,tick){
  }
  for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&actorName(entry.side)==='メイジ'&&!clashSides.has(entry.side))selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
  if(battle.grid?.candleCutinTick===tick)selected.set("candleEnd",{side:"enemy",candle:true});
+ if(finalDuel&&battle.grid?.algenonTorrentCutinTick===tick){
+  // Deduplicate the generic damage-based cut so each released torrent plays once.
+  for(const [key,entry] of selected)if(entry.side==="enemy"&&entry.id==="fire")selected.delete(key);
+  selected.set("enemy|fire",{side:"enemy",id:"fire",red:true,torrent:true});
+ }
  return [...selected.values()];
 }
 const originalImages=new Map(),cutinSheets=new Map();
@@ -3901,6 +3906,7 @@ function presentBattleTick(processed,done){
  const lastRush=finalDuel&&battle.grid.finalRushTick===battle.tick;
  const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  let entries=bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
+ if(bite||lastRush||finalSpeech)entries.unshift(...ordinaryCuts.filter(entry=>entry.torrent));
  const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
  const quotes=(battle.grid?.rainFinalQuotes||[]).filter(q=>q.tick===battle.tick);
  if(finalSupplyEnabled&&!bite&&(triple||quotes.length)){
@@ -6638,11 +6644,16 @@ function advanceGrid(battle, tick) {
     else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}は相手が範囲におらず外れた。`);
   }
 
-  if(isFinalDuel(parent.shakudo)&&!battle.grid.finalMonitorTick){
-    const clash=isFinalClash(attacks);
+  if(isFinalDuel(parent.shakudo)){
     const torrent=actions.enemy?.commandId==='fire'&&!!attackAt(actions.enemy,tick);
-    if(clash||torrent){battle.grid.finalMonitorTick=tick;battle.grid.finalMonitorMode=clash?'clash':'obscured';
-      reportGrid(battle,clash?'大技が衝突！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。':'十二星の奔流！ タイムアンカー完全断絶。モニターは光に遮られた。');}
+    // Cinematic marks a real release, even if dodged, guarded, absorbed or a clash.
+    // The one-time monitor remains independent of repeated skill cut-ins.
+    if(torrent)battle.grid.algenonTorrentCutinTick=tick;
+    if(!battle.grid.finalMonitorTick){
+      const clash=isFinalClash(attacks);
+      if(clash||torrent){battle.grid.finalMonitorTick=tick;battle.grid.finalMonitorMode=clash?'clash':'obscured';
+        reportGrid(battle,clash?'大技が衝突！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。':'十二星の奔流！ タイムアンカー完全断絶。モニターは光に遮られた。');}
+    }
   }
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
   const punch=actions.enemy;
