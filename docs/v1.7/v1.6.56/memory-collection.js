@@ -47,6 +47,40 @@ function install(){
  .mem-scene[data-place=table]{background:radial-gradient(ellipse at 50% 40%,#efbf76,#76513e 55%,#322a2d 85%)}.mem-scene[data-place=table]::before{background:linear-gradient(0deg,#462d21 0 19%,#9b6542 19% 23%,transparent 24%)}
  .mem-scene[data-place=room]{background:radial-gradient(ellipse at 50% 40%,#61758e,#252332 70%)}
  .mem-scene[data-place=sense]{background:radial-gradient(ellipse,#91815a,#241821 70%);align-items:center}
+
+ /* Episode-specific small stage set: authored sprites, not a new illustration. */
+ .mem-scene[data-episode]{align-items:flex-end;padding:0 4% 5%;gap:0}
+ .mem-scene[data-episode] .mem-figure{height:78%;max-width:32%;flex:0 1 auto;z-index:2}
+ .mem-scene[data-episode] .mem-figure+.mem-figure{margin-left:-5%}
+ .mem-scene[data-episode] .mem-figure[data-person=コロ]{height:36%;max-width:22%;margin-bottom:0}
+ .mem-scene[data-episode] .mem-figure[data-person=メイ]{height:45%;max-width:20%}
+ .mem-prop{position:absolute;pointer-events:none;box-sizing:border-box;z-index:1}
+ .mem-prop.bed{left:7%;bottom:5%;width:45%;height:26%;border:2px solid #a9c4d4;border-radius:10px;background:linear-gradient(#d4e6e9 0 35%,#516a82 36% 61%,#233640 62%);box-shadow:0 5px 0 #243748}
+ .mem-prop.monitor{left:7%;top:8%;width:29%;height:23%;border:3px solid #263748;border-radius:4px;background:repeating-linear-gradient(0deg,#1b3e55 0 7%,#2f6071 8% 10%);box-shadow:0 0 12px #a2d8ea75}
+ .mem-prop.monitor:after{content:"";position:absolute;inset:30% 5%;background:linear-gradient(135deg,transparent 40%,#7bf6df 41% 47%,transparent 48% 55%,#7bf6df 56% 61%,transparent 62%)}
+ .mem-scene[data-episode=ep01] [data-person=メイジ]{height:56%;rotate:-15deg;translate:0 -4%;z-index:3}
+ .mem-scene[data-episode=ep01] [data-person=レイン]{height:85%}
+ .mem-prop.scarf{z-index:3;left:43%;top:44%;width:16%;height:6%;border-radius:35% 10% 40% 10%;background:#c33c33;transform:rotate(18deg);box-shadow:0 2px 1px #672226}
+ .mem-prop.scarf:after{content:"";position:absolute;right:-12%;top:80%;width:68%;height:300%;background:#ae292d;clip-path:polygon(0 0,100% 13%,46% 100%,0 78%)}
+ .mem-prop.console{left:5%;bottom:4%;width:90%;height:18%;background:linear-gradient(170deg,#415c72 0 15%,#a6c6d3 16% 24%,#1e3142 25%);border:2px solid #829aa9;border-radius:7px;z-index:3;opacity:.7}
+ .mem-prop.shield{background:linear-gradient(120deg,#79cbda33,#f0deab42);border:2px solid #efcc8e;border-radius:49% 49% 16% 16%;width:30%;height:60%;right:14%;bottom:3%;z-index:1;box-shadow:0 0 12px #edbf7990}
+ .mem-scene[data-episode=ep04] [data-person=ロザ]{z-index:4;height:85%;translate:3% 0}
+ .mem-scene[data-episode=ep04] [data-person=コロ]{z-index:3;translate:-25% 0}
+ .mem-prop.bowls{bottom:3%;left:6%;width:88%;height:24%;border-radius:50% 50% 10% 10%;background:radial-gradient(ellipse at 17% 37%,#e4c18a 0 7%,#77706a 8% 10%,transparent 11%),radial-gradient(ellipse at 38% 39%,#e4c18a 0 7%,#77706a 8% 10%,transparent 11%),radial-gradient(ellipse at 63% 37%,#e4c18a 0 7%,#77706a 8% 10%,transparent 11%),radial-gradient(ellipse at 83% 39%,#e4c18a 0 7%,#77706a 8% 10%,transparent 11%),linear-gradient(#9a6547,#583327);box-shadow:0 5px 0 #34221e;z-index:3}
+ .mem-prop.threshold{left:57%;top:4%;width:27%;height:83%;border:4px solid #5d443b;border-bottom:0;background:radial-gradient(ellipse at 51% 62%,#ecedca,#d8b88655 45%,transparent 70%);box-shadow:0 0 15px #edc98a55}
+ .mem-scene[data-episode=ep06] [data-person=那由多]{height:83%;translate:8% 0;z-index:4}
+ .mem-scene[data-episode=ep06] [data-person=ヘルオル],.mem-scene[data-episode=ep06] [data-person=ナナシ]{opacity:.55;filter:brightness(.62);height:63%;z-index:1}
+ .mem-prop.gate{width:48%;height:87%;left:26%;top:2%;border:4px solid #7895ae;background:repeating-linear-gradient(90deg,#2f4b5c 0 5%,#16263188 6% 16%);border-radius:50% 50% 0 0;box-shadow:0 0 10px #7bf1ff80}
+ .mem-prop.gate:after{content:"";position:absolute;left:47%;top:46%;width:9%;aspect-ratio:1;border:3px solid #81d9ec;border-radius:50%;box-shadow:0 0 8px #7bf1ff}
+ .mem-prop.firework{width:20%;aspect-ratio:1;top:1%;background:repeating-conic-gradient(from 10deg,#ffd99e 0deg 6deg,transparent 7deg 27deg);mask-image:radial-gradient(transparent 10%,#000 30% 50%,transparent 70%);opacity:.86;border-radius:50%}
+ .mem-prop.firework.f1{left:6%;top:1%;scale:.75}.mem-prop.firework.f2{left:42%;top:0%;scale:1.1}.mem-prop.firework.f3{right:5%;top:4%;scale:.8;background:repeating-conic-gradient(from 12deg,#9aceff 0deg 5deg,transparent 7deg 28deg)}
+ .mem-scene[data-episode=ep08] [data-person=パッツェ]{height:85%;z-index:4}
+ .mem-prop.rubble{left:0;bottom:0;width:100%;height:13%;background:repeating-linear-gradient(110deg,#372c36 0 9%,#65515a 10% 14%,#45343a 15% 23%);clip-path:polygon(0 45%,10% 6%,20% 28%,30% 0,42% 61%,54% 15%,68% 45%,80% 19%,100% 45%,100% 100%,0 100%);z-index:3}
+ .mem-scene[data-episode=ep09] [data-person=ジェシカ]{height:40%;rotate:75deg;translate:-5% 0;z-index:3}
+ .mem-scene[data-episode=ep09] [data-person=ヘルオル]{filter:brightness(.6);height:75%;z-index:1}
+ .mem-prop.light-ring{left:29%;top:9%;width:42%;height:78%;border:2px solid #fad9a1;border-radius:50%;background:radial-gradient(ellipse,#fff8dc77,transparent 75%);box-shadow:0 0 18px #ffe8ac99,inset 0 0 15px #ffe8ac88}
+ .mem-scene[data-episode=ep10] [data-person=パッツェ]{height:86%;z-index:4}
+ .mem-prop.lantern{left:46%;bottom:18%;width:7%;height:21%;border:2px solid #735137;border-radius:12% 12% 20% 20%;background:radial-gradient(#fff2bf,#dca050);box-shadow:0 0 22px #ffc76e;z-index:4}
  .mem-figure{position:relative;display:block;background-repeat:no-repeat;aspect-ratio:192/220;height:100%;min-width:0;max-width:60%;flex:0 1 auto;image-rendering:pixelated;transform-origin:bottom center}
  .mem-scene .mem-figure+.mem-figure{margin-left:-12%}
  .mem-figure[data-person=コロ]{aspect-ratio:96/80;height:42%;margin-bottom:3%}
@@ -89,8 +123,22 @@ function figure(name,lost=[],fallback){
  if(lost.includes(name))f.dataset.lost="";
  return f;
 }
-function scene({cast=[],location="room",sense=null,lost=[],fallback}={}){
+const tableaux=Object.freeze({
+ ep01:{props:["bed","monitor"],cast:["メイジ","レイン"]},
+ ep02:{props:["scarf"],cast:["メイジ","レイン"]},
+ ep03:{props:["console","monitor"],cast:["メイジ","ジェシカ","アンジェ","メイ"]},
+ ep04:{props:["shield"],cast:["メイジ","レイン","ロザ","コロ"]},
+ ep05:{props:["bowls"],cast:["メイジ","レイン","ロザ","那由多"]},
+ ep06:{props:["threshold"],cast:["メイジ","ロザ","レイン","那由多","ヘルオル","ナナシ"]},
+ ep07:{props:["gate"],cast:["メイジ","レイン","ロザ","那由多","タチバナ"]},
+ ep08:{props:["firework f1","firework f2","firework f3"],cast:["メイジ","レイン","パッツェ","ロザ","那由多"]},
+ ep09:{props:["rubble"],cast:["メイジ","レイン","ジェシカ","ヘルオル"]},
+ ep10:{props:["light-ring"],cast:["メイジ","パッツェ","レイン","タチバナ"]},
+ ep11:{props:["lantern","bowls"],cast:["メイジ","レイン","ロザ","那由多"]}
+});
+function scene({id,cast=[],location="room",sense=null,lost=[],fallback}={}){
  install();const div=make("div","mem-scene");div.dataset.place=location;
+ const tableau=tableaux[id];if(tableau){div.dataset.episode=id;cast=tableau.cast;for(const prop of tableau.props){const p=make("span","mem-prop "+prop);p.setAttribute("aria-hidden","true");div.append(p);}}
  if(sense)div.append(make("span","mem-sense",({ear:"◖",vision:"◉",balance:"◇"})[sense]||""));
  else for(const n of cast)div.append(figure(n,lost,fallback));
  return div;
