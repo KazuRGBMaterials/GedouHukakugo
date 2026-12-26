@@ -4549,7 +4549,7 @@ function gallery(){
  sum.textContent=num(heading.id)+'　'+heading.title;el.append(sum)
  for(const [i,l] of c.events.entries()){if(!finaleVisible('mage',c.id,i)||'@!?+%'.includes(l[0]))continue
  let [a,s]=l.split('｜');a=speakerLabel(c,i,a);const p=document.createElement('p')
- for(const n of state.lost){a=a.replaceAll(n,'■■■');s=s.replaceAll(n,'■■■')}
+ for(const n of state.lost){const pattern=n==='メイ'?/メイ(?!ジ)/g:n;a=a.replaceAll(pattern,'■■■');s=s.replaceAll(pattern,'■■■')}
  p.textContent=a?a+'　'+s:s;el.append(p)}
  $('entries').append(el)
  }
