@@ -1825,7 +1825,7 @@ function mageRushPath(from,to){
  while(x!==to.x||y!==to.y){const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}path.push({x,y});}return path;
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
-function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(id==='fire'&&name==='アルゲノン'&&isFinalDuel(parent.shakudo))return '十二星の奔流';return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&isFinalDuel(parent.shakudo)){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -2122,6 +2122,7 @@ function applyForgottenLabels(battle,root){
 
 const sixBurnExhausted=f=>!!f&&!f.duel&&f.used.length>=f.limit;
 const finalBurnComplete=b=>finalBurnState(b)?.used.length===FINAL_BURNS.length;
+function finalDuelNearFinish(b){if(!finalBurnState(b)?.duel||!finalBurnComplete(b)||!b.player.hp||b.grid.finalBiteReady)return false;const power=b.player.finalBurnPower||1,previous=(b.grid.roundHits||[]).filter(h=>h.from==="player"&&h.to==="enemy"&&h.damage>0).map(h=>h.damage);const oneHit=Math.max(1,Math.round(12*power),...previous);return b.enemy.hp<=oneHit;}
 function finalBurnRetryCheckpoint(b){
  const f=finalBurnState(b);if(!f?.duel||!finalBurnComplete(b)||!f.used.includes("rain")||b.phase!=="finished"||!["敗北","相打ち"].includes(b.outcome))return null;
  const used=FINAL_BURNS.filter(x=>x.id!=="rain").map(x=>x.id),lost=FINAL_BURNS.filter(x=>x.id!=="rain"&&x.lost).flatMap(x=>x.lost);
@@ -3300,7 +3301,7 @@ async function mageCutinAsset(name,key){
  return loadCutinAsset(name,key);
 }
 function preloadCutinArt(){
- if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
+ if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3641,8 +3642,9 @@ function harvestSlashSound(index){
 const ALGENON_FINAL_ART="./story-assets/algenon-twelve-star-ultimate.webp?v=1226";
 const ALGENON_SPEECH_ART="./story-assets/algenon-final-speech.webp?v=1226";
 const ALGENON_RUSH_ATLAS="./story-assets/algenon-final-rush-atlas.webp?v=1226";
-const ALGENON_RUSH_DURATION=3650;
-const ALGENON_RUSH_IMPACTS=Object.freeze([460,890,1300,1730,2170,2610,3070,3460]);
+const ALGENON_AIR_ARMS="./story-assets/algenon-air-rush-arms.webp?v=1226";
+const ALGENON_RUSH_DURATION=10000;
+const ALGENON_RUSH_IMPACTS=Object.freeze([480,990,1510,2030,2550,3070,3590,4110,4630,5150,5670,6190,6710,7230,7750,8270,8790,9310,9790]);
 function makeAlgenonStarStorm(){
  const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label","十二の星と第十三の星が高速回転して迫る");c.setAttribute("role","img");
  const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
@@ -3682,34 +3684,36 @@ function makeAlgenonStarStorm(){
 function algenonSurgeHP(elapsed,from,to,fastDuration=850){const mark=Math.min(to,from+499),ms=Math.max(0,elapsed);return Math.min(to,ms<=fastDuration?Math.floor(from+(mark-from)*ms/fastDuration):mark+Math.floor((ms-fastDuration)*.08));}
 function algenonRushPose(t,w,h,reduced=false){
  const elapsed=Math.max(0,Math.min(ALGENON_RUSH_DURATION,t)),hits=ALGENON_RUSH_IMPACTS;
- const index=Math.min(hits.length-1,hits.findIndex(v=>elapsed<=v+100)<0?hits.length-1:hits.findIndex(v=>elapsed<=v+100));
+ const ascent=Math.min(1,elapsed/(ALGENON_RUSH_DURATION-200)),index=Math.min(hits.length-1,hits.findIndex(v=>elapsed<=v+100)<0?hits.length-1:hits.findIndex(v=>elapsed<=v+100));
  const hit=hits[index],prior=index?hits[index-1]+100:0;
  const p=Math.max(0,Math.min(1,(elapsed-prior)/Math.max(1,hit-prior))),exit=Math.max(0,Math.min(1,(elapsed-hit)/100));
- const approach=reduced?.4:Math.pow(p,2.2)*(1-.65*exit);
- const final=index===hits.length-1;
- const swap=index===2||index===3||index===6,sign=swap?-1:1;
- const cx=w*.5,span=w*(final?.27:.31),vertical=(index%3-1)*h*.10;
- const y=h*.57+(reduced?0:vertical*Math.sin(Math.PI*p)),attackMage=index%2===0||final;
- const stagger=(attackMage?1:-1)*w*.045*approach;
- const close=span*(1-approach*.88);
- const size=Math.min(w*.57,h*.73)*(1+.11*approach);
+ const approach=reduced?.4:Math.pow(p,2.15)*(1-.63*exit);
+ const final=index===hits.length-1,swap=Math.floor(index/3)%2===1,sign=swap?-1:1;
+ const cx=w*.5,span=w*(final?.27:.32),vertical=(index%3-1)*h*.065;
+ const size=Math.min(w*.56,h*.56)*(1+.10*approach);
+ const y=Math.max(size*.88+8,h*(.81-.33*ascent)+(reduced?0:vertical*Math.sin(Math.PI*p))),attackMage=index%2===0||final;
+ const stagger=(attackMage?1:-1)*w*.043*approach,close=span*(1-approach*.87);
  const mage={x:cx-sign*close+stagger,y:y-(attackMage?vertical*.35:0),frame:p<.20?0:exit>.25?3:attackMage?(index%3===0?2:1):3,flip:swap};
  const boss={x:cx+sign*close+stagger,y:y+(attackMage?0:vertical*.35),frame:p<.20?0:exit>.25?3:attackMage?3:(index%3===0?2:1),flip:swap};
  if(final&&elapsed>hit){mage.x=cx-sign*w*.035;boss.x=cx+sign*w*.055;mage.frame=1;boss.frame=3;mage.y=boss.y=y;}
- const nearest=hits.reduce((best,v)=>Math.abs(elapsed-v)<Math.abs(elapsed-best)?v:best,hits[0]);
- const dt=elapsed-nearest,flash=dt>=0&&dt<145?1-dt/145:0;
- return {mage,boss,size,cx:cx+stagger,cy:y-size*.38,flash,index,impact:nearest,dt};
+ const nearest=hits.reduce((best,v)=>Math.abs(elapsed-v)<Math.abs(elapsed-best)?v:best,hits[0]),dt=elapsed-nearest,flash=dt>=0&&dt<145?1-dt/145:0;
+ return {mage,boss,size,cx:cx+stagger,cy:y-size*.38,flash,index,impact:nearest,dt,ascent};
 }
 function makeAlgenonFinalRush(){
  const canvas=document.createElement("canvas");canvas.className="algenon-final-rush";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","最後の高速連撃");
  const image=new Image();image.src=new URL(ALGENON_RUSH_ATLAS,location.href).href;
+ const arms=new Image();arms.src=new URL(ALGENON_AIR_ARMS,location.href).href;
  const ctx=canvas.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
  let raf=0,dead=false;
  function drawActor(p,row,size,alpha=1){
   if(!image.complete||!image.naturalWidth)return;
   const sw=image.naturalWidth/4,sh=image.naturalHeight/2;
   ctx.save();ctx.translate(p.x,p.y);if(p.flip)ctx.scale(-1,1);ctx.globalAlpha=alpha;
-  ctx.drawImage(image,sw*p.frame,sh*row,sw,sh,-size/2,-size*.86,size,size);ctx.restore();
+  if(row===1&&arms.complete&&arms.naturalWidth){
+    const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2,grips=[[.44,.51,-.56],[.082,.43,-Math.PI*.5],[.387,.084,-.18],[.508,.684,-2.0]],g=grips[p.frame],blade=size*.82;
+    ctx.save();ctx.translate(-size/2+g[0]*size,-size*.86+g[1]*size);ctx.rotate(g[2]);ctx.drawImage(arms,cw,ch,cw,ch,-blade/2,-blade*.84,blade,blade);ctx.restore();
+    ctx.drawImage(arms,(p.frame%3)*cw,Math.floor(p.frame/3)*ch,cw,ch,-size/2,-size*.86,size,size);
+  }else ctx.drawImage(image,sw*p.frame,sh*row,sw,sh,-size/2,-size*.86,size,size);ctx.restore();
  }
  function paint(t){
   if(!ctx)return;
@@ -3717,6 +3721,9 @@ function makeAlgenonFinalRush(){
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}ctx.setTransform(dpr,0,0,dpr,0,0);
   const p=algenonRushPose(t,w,h,reduced),s=Math.min(w,h),bg=ctx.createRadialGradient(w*.5,h*.44,0,w*.5,h*.46,Math.max(w,h)*.66);
   bg.addColorStop(0,"#533068");bg.addColorStop(.45,"#20132f");bg.addColorStop(1,"#06040c");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  // Ground fragments and clouds descend as the fighters rise through the void.
+  ctx.globalAlpha=.30;for(let i=0;i<20;i++){const x=w*(i*37%107)/107,y=((h*(i*71%109)/109+p.ascent*h*(.75+i%4*.20))%(h*1.25))-h*.12;ctx.fillStyle=i%3===0?"#ad83d0":"#281d3a";ctx.fillRect(x,y,2+(i%3),3+(i%4));}ctx.globalAlpha=1;
+  if(p.ascent<.34){ctx.fillStyle="#17101e";const floor=h*(.84+p.ascent*.52);ctx.fillRect(0,floor,w,Math.max(0,h-floor));ctx.strokeStyle="#7d5296";ctx.globalAlpha=.48;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(w*.5,floor-5);ctx.lineTo(w*i/5,h);ctx.stroke();}ctx.globalAlpha=1;}
   ctx.save();
   if(!reduced&&p.flash)ctx.translate(Math.sin(t*.25)*p.flash*s*.023,Math.cos(t*.31)*p.flash*s*.017);
   if(!reduced){
@@ -3725,6 +3732,8 @@ function makeAlgenonFinalRush(){
    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
    for(let k=5;k>=1;k--){const a=algenonRushPose(Math.max(0,t-k*33),w,h,false);drawActor(a.mage,0,a.size,(6-k)*.033);drawActor(a.boss,1,a.size,(6-k)*.033);}
   }
+  // Boon satellites orbit the swordsman independently and fire converging pulses during his counterattacks.
+  if(arms.complete&&arms.naturalWidth){const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2;const orbSize=p.size*.29;for(let i=0;i<4;i++){const orbit=(reduced?0:t*.005)+i*Math.PI/2,ox=p.boss.x+Math.cos(orbit)*p.size*.54,oy=p.boss.y-p.size*.50+Math.sin(orbit)*p.size*.32;const launch=(p.index%2===1&&p.dt>=0&&p.dt<145)?Math.min(1,p.dt/140):0;ctx.globalAlpha=.92;ctx.drawImage(arms,2*cw,ch,cw,ch,ox-orbSize/2,oy-orbSize/2,orbSize,orbSize);if(launch&&!reduced){const dx=p.mage.x-ox,dy=p.mage.y-p.size*.4-oy;ctx.globalCompositeOperation="lighter";ctx.strokeStyle="#c99bff";ctx.globalAlpha=(1-launch)*.7;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+dx*launch,oy+dy*launch);ctx.stroke();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;}}}
   drawActor(p.mage,0,p.size);drawActor(p.boss,1,p.size);
   if(p.flash){
    const f=p.flash,rad=s*(.12+(1-f)*.34),g=ctx.createRadialGradient(p.cx,p.cy,0,p.cx,p.cy,rad);
@@ -3733,7 +3742,7 @@ function makeAlgenonFinalRush(){
    if(!reduced){ctx.globalAlpha=f*.78;ctx.strokeStyle=p.index%2?"#ead1ff":"#ffe2a6";ctx.lineWidth=Math.max(1,s*.007);for(let i=0;i<15;i++){const a=i*2.39996+p.index*.7,r=rad*(.3+(i%4)*.14);ctx.beginPath();ctx.moveTo(p.cx+Math.cos(a)*r*.23,p.cy+Math.sin(a)*r*.23);ctx.lineTo(p.cx+Math.cos(a)*r,p.cy+Math.sin(a)*r);ctx.stroke();}ctx.globalAlpha=f*.5;ctx.beginPath();ctx.ellipse(p.cx,p.cy,rad*(1.1-f*.55),rad*.56,0,0,Math.PI*2);ctx.stroke();}
    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
   }
-  ctx.restore();canvas.dataset.clashIndex=String(p.index+1);
+  ctx.restore();canvas.dataset.clashIndex=String(p.index+1);canvas.dataset.ascent=String(Math.round(p.ascent*100));
  }
  const stop=()=>{dead=true;if(raf)cancelAnimationFrame(raf);raf=0;};
  const start=(valid,onHit)=>{let base=performance.now(),i=0;let tick=now=>{if(dead||!valid()||!canvas.isConnected){stop();return;}let t=Math.min(ALGENON_RUSH_DURATION,Math.max(0,now-base));while(i<ALGENON_RUSH_IMPACTS.length&&t>=ALGENON_RUSH_IMPACTS[i])onHit?.(i++);paint(t);if(t<ALGENON_RUSH_DURATION)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
@@ -6707,8 +6716,8 @@ function advanceGrid(battle, tick) {
      if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
    }
     if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
-    if(finalBurnState(battle)?.duel&&finalBurnComplete(battle)&&battle.player.hp&&!battle.enemy.hp){
-      battle.grid.finalSurgeFrom=1;battle.enemy.hp=1;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
+    if(finalDuelNearFinish(battle)){
+      battle.grid.finalSurgeFrom=Math.max(1,battle.enemy.hp);battle.enemy.hp=battle.grid.finalSurgeFrom;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
       for(const side of ["player","enemy"]){battle[side].actions=[];battle[side].recoveryReserved=0;}
       battle.player.automatic=false;reportGrid(battle,"残された力を振り絞る。コマンド「戦う」を選択。");
     }
