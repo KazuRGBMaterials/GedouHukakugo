@@ -36,6 +36,10 @@ b.tick++;check(!!commitFinalBurn(b,rain)&&finalBurnComplete(b),"Rain accepted af
 check(b.player.finalBurnPower===20,"exact 20x compound multiplier");
 const spec=FINAL_BURNS.find(c=>c.id==="rain"),art=H(html,bridge);
 check(art.burnBeforeMessage(spec)==="忘れたくない。"&&art.burnAfterMessage(spec)==="ただ、まっすぐにこちらを見ている。","author's exact Rain pre and post message");
+const rozaSpec=FINAL_BURNS.find(c=>c.id==="roza"),tachibanaSpec=FINAL_BURNS.find(c=>c.id==="tachibana");
+check(art.burnBeforeMessage(rozaSpec)==="震えながら、守るために立ち続けた男。"&&art.burnAfterMessage(rozaSpec)==="友と呼んだ男の背中が煤けていった。","author's exact Roza pre and post");
+check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった男","author's exact Tachibana pre");
+check(html.includes("if(!used)album.select?.(preview,chosen)"),"selection gesture invoked on unburned candidate before confirmation");
 check(b.events[0]==="私には忘れてはならないものがあった気がする","final line stays after all memories");
 const possible=FINAL_BURNS.filter(c=>c.id!=="rain");
 const seen=new Set(Array.from({length:8},(_,i)=>art.rejectRainDestination(FINAL_BURNS,"rain",()=>i/8).id));

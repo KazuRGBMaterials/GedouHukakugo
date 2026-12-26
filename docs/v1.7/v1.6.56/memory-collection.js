@@ -92,6 +92,10 @@ function install(){
  .mem-card[data-ash]{background:radial-gradient(ellipse,#30211d,#15131a);border-color:#58392b}.mem-card[data-ash] .mem-scene{filter:grayscale(1) brightness(.25);opacity:.4}.mem-card[data-ash] .mem-caption{color:transparent;text-shadow:0 0 8px #ac7757}
  .mem-sense{font:700 clamp(22px,7vw,46px) serif;color:#ffe3ac;text-shadow:0 0 15px #f38c44;}
  .mem-preview .mem-scene{height:clamp(92px,27dvh,192px)}
+ .mem-selection[data-selection=roza] .mem-figure{animation:mem-roza-surprise .62s ease-out both}
+ .mem-selection[data-selection=roza]::after{content:"！";position:absolute;left:64%;top:6%;font:700 clamp(18px,5vw,28px) sans-serif;color:#ffe6a0;text-shadow:0 2px 2px #252030;animation:mem-roza-mark .6s ease-out both;pointer-events:none}
+ @keyframes mem-roza-surprise{0%{transform:none}25%{transform:translateY(-7%) scale(1.05)}50%{transform:translateY(-2%) rotate(-3deg)}100%{transform:none}}
+ @keyframes mem-roza-mark{0%,10%{opacity:0;transform:translateY(7px) scale(.7)}25%,80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0}}
  .mem-gesture .mem-figure{animation:mem-fade 1.35s ease-in both}
  .mem-gesture[data-gesture=rain] .mem-figure{animation:mem-rain-fade 1.35s ease-in both}
  .mem-gesture[data-gesture=roza] .mem-figure{animation:mem-roza-fade 1.35s ease-in both}
@@ -105,14 +109,14 @@ function install(){
  .mem-scene.mem-gesture::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#ff9f50ab,transparent 70%);animation:mem-flame 1.35s both}
  @keyframes mem-fade{0%,35%{opacity:1}100%{opacity:0;filter:brightness(.15) sepia(1)}}
  @keyframes mem-rain-fade{0%,58%{opacity:1;transform:none}100%{opacity:0;filter:brightness(.2)}}
- @keyframes mem-roza-fade{0%{translate:0 0}13%{translate:0 -7%}30%{translate:0 0}50%{transform:scaleX(-1);opacity:1}100%{transform:scaleX(-1);opacity:0;filter:brightness(.15)}}
+ @keyframes mem-roza-fade{0%{transform:scaleX(1);opacity:1}18%{transform:scaleX(.04);opacity:1}30%,56%{transform:scaleX(1);opacity:1}75%{transform:scaleX(1);opacity:.68;filter:brightness(.57) sepia(.55)}100%{transform:scaleX(1);opacity:0;filter:brightness(.12) sepia(1)}}
  @keyframes mem-nayuta-fade{0%{transform:none}18%{transform:scale(1.08)}45%{transform:rotate(-4deg)}60%{transform:rotate(-4deg);opacity:1}100%{opacity:0;filter:brightness(.2)}}
  @keyframes mem-patze-fade{0%{transform:scaleX(-1)}40%,65%{transform:scaleX(1);opacity:1}100%{opacity:0}}
  @keyframes mem-hand{0%,20%{opacity:0;rotate:-30deg}35%,70%{opacity:1;rotate:15deg}100%{opacity:0}}
  @keyframes mem-scratch{0%{opacity:0;rotate:-70deg}25%,40%{opacity:1;rotate:-40deg}55%{rotate:12deg}65%{rotate:-18deg}100%{opacity:0}}
  @keyframes mem-point{0%{opacity:0;rotate:30deg}18%,45%{opacity:1;rotate:-60deg}60%{rotate:-100deg}100%{opacity:0}}
  @keyframes mem-flame{0%,30%{opacity:0}70%{opacity:.9}100%{opacity:.1}}
- @media(prefers-reduced-motion:reduce){.mem-gesture .mem-figure,.mem-scene.mem-gesture::after,.mem-gesture .mem-hand{animation-duration:.18s!important}}
+ @media(prefers-reduced-motion:reduce){.mem-gesture .mem-figure,.mem-scene.mem-gesture::after,.mem-gesture .mem-hand,.mem-selection .mem-figure,.mem-selection::after{animation-duration:.18s!important}}
  `;document.head.append(css);
 }
 function figure(name,lost=[],fallback){
@@ -156,11 +160,23 @@ function preview(spec,{lost=[],fallback}={}){
  if(e){const div=card(e.id,{lost,fallback});div.classList.add("mem-preview");return div;}
  const d=make("div","mem-preview");d.append(scene({cast:spec.lost||[],sense:spec.sense,location:spec.sense?"sense":"room",lost,fallback}));return d;
 }
+// Selection (1.5) only: a pre-existing surprised pose, never consumes the memory.
+function select(view,spec){
+ const field=view?.querySelector(".mem-scene"),target=field?.querySelector(".mem-figure");
+ if(!field||!target||spec.id!=="roza")return;
+ field.dataset.selection="roza";field.classList.add("mem-selection");
+ target.style.backgroundPosition="100% 100%"; // Dialogue atlas's lower-right surprised, chest-pointing pose.
+}
 function animate(view,spec){
  const field=view?.querySelector(".mem-scene");if(!field)return;
  const kind=spec.id==="ep10"?"patze":spec.id;
+ field.classList.remove("mem-selection");delete field.dataset.selection;
  field.dataset.gesture=kind;field.classList.add("mem-gesture");
- if(["roza","nayuta","hellor","rain"].includes(kind)){const target=field.querySelector(".mem-figure");if(target)target.append(make("span","mem-hand"))}
+ const target=field.querySelector(".mem-figure");
+ if(kind==="roza"&&target){
+  const turn=()=>{if(!field.isConnected)return;target.style.backgroundImage=`url("${new URL("story-assets/roza-memory-farewell.webp?v=1226",base).href}")`;target.style.backgroundSize="100% 100%";target.style.backgroundPosition="center";target.dataset.pose="farewell";};
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)turn();else setTimeout(turn,240);
+ }else if(["nayuta","hellor"].includes(kind)&&target)target.append(make("span","mem-hand"));
 }
-window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,animate});
+window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,select,animate});
 })();
