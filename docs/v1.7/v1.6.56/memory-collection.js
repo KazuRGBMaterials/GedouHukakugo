@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const base=new URL('./',document.currentScript.src);
+if(typeof Image==="function"){const sheet=new Image();sheet.src=new URL("story-assets/nayuta-memory-pout.webp?v=1226",base).href;}
 const episodes=Object.freeze([
  [1,"覚醒","lab",["メイジ","レイン"],"そう。あなたの名前よ。","メイジ。……私を指す言葉らしい。"],
  [2,"蒼髪の探究者","ruins",["メイジ","レイン"],"赤いマフラー","私の損傷は修復可能だ。それでもレインは、私の身体を気にかける。"],
@@ -110,7 +111,7 @@ function install(){
  @keyframes mem-fade{0%,35%{opacity:1}100%{opacity:0;filter:brightness(.15) sepia(1)}}
  @keyframes mem-rain-fade{0%,58%{opacity:1;transform:none}100%{opacity:0;filter:brightness(.2)}}
  @keyframes mem-roza-fade{0%{transform:scaleX(1);opacity:1}18%{transform:scaleX(.04);opacity:1}30%,56%{transform:scaleX(1);opacity:1}75%{transform:scaleX(1);opacity:.68;filter:brightness(.57) sepia(.55)}100%{transform:scaleX(1);opacity:0;filter:brightness(.12) sepia(1)}}
- @keyframes mem-nayuta-fade{0%{transform:none}18%{transform:scale(1.08)}45%{transform:rotate(-4deg)}60%{transform:rotate(-4deg);opacity:1}100%{opacity:0;filter:brightness(.2)}}
+ @keyframes mem-nayuta-fade{0%,68%{opacity:1;filter:none}100%{opacity:0;filter:brightness(.2)}}
  @keyframes mem-patze-fade{0%{transform:scaleX(-1)}40%,65%{transform:scaleX(1);opacity:1}100%{opacity:0}}
  @keyframes mem-hand{0%,20%{opacity:0;rotate:-30deg}35%,70%{opacity:1;rotate:15deg}100%{opacity:0}}
  @keyframes mem-scratch{0%{opacity:0;rotate:-70deg}25%,40%{opacity:1;rotate:-40deg}55%{rotate:12deg}65%{rotate:-18deg}100%{opacity:0}}
@@ -176,7 +177,11 @@ function animate(view,spec){
  if(kind==="roza"&&target){
   const turn=()=>{if(!field.isConnected)return;target.style.backgroundImage=`url("${new URL("story-assets/roza-memory-farewell.webp?v=1226",base).href}")`;target.style.backgroundSize="100% 100%";target.style.backgroundPosition="center";target.dataset.pose="farewell";};
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)turn();else setTimeout(turn,240);
- }else if(["nayuta","hellor"].includes(kind)&&target)target.append(make("span","mem-hand"));
+ }else if(kind==="nayuta"&&target){
+  target.style.backgroundImage=`url("${new URL("story-assets/nayuta-memory-pout.webp?v=1226",base).href}")`;target.style.backgroundSize="400% 100%";
+  const pose=(i)=>{if(!field.isConnected)return;target.style.backgroundPosition=`${i*100/3}% 0%`;target.dataset.pose=["neutral","self-point","puffed-cheeks","pouting-away"][i];};
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)pose(3);else{pose(0);setTimeout(()=>pose(1),120);setTimeout(()=>pose(2),460);setTimeout(()=>pose(3),820);}
+ }else if(kind==="hellor"&&target)target.append(make("span","mem-hand"));
 }
 window.GedouMemoryCollection=Object.freeze({episodes,ep,install,figure,scene,card,preview,select,animate});
 })();

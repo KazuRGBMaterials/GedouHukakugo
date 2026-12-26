@@ -35,10 +35,10 @@ check(applyFinalBurnHits(b,[before])&&before.damage===0,"cannot kill while any m
 b.tick++;check(!!commitFinalBurn(b,rain)&&finalBurnComplete(b),"Rain accepted after all others");
 check(b.player.finalBurnPower===20,"exact 20x compound multiplier");
 const spec=FINAL_BURNS.find(c=>c.id==="rain"),art=H(html,bridge);
-check(art.burnBeforeMessage(spec)==="忘れたくない。"&&art.burnAfterMessage(spec)==="ただ、まっすぐにこちらを見ている。","author's exact Rain pre and post message");
+check(art.burnBeforeMessage(spec)==="初めて私を名前で呼んでくれた人。……レイン。"&&art.burnAfterMessage(spec)==="ただ、まっすぐにこちらを見ている。","author's exact Rain pre and post message");
 const rozaSpec=FINAL_BURNS.find(c=>c.id==="roza"),tachibanaSpec=FINAL_BURNS.find(c=>c.id==="tachibana");
 check(art.burnBeforeMessage(rozaSpec)==="震えながら、守るために立ち続けた男。"&&art.burnAfterMessage(rozaSpec)==="友と呼んだ男の背中が煤けていった。","author's exact Roza pre and post");
-check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった男","author's exact Tachibana pre");
+check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった男。"&&art.burnAfterMessage(tachibanaSpec)==="あの男の言葉も、姿も、遠のいていく。","author's exact Tachibana pre and post");
 check(html.includes("if(!used)album.select?.(preview,chosen)"),"selection gesture invoked on unburned candidate before confirmation");
 check(b.events[0]==="私には忘れてはならないものがあった気がする","final line stays after all memories");
 const possible=FINAL_BURNS.filter(c=>c.id!=="rain");
@@ -169,3 +169,5 @@ check(!html.includes("焚べる前：")&&!html.includes("焚べた後："),"sacr
 
 const patze=FINAL_BURNS.find(x=>x.id==="patze");check(patze&&patze.lost.join()==="パッツェ"&&!FINAL_BURNS.find(x=>x.id==="ep08").lost&&!FINAL_BURNS.find(x=>x.id==="ep10").lost,"Patze person memory independent of episode, shared lost-name marker");
 const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.includes("patze")&&!finalBurnState(mem).used.includes("ep08")&&!finalBurnState(mem).used.includes("ep10"),"burning Patze does not silently consume episode memories");
+
+check(art.burnBeforeMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="かつて敵だった少女が、同じ食卓に座っていた。"&&art.burnAfterMessage(FINAL_BURNS.find(x=>x.id==="nayuta"))==="","Nayuta after is animation only, no generic UI caption");
