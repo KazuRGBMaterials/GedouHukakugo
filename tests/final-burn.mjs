@@ -14,21 +14,21 @@ const {r,g,FINAL_BURNS,initializeFinalBurn,commitFinalBurn,finalBurnCanChoose,fi
 let checks=0;const check=(v,m)=>{if(!v)throw Error(m);checks++;console.log("PASS",m)};
 function setup(){const b=r.createBattle(true,{}, {players:1,enemies:1,columns:5,rows:5,automatic:{player:false},manualEnemySides:["enemy"]});b.player.hp=b.player.maxHp=220;b.enemy.hp=b.enemy.maxHp=145;b.grid.enemyName="アルゲノン";b.grid.elevation=Array.from({length:5},()=> "ggggg");b.grid.player={x:1,y:2};b.grid.enemy={x:2,y:2};b.enemy.actions=[];b.player.actions=[];initializeFinalBurn(b);r.startBattle(b);return b}
 const b=setup(),ids=FINAL_BURNS.filter(c=>c.id!=="rain").map(c=>c.id),rain="rain";
-check(ids.length===22&&FINAL_BURNS[0].id==="rain","23 exact options, Rain displayed first but committed last");
+check(ids.length===23&&FINAL_BURNS[0].id==="rain","24 exact options, Rain displayed first but committed last");
 check(!commitFinalBurn(b,rain),"Rain rejects initial choice");
 check(b.enemy.hp===1800&&b.player.hp===220,"boss HP1800, Mage unbuffed");
 const startEnemyHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[startEnemyHit]);
 check(startEnemyHit.damage===3154&&startEnemyHit.damage>b.player.hp,"ordinary Mage dies from a vastly stronger torrent");
 for(let i=0;i<5;i++)check(!!commitFinalBurn(b,ids[i]),"opening burn "+(i+1));
 check(finalBurnCanChoose(b,ids[5]),"sixth opening burn remains available");
-check(b.player.maxHp===Math.round(220*1.2**5)&&b.player.finalBurnStamina===Math.round(12*1.2**5*100)/100,"HP/ST compound without rounding drift");
+check(b.player.maxHp===Math.round(220*1.17**5)&&b.player.finalBurnStamina===Math.round(12*1.17**5*100)/100,"HP/ST compound without rounding drift");
 check(!commitFinalBurn(b,ids[0]),"a consumed option cannot repeat");
 check(!commitFinalBurn(b,rain),"Rain still refuses");
 const hit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[hit]);
 check(hit.damage>b.player.hp,"five ally burns are no longer enough to tank torrent");
-for(let i=5;i<22;i++){b.tick++;check(!!commitFinalBurn(b,ids[i]),"burn "+(i+1));}
+for(let i=5;i<23;i++){b.tick++;check(!!commitFinalBurn(b,ids[i]),"burn "+(i+1));}
 check(!finalBurnComplete(b),"not yet complete without Rain");
-check(Math.abs(b.player.finalBurnPower-12.972425181165455)<1e-9,"all 22 non-Rain choices reach 12.97x");
+check(Math.abs(b.player.finalBurnPower-13.373039112675363)<1e-9,"all 23 non-Rain choices reach 13.37x");
 check(finalBurnWeight("rain")>finalBurnWeight("ear")&&finalBurnWeight("ear")>finalBurnWeight("roza")&&finalBurnWeight("roza")>finalBurnWeight("hellor")&&finalBurnWeight("hellor")>finalBurnWeight("ep01"),"Rain highest, senses and allies exceed enemies and EPs");
 b.enemy.hp=1;const before={from:"player",to:"enemy",damage:100,multiplier:1};
 check(applyFinalBurnHits(b,[before])&&before.damage===0,"cannot kill while any memory remains");
@@ -42,11 +42,11 @@ check(art.burnBeforeMessage(tachibanaSpec)==="私に未来を託していった�
 check(html.includes("if(!used)album.select?.(preview,chosen)"),"selection gesture invoked on unburned candidate before confirmation");
 check(b.events[0]==="私には忘れてはならないものがあった気がする","final line stays after all memories");
 const possible=FINAL_BURNS.filter(c=>c.id!=="rain");
-const seen=new Set(Array.from({length:8},(_,i)=>art.rejectRainDestination(FINAL_BURNS,"rain",()=>i/8).id));
-check(seen.size===8&&!seen.has("rain")&&[...seen].every(id=>!id.startsWith("ep")),"rejection selects random other people rather than adjacent only");
+const seen=new Set(Array.from({length:9},(_,i)=>art.rejectRainDestination(FINAL_BURNS,"rain",()=>i/9).id));
+check(seen.size===9&&!seen.has("rain")&&[...seen].every(id=>!id.startsWith("ep")),"rejection selects random other people rather than adjacent only");
 check(art.rejectRainDestination([spec,possible.find(x=>x.id==="ep01")],"rain",()=>0).id==="ep01","rejection fallback when all other people already lost");
 check(b.player.maxHp===4400&&b.player.finalBurnStamina===240,"final maxima at 20x");
-const powerHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[powerHit]);check(powerHit.damage===832,"Algenon remains dangerous even after all 23 sacrifices");
+const powerHit={from:"enemy",to:"player",damage:26,multiplier:1};applyFinalBurnHits(b,[powerHit]);check(powerHit.damage===832,"Algenon remains dangerous even after all 24 sacrifices");
 const wear=H(html,bridge),wearBattle=wear.r.createBattle(true,{}, {players:1,enemies:1});wearBattle.player.hp=wearBattle.player.maxHp=220;wearBattle.enemy.hp=wearBattle.enemy.maxHp=145;wear.initializeFinalBurn(wearBattle);wear.advanceFinalWear(wearBattle,[{side:"player",damage:26}],[],1);check(wearBattle.grid.finalWear.score===2,"own missed attack wears Mage");wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[{to:"player",damage:100}],2);check(wearBattle.grid.finalWear.score>=5,"Algenon attack and hit deepen damage");const beforeWear=wearBattle.grid.finalWear.score;wear.advanceFinalWear(wearBattle,[{side:"enemy",damage:26}],[],2);check(wearBattle.grid.finalWear.score===beforeWear,"wear only increments once per slot");wear.advanceFinalWear(wearBattle,[],[],3);check(wearBattle.grid.finalWear.score===beforeWear,"no wear on idle slot");
 check(wear.ALGENON_FINAL_SPEECH.includes("守ってみろよ英雄ッ"),"author original monologue included");
 const after={from:"player",to:"enemy",damage:26,multiplier:1};check(!applyFinalBurnHits(b,[after])&&after.damage===520,"last memory breaks killing barrier");
@@ -67,7 +67,7 @@ console.log(checks+" final burn assertions passed.");
 const full=setup();full.enemy.actions=[];full.player.actions=[];
 for(let i=0;i<5;i++)commitFinalBurn(full,ids[i]);
 function waitEnemy(){if(!full.enemy.actions.length)r.reserve(full,"enemy","wait");}
-for(let i=5;i<23;i++){waitEnemy();r.advanceBattle(full);if(i<22)commitFinalBurn(full,ids[i]);}
+for(let i=5;i<24;i++){waitEnemy();r.advanceBattle(full);if(i<23)commitFinalBurn(full,ids[i]);}
 full.enemy.hp=1;full.player.actions=[];full.enemy.actions=[];
 r.reserve(full,"player","quick",undefined,"enemy");waitEnemy();r.advanceBattle(full);
 check(full.enemy.hp===1&&full.phase==="running","actual grid damage cannot finish before Rain");
@@ -164,3 +164,8 @@ check(live.grid.rainTriple?.tick===13&&live.grid.rainTriple.order.map(x=>x.side)
 check(live.grid.rainFinalQuotes.some(q=>q.line==="ロザ！つないで！")&&live.grid.rainFinalQuotes.some(q=>q.line==="ガラ空きになったぞ！レイン！決めてくれーーッ！"),"actual chained skill dialogue both appear");
 
 const wearLevelFn=new Function(html.match(/function mageWearLevel\(score\)\{[^}]+\}/)[0]+";return mageWearLevel")();check([0,1,4,5,8,9,12,13,16,99].map(wearLevelFn).join(",")==="0,1,1,2,2,3,3,4,4,4","five cut-in damage stages, clamped at stage four");
+
+check(!html.includes("焚べる前：")&&!html.includes("焚べた後："),"sacrifice captions contain no explicit before/after labels");
+
+const patze=FINAL_BURNS.find(x=>x.id==="patze");check(patze&&patze.lost.join()==="パッツェ"&&!FINAL_BURNS.find(x=>x.id==="ep08").lost&&!FINAL_BURNS.find(x=>x.id==="ep10").lost,"Patze person memory independent of episode, shared lost-name marker");
+const mem=setup();check(commitFinalBurn(mem,"patze")&&finalBurnState(mem).used.includes("patze")&&!finalBurnState(mem).used.includes("ep08")&&!finalBurnState(mem).used.includes("ep10"),"burning Patze does not silently consume episode memories");

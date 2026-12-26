@@ -147,6 +147,7 @@ function createStoryMusic(){
  let current=null,wanted=true,pending=null,attempt=0;
  if(audio){audio.id='story-bgm';audio.hidden=true;audio.loop=true;audio.preload='auto';audio.volume=.42;audio.playsInline=true;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');global.document.body.append(audio);}
  function source(id){
+  if(id==='rainRescue'||id==='rozaHero')return new URL(id==='rainRescue'?'./rain-rescue-theme.mp3?v=1226':'./roza-hero-theme.mp3?v=1226',global.location.href).href;
   if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():makeWave(scores[id],16000)],{type:'audio/wav'})));
   return cache.get(id);
  }

@@ -1611,7 +1611,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.6.56/memory-collection.js?v=rozagesture1226"></script>
+<script src="../../v1.6.56/memory-collection.js?v=patzejessica1226"></script>
 <script src="../../v1.6.56/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2037,6 +2037,7 @@ const FINAL_BURNS=Object.freeze([
  {id:"nayuta",label:"那由多",memory:"自分を指差し、頬を膨らませた。",lost:["那由多"]},
  {id:"tachibana",label:"タチバナ",memory:"あの男の言葉も、姿も、遠のいていく。",lost:["タチバナ"]},
  {id:"jessica",label:"ジェシカ",memory:"何も分からなかった私に、戦い方を教えてくれた。",lost:["ジェシカ"]},
+ {id:"patze",label:"パッツェ",memory:"振り返り、にっこりと笑った。",lost:["パッツェ"]},
  {id:"ange-mei-koro",label:"アンジェ・メイ・コロ",memory:"姉妹の笑顔。小さな犬の鳴き声。もう、思い出せない。",lost:["アンジェ","メイ","コロ"]},
  {id:"hellor",label:"ヘルオル",memory:"あの男の顔が、記憶の奥で崩れていく。",lost:["ヘルオル"]},
  {id:"nanashi",label:"ナナシ",memory:"磁力と大鎌。刈り取る十三連撃の記憶が消える。",lost:["ナナシ"]},
@@ -2057,13 +2058,13 @@ const FINAL_BURNS=Object.freeze([
  {id:"balance",label:"三半規管",memory:"天地の感覚が、崩れていく。",sense:"tilt"}
 ]);
 // The final total is exactly 20x; Rain's singular weight closes the product.
-const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.20**5*1.23**3);
+const FINAL_RAIN_WEIGHT=20/(1.07**11*1.10**3*1.17**6*1.23**3);
 function finalBurnWeight(id){
  if(id==="rain")return FINAL_RAIN_WEIGHT;
  if(/^ep(?:0[1-9]|1[01])$/.test(id))return 1.07;
  if(["hellor","nanashi","algenon"].includes(id))return 1.10;
  if(["ear","vision","balance"].includes(id))return 1.23;
- return 1.20;
+ return 1.17;
 }
 const finalBurnFactor=ids=>ids.length===FINAL_BURNS.length?20:ids.reduce((power,id)=>power*finalBurnWeight(id),1);
 // Keep both occupied cells and a narrow surrounding margin in the clipped view.
@@ -2894,7 +2895,7 @@ const algenonBurnUI=burnFight?(()=>{
     const visual=album?.preview(chosen,{lost:lostNames(),fallback});if(visual){preview.append(visual);if(!used)album.select?.(preview,chosen);}
    }else{const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent="このカテゴリに残っている候補はありません。";preview.append(copy);}
    choiceText.dataset.stage=used?"after":"before";
-   choiceText.textContent=chosen?(used?"焚べた後：\n"+burnAfterMessage(chosen):"焚べる前：\n"+burnBeforeMessage(chosen)):"このカテゴリに残っている候補はありません。";
+   choiceText.textContent=chosen?(used?burnAfterMessage(chosen):burnBeforeMessage(chosen)):"このカテゴリに残っている候補はありません。";
   }
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
@@ -2922,7 +2923,7 @@ const algenonBurnUI=burnFight?(()=>{
   const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
   audio.play("burnCommit");updateHearing();album?.animate(preview,result);refresh();render();
-  const message="焚べた後：\n"+burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
+  const message=burnAfterMessage(result)+(sixBurnExhausted(finalBurnState(battle))?"\nメイジ「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
   setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";refresh();choiceText.textContent=finalBurnComplete(battle)?ALL_BURNED_LINE:message;},matchMedia("(prefers-reduced-motion: reduce)").matches?240:1370);
  };
@@ -4271,7 +4272,7 @@ function render(processed) {
         if(finalDuel&&!finalBurnComplete(battle))return;
         bridge.finalBurnUsed=[...finalBurnState(battle).used];
         bridge.finalBurnLost=FINAL_BURNS.filter(x=>x.lost&&finalBurnState(battle).used.includes(x.id)).flatMap(x=>x.lost);
-        if(finalDuel&&finalBurnComplete(battle))bridge.finalBurnLost.push("パッツェ");
+
       }
       bridge.done(!!battle.gift);
     }else el('reset').click();return}

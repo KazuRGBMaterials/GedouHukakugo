@@ -25,6 +25,8 @@ function track(id,label,source,owned=false,loopRange=null){return{id,label,sourc
 function add(group,t){const b=document.createElement('button');b.textContent=t.label;b.onclick=()=>{for(const old of document.querySelectorAll('button[data-track]'))old.classList.remove('selected');b.classList.add('selected');playTrack(t)};b.dataset.track=t.id;$(group).append(b)}
 for(const [id,label] of [['title','タイトル'],['opening','序章'],['tension','緊迫'],['warmth','団欒'],['reflection','回想'],['finale','終章'],['humming','鼻歌のメロディ']])add('story',track('story-'+id,label,()=>wav(window.GedouStoryMusic.makeTestWave(id)),true));
 for(const [kind,label] of [['slow','作者曲・スロー'],['fast','作者曲・ファスト']])add('story',track('author-'+kind,label,()=>window.GedouAuthorMusic.prepare(kind)));
+add('story',track('rain-rescue','空の深さを知る（レイン救出）',()=>new URL('./rain-rescue-theme.mp3?v=1226',location.href).href));
+add('story',track('roza-hero','震える勇者の足音（ロザ）',()=>new URL('./roza-hero-theme.mp3?v=1226',location.href).href));
 add('battle',track('normal','通常戦闘',()=>new URL('../battle/battle-loop.wav',location.href).href));
 add('battle',track('mid','中ボス',()=>wav(renderBossWave(bossScore('那由多',''))),true));
 add('battle',track('hellor','ヘルオル',()=>wav(renderBossWave(bossScore('ヘルオル','hellor'))),true));
