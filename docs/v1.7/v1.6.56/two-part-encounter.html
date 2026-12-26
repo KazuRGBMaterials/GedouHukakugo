@@ -1623,7 +1623,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=finalemusic1226',location.href);
+   const url=new URL('./battle-deps.js?v=finalemusic1226b',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2993,7 +2993,13 @@ function renderInterruptPanel(manual){
 }
 function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet","repel"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
+function ensureFinaleMusic(){
+ if(!finalDuel||battle.phase==="finished"||battle.phase==="running"&&paused)return;
+ // Request music before unlock within the same trusted activation; never rewind an active track.
+ audio.setMusic(true,{rewind:false});audio.unlock();
+}
 function queue(id, destination) {
+  ensureFinaleMusic();
   if(!allowsCommand(actorName(controlled),id))return;
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();return true;}return false;}
   if(isMagneticAction(id)&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
@@ -3017,6 +3023,7 @@ function queue(id, destination) {
 }
 
 function launch() {
+  if(battle.phase==="planning")ensureFinaleMusic();
   if(!onlineMode&&battle.phase==='planning'&&waitingForBattleArt())return;
   if(onlineMode){if(onlineHost)onlineAdapter?.start();return;}
   if (battle.phase !== "planning") return;
@@ -4106,12 +4113,19 @@ function render(processed) {
 }
 
 el("start").addEventListener("click", () => {
+  if(battle.phase==="planning")ensureFinaleMusic();
   audio.unlock();
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
   launch();
 });
-document.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch')audio.unlock();},{capture:true,passive:true});
-document.addEventListener('touchend',()=>audio.unlock(),{capture:true,passive:true});
+// Compact skill sheets may be opened before any command is actually reserved.
+function finaleCommandGesture(event){
+ const target=event.target?.closest?.("button");
+ if(finalDuel&&target?.closest("#commands,.battle-skill-menu,#battle-skill-sheet,#start,#interrupt-actions,#interrupt-move")&&!target.disabled)ensureFinaleMusic();
+}
+document.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch'){finaleCommandGesture(event);audio.unlock();}},{capture:true,passive:true});
+document.addEventListener('touchend',event=>{finaleCommandGesture(event);audio.unlock();},{capture:true,passive:true});
+document.addEventListener('click',finaleCommandGesture,true);
 const soundButton = el("battle-sound");
 const audioPreference="gedo-field-sound-enabled-v1";
 let initialSound=true;try{initialSound=localStorage.getItem(audioPreference)!=="off"}catch{}
