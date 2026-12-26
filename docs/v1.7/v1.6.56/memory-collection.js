@@ -77,7 +77,7 @@ function install(){
  .mem-prop.firework.f1{left:6%;top:1%;scale:.75}.mem-prop.firework.f2{left:42%;top:0%;scale:1.1}.mem-prop.firework.f3{right:5%;top:4%;scale:.8;background:repeating-conic-gradient(from 12deg,#9aceff 0deg 5deg,transparent 7deg 28deg)}
  .mem-scene[data-episode=ep08] [data-person=パッツェ]{height:85%;z-index:4}
  .mem-prop.rubble{left:0;bottom:0;width:100%;height:13%;background:repeating-linear-gradient(110deg,#372c36 0 9%,#65515a 10% 14%,#45343a 15% 23%);clip-path:polygon(0 45%,10% 6%,20% 28%,30% 0,42% 61%,54% 15%,68% 45%,80% 19%,100% 45%,100% 100%,0 100%);z-index:3}
- .mem-scene[data-episode=ep09] [data-person=ジェシカ]{height:40%;rotate:90deg;scale:2.35;transform-origin:center center;translate:-5% -60%;z-index:4}
+ .mem-scene[data-episode=ep09] [data-person=ジェシカ]{height:40%;rotate:90deg;scale:2.35;transform-origin:center center;translate:-5% -10%;z-index:4}
  .mem-scene[data-episode=ep09] [data-person=ヘルオル]{filter:brightness(.6);height:75%;z-index:1}
  .mem-prop.light-ring{left:29%;top:9%;width:42%;height:78%;border:2px solid #fad9a1;border-radius:50%;background:radial-gradient(ellipse,#fff8dc77,transparent 75%);box-shadow:0 0 18px #ffe8ac99,inset 0 0 15px #ffe8ac88}
  .mem-scene[data-episode=ep10] [data-person=パッツェ]{height:86%;z-index:4}
