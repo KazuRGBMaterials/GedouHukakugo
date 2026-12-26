@@ -1,5 +1,5 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=4';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=5';
 import {ActionButtons} from './common-field-actions.js?v=2';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
@@ -29,7 +29,7 @@ export function makeFieldControls({root,send,player}){
   fireCharge:null,laserCharge:null,laserChargeMinSeconds:1.5,
   beginFireCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
   adjustFireAim(delta){const q=this.fireCharge;if(q){q.angle+=delta;q.facing=degrees(q.angle);}},
-  releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;const level=Math.min(4,Math.max(0,Math.round((q?.elapsed||0)/PROFILE.fireChargeMax*4)));return q&&enqueue(chosen()==='メイジ'?(level?'fan'+level:'fan'):'fire',q.facing);},
+  releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;const level=Math.min(4,Math.max(0,Math.round((q?.elapsed||0)/PROFILE.fireChargeMax*4)));return q&&enqueue(chosen()==='メイジ'?(level?'fan'+level:'fan'):(level?'fire'+level:'fire'),q.facing);},
   cancelFireCharge(){this.fireCharge=null;},
   beginLaserCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
   cancelLaserCharge(){this.laserCharge=null;},
