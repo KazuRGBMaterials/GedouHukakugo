@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=2';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=3';
 import {sharedSkills} from './versus-story-skills.js?v=2';
 import {createFieldBattleBodies} from '../v1.6.54/field-battle-bodies.js?v=3';
 import {createRainFieldBody} from './rain-bun-field.js?v=2';

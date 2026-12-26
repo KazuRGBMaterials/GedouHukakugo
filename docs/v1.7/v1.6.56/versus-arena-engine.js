@@ -2,6 +2,8 @@ import './field-profile.js?v=1';
 import {sharedSkills} from './versus-story-skills.js?v=2';
 const PROFILE=globalThis.GedouFieldProfile;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
+const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire'};
+function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
 function storyEvent(f,side,kind,d,held=0){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,tick:f.tick,x:p.x,y:p.y});if(q.length>32)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
@@ -21,7 +23,7 @@ export function makeField(roster,rule,arena=null){
   const group=id.startsWith('enemy')?1:0,n=teams[group]++;
   p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,air:0,wait:0,flash:0};
  }
- const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];localSkills.set(f,sharedSkills(f));return f;
+ const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];f.audioSerial=0;f.audioEvents=[];localSkills.set(f,sharedSkills(f));return f;
 }
 const GROUND_GAP=rad*2;
 const grounded=p=>p.hp>0&&!p.air&&!p.rush;
@@ -134,6 +136,7 @@ function cast(f,side,{kind,d}){
 export function advanceField(f,roster,input){
  if(f.phase!=='running')return false;
  f.tick++;
+ const hpBefore=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,p.hp]));
  let changed=f.effects.length>0||f.shots.length>0;
  f.effects=f.effects.filter(e=>--e.life>0);
  for(const [side,p] of Object.entries(f.p)){
@@ -153,6 +156,7 @@ export function advanceField(f,roster,input){
    }
   }
   const landing=p.air===1,rushEnding=p.rush===1;
+  if(landing)audioEvent(f,side,'land');
   if(p.wait)p.wait--;if(p.flash){p.flash--;changed=true;}
   if(p.air>0){
    p.air--;changed=true;
@@ -169,14 +173,16 @@ export function advanceField(f,roster,input){
    if(mag>.025&&p.dive==null){
     const speed=(row.uid?(v.dash?PROFILE.dashSpeed:PROFILE.walkSpeed):105)*dt/Math.max(1,mag);
     const face=facing(dx,dy);if(p.face!==face){p.face=face;changed=true;}
-    move(f,side,dx*speed,dy*speed,{air:p.air>0});changed=true;
+    const oldX=p.x,oldY=p.y;move(f,side,dx*speed,dy*speed,{air:p.air>0});changed=true;
+    if(!p.air&&Math.hypot(p.x-oldX,p.y-oldY)>1&&row.uid){if(v.dash&&!p.dashSound)audioEvent(f,side,'dash');if(f.tick%5===0)audioEvent(f,side,'step');}p.dashSound=!!v.dash;
    }
   }
+  if(!(v.dash&&(Math.abs(Number(v.dx)||0)+Math.abs(Number(v.dy)||0)>.025)))p.dashSound=false;
   if((landing||rushEnding)&&settleOnGround(f,side))changed=true;
   const action=v.actions?.[0];
   // Don't discard a legitimate next punch while the preceding punch recovers.
   if(action&&(!p.wait||action.kind==='jump'||action.kind==='steer')){
-   v.actions.shift();if(cast(f,side,action))changed=true;
+   v.actions.shift();if(cast(f,side,action)){audioEvent(f,side,castSound[action.kind]);changed=true;}
   }
  }
  const shots=[];
@@ -192,7 +198,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- localSkills.get(f)?.step();if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ localSkills.get(f)?.step();for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}

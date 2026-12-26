@@ -1,5 +1,5 @@
 import {JoystickInput,KeyboardInput,ActionState,ActionButtons} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=2';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=3';
 const PROFILE=globalThis.GedouFieldProfile;
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
