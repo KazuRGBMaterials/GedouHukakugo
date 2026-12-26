@@ -46,7 +46,7 @@
 .yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
 @media(orientation:landscape) and (max-height:480px){.yard-actions{--key-size:44px;}}
 .intruder-rising{position:absolute;left:15%;bottom:50%;transform:translateX(-50%);width:clamp(58px,14vw,108px);height:clamp(76px,17vw,144px);overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s}
-.intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform 1.35s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
+.intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform .78s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
 .field.intruder-rise .intruder-rising{opacity:1}.field.intruder-rise .intruder-rising svg{transform:translateY(4%)}
 .field.intruder-rise #rita{z-index:1}
 .field.cinema .field-pad{display:none}.field.cinema #rain{width:clamp(72px,20vw,150px);transition:width .6s ease}
@@ -66,7 +66,7 @@
 .rain-pickup-close{position:absolute;left:43%;bottom:-2%;height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;overflow:visible}
 .rain-pickup-close svg{width:100%;height:100%;overflow:hidden}
 .field.close-pickup .rain-pickup-close{display:block}
-.nameless-near{position:absolute;right:-10%;bottom:-5%;height:108%;width:57%;object-fit:contain;object-position:right bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(39%) scale(.92);transition:transform .58s cubic-bezier(.18,.76,.23,1),opacity .26s ease}
+.nameless-near{position:absolute;left:-15%;right:auto;bottom:-5%;height:108%;width:57%;object-fit:contain;object-position:left bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(-75%) scale(.95);transition:transform .62s cubic-bezier(.18,.76,.23,1),opacity .24s ease}
 .field.near-intruder .nameless-near{opacity:1;transform:translateX(0) scale(1)}
 .field.close-pickup #rita{z-index:1}
 .field.close-pickup::before{z-index:7}
@@ -82,7 +82,7 @@
 <div class="intruder-rising" aria-hidden="true"><svg viewBox="0 0 128 144"><image href="./rain-bun/nameless-separated-body.webp" width="512" height="288" /></svg></div>
 <img class="nameless-pov" src="./yard-nameless-pov.webp" alt="子どもの視点。目の前には暗い紫色の布が垂れている。" fetchpriority="high" decoding="async">
 <div class="rain-pickup-close" id="rain-pickup-close" aria-hidden="true"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMax meet"><image id="rain-pickup-atlas" href="./courtyard-sprites/rain-pickup-close.webp" width="1200" height="300" /></svg></div>
-<img class="nameless-near" src="./courtyard-sprites/nameless-foreground-full.webp" alt="" decoding="async">
+<img class="nameless-near" src="./courtyard-sprites/nameless-foreground-back.webp" alt="" decoding="async">
 <div class="ball" id="ball" aria-hidden="true"></div>
 <div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
 <button class="key-x" type="button" disabled aria-label="X：スキル（まだ使えません）">X<small>スキル</small></button>
@@ -279,7 +279,7 @@ const missedBall={x:43,y:10};
 let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0;
 let yardMusic=null,yardMusicStopped=false;
 const pickupWarm=new Image();let pickupReady=false;pickupWarm.onload=()=>{pickupReady=true;};pickupWarm.src='./courtyard-sprites/rain-pickup-close.webp';if(pickupWarm.complete&&pickupWarm.naturalWidth)pickupReady=true;
-function beginIntruder(now){if(intruderAt===null){intruderAt=now;$('field').classList.add('intruder-rise');}}
+function beginIntruder(now){if(intruderAt===null){intruderAt=now;phase='behind-rita';$('field').classList.add('intruder-rise');interfaceUpdate();}}
 function renderVolley(t){
  for(const [id,m] of volleyMotions){
   const el=$(id),a=artCfg[id],elapsed=t-m.start;
@@ -301,7 +301,7 @@ function startOmen(t){
 }
 function beginPickup(t){
  phase='pickup';pickupAt=t;if(pickupReady)$('field').classList.add('close-pickup');
- // Close-up framing leaves Riri visible at Rain's right, behind the foreground cloak.
+ // Close-up framing leaves Riri visible on Rain's right, clear of the foreground cloak.
  riri.style.setProperty('--x','76%');riri.style.setProperty('--y','14%');
 }
 function renderPickup(t){
@@ -346,7 +346,7 @@ function ballPerspective(depth,lift=0,width=$('field').getBoundingClientRect().w
  $('ball').style.setProperty('--ball-size',size+'px');return size;
 }
 function interfaceUpdate(){
- const end=['rollaway','omen-approach','pickup','near-intruder','warning','shadow','dark'].includes(phase);
+ const end=['rollaway','omen-approach','pickup','behind-rita','near-intruder','warning','shadow','dark'].includes(phase);
  $('stick').setAttribute('aria-disabled',String(end||phase==='flight'));
  const label=phase==='flight'?'キャッチボール中':phase==='chase'?'ボールを拾いに行く':phase==='shadow'?'次へ':phase==='dark'?'覚醒へ':near()?'リリに投げる':'リリに近づく';
  if($('act-text').textContent!==label)$('act-text').textContent=label;
@@ -367,7 +367,7 @@ function shoot(from,to,now,next,fromY=14,toY=14,fromId='rain'){
 function press(){
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ballAudio??=new Context();if(ballAudio.state==='suspended')ballAudio.resume().catch(()=>{});}}catch{}
  playYardMusic();
- if(['flight','rollaway','omen-approach','pickup','near-intruder','warning'].includes(phase))return;
+ if(['flight','rollaway','omen-approach','pickup','behind-rita','near-intruder','warning'].includes(phase))return;
  if(phase==='shadow'){phase='dark';$('field').classList.add('black');$('riri-warning-face').hidden=true;say('','');interfaceUpdate();return}
  if(phase==='dark'){location.assign(finalStoryURL);return}
  if(phase==='chase'){target={x:missedBall.x,y:missedBall.y};return}
@@ -380,11 +380,9 @@ function press(){
    shoot(54,x+3,performance.now(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y,'riri');
   }else if(exchanges===2){
    say('ニナ','お姉ちゃん、こっち！');
-   beginIntruder(performance.now());
    shoot(54,46,performance.now(),()=>{shoot(46,x+3,performance.now(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri');
   } else {
    say('レイン','あっ、ボール……！');
-   beginIntruder(performance.now());
    shoot(54,missedBall.x,performance.now(),()=>{phase='rollaway';rollAt=performance.now();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},14,missedBall.y,'riri');
   }
  },y,14,'rain');
@@ -413,7 +411,8 @@ function loop(t){
   x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(2-omenOrigin.y)*e;
   if(q>=1)beginPickup(t);
  }
- if(phase==='pickup'){renderPickup(t);if(t-pickupAt>=1100)beginNearIntruder(t);}
+ if(phase==='pickup'){renderPickup(t);if(t-pickupAt>=1100)beginIntruder(t);}
+ if(phase==='behind-rita'){renderPickup(t);if(t-intruderAt>=880)beginNearIntruder(t);}
  if(phase==='near-intruder'){renderPickup(t);if(t-nearAt>=620)warning(t);}
  if(phase==='warning'){const q=motionPreference.matches?1:limit((t-warningAt)/790,0,1);renderRiriRush(t,q);renderPickup(t);if(q>=1)revealOmen();}
  if(phase==='shadow'||phase==='dark')renderPickup(t);
@@ -440,7 +439,7 @@ function loop(t){
   ballPerspective(e);paintBall(missedBall.x,missedBall.y+1);$('ball').style.bottom='calc('+((1-e)*(missedBall.y+1))+'% - '+(e*.70)+' * var(--ball-size))';$('ball').style.transform='translateX(-50%) rotate('+Math.round(e*260)+'deg)';
  }else if(['chase','omen-approach'].includes(phase)){
   ballPerspective(1);paintBall(missedBall.x,0);$('ball').style.bottom='calc(-.70 * var(--ball-size))';$('ball').style.transform='translateX(-50%)';
- }else if(['pickup','near-intruder','warning','shadow','dark'].includes(phase)){
+ }else if(['pickup','behind-rita','near-intruder','warning','shadow','dark'].includes(phase)){
   const age=t-pickupAt,raise=limit((age-520)/580,0,1),field=$('field').getBoundingClientRect(),b=$('rain-pickup-close').getBoundingClientRect(),ball=$('ball'),size=ballPerspective(1,raise,field.width||375);
   if(pickupReady&&field.width&&field.height&&b.width&&b.height){
    const side=Math.min(b.width,b.height),left=b.left+(b.width-side)/2-field.left,top=b.bottom-side-field.top;
