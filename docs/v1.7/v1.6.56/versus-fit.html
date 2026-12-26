@@ -49,10 +49,10 @@ import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "./versus-room.js?v=rematch6";
 import {DUMMY,A,B,rules,hpChoices,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "./versus-lobby.js?v=3";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v1.6.56/versus-arena-engine.js?v=1";
+import {ACTIONS,makeField,advanceField} from "../v1.6.56/versus-arena-engine.js?v=2";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "./versus-field-controls.js?v=3";
-import {makeFieldView} from "../v1.6.56/versus-arena-view.js?v=1";
+import {makeFieldControls} from "../v1.6.56/versus-arena-controls.js?v=1";
+import {makeFieldView} from "../v1.6.56/versus-arena-view.js?v=2";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v1.6.56/versus-picker.js?v=rain1226";
 'use strict';
@@ -136,7 +136,7 @@ function start(){
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
 
-const gateway=createFirebaseGateway(),protocol='gedou-versus-6-arena-1656';
+const gateway=createFirebaseGateway(),protocol='gedou-versus-7-shared-field-1656';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
 let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,fieldView=null,viewKey='',lobbyRenderKey='',lastPending=null,cancelFrameWait=null;

@@ -1,9 +1,12 @@
-import {sharedSkills} from './versus-story-skills.js?v=1';
+import './field-profile.js?v=1';
+import {sharedSkills} from './versus-story-skills.js?v=2';
+const PROFILE=globalThis.GedouFieldProfile;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
+function storyEvent(f,side,kind,d,held=0){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,tick:f.tick,x:p.x,y:p.y});if(q.length>32)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
 export const WALLS=Object.freeze([[310,40,60,88],[310,272,60,88],[145,174,66,52],[469,174,66,52]]);
-export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire'];
+export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire','fan1','fan2','fan3','fan4'];
 export const FACES=['E','SE','S','SW','W','NW','N','NE'];
 export const facing=(dx,dy)=>FACES[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
 const rad=13,dt=STEP_MS/1000,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -18,7 +21,7 @@ export function makeField(roster,rule,arena=null){
   const group=id.startsWith('enemy')?1:0,n=teams[group]++;
   p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,air:0,wait:0,flash:0};
  }
- const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};if(arena?.local)localSkills.set(f,sharedSkills(f));return f;
+ const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];localSkills.set(f,sharedSkills(f));return f;
 }
 const GROUND_GAP=rad*2;
 const grounded=p=>p.hp>0&&!p.air&&!p.rush;
@@ -91,9 +94,10 @@ function shoot(f,side,d,kind){
 function cast(f,side,{kind,d}){
  const p=f.p[side],name=p.character;
  if(!ACTIONS.includes(kind)||!Number.isInteger(d)||d<0||d>7)return false;
- if(kind==='jump'){if(p.air||p.rush)return false;p.air=6;return true;}
+ let held=0;if(/^fan[1-4]$/.test(kind)){held=PROFILE.fireChargeMax*Number(kind.slice(-1))/4;kind='fan';}
+ if(kind==='jump'){if(p.air||p.rush)return false;p.air=Math.ceil(PROFILE.jumpSeconds/dt);return true;}
  if(kind==='steer'){
-  const shared=localSkills.get(f)?.cast(side,kind,d);if(shared!=null)return shared;
+  const shared=localSkills.get(f)?.cast(side,kind,d);if(shared!=null){if(shared)storyEvent(f,side,kind,d);return shared;}
   if(name!=='那由多')return false;
   const shot=[...f.shots].reverse().find(q=>q.side===side&&q.kind==='fox');
   if(!shot)return false;shot.d=d;return true;
@@ -108,8 +112,8 @@ function cast(f,side,{kind,d}){
     (['dive','kick'].includes(kind)&&!p.air)||
     (['punch','low'].includes(kind)&&p.air))return false;
  p.face=FACES[d];p.flash=2;p.wait=3;
- const shared=localSkills.get(f)?.cast(side,kind,d);
- if(shared!=null){p.wait=shared?({punch:2,low:4,kick:3,fan:4,shot:2,ring:6,fox:4}[kind]||3):0;return shared;}
+ const shared=localSkills.get(f)?.cast(side,kind,d,null,held);
+ if(shared!=null){if(shared)storyEvent(f,side,kind,d,held);p.wait=shared?({punch:2,low:4,kick:3,fan:4,shot:2,ring:6,fox:4}[kind]||3):0;return shared;}
  switch(kind){
   case 'punch':
    p.combo=(p.comboUntil>=f.tick?p.combo:0)+1;p.comboUntil=f.tick+7;
@@ -152,7 +156,7 @@ export function advanceField(f,roster,input){
   if(p.wait)p.wait--;if(p.flash){p.flash--;changed=true;}
   if(p.air>0){
    p.air--;changed=true;
-   if(p.air===0&&p.dive!=null){const d=p.dive,[dx,dy]=vec(d);delete p.dive;move(f,side,dx*30,dy*30,{rush:true});if(localSkills.has(f))localSkills.get(f).land(side,d);else strike(f,side,'dive',d,67,25,-.2,true);}
+   if(p.air===0&&p.dive!=null){const d=p.dive,[dx,dy]=vec(d);delete p.dive;move(f,side,dx*30,dy*30,{rush:true});if(localSkills.has(f)){localSkills.get(f).land(side,d);storyEvent(f,side,'land',d);}else strike(f,side,'dive',d,67,25,-.2,true);}
   }
   if(p.rush>0){
    p.rush--;const d=p.rushDir,[dx,dy]=vec(d),before={x:p.x,y:p.y};
@@ -163,7 +167,7 @@ export function advanceField(f,roster,input){
   }else{
    let dx=Number(v.dx)||0,dy=Number(v.dy)||0;const mag=Math.hypot(dx,dy);
    if(mag>.025&&p.dive==null){
-    const speed=(row.uid?(v.dash?310:190):105)*dt/Math.max(1,mag);
+    const speed=(row.uid?(v.dash?PROFILE.dashSpeed:PROFILE.walkSpeed):105)*dt/Math.max(1,mag);
     const face=facing(dx,dy);if(p.face!==face){p.face=face;changed=true;}
     move(f,side,dx*speed,dy*speed,{air:p.air>0});changed=true;
    }
@@ -188,7 +192,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- localSkills.get(f)?.step();
+ localSkills.get(f)?.step();if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}
