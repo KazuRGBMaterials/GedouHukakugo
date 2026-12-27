@@ -3668,6 +3668,9 @@ const jessicaComedyRows=[
  const rozaAt=c.events.indexOf('ロザ｜……お前男なのか？');
  if(rozaAt<0||rozaAt>=i)throw Error('ロザの台詞の位置が見つかりません');
  c.events[rozaAt]='ロザ｜お前ほどの男が言うならそうなんだろう……でも那由多は大丈夫だよ';
+ const questionAt=c.events.indexOf('那由多｜レインは、これまでに妖狐を見た事がある？');
+ if(questionAt<0)throw Error('那由多の問いかけが見つかりません');
+ c.events[questionAt]='那由多｜……少し長くなるんだけど……\nレインは、これまでに妖狐を見たことがある？';
  c.directions[rozaAt]=window.GedouDirection.normalize({...c.directions[rozaAt],expression:'neutral',facePortrait:'roza-base-1'});
  const n=jessicaComedyRows.length,remap=k=>k>=at?k+n:k;
  c.rev44Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,k)=>[k,remap(k)]));
