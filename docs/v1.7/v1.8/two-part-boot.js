@@ -700,6 +700,8 @@ const useAdoptedPortraits=new URLSearchParams(location.search).get('faceArt')!==
 function artworkFor(name,expression='neutral',kind='face',context=null){
  const who=identityFor(name);
  if(kind==='face'){
+  const epilogueFace=({'ローブの人影':[248,33,300,300],'テイマー':[248,33,300,300],'ニナ':[920,20,310,310],'ヒルダ':[1637,18,325,325]})[who];
+  if(epilogueFace&&context?.chapter===14){const [x,y,w,h]=epilogueFace;return {src:new URL('./story-assets/dialogue-cast-epilogue-1227.png',document.baseURI).href,width:2172,height:724,x,y,w,h,transparent:true};}
   const executive=window.GedouExecutiveCast?.portrait(who);if(executive)return executive;
   if(who==='メイジ'&&context?.chapter===1)return storyFace('mage-awake-face',352);
   if(who==='レイン'){
@@ -1848,7 +1850,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=37;
+const TIMELINE_REV=38;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1946,7 +1948,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -3504,6 +3506,34 @@ const mageNameReturnedLine='ローブの人影｜彼がメイジ……';
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null);
  rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','ローブの人影'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Tamer-name';});
 }
+// Author 12/27: Algenon's offer is a deliberate false choice before the final battle.
+const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまらん男だな。興が失せた。｜いいえ｜戦闘開始';
+{
+ const c=data[13],at=c.events.findIndex(row=>row.startsWith('!アルゲノン｜')&&row.endsWith('｜last'));
+ if(at<1||c.events[at-1]!=='狭間｜しばらく動かなかった。残された道はひとつだった。')throw Error('アルゲノンの選択位置が見つかりません');
+ const rows=['アルゲノン｜私はお前を買っている。','アルゲノン｜お前が私の元に下るならお前の仲間たちを私の世界に複製してやる。',algenonOfferChoice];
+ const remap=i=>i>=at?i+rows.length:i;
+ c.rev37Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
+ for(const key of ['priorIndex',...Array.from({length:36},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
+ c.events.splice(at,0,...rows);c.origin.splice(at,0,...rows.map(()=>null));
+ c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
+ if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
+ rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','アルゲノン'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Algenon-offer';});
+}
+// Establish the stakes of the two worlds before the offer, without exposing the Ark's later mystery.
+{
+ const c=data[13],anchor='メイジ｜私がここで退けば、私たちの過去はどうなる。',at=c.events.indexOf(anchor)+1;
+ if(at<1||c.events[at]!=='狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。')throw Error('代理戦争の説明位置が見つかりません');
+ const rows=['アルゲノン｜これは、互いの世界の存亡をかけた代理戦争だ。','アルゲノン｜私が勝てばお前の世界が消える。お前が勝てば、私の世界が消える。','アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな'];
+ const remap=i=>i>=at?i+rows.length:i;
+ for(const key of ['priorIndex',...Array.from({length:37},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
+ c.events.splice(at,0,...rows);c.origin.splice(at,0,null,null);
+ c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
+ if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null);
+ rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','アルゲノン'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Proxy-war';});
+}
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
 }
@@ -3778,7 +3808,7 @@ function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(ra
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=patzeripple1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=algenonfull1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5142,6 +5172,17 @@ function show(){
  if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=true;}
  if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
+ if(state.c===13&&l===algenonOfferChoice){
+  name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
+  const choiceKey=c.id+'-'+state.i;
+  nav.append(btn('はい',()=>{
+   state.choice[choiceKey]='はい';
+   speaker='アルゲノン';line=params[2];name.textContent='アルゲノン';say.textContent=line;faceOf('アルゲノン');
+   const epoch=directionEpoch;let ended=false;
+   const execute=()=>{if(ended||epoch!==directionEpoch||state.c!==13||data[13].events[state.i]!==algenonOfferChoice)return;ended=true;clearTimeout(directionTimer);nav.replaceChildren();note(80,.24);if(!puppetMotion.matches){art.classList.add('dark');art.animate?.([{opacity:1,filter:'brightness(1)'},{opacity:1,filter:'brightness(3)',offset:.15},{opacity:0,filter:'brightness(.1)'}],{duration:260});}directionTimer=setTimeout(()=>{if(epoch===directionEpoch)showFinalDefeatEnding('mage');},260);};
+   nav.replaceChildren(btn('次へ　›',execute,true));directionTimer=setTimeout(execute,2000);
+  }),btn('いいえ',()=>{state.choice[choiceKey]='いいえ';forward();},true));
+ }else{
  name.textContent='選択';say.textContent=params[0]
  const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
  const choiceKey=c.id+'-'+state.i;
@@ -5163,6 +5204,7 @@ function show(){
   if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
   nav.replaceChildren(...(state.c===2&&params[0]==='何を尋ねる？'?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
  }))
+ }
  }else if(kind==='+'){
  name.textContent='ACTION';
  if(state.c===10&&params[0]==='機能を火に焚べる')say.textContent=params[1]||'メイジは防護機能の一部を犠牲に出力をあげた。';

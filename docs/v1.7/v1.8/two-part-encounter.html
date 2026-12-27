@@ -3983,7 +3983,12 @@ function presentBattleTick(processed,done){
   if(!finisher)ordered.push(...ordinaryCuts.filter(p=>!consumed.has(p)));
   entries=ordered;
  }
- if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick){const cut={finalMonitor:true,clash:battle.grid.finalMonitorMode==='clash'};if(cut.clash||bite||finalSpeech)entries.unshift(cut);else entries.push(cut);}
+ if(finalDuel&&battle.grid?.finalMonitorTick===battle.tick&&!battle.grid.finalMonitorPresented){
+  const cut={finalMonitor:true};
+  // All six monitor cuts follow the actual torrent cut-in, or precede the final speech when no torrent has fired.
+  const beforeFinal=entries.findIndex(entry=>entry.finalBite);
+  if(beforeFinal>=0)entries.splice(beforeFinal,0,cut);else entries.push(cut);
+ }
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
  clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0;
@@ -4012,10 +4017,10 @@ function presentBattleTick(processed,done){
    const text=document.createElement("p");text.setAttribute("aria-live","polite");caption.append(name,text);
    const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="次へ";
    stage.append(visual,caption,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");
-   const bossArt=entry.challengeOnly?cutinArt("アルゲノン"):document.createElement("img");
-   if(!entry.challengeOnly)bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;
-   bossArt.classList.add("algenon-speaker");bossArt.setAttribute("aria-label",fighterName(battle,"enemy")+(entry.challengeOnly?"の語り":"の最後の語り"));visual.append(bossArt);
-   if(bossArt.tagName==="IMG")bossArt.onerror=()=>{bossArt.onerror=null;if(valid())bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;};
+   const bossArt=document.createElement("img");
+   bossArt.classList.add("algenon-speaker");bossArt.alt=fighterName(battle,"enemy")+(entry.challengeOnly?"の語り":"の最後の語り");
+   bossArt.onerror=()=>{if(!valid())return;bossArt.onerror=()=>{if(valid())bossArt.style.display='none';};bossArt.src=new URL(ALGENON_FINAL_ART,location.href).href;};
+   bossArt.src=new URL(ALGENON_SPEECH_ART,location.href).href;visual.append(bossArt);
    let page=0,ended=false,advanced=false;
    const finish=()=>{if(ended||!valid())return;ended=true;clearTimeout(cutinTimer);if(entry.biteOnly)bridge.finalBitePresented=true;show().catch(fail);};
    const bite=()=>{if(!valid())return;stage.dataset.moment="bite";caption.hidden=true;visual.replaceChildren();
@@ -4089,14 +4094,13 @@ function presentBattleTick(processed,done){
     display(stage.node);cutinOverlay.setAttribute('aria-hidden','false');stage.next.focus({preventScroll:true});return;
    }
    if(entry.finalMonitor){
+    battle.grid.finalMonitorPresented=true;
     const monitor=makeMonitor();let frame=0,left=false;const priorFocus=document.activeElement;
     const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===monitor.skip)priorFocus?.focus?.({preventScroll:true});return show();};
     const renderFrame=(n)=>{monitor.show(n);monitor.node.querySelector('small').textContent='TIME ANCHOR　完全断絶　／　時間同期不能';const caption=monitor.node.querySelector('p');if(caption)caption.hidden=true;};
     const next=()=>{if(frame>=memories.length)return leave();const n=frame++;renderFrame(n);later(next,[1700,1450,1200,1000,850,700][n]||700);};
     monitor.skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
-    if(entry.clash){display(monitor.node);cutinOverlay.setAttribute('aria-hidden','false');monitor.skip.focus({preventScroll:true});next();return;}
-    const veil=document.createElement('div');veil.className='twelve-star-veil';veil.textContent='十二星の奔流';display(veil);
-    later(()=>{display(monitor.node);cutinOverlay.setAttribute('aria-hidden','false');monitor.skip.focus({preventScroll:true});renderFrame(4);later(leave,1900);},850);return;
+    display(monitor.node);cutinOverlay.setAttribute('aria-hidden','false');monitor.skip.focus({preventScroll:true});next();return;
    }
   if(entry.harvest){
    warmHarvestArt();
@@ -4228,7 +4232,7 @@ function stepBattle() {
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
-  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='obscured';}
+  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
     el("battle-main").dataset.finalSupply=supply.wave===3?"delivered":"wave-"+supply.wave;
@@ -6727,8 +6731,8 @@ function advanceGrid(battle, tick) {
     if(torrent)battle.grid.algenonTorrentCutinTick=tick;
     if(!battle.grid.finalMonitorTick){
       const clash=isFinalClash(attacks);
-      if(clash||torrent){battle.grid.finalMonitorTick=tick;battle.grid.finalMonitorMode=clash?'clash':'obscured';
-        reportGrid(battle,clash?'大技が衝突！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。':'十二星の奔流！ タイムアンカー完全断絶。モニターは光に遮られた。');}
+      if(clash||torrent){battle.grid.finalMonitorTick=tick;battle.grid.finalMonitorMode=clash?'clash':'visible';
+        reportGrid(battle,clash?'大技が衝突！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。':'十二星の奔流！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。');}
     }
   }
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
