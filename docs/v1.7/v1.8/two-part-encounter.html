@@ -2276,12 +2276,10 @@ function finalTiltMageCamera({width,height,viewportWidth,viewportHeight,columns,
 }
 const ALGENON_FINAL_SPEECH=Object.freeze([
  "Unknownのエネルギー出力が増大していく……！",
- "昔昔あるところにお姫様とその従者がいました……",
- "一つの物語が終わり幾年の年月が流れた。",
- "俺達だけが時を超越してここにいるという",
- "永遠に背を向け泡沫の思い出に殉ずるならばそれもよかろう",
- "最後に立っているのが貴様ならばな",
- "守ってみろよ英雄ッ！",
+ "私が勝てばお前の世界が消える。お前が勝てば、私の世界が消える。",
+ "あの世界のレインも生まれて来なかったことになる。",
+ "はじめから無かったことになる。喜びも、悲しみや苦しみも含めてな。",
+ "気に食わないなら……守ってみろよ英雄ッ！",
  "過去も未来も飛び越えてすべてが無に還る"
 ]);
 function applyFinalBurnHits(b,hits){
@@ -3962,7 +3960,10 @@ function presentBattleTick(processed,done){
  const lastRush=finalDuel&&battle.grid.finalRushTick===battle.tick;
  const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  const challenge=finalDuel&&battle.grid?.algenonChallengePending===true;
- if(challenge){battle.grid.algenonChallengePending=false;battle.grid.algenonChallengePresented=true;}
+ if(challenge){battle.grid.algenonChallengePending=false;battle.grid.algenonChallengePresented=true;
+  // Show the world that will be lost before the opening challenge and first sacrifice command.
+  if(!battle.grid.finalMonitorPresented){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
+ }
  let entries=challenge?[{finalBite:true,challengeOnly:true}]:bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
  if(bite||lastRush||finalSpeech)entries.unshift(...ordinaryCuts.filter(entry=>entry.torrent));
  const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
@@ -4232,7 +4233,7 @@ function stepBattle() {
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
-  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
+  if(finalDuel&&battle.grid&&!battle.grid.finalMonitorPresented&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
     el("battle-main").dataset.finalSupply=supply.wave===3?"delivered":"wave-"+supply.wave;
@@ -6350,7 +6351,7 @@ function planGridActor(battle, side) {
   // missed, telegraph one additional cast using ordinary timing and costs.
   if(side==='enemy'&&isFinalDuel(parent.shakudo)){
     const opener=battle.tick===0;
-    const repeat=stagedStory&&battle.tick>=7&&!grid.finalMonitorTick&&!grid.finalClashRetry;
+    const repeat=stagedStory&&battle.tick>=7&&!grid.finalMonitorPresented&&!grid.finalMonitorTick&&!grid.finalClashRetry;
     if((opener||repeat)&&fireReaches(grid[side],grid[target],grid)&&reserve(battle,side,'fire',undefined,target)){
       actor.previousAction='fire';
       actor.decision=(actor.decision??0)+1;
@@ -6729,7 +6730,7 @@ function advanceGrid(battle, tick) {
     // Cinematic marks a real release, even if dodged, guarded, absorbed or a clash.
     // The one-time monitor remains independent of repeated skill cut-ins.
     if(torrent)battle.grid.algenonTorrentCutinTick=tick;
-    if(!battle.grid.finalMonitorTick){
+    if(!battle.grid.finalMonitorPresented&&!battle.grid.finalMonitorTick){
       const clash=isFinalClash(attacks);
       if(clash||torrent){battle.grid.finalMonitorTick=tick;battle.grid.finalMonitorMode=clash?'clash':'visible';
         reportGrid(battle,clash?'大技が衝突！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。':'十二星の奔流！ タイムアンカー完全断絶。モニターに地上の時間が流れ込む。');}
