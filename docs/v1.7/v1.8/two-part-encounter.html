@@ -3795,6 +3795,7 @@ const ALGENON_MAGE_STRIKES="./story-assets/mage-rush-strikes.webp?v=1226";
 const ALGENON_MAGE_ROUNDHOUSE="./story-assets/mage-rush-roundhouse.webp?v=1226";
 const ALGENON_MAGE_TRANSITIONS="./story-assets/mage-rush-transitions.webp?v=1226";
 const ALGENON_BOSS_VARIETY="./story-assets/algenon-rush-variety.webp?v=1226";
+const ALGENON_FINALE_SPEED=1.5;
 const ALGENON_RUSH_DURATION=10000;
 const ALGENON_RUSH_IMPACTS=Object.freeze([480,990,1510,2030,2550,3070,3590,4110,4630,5150,5670,6190,6710,7230,7750,8270,8790,9310,9790]);
 const ALGENON_RUSH_CHOREOGRAPHY=Object.freeze([
@@ -3936,13 +3937,19 @@ function makeAlgenonStarStorm({finale=true}={}){
    for(const o of pos){const d=s*(.085+.08*o.depth),x=cx+Math.cos(o.angle)*s*.15*(1-p),y=cy+Math.sin(o.angle)*s*.11*(1-p);paintOrb(o,x,y,d,.58*(1-p));}
    ctx.globalAlpha=alpha;const shock=ctx.createRadialGradient(cx,cy,0,cx,cy,r);shock.addColorStop(0,"#fff");shock.addColorStop(.25,"#fff0f8");shock.addColorStop(.54,"#bb7cff");shock.addColorStop(1,"rgba(160,60,255,0)");ctx.fillStyle=shock;ctx.fillRect(cx-r,cy-r,r*2,r*2);ctx.globalAlpha=alpha*.8;ctx.strokeStyle="#eee4ff";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx,cy,r*.74,r*.50,-.15,0,2*Math.PI);ctx.stroke();
   }
+  if(finale&&!reduced){
+   if(id==="secret-star")paintFinalEnergy(ctx,w*.50,h*.48,s*.36,t,FINAL_VIOLET,.96,-1);
+   else if(id==="projectile-pov"){ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<36;i++){const a=i*2.39996,r=s*(.07+((i*.183+p*.85)%1)*1.18),x=w*.5+Math.cos(a)*r,y=h*.48+Math.sin(a)*r*.70;ctx.strokeStyle=i%4===0?"#ffb7ef":"#d8b8ff";ctx.globalAlpha=.48;ctx.lineWidth=1+(i%3);ctx.beginPath();ctx.moveTo(w*.5+(x-w*.5)*.58,h*.48+(y-h*.48)*.58);ctx.lineTo(x,y);ctx.stroke();}ctx.restore();}
+   else if(id==="mage-guard"||id==="crossfire-side"){paintFinalEnergy(ctx,w*(.79-.40*p),h*.46,s*.30,t,FINAL_VIOLET,.87,-1);}
+   else if(id==="impact-close"){paintFinalImpact(ctx,w*.49,h*.46,s*.70,Math.max(.07,1-p),1,false);paintFinalEnergy(ctx,w*.45,h*.48,s*.47,t,FINAL_CRIMSON,.85*(1-p),-1);}
+  }
   ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
  }
  let raf=0,stopped=false,startTime=0;
  const stop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf);raf=0;};
  const cues=finale?[[950,"orbit"],[1850,"thirteenth"],[3350,"impact"]]:[[500,"orbit"],[1130,"impact"]];
- const start=(valid,onCue)=>{startTime=performance.now();let index=0;const tick=now=>{if(stopped||!valid()||!c.isConnected){stop();return;}const t=Math.min(duration,Math.max(0,now-startTime));while(index<cues.length&&t>=cues[index][0])onCue?.(cues[index++][1]);frame(t);if(t<duration)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
- return {canvas:c,start,stop,duration};
+ const start=(valid,onCue)=>{startTime=performance.now();let index=0;const tick=now=>{if(stopped||!valid()||!c.isConnected){stop();return;}const t=Math.min(duration,Math.max(0,now-startTime)*(finale?ALGENON_FINALE_SPEED:1));while(index<cues.length&&t>=cues[index][0])onCue?.(cues[index++][1]);frame(t);if(t<duration)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
+ return {canvas:c,start,stop,duration:duration/(finale?ALGENON_FINALE_SPEED:1)};
 }
 
 // One transparent presentation layer over the monitor AND the battle grid.
@@ -4025,6 +4032,37 @@ function algenonRushPose(t,w,h,reduced=false){
  const nearest=hits.reduce((best,v)=>Math.abs(elapsed-v)<Math.abs(elapsed-best)?v:best,hits[0]),dt=elapsed-nearest,flash=!beat.quiet&&dt>=0&&dt<145?1-dt/145:0;
  return {mage,boss,size,cx:cx+stagger,cy:y-size*.38,flash,index,impact:nearest,dt,ascent,move:beat.move,kind:beat.kind,lead:beat.lead,phase:p,quiet:!!beat.quiet};
 }
+// Layered, locally luminous streaming aura and tapered collision sparks.
+function paintFinalEnergy(ctx,x,y,r,t,palette,strength,dir=1){
+ if(strength<=0||r<=0)return;
+ const {core,edge,outer}=palette;ctx.save();ctx.globalCompositeOperation="lighter";
+ const glow=ctx.createRadialGradient(x,y,0,x,y,r*1.35);glow.addColorStop(0,core);glow.addColorStop(.22,edge);glow.addColorStop(1,outer);
+ ctx.globalAlpha=strength*.26;ctx.fillStyle=glow;ctx.fillRect(x-r*1.4,y-r*1.4,r*2.8,r*2.8);
+ for(let i=0;i<9;i++){
+  const a=i*2.39996+t*.008,dx=Math.cos(a)*r*.36,dy=Math.sin(a)*r*.36,wave=Math.sin(t*.014+i*2.2);
+  const ex=x+dx-dir*r*(.65+(i%3)*.20),ey=y+dy+r*(.70+(i%4)*.17); // wake trails down and backward
+  ctx.globalAlpha=strength*(.20+(i%4)*.08);ctx.strokeStyle=i%3===0?core:edge;ctx.lineWidth=r*(.012+(i%3)*.006);ctx.beginPath();
+  ctx.moveTo(x+dx,y+dy);ctx.bezierCurveTo(x+dx+dir*r*.21,y+dy-r*.32,ex+wave*r*.25,ey-r*.37,ex,ey);ctx.stroke();
+ }
+ for(let i=0;i<16;i++){const q=((t*.002+i*.167)%1+1)%1,a=i*2.39996,ex=x+Math.cos(a)*r*(.26+.50*q)-dir*r*q*.82,ey=y+Math.sin(a)*r*.31+r*q*.77;
+  ctx.globalAlpha=strength*(1-q)*.76;ctx.fillStyle=i%3?edge:core;ctx.beginPath();ctx.ellipse(ex,ey,r*(.013+.019*(1-q)),r*(.028+.05*q),-.43*dir,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+const FINAL_CRIMSON={core:"#fff3ba",edge:"#ff6a32",outer:"rgba(255,43,8,0)"},FINAL_VIOLET={core:"#f6e5ff",edge:"#bc7aff",outer:"rgba(124,38,245,0)"};
+function paintFinalImpact(ctx,x,y,r,life,index,reduced=false){
+ if(life<=0)return;ctx.save();ctx.globalCompositeOperation="lighter";
+ const q=1-life,rad=r*(.24+q*.80),warm=index%2===0,edge=warm?"#ff8847":"#bf8aff";
+ const shock=ctx.createRadialGradient(x,y,0,x,y,rad);shock.addColorStop(0,"#fffbe2");shock.addColorStop(.18,"#fff2ca");shock.addColorStop(.48,edge);shock.addColorStop(1,"rgba(200,45,70,0)");
+ ctx.globalAlpha=life*(reduced?.20:.77);ctx.fillStyle=shock;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);
+ if(!reduced){
+  for(let j=0;j<3;j++){ctx.globalAlpha=life*(.72-j*.15);ctx.strokeStyle=j===0?"#fff6e1":edge;ctx.lineWidth=Math.max(1,r*(.027-j*.006));ctx.beginPath();ctx.ellipse(x,y,rad*(.62+j*.23),rad*(.38+j*.13),-.4+index*.25,0,2*Math.PI);ctx.stroke();}
+  for(let j=0;j<28;j++){const a=j*2.39996+index*.91,L=rad*(.56+(j%7)*.21),x1=x+Math.cos(a)*L*.46,y1=y+Math.sin(a)*L*.46,x2=x+Math.cos(a)*L,y2=y+Math.sin(a)*L;
+   ctx.globalAlpha=life*(.48+(j%3)*.16);ctx.fillStyle=j%4===0?"#fff5b8":edge;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2+Math.sin(a)*r*.009,y2-Math.cos(a)*r*.009);ctx.lineTo(x2-Math.sin(a)*r*.009,y2+Math.cos(a)*r*.009);ctx.closePath();ctx.fill();
+  }
+ }
+ ctx.restore();
+}
 function makeAlgenonFinalRush(){
  const canvas=document.createElement("canvas");canvas.className="algenon-final-rush";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","最後の高速連撃");
  const image=new Image();image.src=new URL(ALGENON_RUSH_ATLAS,location.href).href;
@@ -4076,8 +4114,10 @@ function makeAlgenonFinalRush(){
   // A genuine pause and crimson cannon exchange break the repeated impact pattern.
   if(p.kind==="charge"){const x=p.mage.x+(p.mage.flip?-1:1)*p.size*.20,y=p.mage.y-p.size*.48,r=p.size*(.08+.20*p.phase);const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,"#fff1bf");glow.addColorStop(.3,"#f23b19");glow.addColorStop(1,"rgba(240,30,6,0)");ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.8;ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";}
   if(p.kind==="fire"){const x=p.mage.x+(p.mage.flip?-1:1)*p.size*.28,y=p.mage.y-p.size*.49,bx=p.boss.x,by=p.boss.y-p.size*.45,strength=Math.max(0,Math.sin(Math.PI*Math.min(1,p.phase)));ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.24+.65*strength;ctx.fillStyle="#ff4925";ctx.beginPath();ctx.moveTo(x,y-p.size*.035);ctx.lineTo(bx,by-p.size*.27);ctx.lineTo(bx,by+p.size*.27);ctx.lineTo(x,y+p.size*.035);ctx.closePath();ctx.fill();ctx.globalAlpha=.9;ctx.strokeStyle="#ffe2a0";ctx.lineWidth=p.size*(.025+.065*strength);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();}
+  if(!reduced){const power=p.kind==="charge"||p.kind==="fire"?1:.63;paintFinalEnergy(ctx,p.mage.x,p.mage.y-p.size*.45,p.size*.57,t,FINAL_CRIMSON,power,p.mage.flip?-1:1);paintFinalEnergy(ctx,p.boss.x,p.boss.y-p.size*.45,p.size*.53,t+73,FINAL_VIOLET,p.kind==="satellite"?1:.66,p.boss.flip?1:-1);}
   drawActor(p.mage,0,p.size);drawActor(p.boss,1,p.size);
   if(p.flash){
+   paintFinalImpact(ctx,p.cx,p.cy,s*(p.kind==="fire"||p.kind==="lastdash"?.54:.37),p.flash,p.index,reduced);
    const f=p.flash,rad=s*(.12+(1-f)*.34),g=ctx.createRadialGradient(p.cx,p.cy,0,p.cx,p.cy,rad);
    g.addColorStop(0,"#fff9de");g.addColorStop(.20,"#ffe6b3");g.addColorStop(.50,p.index%2?"#cf87ff":"#ff8454");g.addColorStop(1,"rgba(100,30,180,0)");
    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=f*(reduced?.27:.94);ctx.fillStyle=g;ctx.fillRect(p.cx-rad,p.cy-rad,rad*2,rad*2);
@@ -4087,8 +4127,8 @@ function makeAlgenonFinalRush(){
   ctx.restore();canvas.dataset.clashIndex=String(p.index+1);canvas.dataset.ascent=String(Math.round(p.ascent*100));canvas.dataset.rushMove=p.move;
  }
  const stop=()=>{dead=true;if(raf)cancelAnimationFrame(raf);raf=0;};
- const start=(valid,onHit)=>{let base=performance.now(),i=0;let tick=now=>{if(dead||!valid()||!canvas.isConnected){stop();return;}let t=Math.min(ALGENON_RUSH_DURATION,Math.max(0,now-base));while(i<ALGENON_RUSH_IMPACTS.length&&t>=ALGENON_RUSH_IMPACTS[i]){const beat=ALGENON_RUSH_CHOREOGRAPHY[i];onHit?.(i++,beat);}paint(t);if(t<ALGENON_RUSH_DURATION)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
- return {canvas,start,stop};
+ const start=(valid,onHit)=>{let base=performance.now(),i=0;let tick=now=>{if(dead||!valid()||!canvas.isConnected){stop();return;}let t=Math.min(ALGENON_RUSH_DURATION,Math.max(0,now-base)*ALGENON_FINALE_SPEED);while(i<ALGENON_RUSH_IMPACTS.length&&t>=ALGENON_RUSH_IMPACTS[i]){const beat=ALGENON_RUSH_CHOREOGRAPHY[i];onHit?.(i++,beat);}paint(t);if(t<ALGENON_RUSH_DURATION)raf=requestAnimationFrame(tick);else stop();};raf=requestAnimationFrame(tick);};
+ return {canvas,start,stop,duration:ALGENON_RUSH_DURATION/ALGENON_FINALE_SPEED};
 }
 
 function presentBattleTick(processed,done){
@@ -4166,15 +4206,15 @@ function presentBattleTick(processed,done){
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
-   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},ALGENON_RUSH_DURATION+60);};
+   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");audio.play("clash",.045);return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);if(beat.kind==="lastdash"||beat.kind==="launch")audio.play("red",.065);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},animation.duration+60);};
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
     visual.replaceChildren();const storm=makeAlgenonStarStorm({finale:true});visual.append(storm.canvas);showFieldMonitor(stage);audio.play("fireWarning");
     storm.start(valid,cue=>{
      if(cue==="orbit"){stage.dataset.moment="star-orbit";caption.hidden=true;audio.play("fireWarning");}
-     else if(cue==="thirteenth"){stage.dataset.moment="thirteenth";audio.play("red");}
+     else if(cue==="thirteenth"){stage.dataset.moment="thirteenth";audio.play("red");audio.play("critical",.055);}
      else if(cue==="impact"){stage.dataset.moment="star-impact";audio.play("clash");audio.play("critical",.1);}
     });
-    // Same 950 + 2800 + 850 ms presentation as before. Never changes resolved battle damage or monitor state.
+    // Finale animation uses a 1.5x visual clock; gameplay timing and resolved damage stay unchanged.
     later(()=>{if(!valid())return;storm.stop();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"隠されていた十三個目の球体がメイジを撃った。");
      later(()=>{next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;caption.hidden=false;name.hidden=true;text.textContent="最後の一撃を選べ。";},850);
     },storm.duration);
@@ -9905,5 +9945,5 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 
 <style>
 #battle-main .grid-layout.field-monitor-active.field-monitor-open-crop>#grid-viewport{border:0!important;border-radius:0!important;overflow:hidden!important;overflow:clip!important;position:relative;align-items:start!important}
-#battle-main .grid-layout.field-monitor-active.field-monitor-open-crop #grid-playfield{position:relative;top:calc(-1 * var(--monitor-crop-offset,0px));height:var(--monitor-full-board,100%)!important;max-height:none!important;min-height:var(--monitor-full-board,100%)!important}
+#battle-main .grid-layout.field-monitor-active.field-monitor-open-crop #grid-playfield{position:relative;align-self:start!important;top:calc(-1 * var(--monitor-crop-offset,0px));height:var(--monitor-full-board,100%)!important;max-height:none!important;min-height:var(--monitor-full-board,100%)!important}
 </style>
