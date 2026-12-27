@@ -17,6 +17,7 @@
  'ヘルオル':[3,[[80,52],[91,50],[102,49],[108,53],[108,61],[106,68],[104,72],[97,77],[90,77],[82,73],[79,67],[77,61]]]
  });
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
+ const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};imageFor(patzeCanon);
  const nayutaUnadorned={file:'dialogue-nayuta-no-kanzashi.webp',cols:1,rows:1};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const angeApproved={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
@@ -53,7 +54,7 @@
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
-  'パッツェ':[support,0],'アンジェ':[angeApproved,5],
+  'パッツェ':[patzeCanon,2],'アンジェ':[angeApproved,5],
   '追手':[others,0],'監視兵':[others,0],'追撃隊':[others,0],'先遣隊':[others,0],
   'サイボーグ':[others,1],'ネームレス':[others,2],'ナナシ':[others,3],
   'アルゲノン':[others,4],'ヘルオル':[others,5],'タチバナ':[others,6],'空絶のカクリ':[others,7],
@@ -65,6 +66,11 @@
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true}={}){
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
+  if(name==='パッツェ'){
+   const im=imageFor(patzeCanon),old=imageFor(support),ready=im.naturalWidth===768&&im.naturalHeight===220,backup=old.naturalWidth===384&&old.naturalHeight===440;
+   if(ready||backup){const k=Math.min(width/146,height/190);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(ready?im:old,ready?384:0,0,192,220,cx-96*k,feet-209*k,192*k,220*k);ctx.restore();}
+   return true; // Do not leak a procedural placeholder while the approved image loads.
+  }
   if((name==='レイン'&&action==='rain-protect-right')||(name==='ヘルオル'&&action==='hellor-face-left')){
    const im=imageFor(rainProtect);
    if(im.naturalWidth===W*2&&im.naturalHeight===H){

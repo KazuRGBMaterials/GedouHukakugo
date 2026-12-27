@@ -23,7 +23,7 @@ const people=Object.freeze({
  "那由多":["story-assets/dialogue-cast-1655.webp",3,2,3],
  "ジェシカ":["story-assets/dialogue-cast-1655.webp",3,2,4],
  "四谷吏理":["story-assets/riri-memory-farewell.webp",4,1,0],
- "パッツェ":["story-assets/dialogue-cast-support-1655.webp",2,2,0],
+ "パッツェ":["story-assets/patze-memory-farewell.png",4,1,2],
  "アンジェ":["story-assets/dialogue-cast-reference-study.webp",4,2,5],
  "メイ":["story-assets/mei-memory-run.webp",4,1,0],
  "ヘルオル":["story-assets/dialogue-cast-others-1655.webp",4,2,5],
