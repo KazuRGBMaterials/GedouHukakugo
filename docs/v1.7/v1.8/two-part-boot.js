@@ -3659,7 +3659,7 @@ const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ　�
 const jessicaOilNarration='居住区｜ロザはジェシカに詫び、最高級のオイルをねだられた。';
 const jessicaComedyRows=[
  'ロザ｜……あの、ジェシカ？',jessicaSnubReply,
- 'アンジェ｜ロザくん、あれはよくないよ。','メイ｜ワンワン！','コロ｜くぅん……',
+ 'アンジェ｜ロザくん、今のは流石によくないよ','メイ｜ワンワン！','コロ｜くぅん……',
  'ロザ｜お、俺が悪いのか……',jessicaOilNarration,'ロザ｜？？？？'
 ];
 {
@@ -3667,7 +3667,7 @@ const jessicaComedyRows=[
  if(i<0)throw Error('ジェシカの会話の位置が見つかりません');
  const rozaAt=c.events.indexOf('ロザ｜……お前男なのか？');
  if(rozaAt<0||rozaAt>=i)throw Error('ロザの台詞の位置が見つかりません');
- c.events[rozaAt]='ロザ｜お前ほどの男が言うならそうなんだろう……でも那由多は大丈夫だよ';
+ c.events[rozaAt]='ロザ｜ジェシカ、お前ほどの男が言うならそうなんだろう……でも那由多は大丈夫だよ。';
  const questionAt=c.events.indexOf('那由多｜レインは、これまでに妖狐を見た事がある？');
  if(questionAt<0)throw Error('那由多の問いかけが見つかりません');
  c.events[questionAt]='那由多｜……少し長くなるんだけど……\nレインは、これまでに妖狐を見たことがある？';
