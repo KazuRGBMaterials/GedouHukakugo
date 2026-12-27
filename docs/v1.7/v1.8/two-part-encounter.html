@@ -4712,7 +4712,8 @@ function render(processed) {
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open&&!algenonBurnUI?.isOpen():bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
    if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);const label=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.firstElementChild.textContent=label;rozaGiftButton.toggleAttribute("data-long-label",label==="スタングレネード");rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
-  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):(tachibanaDuel?'敗北　次の場面へ':'敗北　再挑戦')):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):(tachibanaDuel?'次の場面へ':'再戦')):gift?rozaGiftName(battle,true):'');
+  const finalDefeat=finished&&!won&&!freeVersus&&!practice&&!fieldEncounter&&!bridge.revisit&&!bridge.networkVersus&&!bridge.networkView?(rainFinalFight?'rain':finalDuel?'mage':null):null;
+  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):(tachibanaDuel?'敗北　次の場面へ':'敗北　再挑戦')):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):(tachibanaDuel?'次の場面へ':'再戦')):gift?rozaGiftName(battle,true):'',finalDefeat);
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter||tachibanaDuel){
       if(burnFight&&won){

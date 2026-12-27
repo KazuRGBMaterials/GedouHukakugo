@@ -3590,7 +3590,7 @@ let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
+function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
  // Character themes are confined to exact authored dialogue windows. Overrides/mute still take priority.
@@ -3610,7 +3610,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=ep01sprite1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=duel1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=hero1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=badend1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3841,6 +3841,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ document.getElementById('final-defeat-abandon')?.remove();
  if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
  else if(state?.c!==7||data[7].events[state.i]!==festivalFireworkLine)festivalFireworkSeen=false;
  if(mode==='opening-montage'&&reordered)stopAltPlayback();
@@ -4799,6 +4800,9 @@ function runAuthorExtras(list,complete){
 function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
 function storyMemoryText(text){
  if(typeof text!=="string"||rainRoute||!state||state.c<13)return text;
+ // The erased name belongs to Mage’s perception, not the world. After the collapse,
+ // the objective camera and the unidentified observer still know his identity.
+ if(state.c===14){const objectiveAt=data[14].events.indexOf("時系列｜その後　／　荒野");if(objectiveAt>=0&&state.i>=objectiveAt)return text;}
  const used=state.burnedChoices||[],lost=state.lostEpisodes||[];
  let out=used.includes('ep01')||lost.includes(1)?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,'[Null]'):text;
  if(used.includes('algenon')||(state.lost||[]).includes('アルゲノン'))out=out.replaceAll('アルゲノン','Unknown');return out;
@@ -5136,6 +5140,31 @@ function nayutaTrainingComplete(chapters,progress){
  const returned=chapter?.events?.findIndex(row=>row==='地上｜修行へ出ていた那由多が、戦線に戻った。')??-1;
  return returned>=0&&!!progress&&(progress.c>11||(progress.c===11&&progress.i>returned));
 }
+// D41: voluntary surrender is an alternate ending, never a normal clear.
+// No save mutation; the last valid checkpoint (including final-burn retry state) remains intact.
+function showFinalDefeatEnding(route){
+ clear('bad-ending');finishRainMusic();
+ const main=document.querySelector('main');main.inert=true;
+ const ending=document.createElement('section');
+ ending.id='final-defeat-ending';ending.setAttribute('role','dialog');ending.setAttribute('aria-modal','true');ending.setAttribute('aria-label','敗北の結末');
+ ending.style.cssText='position:fixed;inset:0;z-index:3000;background:radial-gradient(ellipse at 50% 35%,#252230,#07070c 73%);color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,32px);padding:clamp(16px,5vw,48px);box-sizing:border-box;text-align:center;';
+ if(route==='rain'){
+  const vignette=document.createElement('div');
+  vignette.setAttribute('aria-hidden','true');
+  vignette.style.cssText='position:relative;width:min(52vw,180px);height:min(32vh,150px);opacity:.54;filter:grayscale(1) brightness(.55);';
+  for(const [x,y,size,z] of [[0,0,100,2],[48,50,60,1]]){
+   const sprite=document.createElement('div');
+   sprite.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'%;aspect-ratio:192/220;z-index:'+z+';background-image:url("'+new URL('../v1.8/evacuation-family.webp',document.baseURI).href+'");background-size:200% 200%;background-position:0 '+(z===2?'0':'100%')+';background-repeat:no-repeat;';
+   vignette.append(sprite);
+  }
+  ending.append(vignette);
+ }
+ const copy=document.createElement('p');copy.style.cssText='font-size:clamp(15px,3vw,21px);line-height:1.85;white-space:pre-line;max-width:34em;margin:0;';
+ copy.textContent=route==='rain'?'守ることのできなかった世界。\nそれでも、人々は生きようとしている。':'それでも、届かなかった。\n失われた記憶は、戻らない。';
+ const title=document.createElement('strong');title.textContent='敗北';title.style.cssText='font-size:clamp(18px,4vw,30px);letter-spacing:.2em;color:#d5c3c0;';
+ const back=document.createElement('button');back.className='gold';back.textContent='表題へ';back.style.minHeight='44px';back.onclick=()=>rainTitle();
+ ending.append(copy,title,back);document.body.append(ending);back.focus();
+}
 function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  if(kind==='!'&&authorRuntime&&!authorDone){const patch=authorRuntime.edit(state.c,state.i);if(patch){event=[...event];if(patch.hp!==undefined)event[1]=String(patch.hp);if(patch.count!==undefined)event[3]=String(patch.count);}}
 
@@ -5148,7 +5177,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  function run(){bridge.act?.();f.focus()}
  function fail(reason){
   if(failed||window.shakudo!==bridge)return
-  failed=true;clearTimeout(watch)
+  failed=true;clearTimeout(watch);document.getElementById('final-defeat-abandon')?.remove();
   h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
   f.remove()
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
@@ -5163,7 +5192,14 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   return objectDialogue(name);
  },
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),
- hint(msg,ok,label){if(failed||window.shakudo!==bridge)return;if(!ready&&!field&&stageCfg)stageReceipt('battle');ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued')},
+ hint(msg,ok,label,defeatKind){if(failed||window.shakudo!==bridge)return;if(!ready&&!field&&stageCfg)stageReceipt('battle');ready=true;clearTimeout(watch);action.onclick=run;h.textContent=msg;action.textContent=label||'A 決定';action.hidden=!ok;action.classList.toggle('victory-next',!field&&ok&&label==='To Be Continued');
+  const allowAbandon=!field&&!authorDone&&!linkedMap&&ok&&label==='再戦'&&((defeatKind==='mage'&&!rainRoute&&state.c===13&&event[0]==='アルゲノン'&&event[4]==='last')||(defeatKind==='rain'&&rainRoute&&state.c===11&&event[0]==='巨大魔法機械'));
+  let abandon=document.getElementById('final-defeat-abandon');
+  if(allowAbandon){
+   if(!abandon){abandon=document.createElement('button');abandon.id='final-defeat-abandon';abandon.textContent='諦める';abandon.style.flexShrink='0';abandon.style.minHeight='44px';action.after(abandon)}
+   abandon.onclick=()=>{if(window.shakudo===bridge&&document.getElementById('final-defeat-abandon')===abandon){showFinalDefeatEnding(defeatKind)}};
+  }else abandon?.remove();
+ },
  reached(j){if(failed||window.shakudo!==bridge)return;if(!linkedMap){state.point=j;save();}note(660)},
  saveFinalBurnRetryCount(losses){
   if(failed||window.shakudo!==bridge||field||authorDone||rainRoute||state.c!==13||event[4]!=="last")return;
