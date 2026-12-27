@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=40;
+const TIMELINE_REV=41;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1951,7 +1951,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -1965,7 +1965,7 @@ function migrateTimelineSave(s,data){
   choice[mapped===undefined?key:ch+'-'+mapped]=value;
  }
  const resume=s.timelineRev===19&&s.c===5&&s.i>=33&&s.i<=42?prior[43]:prior[s.i];
- const rewindHundred=s.c===12&&s.timelineRev!==TIMELINE_REV&&Number.isInteger(c?.hundredStart)&&resume>=c.hundredStart&&resume<c.hundredEnd;
+ const rewindHundred=s.c===12&&s.timelineRev<40&&Number.isInteger(c?.hundredStart)&&resume>=c.hundredStart&&resume<c.hundredEnd;
  return {...s,i:rewindHundred?c.preAnchorStart:resume,...(rewindHundred?{point:0}:{}),choice,timelineRev:TIMELINE_REV};
 }
 function timelineCast(base,c,i,speaker,line){
@@ -3567,6 +3567,20 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  c.events[map[anchor]]='+タイムアンカーを断つ｜次元城を隔離せよ　／　地上を守れ';
  const extra=c.events.indexOf('任務｜因果無き災厄を殲滅せよ');if(extra>=0)c.events[extra]='任務｜追加任務\nこの世界が存在した事実を守れ。\n因果無き災厄を殲滅せよ。';
 }
+// Author: remove only the extra scolding line from 蒼髪の探求者.
+{
+ const c=data[2],removed='レイン｜……いい加減にしなさい。',at=c.events.indexOf(removed),awkward='レイン｜………………こんな空間じゃ、ってこと！';
+ if(at<0||c.events.lastIndexOf(removed)!==at)throw Error('削除する蒼髪の探求者の台詞が見つかりません');
+ const remap=i=>i>at?i-1:i;
+ c.rev40Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
+ for(const key of ['priorIndex',...Array.from({length:39},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).filter(([i])=>+i!==at).map(([i,v])=>[remap(+i),v]));
+ for(const key of ['events','origin','directions','battleRules'])if(Array.isArray(c[key]))c[key].splice(at,1);
+ const awkwardAt=c.events.indexOf(awkward);
+ if(awkwardAt<0)throw Error('レインの言い直しが見つかりません');
+ c.events[awkwardAt]='レイン｜………………\nこんな空間じゃ、ってこと！';
+ c.directions[awkwardAt]=window.GedouDirection.normalize({...c.directions[awkwardAt],facePortrait:'rain-bun-sad',expression:'sad'});
+}
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
 }
@@ -3826,7 +3840,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=hundredmusic1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=sixburn2-1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=fielddepth1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=sixburn2-1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3845,7 +3859,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&([19,20,21,22,23,24,25,26,27,28,39].includes(saved.timelineRev)||saved.c===12&&saved.timelineRev>=29&&saved.timelineRev<39)?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&([19,20,21,22,23,24,25,26,27,28,39,40].includes(saved.timelineRev)||saved.c===2&&saved.timelineRev>=29&&saved.timelineRev<40||saved.c===12&&saved.timelineRev>=29&&saved.timelineRev<39)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
