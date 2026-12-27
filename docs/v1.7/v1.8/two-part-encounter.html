@@ -3030,7 +3030,7 @@ const algenonBurnUI=burnFight?(()=>{
  const fallback=name=>bridge.memoryFallback?.(name);
  const visibleSpecs=FINAL_BURNS.filter(x=>finalDuel||x.sense||x.id.startsWith("ep"));
  const sectionOf=spec=>spec.sense?"感覚":spec.id.startsWith("ep")?"エピソード":"人物";
- const sectionNames=["感覚","エピソード","人物"].filter(name=>visibleSpecs.some(spec=>sectionOf(spec)===name));
+ const sectionNames=(finalDuel?["感覚","人物","エピソード"]:["感覚","エピソード"]).filter(name=>visibleSpecs.some(spec=>sectionOf(spec)===name));
  const defaultBurnSection=f=>sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f?.used.includes(spec.id)))||"感覚";
  const candidates=()=>{const f=finalBurnState(battle);return visibleSpecs.filter(spec=>sectionOf(spec)===category&&(!f?.used.includes(spec.id)||ash.has(spec.id)));};
  const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning||finalBurnComplete(battle))return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
