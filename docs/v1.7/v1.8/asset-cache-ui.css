@@ -1,0 +1,21 @@
+#asset-cache-panel{width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;margin:auto;padding:18px;color:#fff0da;background:#151d29;border:1px solid #7c8d9b;border-radius:11px;box-shadow:0 18px 48px #000b;font:14px/1.55 system-ui;z-index:10000;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#asset-cache-panel::backdrop{background:#000a}
+#asset-cache-panel h2{font:700 19px/1.35 system-ui;margin:0}
+#asset-cache-panel .cache-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;padding:0;box-shadow:none;text-align:left}
+#asset-cache-panel p{font-size:13px;color:#d7deeb;margin:9px 0}
+#asset-cache-panel .cache-help{color:#b1bdcc}
+#asset-cache-panel .cache-list{display:grid;gap:6px;margin:12px 0}
+#asset-cache-panel .cache-pack{display:flex;align-items:center;gap:12px;min-height:54px;border:1px solid #4c6074;background:#202f40;border-radius:7px;padding:9px;cursor:pointer;touch-action:manipulation}
+#asset-cache-panel input[type=checkbox]{width:20px;height:20px;accent-color:#ffcc91;flex:0 0 auto}
+#asset-cache-panel .cache-pack span{display:grid;gap:3px;min-width:0}
+#asset-cache-panel .cache-pack small{display:block;font-size:12px;color:#bdc9d5;overflow-wrap:anywhere}
+#asset-cache-panel .cache-info{font-size:12px;color:#bcd6df}
+#asset-cache-panel .cache-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#asset-cache-panel button{font:700 13px system-ui;min-height:38px;padding:9px;touch-action:manipulation}
+#asset-cache-panel button:disabled{opacity:.5;cursor:not-allowed}
+#asset-cache-panel progress{width:100%;accent-color:#ffcc91}
+#asset-cache-panel .cache-maint{border-top:1px solid #45576a;padding-top:10px;margin-top:14px}
+#asset-cache-panel summary{cursor:pointer;min-height:28px}
+#asset-cache-panel .cache-maint button{margin:5px 5px 0 0;background:#283b4a;color:#e4eaf0;border-color:#697f93}
+#asset-cache-panel [data-id=note]{min-height:1.5em;overflow-wrap:anywhere}
+#asset-cache-entry{color:#e4eaf0;background:#273b4b;border-color:#697f93}
