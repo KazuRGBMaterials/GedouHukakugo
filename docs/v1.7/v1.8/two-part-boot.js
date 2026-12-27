@@ -1191,7 +1191,7 @@ function addSistersIncident(c){
    add('居住区｜ガシャーン！！　入口の方から激しい破壊音が響いた。',null,cast,'author-request');
    add('アンジェ｜な、なに！？',null,cast,'author-request');
    add('居住区｜破壊音の方から侵入体が現れた。',null,cast,'provisional');
-   add('ジェシカ｜……伏セナ、メイジ！',c.origin[i],cast);
+   add('ジェシカ｜伏セナ！アンジェ！メイ！\n　オイ　メイジ！行ケルナ！？',c.origin[i],cast);
   }else add(e,c.origin[i],c.timelineCast[i],c.earlySources?.[i]);
  });
  map[c.events.length]=events.length;
