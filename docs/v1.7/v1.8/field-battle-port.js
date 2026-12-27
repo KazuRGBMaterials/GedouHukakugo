@@ -106,7 +106,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
  function markTutorial(on){try{win.frameElement?.toggleAttribute('data-gedou-training',on);}catch{}}
  function close(result,reason,detail){
   const session=active;if(!session)return;active=null;win.clearTimeout(session.timeout);
-  if(session.payload.tutorial)markTutorial(false);session.fitObserver?.disconnect();session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;
+  if(session.payload.tutorial)markTutorial(false);session.fitObserver?.disconnect();session.overlay.remove();if(win.shakudo===session.bridge)win.shakudo=null;if(session.bridge?.hundredMusicOwner)session.bridge.hundredMusicPause(false);
   if(reason==='error'){win.console?.warn('近接戦闘の起動に失敗',detail);onFail(session.payload,detail);}
   else onFinish(session.payload,result,reason);
  }
@@ -123,7 +123,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   }
   const bridge={
    event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
-   nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
+   hundredMusicOwner:!!win.parent?.shakudo?.hundredMusicOwner,hundredMusicLive:()=>win.parent?.shakudo?.hundredMusicLive?.(),hundredMusicPause:value=>win.parent?.shakudo?.hundredMusicPause?.(value),nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
    fieldEncounter:payload.tutorial?null:payload,fieldResult:null,
    hint(message){
     if(!isCurrent())return;
@@ -138,8 +138,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.8/two-part-encounter.html',win.location.href);
-  url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:payload.tutorial?'jessicaLogNotice1220':'fieldLogNotice1220'});
+  const url=new URL('../v1.8/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:bridge.hundredMusicOwner?'hundredmusic1227':payload.tutorial?'jessicaLogNotice1220':'fieldLogNotice1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});

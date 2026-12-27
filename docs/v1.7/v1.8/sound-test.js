@@ -40,6 +40,7 @@ add('battle',authored('cage-march','鉄の戒律（ＣＡＧＥ戦）','cageMarc
 add('battle',authored('nanashi-ritual','名もなき者の祭儀（ナナシ戦）','nanashiRitual'));
 add('battle',authored('pierrot-nightmare','夜の回転木馬（ピエロ戦）','pierrotNightmare'));
 add('battle',authored('nayuta-duel','狐火の花（那由多戦）','nayutaBattle'));
+add('battle',authored('hundred-shadows','影の戦列（百の影・六幹部戦・フィールド共通）','hundredShadows'));
 add('battle',authored('algenon-finale','十二星の残火（アルゲノン決戦）','algenonFinale'));
 // Same author-owned MP3 and loop points as Rain's live game finale; no secondary attenuation.
 add('battle',authored('rain-finale','ラストバトル（私たちの世界）','rainFinale',{start:39.58199546485261,end:186.556462585034}));

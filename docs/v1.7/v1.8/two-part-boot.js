@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=39;
+const TIMELINE_REV=40;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1951,7 +1951,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -1965,7 +1965,8 @@ function migrateTimelineSave(s,data){
   choice[mapped===undefined?key:ch+'-'+mapped]=value;
  }
  const resume=s.timelineRev===19&&s.c===5&&s.i>=33&&s.i<=42?prior[43]:prior[s.i];
- return {...s,i:resume,choice,timelineRev:TIMELINE_REV};
+ const rewindHundred=s.c===12&&s.timelineRev!==TIMELINE_REV&&Number.isInteger(c?.hundredStart)&&resume>=c.hundredStart&&resume<c.hundredEnd;
+ return {...s,i:rewindHundred?c.preAnchorStart:resume,...(rewindHundred?{point:0}:{}),choice,timelineRev:TIMELINE_REV};
 }
 function timelineCast(base,c,i,speaker,line){
  const explicit=c.timelineCast?.[i];
@@ -3552,6 +3553,20 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  c.timelineCast[at]=['ニナ','ヒルダ（幼少期）'];c.timelineCast[at+1]=['ヒルダ'];
  if(c.lateSources){c.lateSources[at]='author-20261227-Hilda-child';c.lateSources[at+1]='author-20261227-Hilda-adult';}
 }
+// Author: the anchor is cut and survival declared impossible before the hundred shadows.
+{
+ const c=data[12],old=c.events,first=old.findIndex(x=>x.startsWith('一本道｜地上から遠ざけた敵が')),end=old.findIndex(x=>x.startsWith('狭間｜明かりがひとつ、開いた戸口')),cut=old.findIndex(x=>x==='任務｜生還不可能。'),anchor=old.findIndex(x=>x.startsWith('+タイムアンカーを断つ｜'));
+ if(first<0||end<=first||anchor<end||cut<=anchor||!old.slice(first,end).some(x=>x.startsWith('@一本道・百の影｜')))throw Error('百の影とタイムアンカーの並べ替え位置が見つかりません');
+ const range=(a,b)=>Array.from({length:b-a},(_,i)=>a+i),order=[...range(0,first),...range(end,old.length),...range(first,end)];
+ const map=Object.fromEntries(order.map((oldIndex,newIndex)=>[oldIndex,newIndex]));map[old.length]=order.length;
+ c.rev39Index=map;c.hundredStart=map[first];c.hundredEnd=map[end-1]+1;c.preAnchorStart=map[end];
+ for(const key of ['priorIndex',...Array.from({length:38},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,map[v]??v]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[map[+i]??i,v]));
+ for(const key of ['events','origin','directions','battleRules'])if(Array.isArray(c[key]))c[key]=order.map(i=>c[key][i]);
+ // Ground-side objectives end with the anchor severed. The remaining task is Mage's own.
+ c.events[map[anchor]]='+タイムアンカーを断つ｜次元城を隔離せよ　／　地上を守れ';
+ const extra=c.events.indexOf('任務｜因果無き災厄を殲滅せよ');if(extra>=0)c.events[extra]='任務｜追加任務\nこの世界が存在した事実を守れ。\n因果無き災厄を殲滅せよ。';
+}
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
 }
@@ -3689,7 +3704,7 @@ const silentOpening=ririOpening?null:window.GedouOpeningMontage;
 let altTimer=0,altAudio=null,shortOPPlayed=false,accidentPlayed=false;
 function syncStoryAudio(){
  audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
- {const selection=selectedMusic();gameDirector.music.select(selection,audible);}
+ {const selection=selectedMusic();gameDirector.music.select(selection,audible&&(!hundredThemeActive()||!hundredThemePaused));}
  if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}
   updateRainMusic();
  }
@@ -3718,13 +3733,13 @@ function festivalFirework(){
  }catch(e){console.warn('Fireworks audio unavailable',e);}
 }
 function invasionCrash(){if(audible&&ac?.state==='running')window.GedouStoryEffects.crash(ac,ac.destination);}
-$('sound').onclick=()=>{audible=!audible;if(!audible)stopFestivalFirework();try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
+$('sound').onclick=()=>{audible=!audible;if(!audible)stopFestivalFirework();try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible&&(!hundredThemeActive()||!hundredThemePaused));}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
 window.addEventListener('pagehide',()=>{stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
- window.addEventListener('storage',e=>{if(e.key===audioPreference&&(rainRoute||horizonWindActive()||mode==='bad-ending'))syncStoryAudio();});
+ window.addEventListener('storage',e=>{if(e.key===audioPreference&&(rainRoute||horizonWindActive()||hundredThemeActive()||mode==='bad-ending'))syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
@@ -3782,13 +3797,16 @@ function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=w
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54'+(selectedScenario&&!draftMode?'.project.'+(authorBundle?.id||'installed'):'');
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
-let badEndingWindEnabled=false;
+let badEndingWindEnabled=false,hundredThemePaused=false;
+// One parent-owned playback across the hundred-shadow field, nearby battle and six-executive encounter. Keep the intervening memory and anchor exploration cues; restart when survival becomes impossible.
+function hundredThemeActive(){if(rainRoute||!state||!(['dialogue','play'].includes(mode)||mode==='end'&&state.c===12&&!trialMode))return false;const rows=data[state.c]?.events||[],row=rows[state.i]||'';if(state.c===12){const cut=rows.findIndex(x=>/^任務｜(?:生還|生存)不可能。?$/.test(x));return cut>=0&&state.i>=cut;}if(state.c===13){const six=rows.findIndex(x=>x.startsWith('!六幹部｜')&&x.endsWith('｜six'));return six>=0&&state.i<=six;}return false;}
+
 // Carry the very same wind across the two wasteland maps and intervening lines.
 function horizonWindActive(){if(!['dialogue','play'].includes(mode)||state?.c!==14)return false;const rows=data[14]?.events||[],start=rows.findIndex(x=>x.startsWith('@帰還・荒野｜メイジ｜')),end=rows.findIndex((x,i)=>i>start&&x.startsWith('荒野｜砂の上に横たわるメイジの傍らに'));return start>=0&&end>start&&state.i>=start&&state.i<end;}
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};if(horizonWindActive())return {cue:'horizonWind',volume:.75};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
+function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};if(horizonWindActive())return {cue:'horizonWind',volume:.75};if(hundredThemeActive()&&(mode==='play'||mode==='end'||resolvedMedia('bgm').bgm==='auto'))return {cue:'hundredShadows',volume:.72};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
  // Character themes are confined to exact authored dialogue windows. Overrides/mute still take priority.
@@ -3808,7 +3826,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=lazyassets1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=forecasttiming1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=hundredmusic1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=hundredmusic1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3827,7 +3845,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22,23,24,25,26,27,28].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&([19,20,21,22,23,24,25,26,27,28,39].includes(saved.timelineRev)||saved.c===12&&saved.timelineRev>=29&&saved.timelineRev<39)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
@@ -4065,7 +4083,7 @@ function clear(m,{keepStage=false}={}){
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.cutAssetPending;delete art.dataset.assetLoading;delete art.dataset.assetError;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -5687,7 +5705,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},hundredMusicOwner:!authorDone&&!linkedMap&&hundredThemeActive(),hundredMusicLive:()=>{if(hundredThemeActive()){syncStoryAudio();if(audible&&!hundredThemePaused)storyMusic?.retry(true);}},hundredMusicPause:value=>{if(!hundredThemeActive())return;hundredThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);

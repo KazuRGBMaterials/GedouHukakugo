@@ -142,7 +142,7 @@ function makeFestivalWave(rate=22050){
  for(let i=0;i<length;i++)v.setInt16(44+i*2,Math.round(Math.tanh(mix[i]*1.55)*32767),true);
  return bytes;
 }
-const audioFiles=Object.freeze({"badEndingWind":"./bad-ending-wind-organ.mp3?v=1227mix2","horizonWind":"./wasteland-wind.mp3?v=1227mix2","rainRescue":"./rain-rescue-theme.mp3?v=1226","rozaHero":"./nayuta-duel-theme.mp3?v=1226","rozaComedy":"./roza-hero-theme.mp3?v=1226","nayutaBattle":"./nayuta-fox-fire.mp3?v=1227","cageMarch":"./cage-march-theme.mp3?v=1226","nanashiRitual":"./nanashi-ritual-theme.mp3?v=1226","pierrotNightmare":"./pierrot-nightmare-theme.mp3?v=1226","algenonFinale":"./algenon-finale-theme-long.mp3?v=1226","rainFinale":"./rain-finale-theme-v4-leadin.mp3"});
+const audioFiles=Object.freeze({"badEndingWind":"./bad-ending-wind-organ.mp3?v=1227mix2","horizonWind":"./wasteland-wind.mp3?v=1227mix2","rainRescue":"./rain-rescue-theme.mp3?v=1226","rozaHero":"./nayuta-duel-theme.mp3?v=1226","rozaComedy":"./roza-hero-theme.mp3?v=1226","nayutaBattle":"./nayuta-fox-fire.mp3?v=1227","cageMarch":"./cage-march-theme.mp3?v=1226","nanashiRitual":"./nanashi-ritual-theme.mp3?v=1226","pierrotNightmare":"./pierrot-nightmare-theme.mp3?v=1226","algenonFinale":"./algenon-finale-theme-long.mp3?v=1226","rainFinale":"./rain-finale-theme-v4-leadin.mp3","hundredShadows":"./hundred-shadows.mp3?v=1227"});
 function audioFileURL(id){return audioFiles[id]?new URL(audioFiles[id],global.location.href).href:null;}
 function createStoryMusic(){
  const audio=typeof global.Audio==='function'?new global.Audio():null,cache=new Map();

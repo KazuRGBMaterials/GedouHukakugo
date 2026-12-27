@@ -44,7 +44,7 @@ function packFor(path){
   if(/^story-assets\/(?:dialogue-cast-reference-study|dialogue-cast-refined)/.test(path))return path.endsWith('dialogue-cast-reference-study.webp')?'common':null;
   if(/^story-assets\/(?:portrait-studio\/|dialogue-cast-|dialogue-nayuta-|trial-neutral-faces|adopted-|event-)/.test(path))return 'common';
   if(/^rain-bun\/(?:dialogue-|field\.|idle8\.|neutral\.|standing\.|shot-|weapon-props|daily\.|serious\.|play\.)/.test(path))return 'common';
-  if(path==='nayuta-fox-fire.mp3')return 'battle';
+  if(path==='nayuta-fox-fire.mp3'||path==='hundred-shadows.mp3')return 'battle';
   if(/^rain-bun\//.test(path)||/^centaur-|^evacuation-|(?:cage-march|nanashi-ritual|nayuta-duel|pierrot-nightmare)-theme\.mp3$/.test(path)||/^story-assets\/(?:patze-ripple|candle-end)/.test(path))return 'battle';
   if(/^story-assets\/(?:mage-runway)/.test(path))return 'story';
   return null;

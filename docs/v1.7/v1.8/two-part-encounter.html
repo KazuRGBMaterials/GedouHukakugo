@@ -2107,8 +2107,8 @@ function finalTiltCamera({width,height,viewportWidth,viewportHeight,columns,rows
 // Six-executive tuning is isolated from the Algenon duel and all shared encounters.
 const SIX_BASE_HP=310;
 const SIX_EXECUTIVE_HP=Object.freeze({enemy:180,enemy2:155,enemy3:210,enemy4:165,enemy5:190,enemy6:160});
-const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.65*ids.length);
-const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
+const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*Math.max(ids.length?3.4:1,1+.65*ids.length);
+const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*Math.max(ids.length?2.2:1,1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
 const forgottenFighterName=(b,side)=>{const f=finalBurnState(b);if(side==="player"&&f?.used.includes("ep01"))return "[Null]";if(side==="enemy"&&f?.duel&&f.used.includes("algenon"))return "Unknown";return null;};
@@ -2170,10 +2170,10 @@ const finalBurnCanChoose=(b,id)=>{
 function initializeFinalBurn(b){
  const duel=isFinalDuel(parent.shakudo),sixFight=executiveWaves;
  if(!b.grid||!duel&&!sixFight)return b;
- const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")).map(x=>x.id);
+ const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")&&x.id!=="ep01").map(x=>x.id);
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
  const power=finalBurnFactor(used),baseHp=sixFight?SIX_BASE_HP:b.player.maxHp;
- b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:5,newCount:0,baseHp,baseStamina:MAX_STAMINA};
+ b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:Math.max(1,used.length),newCount:0,baseHp,baseStamina:MAX_STAMINA};
  if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
@@ -2686,14 +2686,14 @@ function pauseClock(byVisibility=false,keepMusic=false){
   clearTimeout(battleTimer);
   battleTimer=null;
   paused=true;
-  if(bridge.rainFinale)bridge.groundPause?.(true);
+  if(bridge.rainFinale)bridge.groundPause?.(true);if(bridge.hundredMusicOwner&&!keepMusic)bridge.hundredMusicPause?.(true);
   if(!keepMusic)audio.setMusic(false,{rewind:false});
   render();
 }
 function resumeClock(){
   if(!paused||battle.phase!=="running")return;
   paused=false;visibilityPause=false;
-  if(bridge.rainFinale)bridge.groundPause?.(false);
+  if(bridge.rainFinale)bridge.groundPause?.(false);if(bridge.hundredMusicOwner)bridge.hundredMusicPause?.(false);
   audio.setMusic(true);
   if(!cutinActive)armClock(remaining);
   render();
@@ -2719,7 +2719,7 @@ const displayedHits = {};
 const buttons = new Map();
 const bgmElement=el("battle-bgm");
 bgmElement.src=new URL('../battle/battle-loop.wav',location.href).href;bgmElement.preload='metadata';
-try{installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BGM generation unavailable; using existing battle music",error)}
+try{if(!bridge.hundredMusicOwner)installBossMusic(bgmElement,boss,special)}catch(error){console.warn("Boss BGM generation unavailable; using existing battle music",error)}
 // The final Mage/Algernon duel alone uses the new original score throughout.
 const priorBossMusic=bgmElement.src;
 const algenonMusicURL=new URL('./algenon-finale-theme-long.mp3?v=1226',location.href).href;
@@ -2734,17 +2734,18 @@ if(authoredBossURL){bgmElement.src=authoredBossURL;bgmElement.loop=true;bgmEleme
 // The decoded-buffer fallback and panned/static sound effects remain available.
 const appleMobileAudio=burnFight&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const localBattleAudio=(burnFight?createFinaleAudio:createBattleAudio)(bgmElement,{victoryEffect:victoryFanfare,nativeMusic:appleMobileAudio});
-const groundMusicOwner=!!bridge.rainFinale&&typeof bridge.groundMusicLive==='function';
-const audio=groundMusicOwner?{...localBattleAudio,unlock(){bridge.groundMusicLive();return localBattleAudio.unlock();},setMusic(on,options){localBattleAudio.setMusic(false,{rewind:false});if(on)bridge.groundMusicLive();},syncMusic(){localBattleAudio.syncMusic();bridge.groundMusicLive();},setEnabled(on){localBattleAudio.setEnabled(on);bridge.groundMusicLive();}}:localBattleAudio;
+const groundMusicOwner=!!bridge.rainFinale&&typeof bridge.groundMusicLive==='function',hundredMusicOwner=!!bridge.hundredMusicOwner&&typeof bridge.hundredMusicLive==='function';
+const parentMusic=()=>{if(hundredMusicOwner)bridge.hundredMusicLive();else if(groundMusicOwner)bridge.groundMusicLive();};
+const audio=groundMusicOwner||hundredMusicOwner?{...localBattleAudio,unlock(){parentMusic();return localBattleAudio.unlock();},setMusic(on,options){localBattleAudio.setMusic(false,{rewind:false});if(on)parentMusic();},syncMusic(){localBattleAudio.syncMusic();parentMusic();},setEnabled(on){localBattleAudio.setEnabled(on);parentMusic();}}:localBattleAudio;
 if(authoredBossURL)bgmElement.addEventListener('error',()=>{if(bgmElement.src===authoredBossURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
- if(groundMusicOwner){bgmElement.muted=true;bgmElement.preload="none";}
+ if(groundMusicOwner||hundredMusicOwner){bgmElement.muted=true;bgmElement.preload="none";}
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
 if(hearingLine){
  if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();warmTimelineMontage();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：エピソードと感覚から最大5つ、戦闘中いつでも焚べられる。';
+ hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：感覚・エピソードから一つだけ、戦闘中いつでも焚べられる。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
@@ -3032,7 +3033,9 @@ const algenonBurnUI=burnFight?(()=>{
  const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
  const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
  actions.append(prev,next,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions,intro);document.body.append(dialog);
- let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category="感覚",cursor=0,renderKey="";
+ let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category="感覚",cursor=0,renderKey="",confirmingBalance=false;
+ const resetBalanceConfirm=()=>{confirmingBalance=false;back.textContent="戦闘に戻る";confirm.textContent="火に焚べる";};
+ const cancelBalanceConfirm=()=>{resetBalanceConfirm();renderKey="";refresh();};
  const ash=new Set(),album=window.GedouMemoryCollection;
  const lostNames=()=>FINAL_BURNS.filter(x=>finalBurnState(battle)?.used.includes(x.id)&&x.lost).flatMap(x=>x.lost);
  const fallback=name=>bridge.memoryFallback?.(name);
@@ -3041,9 +3044,9 @@ const algenonBurnUI=burnFight?(()=>{
  const sectionNames=(finalDuel?["感覚","人物","エピソード"]:["感覚","エピソード"]).filter(name=>visibleSpecs.some(spec=>sectionOf(spec)===name));
  const defaultBurnSection=f=>sectionNames.find(name=>visibleSpecs.some(spec=>sectionOf(spec)===name&&!f?.used.includes(spec.id)))||"感覚";
  const candidates=()=>{const f=finalBurnState(battle);return visibleSpecs.filter(spec=>sectionOf(spec)===category&&(!f?.used.includes(spec.id)||ash.has(spec.id)));};
- const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning||finalBurnComplete(battle))return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
+ const tabs=sectionNames.map(name=>{const tab=button("burn-category-"+name,name);tab.dataset.category=name;tab.onclick=()=>{if(burning||confirmingBalance||finalBurnComplete(battle))return;category=name;cursor=0;renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;};categories.append(tab);return tab;});
  function navigate(dir,wrap=false){
-  if(burning||finalBurnComplete(battle))return;
+  if(burning||confirmingBalance||finalBurnComplete(battle))return;
   const items=candidates();if(items.length<2)return;
   cursor=wrap?(cursor+dir+items.length)%items.length:Math.max(0,Math.min(items.length-1,cursor+dir));
   renderKey="";choiceText.textContent="";refresh();scroll.scrollTop=0;
@@ -3074,9 +3077,9 @@ const algenonBurnUI=burnFight?(()=>{
   const used=chosen&&f.used.includes(chosen.id);
   const complete=finalBurnComplete(battle);
   stats.textContent=`焚べたもの ${f.used.length}/${f.limit}　`+(f.duel?`攻防・HP・ST ×${power.toFixed(2)}`:`攻撃 ×${sixBurnCombatPower(f.used).toFixed(2)} ／ 防御 ×${sixBurnDefensePower(f.used).toFixed(2)} ／ HP・ST ×${power.toFixed(2)}`);
-  for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning||complete;}
+  for(const tab of tabs){const name=tab.dataset.category,remaining=visibleSpecs.filter(spec=>sectionOf(spec)===name&&!f.used.includes(spec.id)).length;tab.textContent=name+" "+remaining;tab.setAttribute("aria-pressed",String(name===category));tab.disabled=burning||complete||confirmingBalance;}
   position.textContent=items.length?`${category}　${cursor+1} / ${items.length}　　左右スワイプで切替`:`${category}　残りなし`;
-  prev.disabled=burning||complete||cursor<=0;next.disabled=burning||complete||cursor>=items.length-1;
+  prev.disabled=burning||complete||confirmingBalance||cursor<=0;next.disabled=burning||complete||confirmingBalance||cursor>=items.length-1;
   const key=JSON.stringify([chosen?.id,f.used,used]);
   if(!burning&&key!==renderKey){
    renderKey=key;preview.replaceChildren();preview.toggleAttribute("data-ash",!!used);preview.toggleAttribute("data-rain",chosen?.id==="rain");
@@ -3088,6 +3091,7 @@ const algenonBurnUI=burnFight?(()=>{
    }else{const copy=document.createElement("p");copy.className="burn-card-copy";copy.textContent="このカテゴリに残っている候補はありません。";preview.append(copy);}
    choiceText.dataset.stage=used?"after":"before";
    choiceText.textContent=chosen?forgottenCombatText(battle,used?burnAfterMessage(chosen):burnBeforeMessage(chosen,battle)):"このカテゴリに残っている候補はありません。";
+   if(!used&&chosen?.id==="ep01"&&!f.duel)choiceText.textContent="今は、この記憶を火に焚べることはできない。";
   }
   dialog.toggleAttribute("data-vision",f.used.includes("vision"));
   const canTryRain=chosen?.id==="rain"&&!used&&f.duel&&f.used.length<f.limit;
@@ -3096,12 +3100,13 @@ const algenonBurnUI=burnFight?(()=>{
   // Final blank view is handled above; never reconstruct the last memory card.
  }
  function close(){if(dialog.open&&!burning)dialog.close();}
- dialog.addEventListener("cancel",e=>{e.preventDefault();if(!finalMoment)close()});
- dialog.addEventListener("close",()=>{hideIntro();const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();else render();});
- back.onclick=close;
+ dialog.addEventListener("cancel",e=>{e.preventDefault();if(confirmingBalance){cancelBalanceConfirm();return;}if(!finalMoment)close()});
+ dialog.addEventListener("close",()=>{resetBalanceConfirm();hideIntro();const was=resume;resume=false;chosen=null;owner=null;if(was&&battle.phase==="running")resumeClock();else render();});
+ back.onclick=()=>confirmingBalance?cancelBalanceConfirm():close();
  confirm.onclick=()=>{
   if(owner!==battle||!chosen||burning)return;
   hideIntro();
+  if(chosen.id==="balance"&&!confirmingBalance&&finalBurnCanChoose(battle,"balance")){confirmingBalance=true;back.textContent="いいえ";confirm.textContent="はい";refresh();choiceText.textContent="本当に三半規管を失ってもよいのか？";return;}
   if(chosen.id==="rain"&&!finalBurnCanChoose(battle,"rain")){
     const current=battle,f=finalBurnState(battle);
     burning=true;back.disabled=true;dialog.dataset.reject="";choiceText.dataset.stage="before";choiceText.textContent="……できない。";
@@ -3114,7 +3119,7 @@ const algenonBurnUI=burnFight?(()=>{
      renderKey="";refresh();scroll.scrollTop=0;
     },850);return;
   }
-  const result=commitFinalBurn(battle,chosen.id);if(!result)return;
+  resetBalanceConfirm();const result=commitFinalBurn(battle,chosen.id);if(!result)return;
   ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
   audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
   const message=forgottenCombatText(battle,burnAfterMessage(result))+(sixBurnExhausted(finalBurnState(battle))?"\n"+fighterName(battle,"player")+"「"+SIX_BURN_LIMIT_LINE+"」":"");
@@ -3124,9 +3129,9 @@ const algenonBurnUI=burnFight?(()=>{
  trigger.onclick=()=>{
   if(battle.phase!=="running"||openingTorrentLocked(battle)||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
-  owner=battle;chosen=null;burning=false;finalMoment=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
+  owner=battle;chosen=null;burning=false;finalMoment=false;resetBalanceConfirm();ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume)pauseClock(false,true);
-  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"感覚・エピソードから選ぶ。最大5つ。";
+  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"感覚・エピソードから一つだけ選ぶ。";
   const f=finalBurnState(battle);category=defaultBurnSection(f);
   cursor=0;refresh();dialog.showModal();showIntro();scroll.scrollTop=0;render();
  };
@@ -5086,7 +5091,7 @@ el("reset").addEventListener("click", () => {
   audio.setMusic(false);
   audio.stopEffects();
   paused=false;visibilityPause=false; remaining=intervalMs;
-  if(bridge.rainFinale)bridge.groundPause?.(false);
+  if(bridge.rainFinale)bridge.groundPause?.(false);if(bridge.hundredMusicOwner)bridge.hundredMusicPause?.(false);
   preparation = planningSeconds;
   if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))nayutaAttempt++;
   const restoredLastMemory=rememberFinalBurnRetry(battle,bridge);
