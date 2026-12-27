@@ -494,7 +494,7 @@ import {portraitUrl} from './v1.4/cast-art.js?v=expression4';
 import {artworkFor,makeFaceImage,expressionForDialogue} from './v1.5/dialogue-art.js?v=17';
 import {fieldSpriteUrl,fieldGraphics,WALK_SPEC} from './v1.6.46/walk-art.js?v=1';
 import {createFieldAuthored} from './v1.8/field-authored-enemy.js?v=kanzashi1227';
- import {createFieldStoryBodies} from './v1.8/field-story-bodies.js?v=patzeart1227';
+ import {createFieldStoryBodies} from './v1.8/field-story-bodies.js?v=lazyassets1227';
 import {createFieldBattleBodies} from './v1.6.54/field-battle-bodies.js?v=3';
 import {createForgottenHero} from './v1.8/forgotten-hero.js?v=1';
 window.createForgottenHero=createForgottenHero;
@@ -744,7 +744,7 @@ function walkAsset(name,pose=0){
  }
  return walkingAssets.get(key);
 }
-const sharedStoryBodies=createFieldStoryBodies(window);sharedStoryBodies.ensure('アンジェ');sharedStoryBodies.ensure('パッツェ');
+const sharedStoryBodies=createFieldStoryBodies(window);
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
  if(sharedStoryBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,combat}))return true;
  if(name==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h,h*.62,{direction:facing}))return true;

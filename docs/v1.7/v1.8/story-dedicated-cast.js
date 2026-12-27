@@ -2,9 +2,10 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
- const rainBunBody=new Image(),rainBunWeapon=new Image();
- rainBunBody.src=new URL('../rain-bun/dialogue-body.webp',base).href;
- rainBunWeapon.src=new URL('../rain-bun/dialogue-weapon.webp',base).href;
+ const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'};
+ let trackingFrame=false;const frameImages=new Set();
+ function beginFrame(){frameImages.clear();trackingFrame=true;}
+ function endFrame(){trackingFrame=false;return [...frameImages];}
  const studyKey=new URLSearchParams(location.search).get('dialogueArt');
  const showStudy=studyKey==='reference1220'||studyKey==='reference1220b';
  const study={file:studyKey==='reference1220b'?'dialogue-cast-refined-1220b.webp':'dialogue-cast-reference-study.webp',cols:4,rows:2};
@@ -17,7 +18,7 @@
  'ヘルオル':[3,[[80,52],[91,50],[102,49],[108,53],[108,61],[106,68],[104,72],[97,77],[90,77],[82,73],[79,67],[77,61]]]
  });
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
- const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};imageFor(patzeCanon);
+ const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
  const nayutaUnadorned={file:'dialogue-nayuta-no-kanzashi.webp',cols:1,rows:1};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const angeApproved={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
@@ -62,14 +63,16 @@
  const actions={'roza-retort':[primary,5],'mage-awakening':[support,2],'rain-drawgun':[support,3]};
  function imageFor(pack){
   if(!pack.image){pack.image=new Image();pack.image.decoding='async';pack.image.src=new URL(pack.file,base).href;}
-  return pack.image;
+  if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
+ function hasCanonical(name){return childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
+ function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0])]:[];}
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true}={}){
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
   if(name==='パッツェ'){
-   const im=imageFor(patzeCanon),old=imageFor(support),ready=im.naturalWidth===768&&im.naturalHeight===220,backup=old.naturalWidth===384&&old.naturalHeight===440;
-   if(ready||backup){const k=Math.min(width/146,height/190);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(ready?im:old,ready?384:0,0,192,220,cx-96*k,feet-209*k,192*k,220*k);ctx.restore();}
-   return true; // Do not leak a procedural placeholder while the approved image loads.
+   const im=imageFor(patzeCanon);
+   if(im.naturalWidth!==768||im.naturalHeight!==220)return false;
+   const k=Math.min(width/146,height/190);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,384,0,192,220,cx-96*k,feet-209*k,192*k,220*k);ctx.restore();return true;
   }
   if((name==='レイン'&&action==='rain-protect-right')||(name==='ヘルオル'&&action==='hellor-face-left')){
    const im=imageFor(rainProtect);
@@ -79,9 +82,11 @@
     ctx.drawImage(im,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
     ctx.restore();return true;
    }
+   return false;
   }
-  if(name==='レイン'&&rainBunBody.naturalWidth===384&&rainBunWeapon.naturalWidth===384&&!showStudy){
-   const armed=['rain-drawgun','rain-aim-right','rain-aim-left'].includes(action);
+  if(name==='レイン'&&!showStudy){
+   const armed=['rain-drawgun','rain-aim-right','rain-aim-left'].includes(action),rainBunBody=imageFor(rainBunBodyPack),rainBunWeapon=armed?imageFor(rainBunWeaponPack):null;
+   if(rainBunBody.naturalWidth!==384||(armed&&rainBunWeapon?.naturalWidth!==384))return false;
    const k=Math.min(width/146,height/190),sx=armed?192:0;
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
@@ -93,16 +98,16 @@
   const lookLeft=name==='レイン'&&action==='rain-aim-left';
   const pose=lookRight||lookLeft?'rain-drawgun':(action||(name==='メイジ'&&chapter===1?'mage-awakening':''));
   const revised=name==='レイン'?(pose==='rain-drawgun'?1:0):name==='ロザ'&&pose==='roza-retort'?2:-1;
-  const revisedImage=revised>=0?imageFor(adjustment):null;
-  const candidate=showStudy&&neutralPreview&&!pose&&Object.hasOwn(studySlots,name)?imageFor(study):null;
-  const studyReady=candidate?.naturalWidth===W*study.cols&&candidate?.naturalHeight===H*study.rows;
+  const useStudy=showStudy&&neutralPreview&&!pose&&Object.hasOwn(studySlots,name);
   const glassPose=name==='ヘルオル'&&pose==='hellor-glasses';
   const glassFrame=glassPose?(reduced?2:age<135?0:age<285?1:age<590?2:age<810?3:-1):-1;
-  const glassImage=glassFrame>=0?imageFor(hellorGlasses):null;
-  const frame=glassImage?.naturalWidth===W*4&&glassImage.naturalHeight===H?[hellorGlasses,glassFrame]:name==='那由多'&&!nayutaKanzashi?[nayutaUnadorned,0]:studyReady?[study,studySlots[name]]:revisedImage?.naturalWidth===W*adjustment.cols&&revisedImage.naturalHeight===H?[adjustment,revised]:(actions[pose]||frames[name]);
+  const frame=glassFrame>=0?[hellorGlasses,glassFrame]:name==='那由多'&&!nayutaKanzashi?[nayutaUnadorned,0]:useStudy?[study,studySlots[name]]:revised>=0?[adjustment,revised]:(actions[pose]||frames[name]);
   if(!frame)return false;
   const [pack,index]=frame,im=imageFor(pack);
   if(im.naturalWidth!==W*pack.cols||im.naturalHeight!==H*pack.rows)return false;
+  const region=!showStudy&&studyKey!=='original1655'&&(!pose&&neutralPreview||pose==='rain-drawgun')?faceRegions[name]:null;
+  const patch=region?imageFor(neutralFaces):null;
+  if(region&&(patch?.naturalWidth!==224||patch.naturalHeight!==58))return false;
   const k=Math.min(width/146,height/190);
   let sx=k,sy=k,shift=0;
   if(!reduced){
@@ -122,8 +127,6 @@
   try{
    ctx.imageSmoothingEnabled=false;
    const sourceX=(index%pack.cols)*W,sourceY=Math.floor(index/pack.cols)*H;
-   const region=!showStudy&&studyKey!=='original1655'&&(!pose&&neutralPreview||pose==='rain-drawgun')?faceRegions[name]:null;
-   const patch=region?imageFor(neutralFaces):null;
    const paintFace=()=>{
     if(patch?.naturalWidth!==224||patch.naturalHeight!==58)return;
     ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
@@ -231,6 +234,5 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);imageFor(rainProtect);imageFor(epilogue);imageFor(childHilda);}});
- window.GedouDedicatedDialogueCast.warm();
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();

@@ -600,34 +600,35 @@ modules["docs/v1.7/v1.5/event-sprites.js"]=(function(){
 
 // Approved 2026-12-13. 4 columns × 2 rows, 160 × 184 px per cell.
 // Transparent derivatives; all source frames retain the original design.
-const urls={'メイジ':'docs/v1.7/v1.5/event-mage.js','レイン':'docs/v1.7/v1.5/event-rain.js','ロザ':'docs/v1.7/v1.5/event-roza.js','那由多':'docs/v1.7/v1.5/event-nayuta.js'};
+const urls={'メイジ':'./story-assets/event-mage.webp','レイン':'./rain-bun/idle8.webp','ロザ':'./story-assets/event-roza.webp','那由多':'./story-assets/event-nayuta.webp'};
 const images=new Map();
 const phases={'メイジ':0,'レイン':390,'ロザ':770,'那由多':1150};
 const eventNames=Object.keys(urls);
 function hasEventSprite(n){return Object.prototype.hasOwnProperty.call(urls,n)}
-function warmEventSprites(){for(const n of eventNames){if(images.has(n))continue;const src=n==='レイン'?new URL('./rain-bun/idle8.webp',location.href).href:window.__gedouMotionAssets?.[urls[n]];if(!src)continue;const im=new Image();im.src=src;images.set(n,im)}}
+function eventSpriteAsset(n){if(!hasEventSprite(n))return null;if(!images.has(n)){const im=new Image();im.decoding='async';im.src=new URL(urls[n],location.href).href;images.set(n,im);}return images.get(n);}
+function warmEventSprites(names=[]){for(const n of names)eventSpriteAsset(n);}
 function idleFrame(n,t=0){
  const phase=((Math.max(0,t)+phases[n])%2440);
  // Eight unique frames with a short neutral hold. No animation state shared across actors.
  return Math.min(7,Math.floor(Math.max(0,phase-1000)/180));
 }
 function paintEventSprite(ctx,n,x,y,w,h,t=0,flip=1){
- const im=images.get(n);if(!im?.complete||im.naturalWidth!==640||im.naturalHeight!==368)return false;
+ const im=eventSpriteAsset(n);if(!im?.complete||im.naturalWidth!==640||im.naturalHeight!==368)return false;
  const f=idleFrame(n,t),s=Math.min(w/160,h/184),dw=160*s,dh=n==='メイジ'?Math.min(h,dw*184/160*(1.06/.89)):184*s;
  ctx.save();ctx.translate(x+w/2,y+h);ctx.scale(flip<0?-1:1,1);ctx.imageSmoothingEnabled=false;
  ctx.drawImage(im,f%4*160,Math.floor(f/4)*184,160,184,-dw/2,-dh,dw,dh);ctx.restore();return true;
 }
 
-return {eventNames,hasEventSprite,warmEventSprites,idleFrame,paintEventSprite};
+return {eventNames,hasEventSprite,warmEventSprites,eventSpriteAsset,idleFrame,paintEventSprite};
 })();
 modules["docs/v1.7/v1.5/rain-drawgun-motion.js"]=(function(){
 
 const DRAW_GUN_MS=560;
 let image;
-function warmDrawGun(){if(!image){const src=window.__gedouMotionAssets?.['docs/v1.7/v1.5/event-rain-drawgun.js'];if(!src)return;image=new Image();image.src=src;}}
+function warmDrawGun(){if(!image){image=new Image();image.decoding='async';image.src=new URL('./story-assets/event-rain-drawgun.png',location.href).href;}return image;}
 function drawGunFrame(elapsed){return Math.min(3,Math.max(0,Math.floor(elapsed/140)));}
 function paintDrawGun(ctx,x,y,w,h,frame){
- if(!image?.complete||image.naturalWidth!==640||image.naturalHeight!==184)return false;
+ warmDrawGun();if(!image?.complete||image.naturalWidth!==640||image.naturalHeight!==184)return false;
  const k=Math.min(w/160,h/184),left=x+(w-160*k)/2,top=y+h-184*k;
  const art=window.GedouRainSidearm;
  ctx.save();ctx.imageSmoothingEnabled=false;
@@ -772,7 +773,7 @@ const artSourceNotes={
  fallback:'会話の発言者でない一部人物は従来の暫定素材。'
 };
 
-return {identityFor,expressionForDialogue,artworkFor,warmArtwork,paintArtwork,makeFaceImage,artworkNames,artSourceNotes};
+return {identityFor,expressionForDialogue,artworkFor,warmArtwork,paintArtwork,makeFaceImage,artworkNames,artSourceNotes,artworkImage:load};
 })();
 modules["docs/v1.7/v1.4/story-patch.js"]=(function(){
 // V1.4 draft: original event identities remain stable for illustrations and maps.
@@ -2960,7 +2961,7 @@ const {fieldFrameUrl}=modules["docs/v1.7/v1.5/walk-art.js"];
 const {standingUrl}=modules["docs/v1.7/v1.5/scene-art.js"];
 const {hasEventSprite,paintEventSprite,warmEventSprites}=modules["docs/v1.7/v1.5/event-sprites.js"];
 const {warmDrawGun,paintDrawGun,drawGunFrame,DRAW_GUN_MS}=modules["docs/v1.7/v1.5/rain-drawgun-motion.js"];
-const {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor}=modules["docs/v1.7/v1.6.2/dialogue-art.js"];
+const {artworkFor,paintArtwork,makeFaceImage,expressionForDialogue,warmArtwork,artworkNames,identityFor,artworkImage}=modules["docs/v1.7/v1.6.2/dialogue-art.js"];
 const {expand,castFor:baseCastFor,narration,objectDialogue}=modules["docs/v1.7/v1.4/story-patch.js"];
 const {applyTimeline,migrateTimelineSave,timelineCast,TIMELINE_REV,restoreRev17}=modules["docs/v1.7/v1.6.1/timeline-patch.js"];
 const castFor=(c,i,speaker,line)=>timelineCast(baseCastFor,c,i,speaker,line);
@@ -3798,9 +3799,12 @@ function cinematicSky(dark){
    o.type='sawtooth';o.frequency.setValueAtTime(49,start);o.frequency.exponentialRampToValueAtTime(89,start+.65);o.frequency.exponentialRampToValueAtTime(37,start+1.2);f.type='lowpass';f.frequency.value=205;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(.13,start+.38);g.gain.exponentialRampToValueAtTime(.001,start+1.35);o.connect(f).connect(g).connect(ac.destination);o.start();o.stop(start+1.38);
   }}else if(row.includes('修行へ出ていた那由多が、戦線に戻った')){rainCueSeen.add(row);note(392,.22);note(523,.3,.12);note(659,.4,.25);}
  }
-function draw(t){requestAnimationFrame(draw);if(art.hidden)return;ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
+const frameStoryImages=new Set();let storyLoadingNav=null;
+function trackStoryImage(im){if(im)frameStoryImages.add(im);}
+function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();}else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}}
+function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
- }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}
+ }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}finally{finishStoryFrame(module?.endFrame()||[]);}}
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54'+(selectedScenario&&!draftMode?'.project.'+(authorBundle?.id||'installed'):'');
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
@@ -3830,7 +3834,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=wastelandwind1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=finalrush1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=lazyassets1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=monitorbezel1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3953,10 +3957,10 @@ const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
  if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
- if(n==='那由多'&&!maskFace&&!nayutaHasKanzashi(data,state)&&window.GedouDedicatedDialogueCast?.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,nayutaKanzashi:false}))return;
- if((n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}}
+ if(n==='那由多'&&!maskFace&&!nayutaHasKanzashi(data,state)){const cast=window.GedouDedicatedDialogueCast;if(cast?.hasCanonical(n)){cast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,nayutaKanzashi:false});return;}}
+ if((n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}trackStoryImage(eventSpriteAsset(n));return;}
  const expression=n===speaker?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,expression,'bust');
- if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent&&!maskFace){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;}
+ if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent&&!maskFace){const h=Math.min(150,scale*116),w=h*spec.w/spec.h;if(paintArtwork(ctx,spec,x-w/2,y-h,w,h))return;trackStoryImage(artworkImage(spec));return;}
  const key=n+'|neutral'+(n==='那由多'&&!nayutaHasKanzashi(data,state)?'|no-kanzashi':'');
  const smallSprite=['コロ','メイ','クリーチャー'].includes(n)||n==='那由多'&&!nayutaHasKanzashi(data,state);
  if(!sprites.has(key)){const im=new Image();im.src=smallSprite?gameDirector.assets.fieldFrame(n,1):gameDirector.assets.standing(n,'neutral');sprites.set(key,im)}
@@ -4011,7 +4015,7 @@ function faceOf(who){
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
  if(view.request?.key===key)return;
  const request={key};view.request=request;
- if(council&&box.firstElementChild?.alt!==label)box.hidden=true;
+ if(box.firstElementChild?.alt!==label)box.hidden=true;
  const prepared=assigned?null:council?.preparePortrait(who);
  const pic=spec?makeFaceImage(spec,label,prepared?.status==='ready'?prepared.image:null):document.createElement('img');
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
@@ -4030,7 +4034,7 @@ function faceOf(who){
   if(assigned&&pic.src===assigned.src){
    if(standard&&standard.src!==assigned.src){makeFaceImage(standard,label,pic);pic.src=standard.src;}
    else if(preGiftNayuta||currentRozaFace){view.request=null;box.replaceChildren();box.hidden=true;}
-   else{pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';pic.src=gameDirector.assets.portrait(identity,'neutral');}
+   else{view.request=null;box.replaceChildren();box.hidden=true;}
    return;
   }
   view.request=null;
@@ -4040,7 +4044,7 @@ function faceOf(who){
  if(pic.complete&&pic.naturalWidth)showFace();
 }
 function illustration(){
- const generation=++illustrationGeneration;
+ const generation=++illustrationGeneration;delete art.dataset.picturePending;delete art.dataset.pictureError;
  if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
@@ -4051,14 +4055,15 @@ function illustration(){
  if(!src){stage.replaceChildren();return;}
  const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize]);
  if(stage.firstElementChild?.dataset.illustrationKey===key)return;
+ art.dataset.picturePending='true';stage.replaceChildren();
  const shot=document.createElement('button'),pic=awakeBedApplies()&&awakeBedStatus==='ready'?awakeBedPicture:document.createElement('img');
  shot.className='scene';shot.dataset.illustrationKey=key;
  if(manual){shot.dataset.manualPicture='true';shot.dataset.position=d.picturePosition;shot.style.opacity=String(d.pictureOpacity/100);shot.style.setProperty('--picture-size',Math.max(1,d.pictureSize)+'%');}
  shot.setAttribute('aria-label',captionAlt+'を拡大');
  pic.alt=captionAlt;
- const reveal=()=>{if(generation===illustrationGeneration&&mode==='dialogue'&&pic.naturalWidth)stage.replaceChildren(shot);};
+ const reveal=()=>{if(generation===illustrationGeneration&&mode==='dialogue'&&pic.naturalWidth){delete art.dataset.picturePending;stage.replaceChildren(shot);}};
  pic.onload=reveal;
- pic.onerror=()=>{if(generation===illustrationGeneration)stage.replaceChildren();};
+ pic.onerror=()=>{if(generation===illustrationGeneration){delete art.dataset.picturePending;stage.replaceChildren();art.dataset.pictureError='true';}};
  if(pic!==awakeBedPicture)pic.src=src;
  shot.style.backgroundImage='url("'+src+'")';
  const icon=document.createElement('span');icon.textContent='⤢　拡大';
@@ -4083,7 +4088,7 @@ function clear(m,{keepStage=false}={}){
  document.querySelector('main').classList.toggle('world-navigation',['world-map','trial-list','trial-pick','travel'].includes(m));
  $('travel-field').textContent='ワールドマップ';
  document.getElementById('archive-field-entry')?.remove();
- clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
+ clearTimeout(directionTimer);directionEpoch++;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.cutAssetPending;delete art.dataset.assetLoading;delete art.dataset.assetError;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
  $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
@@ -4381,10 +4386,17 @@ function paintRescueCut(now){
  }
  ctx.restore();return true;
 }
+function waitStoryImage(im){return new Promise((resolve,reject)=>{if(!im){reject(Error('missing image'));return;}if(im.complete){im.naturalWidth?resolve(im):reject(Error('image unavailable'));return;}let timer;const clean=()=>{clearTimeout(timer);im.removeEventListener('load',ok);im.removeEventListener('error',fail);},ok=()=>{clean();resolve(im)},fail=()=>{clean();reject(Error('image unavailable'));};im.addEventListener('load',ok,{once:true});im.addEventListener('error',fail,{once:true});timer=setTimeout(fail,15000);});}
 function startRescueCut(kind,advance,replay,onFinish=null){
- const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};
- rescueCut=c;advance.disabled=true;replay.disabled=true;
- setTimeout(()=>{if(rescueCut!==c||mode!=='dialogue'||!advance.isConnected)return;if(onFinish){onFinish();return;}advance.disabled=false;replay.disabled=false;},c.duration*1000);
+ const epoch=directionEpoch,valid=()=>mode==='dialogue'&&directionEpoch===epoch&&advance.isConnected;
+ advance.disabled=true;replay.disabled=true;delete art.dataset.pictureError;art.dataset.cutAssetPending='true';
+ const cast=window.GedouDedicatedDialogueCast;
+ const requested=kind==='barrier'?[warmHellorCinematic()]:kind==='dog'?Object.keys(dogAtlases).map(dogAtlas):kind==='rain-shot'?[dogAtlas('rain')]:kind==='nanashi-stomp'?['ナナシ','ヘルオル'].flatMap(name=>cast?.prepare(name)||[]):[];
+ Promise.all(requested.map(waitStoryImage)).then(()=>{
+  if(!valid())return;delete art.dataset.cutAssetPending;
+  const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};rescueCut=c;
+  setTimeout(()=>{if(rescueCut!==c||!valid())return;if(onFinish){onFinish();return;}advance.disabled=false;replay.disabled=false;},c.duration*1000);
+ }).catch(()=>{if(!valid())return;delete art.dataset.cutAssetPending;art.dataset.pictureError='true';advance.disabled=false;replay.disabled=false;});
 }
 // Preload the existing field art without blocking game startup.
 function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
@@ -4423,9 +4435,8 @@ function nanashiStompFx(boom,index=0){
  }catch(e){console.warn('Defeat sound unavailable',e);}
 }
 function nanashiStompActor(name,x,y,h,now){
- if(!window.GedouDedicatedDialogueCast?.draw(ctx,name,x,y,h*.85,h,{chapter:6,time:now,reduced:true})){
-  cutSprite(name,x,y,h,2,now);
- }
+ const cast=window.GedouDedicatedDialogueCast;if(cast?.hasCanonical(name)){cast.draw(ctx,name,x,y,h*.85,h,{chapter:6,time:now,reduced:true});return;}
+ cutSprite(name,x,y,h,2,now);
 }
 function paintNanashiStomp(now,c=null){
  const reduced=puppetMotion.matches;
@@ -4602,7 +4613,7 @@ function warmGeoDiscovery(){
 }
 function paintGeoDiscovery(){
  if(mode!=='dialogue'||state?.c!==8||!geoDiscoveryRows.includes(data[8].events[state.i]))return false;
- const im=warmGeoDiscovery();if(!im.complete||!im.naturalWidth)return false;
+ const im=warmGeoDiscovery();if(!im.complete||!im.naturalWidth){trackStoryImage(im);return true;}
  const W=400,H=204,k=Math.min(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;
  ctx.save();ctx.fillStyle='#090b15';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore();return true;
 }
@@ -4613,7 +4624,7 @@ function warmRehabHand(){
 }
 function paintRehabHand(t){
  if(mode!=='dialogue'||state?.c!==8||data[8].events[state.i]!=='那由多｜ん……。'||!data[8].events[state.i-1]?.includes('片手を差し出した'))return false;
- const im=warmRehabHand();if(!im.complete||!im.naturalWidth||!im.naturalHeight)return false;
+ const im=warmRehabHand();if(!im.complete||!im.naturalWidth||!im.naturalHeight){trackStoryImage(im);puppetStart=performance.now();return true;}
  const age=puppetMotion.matches?2000:Math.max(0,t-puppetStart);
  const cuts=[0,300,740,1150],frame=age>=cuts[3]?3:age>=cuts[2]?2:age>=cuts[1]?1:0;
  const cw=Math.floor(im.naturalWidth/2),ch=Math.floor(im.naturalHeight/2),W=400,H=204;
@@ -4654,6 +4665,7 @@ function paintRefusalStance(t){
  return true;
 }
 function cast(t){
+ if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
  if(paintRefusalStance(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
@@ -4760,10 +4772,11 @@ function cast(t){
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
-  const special=!dedicated&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
+  const canonical=!!newCast?.hasCanonical(n);
+  const special=!dedicated&&!canonical&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
   const councilDrawn=council?.draw(ctx,n,x+w/2,y+h-18,w-7,67,active);
-  const miniRetort=!dedicated&&n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
-  const animated=councilDrawn||special||miniRetort||dedicated||(
+  const miniRetort=!dedicated&&!canonical&&n==='ロザ'&&rozaRetortLine()&&paintRozaRetort(t,x+w/2,y+h-17,w*ratio,spriteH);
+  const animated=councilDrawn||special||miniRetort||dedicated||canonical||(
     (n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1)
   );
   if(!animated){if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
@@ -4988,11 +5001,10 @@ function startWordlessOpening(){
   function frame(){
    if(finished||mode!=='opening-montage')return;
    const picture=images[scene];picture.id='short-op-shot';picture.style.setProperty('--short-cut-time',cuts[scene]+'ms');
-   // Avoid a blank frame if a slow device has not finished decoding a cut yet.
-   const fallback=()=>{if(finished||mode!=='opening-montage'||picture!==images[scene])return;const placeholder=new Image();placeholder.id='short-op-shot';placeholder.alt=shortOPCuts[scene][1];placeholder.src=new URL('./wasteland-shelter.webp',document.baseURI).href;stage.replaceChildren(placeholder);if(scene===3)stage.append(card);};
-   const show=()=>{if(finished||mode!=='opening-montage'||picture!==images[scene])return;stage.replaceChildren(picture);if(scene===3)stage.append(card);};
-   if(picture.complete){if(picture.naturalWidth)show();else fallback();}else{if(!stage.children.length)fallback();if(scene===3&&!card.isConnected)stage.append(card);picture.addEventListener('load',show,{once:true});picture.addEventListener('error',fallback,{once:true});}
-   altTimer=setTimeout(()=>{if(++scene<images.length)frame();else finish()},cuts[scene]);
+   const valid=()=>!finished&&mode==='opening-montage'&&picture===images[scene];
+   const show=()=>{if(!valid())return;stage.replaceChildren(picture);if(scene===3)stage.append(card);altTimer=setTimeout(()=>{if(++scene<images.length)frame();else finish()},cuts[scene]);};
+   if(!picture.complete){const loading=document.createElement('span');loading.textContent='画像を読み込み中…';loading.className='scene-asset-status';stage.replaceChildren(loading);}
+   waitStoryImage(picture).then(show).catch(()=>{if(!valid())return;const error=document.createElement('span');error.textContent='画像を読み込めませんでした';error.className='scene-asset-status';stage.replaceChildren(error);altTimer=setTimeout(()=>{if(++scene<images.length)frame();else finish()},1300);});
   }
   frame();
  }
@@ -5255,7 +5267,7 @@ function show(){
  if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
-  prepareRefusal();name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
+  prepareRefusal();window.GedouDedicatedDialogueCast?.warm(['メイジ','レイン','ロザ','那由多','パッツェ','アルゲノン','ネームレス']);name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
   const choiceKey=c.id+'-'+state.i;
   nav.append(btn('はい',()=>{
    state.choice[choiceKey]='はい';
@@ -5493,7 +5505,7 @@ function showAlgenonOfferEnding(){
    if(n==='パッツェ'){const px=octx.getImageData(0,0,320,340).data;let visible=false;for(let i=3;i<px.length;i+=4)if(px[i]>32){visible=true;break;}if(!visible)return null;}
    const im=document.createElement('canvas');im.width=320;im.height=340;im.getContext('2d').drawImage(off,0,0);actorArt.set(n,im);return im;
   }
-  if(!fallback.has(n)){const im=new Image();im.src=gameDirector.assets.standing(n,'neutral');fallback.set(n,im);}return null;
+  if(!window.GedouDedicatedDialogueCast?.hasCanonical(n)&&!fallback.has(n)){const im=new Image();im.src=gameDirector.assets.standing(n,'neutral');fallback.set(n,im);}return null;
  }
  assetNames.forEach(getActor);
  function grad(x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([i,c])=>g.addColorStop(i,c));return g;}
@@ -5790,8 +5802,8 @@ if(trialMode){
  }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){fullRun=true;begin(1,false,0);}
  else{rainTitle();return;}
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
-function warmOptional(){try{warmArtwork(artworkNames);warmEventSprites();warmDrawGun();warmShortOP();}catch(e){console.warn('Optional art load',e)}}
-setTimeout(warmOptional,0);setTimeout(warmRescue,0);if(state?.c===0||!state)setTimeout(()=>silentOpening?.warm(),150);
-const motion=document.createElement('script');motion.src='../v1.6.2/motion-assets.js?v=162boot1';motion.async=true;motion.onload=warmOptional;motion.onerror=()=>console.warn('Motion asset unavailable; static art retained');document.head.appendChild(motion);
+
+
+
 
 }catch(e){window.__gedouBootFail?.(e);console.error(e);}})();
