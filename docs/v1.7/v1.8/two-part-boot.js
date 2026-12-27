@@ -5463,6 +5463,7 @@ function showAlgenonOfferEnding(){
  const ctx=picture.getContext('2d'),W=960,H=540,reduced=puppetMotion.matches;
  const beats=[
   {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
+  {scene:'extinction',narration:true,line:'彼らが生きた歴史は、消えた。\nもう一つの世界だけが、その先へ続いた。',alt:'仲間たちが消えた世界'},
   {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
   {scene:'court',ms:2300,alt:'アルゲノンに付き従うメイジ'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
@@ -5570,7 +5571,7 @@ function showAlgenonOfferEnding(){
   if(beat.scene==='extinction'){
    fill(0,0,W,H,grad(0,0,0,H,[[0,'#151d29'],[1,'#05060a']]));
    const list=['ジェシカ','タチバナ','パッツェ','レイン','ロザ','那由多','アンジェ'];
-   list.forEach((n,i)=>{const a=reduced?.52:1-clamp((t-350-i*125)/850);figure(n,115+i*121,410,172,{alpha:a,shadow:false});});
+   list.forEach((n,i)=>{const a=beat.narration?0:reduced?.52:1-clamp((t-350-i*125)/850);figure(n,115+i*121,410,172,{alpha:a,shadow:false});});
   }else if(beat.scene==='chair'){
    palace('chair');chair(480,469,290);
   }else if(beat.scene==='court'){
@@ -5587,7 +5588,7 @@ function showAlgenonOfferEnding(){
    [620,756].forEach(x=>figure('ロザ',x,355,165,{alpha:.93}));
    figure('メイジ',480,391,230);
    // Floor reveal: duplicates remain in the background while broken ones lie in front.
-   const a=reduced?1:clamp((t-120)/850),floorAlpha=index===7?a:1;
+   const a=reduced?1:clamp((t-120)/850),floorAlpha=beat.who?1:a;
    ctx.save();ctx.globalAlpha=floorAlpha;
    for(let i=0;i<54;i++){let x=10+((i*139+51)%940),y=392+((i*67+17)%156);looseBone(x,y,.65+(i%5)*.12,((i*23)%37-18)*.14,floorAlpha);}
    for(let i=0;i<24;i++){let x=40+(i%8)*128+((i*41)%37-18),y=385+Math.floor(i/8)*62+(i%3)*8;bones(x,y,.9+(i%4)*.06,((i*11)%13-6)*.13,floorAlpha);}
@@ -5600,9 +5601,10 @@ function showAlgenonOfferEnding(){
  function update(){
   if(closed)return;clearTimeout(timer);const beat=beats[index];t0=performance.now();
   ending.dataset.scene=beat.scene;ending.dataset.beat=String(index);picture.setAttribute('aria-label',beat.alt);
-  message.hidden=!beat.who;endLabel.hidden=beat.scene!=='end';screen.hidden=beat.scene==='end';
+  message.hidden=!(beat.who||beat.narration);speakerNode.hidden=!beat.who;endLabel.hidden=beat.scene!=='end';screen.hidden=beat.scene==='end';
   next.textContent=beat.scene==='end'?(trialMode?'試遊一覧':'表題へ'):'次へ　›';
   const token=++faceToken;face.replaceChildren();face.hidden=true;
+  if(beat.narration){say.textContent=beat.line;}
   if(beat.who){
    speakerNode.textContent=beat.who;say.textContent=beat.line;
    const spec=gameDirector.dialogue.character(beat.who,beat.who==='メイジ'?'sad':'neutral','face',{chapter:13,rainCool:true});
