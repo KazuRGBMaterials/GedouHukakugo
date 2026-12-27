@@ -3581,6 +3581,13 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  c.events[awkwardAt]='レイン｜………………\nこんな空間じゃ、ってこと！';
  c.directions[awkwardAt]=window.GedouDirection.normalize({...c.directions[awkwardAt],facePortrait:'rain-bun-sad',expression:'sad'});
 }
+// The greeting is a single authored scene: all three bodies face Mei's side as directed.
+const sistersGreeting='アンジェ｜おかえり。メイ！\nその足で上がったら、また私が拭くのよ！';
+{
+ const c=data[3],i=c.events.indexOf('アンジェ｜おかえり。メイ！　その足で上がったら、また私が拭くのよ！');
+ if(i<0)throw Error('寒色の姉妹たちの出迎えが見つかりません');
+ c.events[i]=sistersGreeting;
+}
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
 }
@@ -4757,7 +4764,9 @@ function cast(t){
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
-   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
+   time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
+   facing:c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
+   nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);
   const special=!dedicated&&!canonical&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);

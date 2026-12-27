@@ -67,7 +67,17 @@
  }
  function hasCanonical(name){return childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
  function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0])]:[];}
- function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true}={}){
+ // The greeting reuses approved directional sheets, not generic miniature art.
+ const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
+ function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
+  const sheet=greetingSheets[name];if(!sheet)return false;
+  const im=imageFor(sheet);if(im.naturalWidth!==1024||im.naturalHeight<128)return false;
+  const k=Math.min(width*.78/128,height*.94/105),col=facing==='W'?6:2;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,col*128,sheet.row*128,128,128,cx-64*k,feet-112*k,128*k,128*k);ctx.restore();return true;
+ }
+ function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing=''}={}){
+  if(facing&&greetingSheets[name])return drawGreetingDirection(ctx,name,cx,feet,width,height,facing);
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
   if(name==='パッツェ'){
    const im=imageFor(patzeCanon);
@@ -132,7 +142,7 @@
     ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
     ctx.drawImage(patch,region[0]*56,0,56,58,63,42,56,58);
    };
-   if(lookLeft){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+   if(lookLeft||(name==='アンジェ'&&facing==='W')){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    if(lookRight){
     // Turn only the head: the original white coat, arm and prop stay in place.
     const head=[[55,24],[134,24],[134,75],[123,85],[107,91],[98,93],[84,92],[68,88],[55,80]];
