@@ -1792,7 +1792,10 @@ function characterCommand(name,id,base,side){
    return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
  }
  if(authorPartySides.has(side))d=window.GedouSkillMotion?.apply(d,window.GedouSkillMotion.binding(authorTechniques,name,id))||d;
- return damage===undefined?d:{...d,damage};
+ d=damage===undefined?d:{...d,damage};
+ // Chapter 10's single physical-function sacrifice is not the later memory system.
+ if(chapterTen==='secondWave'&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
+ return d;
 }
 const moveNames={
  メイジ:{fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
@@ -2839,6 +2842,13 @@ function newBattle() {
   if(tachibanaDuel){
     state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=500;
     state.events.unshift("タチバナとの一対一の手合わせ。");
+  }
+  if(chapterTen==='secondWave'){
+    // Applied once to a newly created encounter, including retry; never stacks or writes into the save.
+    const cost=Math.ceil(state.player.maxHp*.30);
+    state.player.hp=Math.max(1,state.player.hp-cost);
+    state.player.emergencyDodgesUsed=EMERGENCY_DODGE_LIMIT;
+    state.events.unshift("機能を火に焚べた。メイジの攻撃力が1.8倍になった。HP "+cost+" 消費／バリア開放不能。");
   }
   if(burnFight)initializeFinalBurn(state);
   if(finalSupplyEnabled&&rainBloodScene()){
