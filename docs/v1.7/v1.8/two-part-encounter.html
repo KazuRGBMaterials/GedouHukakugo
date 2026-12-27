@@ -2749,7 +2749,9 @@ const nanashiMusicURL=new URL('./nanashi-ritual-theme.mp3?v=1226',location.href)
 const pierrotMusicURL=new URL('./pierrot-nightmare-theme.mp3?v=1226',location.href).href;
 const nayutaDuelMusic=parent.shakudo.event[0]==="那由多"&&parent.shakudo.c===5&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
 const nayutaMusicURL=new URL('./nayuta-fox-fire.mp3?v=1227',location.href).href;
-const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:chapterTen==="pierrot"?pierrotMusicURL:nayutaDuelMusic?nayutaMusicURL:null;
+const rozaJoinMusic=parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
+const rozaJoinMusicURL=new URL('./nayuta-duel-theme.mp3?v=1226',location.href).href;
+const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:chapterTen==="pierrot"?pierrotMusicURL:nayutaDuelMusic?nayutaMusicURL:rozaJoinMusic?rozaJoinMusicURL:null;
 if(authoredBossURL){bgmElement.src=authoredBossURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
 // Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.
 // The decoded-buffer fallback and panned/static sound effects remain available.
