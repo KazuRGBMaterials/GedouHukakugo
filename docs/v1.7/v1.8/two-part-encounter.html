@@ -3106,7 +3106,7 @@ const algenonBurnUI=burnFight?(()=>{
  confirm.onclick=()=>{
   if(owner!==battle||!chosen||burning)return;
   hideIntro();
-  if(chosen.id==="balance"&&!confirmingBalance&&finalBurnCanChoose(battle,"balance")){confirmingBalance=true;back.textContent="いいえ";confirm.textContent="はい";refresh();choiceText.textContent="本当に三半規管を失ってもよいのか？";return;}
+  if(sixFight&&chosen.id==="balance"&&!confirmingBalance&&finalBurnCanChoose(battle,"balance")){confirmingBalance=true;back.textContent="いいえ";confirm.textContent="はい";refresh();choiceText.textContent="本当に三半規管を失ってもよいのか？";return;}
   if(chosen.id==="rain"&&!finalBurnCanChoose(battle,"rain")){
     const current=battle,f=finalBurnState(battle);
     burning=true;back.disabled=true;dialog.dataset.reject="";choiceText.dataset.stage="before";choiceText.textContent="……できない。";
