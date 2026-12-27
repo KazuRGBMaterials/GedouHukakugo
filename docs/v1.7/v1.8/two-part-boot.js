@@ -707,6 +707,12 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
    const bun=window.GedouPortraitStudio?.spec('rain-bun-'+bunKey,who);
    if(bun&&new URLSearchParams(location.search).get('rainArt')!=='legacy')return bun;
   }
+  // Roza's embarrassment is conveyed by a dry smile or brave face, not blushing.
+  if(who==='ロザ'){
+   const key=({neutral:'roza-base-1',smile:'roza-natural-3',laugh:'roza-early-3',sad:'roza-more-3',anger:'roza-anger-3',pain:'roza-anger-4',surprise:'roza-early-2',relief:'roza-natural-1',shame:'roza-natural-2',fear:'roza-natural-2'}[expression]||'roza-base-1');
+   const portrait=window.GedouPortraitStudio?.spec(key,who);
+   if(portrait)return portrait;
+  }
   const adopted=adoptedPortraits.get(who);
   if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
    const portrait=storyFace('adopted-'+adopted+'-1220',352);
@@ -3904,7 +3910,9 @@ function faceOf(who){
  const executiveName=silentExecutive?'九龍':state.c===13?window.GedouExecutiveCast?.speakerName(who,line):null;
  const executiveFace=executiveName?window.GedouExecutiveCast?.portrait(executiveName):null;
  const identity=identityFor(who),expression=expressionForScene(identity,line);
- const assigned=window.GedouPortraitStudio?.spec(currentDirection().facePortrait,identity);
+ const requestedPortrait=currentDirection().facePortrait;
+ const safeRozaPortrait=identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
+ const assigned=window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=executiveFace??streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=executiveFace??assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
