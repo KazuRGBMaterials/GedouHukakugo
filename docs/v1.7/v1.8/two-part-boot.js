@@ -3128,7 +3128,7 @@ const evacuationRows=[
  ['ロザ｜こっちだ！　早く逃げろ！','shield',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母親｜こっちよ！　手を離さないで！','retreat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母親｜ありがとうございます……！','thanks',['母親','子ども','ロザ','メイジ']],
- ['ロザ｜怪我がなくてよかった。さあ、早く行ってくれ。','leave',['母親','子ども','ロザ','メイジ','レイン']]
+ ['ロザ｜怪我がなくてよかった。さあ、早く行ってくれ。','leave',['母親','子ども','ロザ','メイジ']]
 ];
 const evacBeats=new Map(evacuationRows.map(([text,beat])=>[text,beat]));
 const rozaCourage='ロザ｜怖いさ。でも、ここで逃げ出してこいつらを失うのはもっと怖いんだ。';
@@ -3626,7 +3626,7 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
  c.directions.splice(at,0,window.GedouDirection.normalize({expression:'neutral',facePortrait:'rain-bun-resolve'}),window.GedouDirection.normalize({expression:'surprise'}));
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null);
  rows.forEach((_,j)=>{c.timelineCast[at+j]=['ロザ','メイジ','レイン','追手'];});
- c.directions[at+2]=window.GedouDirection.normalize({...c.directions[at+2],expression:'surprise',facePortrait:'roza-early-2'});
+ c.directions[at+2]=window.GedouDirection.normalize({...c.directions[at+2],expression:'surprise',facePortrait:'roza-comic-1'});
  const ownership=c.events.indexOf('ロザ｜あなたが彼の所有者か？');
  if(ownership>=0)c.directions[ownership]=window.GedouDirection.normalize({...c.directions[ownership],expression:'neutral',facePortrait:'roza-base-1'});
  const join=c.events.indexOf(rainStreetArrival),arrival=c.events.indexOf(streetEntranceRow),reflection=c.events.indexOf('ロザ｜……俺が元々したかったことってこういうことだったよな');
@@ -3642,7 +3642,7 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
  if(parting<0||field<=parting||rescue<=field)throw Error('ロザ単独行動の場面が見つかりません');
  for(let i=parting;i<field;i++){
   const row=e[i];
-  c.timelineCast[i]=(row.startsWith('追手｜')||row.startsWith('路地｜家の中から男が出てくる')||row.startsWith('ロザ｜誰だよ'))?['ロザ','追手']:['ロザ'];
+  c.timelineCast[i]=(row.startsWith('追手｜')||row.startsWith('ロザ｜誰だよ'))?['ロザ','追手']:['ロザ'];
  }
  for(let i=field+1;i<rescue;i++)c.timelineCast[i]=['ロザ','コロ'];
  const house=e.indexOf('ロザ｜……まさか、俺んちか？　おい、コロはどうした。'),dog=e.indexOf('ロザ｜犬が居るんだ。帰らないと。');
@@ -3902,12 +3902,12 @@ const frameStoryImages=new Set();let storyLoadingNav=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
- if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine()||streetEntranceLine())){
+ if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine()||streetEntranceLine()||streetJoinLine())){
   const advance=$('nav')?.querySelector('button:last-child');
-  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:820);
+  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:streetJoinLine()?STREET_JOIN_MS:820);
  }
 }
-function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
+function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;const pan=streetPanAt(t),sky=cinematicSky(!!night);ctx.drawImage(sky,-pan,0,400,204);if(pan>0){ctx.save();ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);ctx.restore();}let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
  }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}finally{finishStoryFrame(module?.endFrame()||[]);}}
 requestAnimationFrame(draw)
@@ -4105,7 +4105,7 @@ function faceOf(who){
  const executiveFace=executiveName?window.GedouExecutiveCast?.portrait(executiveName):null;
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const requestedPortrait=currentDirection().facePortrait;
- const safeRozaPortrait=identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
+ const safeRozaPortrait=identity==='ロザ'&&rozaRetortLine()?'roza-comic-1':identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
  const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line)):null;
  // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
  const preGiftNayuta=identity==='那由多'&&!nayutaHasKanzashi(data,state);
@@ -4615,6 +4615,11 @@ const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
 const warningExitLine=()=>state?.c===4&&speaker==='ロザ'&&line==='誰だよ！？';
 const streetEntranceLine=()=>state?.c===4&&data[4].events[state.i]===streetEntranceRow;
+const streetJoinLine=()=>state?.c===4&&data[4].events[state.i]===rainStreetArrival;
+const streetReflectionRow=row=>row==='ロザ｜……俺が元々したかったことってこういうことだったよな'||row==='ロザ｜ほとんどあいつ一人で戦ってたケド……';
+const STREET_JOIN_MS=900,STREET_PAN=72;
+const streetJoinProgress=(age,reduced)=>{const p=reduced?1:Math.max(0,Math.min(1,age/STREET_JOIN_MS));return p*p*(3-2*p);};
+function streetPanAt(t){if(mode!=='dialogue'||state?.c!==4)return 0;const events=data[4].events,join=events.indexOf(rainStreetArrival),finish=events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');if(state.i<join||state.i>finish)return 0;return STREET_PAN*(state.i===join?streetJoinProgress(t-puppetStart,puppetMotion.matches):1);}
 const STREET_ENTRANCE_MS=580;
 const streetEntryProgress=(age,reduced)=>reduced?1:Math.max(0,Math.min(1,age/STREET_ENTRANCE_MS));
 const WARNING_EXIT_DELAY=100,WARNING_EXIT_MOTION=600,WARNING_EXIT_MS=WARNING_EXIT_DELAY+WARNING_EXIT_MOTION;
@@ -4664,7 +4669,9 @@ const centaurSheet=new Image();
 centaurSheet.src=new URL('../v1.8/evacuation-centaur.webp',document.baseURI).href;
 function drawEvacuation(t){
  if(mode!=='dialogue'||state?.c!==4)return false;
- const beat=evacBeats.get(data[4].events[state.i]);if(!beat)return false;
+ const rowText=data[4].events[state.i];
+ const reflect=streetReflectionRow(rowText);
+ const beat=evacBeats.get(rowText)||(reflect?'reflect':streetJoinLine()?'join':null);if(!beat)return false;
  const reduced=puppetMotion.matches,age=Math.max(0,t-puppetStart),progress=reduced?1:smooth(age/950);
  const early=['report','threat','fright'].includes(beat);
  const recoil=beat==='fright'&&!reduced?Math.sin(Math.PI*progress)*12:0;
@@ -4681,13 +4688,19 @@ function drawEvacuation(t){
  };
  // A street tableau: the civilians stay on the protected side of Roza.
  const threatened=early||['shield','retreat'].includes(beat);
- const adult=(n,x,y,h,shake=false)=>{
+ const adult=(n,x,y,h,shake=false,turn=false)=>{
   const a=shake&&!reduced?Math.sin(t/48)*1.8:0;
-  ctx.save();ctx.translate(a,0);
+  ctx.save();ctx.translate(a,0);if(turn){ctx.translate(x*2,0);ctx.scale(-1,1);}
   if(!window.GedouDedicatedDialogueCast?.draw(ctx,n,x,y,110,h,{chapter:4,time:t,age,reduced}))sceneSprite(n,x,y,h/116,1,t);
   ctx.restore();
  };
- family(0,familyX,167,104);family(1,familyX+35,169,67);
+ if(beat==='reflect'||beat==='join'){
+  const q=beat==='join'?streetJoinProgress(age,reduced):0,pan=beat==='join'?streetPanAt(t):0;
+  adult('ロザ',194-pan,170,135,false,q>.18);adult('メイジ',248-pan,170,138,false,q>.18);
+  if(beat==='join')adult('レイン',mix(500,326,q)-pan,170,124);
+  return true;
+ }
+ if(beat!=='leave'||progress<1){family(0,familyX,167,104);family(1,familyX+35,169,67);}
  adult('ロザ',early?190:194,170,135,threatened);
  adult('メイジ',248,170,138);
  if(threatened){
@@ -4698,7 +4711,6 @@ function drawEvacuation(t){
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(centaurSheet,frame*256,0,256,256,cx-128*k,171-238*k,256*k,256*k);ctx.restore();
   }else adult('サイボーグ',cx,170,130);
  }
- if(beat==='leave')adult('レイン',mix(420,341,progress),170,124);
  return true;
 }
 // Dedicated rehab keyframes: Nayuta looks away, offers her hand, grips Roza's hand.
@@ -4826,14 +4838,16 @@ function cast(t){
  let perch=null,riderStart=null;
  // All present participants are retained; render characters on the scene, without opaque portrait cards.
  const streetLayout=streetConfrontation||streetAftermath;
+ const streetPan=streetLayout?streetPanAt(t):0,streetCenters=streetAftermath?{'メイジ':194,'ロザ':248,'レイン':326,'追手':410}:{'ロザ':194,'メイジ':248,'レイン':326,'追手':410};
+ const streetHeights={'ロザ':135,'メイジ':138,'レイン':124,'追手':115};
  const rows=names.length>4?2:1,cols=streetLayout?4:Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
  names.forEach((n,i)=>{
   const row=Math.floor(i/cols),idx=i%cols,count=streetLayout?4:Math.min(cols,names.length-row*cols);
   const standardX=200-(count*w+(count-1)*gap)/2+idx*(w+gap),protectCenters={'那由多':76,'レイン':112,'ヘルオル':252,'アルゲノン':348};
   const swapping=streetSwap&&swapProgress<1&&['ロザ','メイジ'].includes(n);
-  const swapOffset=swapping?(n==='メイジ'?1:-1)*(w+gap)*(1-swapEase):0;
+  const swapOffset=swapping?(n==='メイジ'?1:-1)*(streetLayout?54:w+gap)*(1-swapEase):0;
   const swapLift=swapping?(n==='メイジ'?-1:1)*Math.sin(Math.PI*swapProgress)*3:0;
-  const x=(rozaDogTogether?(n==='ロザ'?175:221)-w/2:rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
+  const x=(streetLayout?streetCenters[n]-streetPan-w/2:rozaDogTogether?(n==='ロザ'?175:221)-w/2:rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(streetLayout?29:rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
   if(rozaDogTogether&&n==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h-17,42,{direction:'W'})){ctx.save();ctx.fillStyle='#d8e0e8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('コロ',x+w/2,y+h-5);ctx.restore();return;}
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
   if(afterNayutaFight){
@@ -4875,10 +4889,10 @@ function cast(t){
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
-  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン'||(warningExit||streetEntering)&&n==='追手')?null:puppetPose(t,n,names,c);
+  const puppet=(riding&&n==='ロザ'||streetLayout||warningExit&&n==='追手')?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
-  const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
+  const ratio=streetLayout?110/w:dialogueWidth(n),spriteH=streetLayout?streetHeights[n]:(h-17)*dialogueHeight(n);
   const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-raise-gun'?Math.max(0,t-drawGunStart):cue==='roza-retort'&&!puppetMotion.matches?Math.max(0,swapAge-480):swapAge;
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
@@ -4891,12 +4905,11 @@ function cast(t){
    perch={x:x+w/2-2*k,y:soles-(209-91)*k+3,adultHeight:178*k};
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
-  const turnAway=warningExit&&warningP>0&&n==='追手';
+  const turnAway=(warningExit&&warningP>0&&n==='追手')||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
-   facing:rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):
-   swapping?(n==='メイジ'?'W':'E'):c===4&&state.i>=data[4].events.indexOf(rainStreetArrival)&&state.i<=streetEnd&&['メイジ','ロザ'].includes(n)?'E':'',
+   facing:streetLayout?'':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
    nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);
@@ -4911,7 +4924,7 @@ function cast(t){
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
-  ctx.fillText(paired?'ロザ・那由多':(council?.label(n)??(n==='ヒルダ（幼少期）'?'ヒルダ':mode==='dialogue'?storyMemoryText(n):n)),x+w/2,y+h-5,w-4);ctx.restore();
+  if(!streetLayout)ctx.fillText(paired?'ロザ・那由多':(council?.label(n)??(n==='ヒルダ（幼少期）'?'ヒルダ':mode==='dialogue'?storyMemoryText(n):n)),x+w/2,y+h-5,w-4);ctx.restore();
  });
  if(riding&&!shoulderLanded&&perch&&riderStart){
   const q=rideP*rideP*(3-2*rideP);
@@ -5388,7 +5401,7 @@ function show(){
  if(state.c===7&&l===festivalFireworkLine)say.textContent='ひゅるるるる、ドーン、パチパチパチ……';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
  if(b?.includes('\n'))say.style.whiteSpace='pre-wrap';
- faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&evacBeats.has(l)){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&(evacBeats.has(l)||streetReflectionRow(l)||streetJoinLine())){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
@@ -5468,6 +5481,7 @@ function show(){
  if(state.c===4&&rozaRetortLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},820);}
  if(state.c===4&&warningExitLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},WARNING_EXIT_MS);}
  if(state.c===4&&streetEntranceLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},STREET_ENTRANCE_MS);}
+ if(state.c===4&&streetJoinLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},STREET_JOIN_MS);}
  if(replayBarrierIndex>=0)nav.append(btn('演出をもう一度',()=>{state.i=replayBarrierIndex;state.point=0;show()}));
  const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){
