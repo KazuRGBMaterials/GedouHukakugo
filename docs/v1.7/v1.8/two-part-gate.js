@@ -3,10 +3,10 @@
  // Only an explicit QA query opts in; ordinary users use the unchanged production keys.
  const qa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qa')==='1',scope=qa?'.qa':'';
  const OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v1.8.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
- // Current author timeline revision 38 (max index is the chapter-end checkpoint).
- const bounds=[12,39,46,41,61,74,73,77,152,50,47,109,18,41,41];
+ // Current author timeline revision 39 (max index is the chapter-end checkpoint).
+ const bounds=[12,39,46,41,61,74,73,77,152,50,47,109,18,41,42];
  // Earlier chapter 5 versions retained two dialogue rows now removed.
- const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:s.c===7&&(typeof s.timelineRev!=='number'||s.timelineRev<29)?74:s.c===7&&s.timelineRev===34?80:s.c===9&&(typeof s.timelineRev!=='number'||s.timelineRev<33)?54:s.c===8&&(typeof s.timelineRev!=='number'||s.timelineRev<34)?150:s.c===14&&(typeof s.timelineRev!=='number'||s.timelineRev<37)?39:s.c===13&&(typeof s.timelineRev!=='number'||s.timelineRev<38)?35:bounds[s.c];
+ const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:s.c===7&&(typeof s.timelineRev!=='number'||s.timelineRev<29)?74:s.c===7&&s.timelineRev===34?80:s.c===9&&(typeof s.timelineRev!=='number'||s.timelineRev<33)?54:s.c===8&&(typeof s.timelineRev!=='number'||s.timelineRev<34)?150:s.c===14&&(typeof s.timelineRev!=='number'||s.timelineRev<37)?39:s.c===14&&(typeof s.timelineRev==='number'&&s.timelineRev<39)?41:s.c===13&&(typeof s.timelineRev!=='number'||s.timelineRev<38)?35:bounds[s.c];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','四谷吏理']);
  function progress(s){
   if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==maxIndex(s))))return null;
