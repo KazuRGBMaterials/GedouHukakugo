@@ -142,13 +142,14 @@ function makeFestivalWave(rate=22050){
  for(let i=0;i<length;i++)v.setInt16(44+i*2,Math.round(Math.tanh(mix[i]*1.55)*32767),true);
  return bytes;
 }
+const audioFiles=Object.freeze({"badEndingWind":"./bad-ending-wind-organ.mp3?v=1227mix2","horizonWind":"./wasteland-wind.mp3?v=1227mix2","rainRescue":"./rain-rescue-theme.mp3?v=1226","rozaHero":"./nayuta-duel-theme.mp3?v=1226","rozaComedy":"./roza-hero-theme.mp3?v=1226","nayutaBattle":"./nayuta-fox-fire.mp3?v=1227","cageMarch":"./cage-march-theme.mp3?v=1226","nanashiRitual":"./nanashi-ritual-theme.mp3?v=1226","pierrotNightmare":"./pierrot-nightmare-theme.mp3?v=1226","algenonFinale":"./algenon-finale-theme-long.mp3?v=1226","rainFinale":"./rain-finale-theme-v4-leadin.mp3"});
+function audioFileURL(id){return audioFiles[id]?new URL(audioFiles[id],global.location.href).href:null;}
 function createStoryMusic(){
  const audio=typeof global.Audio==='function'?new global.Audio():null,cache=new Map();
  let current=null,wanted=true,pending=null,attempt=0;
  if(audio){audio.id='story-bgm';audio.hidden=true;audio.loop=true;audio.preload='auto';audio.volume=.42;audio.playsInline=true;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');global.document.body.append(audio);}
  function source(id){
-  if(id==='badEndingWind'||id==='horizonWind')return new URL(id==='badEndingWind'?'./bad-ending-wind-organ.mp3?v=1227mix2':'./wasteland-wind.mp3?v=1227mix2',global.location.href).href;
-  if(id==='rainRescue'||id==='rozaHero')return new URL(id==='rainRescue'?'./rain-rescue-theme.mp3?v=1226':'./roza-hero-theme.mp3?v=1226',global.location.href).href;
+  const authored=audioFileURL(id);if(authored)return authored;
   if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():makeWave(scores[id],16000)],{type:'audio/wav'})));
   return cache.get(id);
  }
@@ -166,5 +167,5 @@ function createStoryMusic(){
  function dispose(){pause();if(audio){audio.removeAttribute('src');audio.load();audio.remove();}for(const url of cache.values())global.URL.revokeObjectURL(url);cache.clear();}
  return Object.freeze({update,retry,pause,dispose});
 }
-global.GedouStoryMusic=Object.freeze({createStoryMusic,cueFor,makeTestWave:id=>id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():scores[id]?makeWave(scores[id],16000):null});
+global.GedouStoryMusic=Object.freeze({createStoryMusic,cueFor,audioFileURL,makeTestWave:id=>id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():scores[id]?makeWave(scores[id],16000):null});
 })(window);

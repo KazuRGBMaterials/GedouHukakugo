@@ -2727,7 +2727,7 @@ const cageMusicURL=new URL('./cage-march-theme.mp3?v=1226',location.href).href;
 const nanashiMusicURL=new URL('./nanashi-ritual-theme.mp3?v=1226',location.href).href;
 const pierrotMusicURL=new URL('./pierrot-nightmare-theme.mp3?v=1226',location.href).href;
 const nayutaDuelMusic=parent.shakudo.event[0]==="那由多"&&parent.shakudo.c===5&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
-const nayutaMusicURL=new URL('./nayuta-duel-theme.mp3?v=1226',location.href).href;
+const nayutaMusicURL=new URL('./nayuta-fox-fire.mp3?v=1227',location.href).href;
 const authoredBossURL=finalDuel?algenonMusicURL:cage?cageMusicURL:nanashiHarvestFight?nanashiMusicURL:chapterTen==="pierrot"?pierrotMusicURL:nayutaDuelMusic?nayutaMusicURL:null;
 if(authoredBossURL){bgmElement.src=authoredBossURL;bgmElement.loop=true;bgmElement.preload='auto';bgmElement.load();}
 // Native media playback avoids iOS Safari's MediaElementAudioSource routing failures.

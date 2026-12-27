@@ -3700,11 +3700,7 @@ function unlockStoryAudio(){
  else if(rainMusicStarted)startRainMusic();else storyMusic?.retry(true);
 }
 
-function note(f,d=.14,time=0){
- if(!audible||!ac||ac.state!=='running')return
- const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+time
- o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.105,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)
-}
+function note(f,d=.14,time=0){if(audible&&ac?.state==='running')window.GedouStoryEffects.note(ac,ac.destination,f,d,time);}
 // One-shot generated impact/crash. No external audio dependency; respect sound toggle.
 // Original one-shot fireworks: rising whistle, rounded boom, then scattered crackles.
 const festivalFireworkLine='街路｜夜空に音が響いた。';
@@ -3718,31 +3714,10 @@ function festivalFirework(){
  }
  festivalFireworkSeen=true;stopFestivalFirework();
  try{
-  const rate=ac.sampleRate,length=Math.round(rate*2.85),b=ac.createBuffer(1,length,rate),v=b.getChannelData(0),tau=2*Math.PI;
-  let seed=21845;function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;}
-  const cracks=[];for(let i=0;i<38;i++)cracks.push([1.15+i*.043+noise()*.03,.04+Math.abs(noise())*.075]);
-  let phase=0,lo=0,hi=0;
-  for(let i=0;i<length;i++){
-   const t=i/rate,n=noise();lo+=.034*(n-lo);hi=n-hi*.82;let x=0;
-   if(t<.91){phase+=tau*(380+1600*Math.pow(t/.91,1.6))/rate;const env=Math.min(1,t/.08,(.91-t)/.045);x+=env*(Math.sin(phase)*.086+Math.sin(phase*2.005)*.022+hi*.012);}
-   const q=t-.92;if(q>=0){x+=(lo*.68+Math.sin(tau*(56*q+5*(1-Math.exp(-q*12))))*.28)*Math.exp(-q*5.6)*Math.min(1,q/.011);}
-   for(const [at,amp] of cracks){const a=t-at;if(a>=0&&a<.09)x+=hi*amp*Math.exp(-a*100);}
-   v[i]=Math.tanh(x)*Math.min(1,(length-i-1)/120);
-  }
-  const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=b;gain.gain.value=.92;src.connect(gain).connect(ac.destination);festivalFireworkSource=src;src.onended=()=>{if(festivalFireworkSource===src)festivalFireworkSource=null;};src.start();
+  const src=window.GedouStoryEffects.firework(ac,ac.destination);festivalFireworkSource=src;src.onended=()=>{if(festivalFireworkSource===src)festivalFireworkSource=null;};
  }catch(e){console.warn('Fireworks audio unavailable',e);}
 }
-function invasionCrash(){
- if(!audible||!ac||ac.state!=='running')return;
- try{
- const t=ac.currentTime,d=.64,b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),v=b.getChannelData(0);
- let seed=9321;
- for(let i=0;i<v.length;i++){seed=(seed*16807)%2147483647;const x=i/ac.sampleRate;v[i]=(seed/2147483647*2-1)*Math.exp(-x*8)*(.8+.2*Math.cos(x*390));}
- const n=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();n.buffer=b;f.type='highpass';f.frequency.value=420;g.gain.value=.28;n.connect(f).connect(g).connect(ac.destination);n.start(t);
- for(const [hz,delay,amp] of [[96,0,.16],[221,.02,.09],[1170,.04,.06],[1870,.10,.04],[710,.16,.04]]){
- const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
- }catch(e){console.warn('Crash audio unavailable',e);}
-}
+function invasionCrash(){if(audible&&ac?.state==='running')window.GedouStoryEffects.crash(ac,ac.destination);}
 $('sound').onclick=()=>{audible=!audible;if(!audible)stopFestivalFirework();try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
@@ -3795,8 +3770,7 @@ function cinematicSky(dark){
  function groundSound(row){
   if(!rainRoute||rainCueSeen.has(row)||!audible)return;
   if(row.includes('エンジン音が割り込んだ')){rainCueSeen.add(row);if(ac?.state==='running'){
-   const start=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
-   o.type='sawtooth';o.frequency.setValueAtTime(49,start);o.frequency.exponentialRampToValueAtTime(89,start+.65);o.frequency.exponentialRampToValueAtTime(37,start+1.2);f.type='lowpass';f.frequency.value=205;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(.13,start+.38);g.gain.exponentialRampToValueAtTime(.001,start+1.35);o.connect(f).connect(g).connect(ac.destination);o.start();o.stop(start+1.38);
+   window.GedouStoryEffects.engine(ac,ac.destination);
   }}else if(row.includes('修行へ出ていた那由多が、戦線に戻った')){rainCueSeen.add(row);note(392,.22);note(523,.3,.12);note(659,.4,.25);}
  }
 const frameStoryImages=new Set();let storyLoadingNav=null;
@@ -4414,26 +4388,7 @@ function playRoundTableBoom(row){
  if(ac?.state==="running")nanashiStompFx(true);
  else ac?.resume().then(()=>{if(audible&&!document.hidden&&mode==="dialogue"&&state.c===6&&state.i===visit&&roundTableBoomVisit===visit)nanashiStompFx(true);}).catch(()=>{});
 }
-function nanashiStompFx(boom,index=0){
- if(!audible||!ac||ac.state!=='running')return;
- try{
-  const t=ac.currentTime,d=boom?.83:.15,b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),v=b.getChannelData(0);
-  let seed=2391+index*733;
-  for(let i=0;i<v.length;i++){
-   seed=seed*16807%2147483647;
-   const x=i/ac.sampleRate,env=boom?Math.exp(-x*5.8):Math.min(1,x/.008)*Math.exp(-x*16);
-   v[i]=(seed/2147483647*2-1)*env*(boom?1:.65+.35*Math.sin(x*530));
-  }
-  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  n.buffer=b;f.type=boom?'lowpass':'bandpass';f.frequency.value=boom?960:3800+index*640;f.Q.value=boom?.72:1.05;g.gain.value=boom?.48:.18+index*.025;n.connect(f).connect(g).connect(ac.destination);n.start(t);
-  if(boom)for(const [freq,offset,gain] of [[88,0,.25],[52,.075,.15],[119,.035,.07]]){
-   const o=ac.createOscillator(),a=ac.createGain(),at=t+offset;
-   o.type='sine';o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(freq*.42,at+.44);
-   a.gain.setValueAtTime(gain,at);a.gain.exponentialRampToValueAtTime(.001,at+.56);
-   o.connect(a).connect(ac.destination);o.start(at);o.stop(at+.58);
-  }
- }catch(e){console.warn('Defeat sound unavailable',e);}
-}
+function nanashiStompFx(boom,index=0){if(audible&&ac?.state==='running')window.GedouStoryEffects.stomp(ac,ac.destination,boom,index);}
 function nanashiStompActor(name,x,y,h,now){
  const cast=window.GedouDedicatedDialogueCast;if(cast?.hasCanonical(name)){cast.draw(ctx,name,x,y,h*.85,h,{chapter:6,time:now,reduced:true});return;}
  cutSprite(name,x,y,h,2,now);
@@ -5071,7 +5026,7 @@ function runAuthorExtras(list,complete){
  };
  next();
 }
-function playDirectionSE(id){if(id==='bell'){note(784,.24);note(1175,.48,.08);}else if(id==='impact')invasionCrash();else if(id==='alert'){note(740,.12);note(740,.12,.23);}else if(id==='step'){note(105,.10);note(78,.12,.19);}}
+function playDirectionSE(id){if(audible&&ac?.state==='running')window.GedouStoryEffects.direction(ac,ac.destination,id);}
 function storyMemoryText(text){
  if(typeof text!=="string"||rainRoute||!state||state.c<13)return text;
  // The erased name remains absent beyond victory. Only the hooded observer's
