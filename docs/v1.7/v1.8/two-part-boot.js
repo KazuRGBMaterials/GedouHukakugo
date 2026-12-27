@@ -5463,7 +5463,7 @@ function showAlgenonOfferEnding(){
  const ctx=picture.getContext('2d'),W=960,H=540,reduced=puppetMotion.matches;
  const beats=[
   {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
-  {scene:'extinction',narration:true,line:'彼らが生きた歴史は、はじめから無かったかのように消えた。\nもう一つの世界だけが……',alt:'仲間たちが消えた世界'},
+  {scene:'extinction',narration:true,line:'彼らが生きた歴史は、はじめから無かったかのように消えた。\nもう一つの世界だけが、その先に続いた。',alt:'仲間たちが消えた世界'},
   {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
   {scene:'court',ms:2300,alt:'アルゲノンに付き従うメイジ'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
