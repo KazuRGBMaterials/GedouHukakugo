@@ -24,6 +24,28 @@
  const adjustment={file:'dialogue-cast-adjustments-1655.webp',cols:3,rows:1};
  const hellorGlasses={file:'hellor-glasses-taunt-1227.webp',cols:4,rows:1};
  const rainProtect={file:'rain-hellor-confrontation-1227.webp',cols:2,rows:1};
+ const epilogue={file:'dialogue-cast-epilogue-1227.png',cols:3,rows:1};
+ const epilogueSlots=Object.freeze({'ローブの人影':0,'テイマー':0,'ニナ':1,'ヒルダ':2});
+ function drawEpilogue(ctx,name,cx,feet,width,height,time,reduced){
+  if(!Object.hasOwn(epilogueSlots,name))return false;
+  const im=imageFor(epilogue),iw=im.naturalWidth,ih=im.naturalHeight,index=epilogueSlots[name];
+  if(iw<300||ih<100)return false;
+  if(!epilogue.bounds){
+   const c=document.createElement('canvas');c.width=iw;c.height=ih;
+   const p=c.getContext('2d',{willReadFrequently:true});p.drawImage(im,0,0);
+   const rgba=p.getImageData(0,0,iw,ih).data;
+   epilogue.bounds=Array.from({length:3},(_,j)=>{
+    const start=Math.round(j*iw/3),end=Math.round((j+1)*iw/3);let l=end,r=-1,t=ih,b=-1;
+    for(let y=0;y<ih;y++)for(let x=start;x<end;x++)if(rgba[(y*iw+x)*4+3]>32){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    return r<l||b<t?null:[Math.max(start,l-2),Math.max(0,t-2),Math.min(end-1,r+2)-Math.max(start,l-2)+1,Math.min(ih-1,b+2)-Math.max(0,t-2)+1];
+   });
+  }
+  const bounds=epilogue.bounds[index];if(!bounds)return false;
+  const [x,y,w,h]=bounds,k=Math.min(width*.94/w,height*.96/h),ky=k*(reduced?1:1+Math.sin(time/920+index*1.1)*.009);
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(im,x,y,w,h,cx-w*k/2,feet-h*ky,w*k,h*ky);
+  ctx.restore();return true;
+ }
  const frames={
   'メイジ':[primary,0],'レイン':[primary,1],'ロザ':[primary,2],
   '那由多':[primary,3],'ジェシカ':[primary,4],
@@ -38,6 +60,7 @@
   return pack.image;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true}={}){
+  if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
   if((name==='レイン'&&action==='rain-protect-right')||(name==='ヘルオル'&&action==='hellor-face-left')){
    const im=imageFor(rainProtect);
    if(im.naturalWidth===W*2&&im.naturalHeight===H){
@@ -198,6 +221,6 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);imageFor(rainProtect);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warm(){if(showStudy)imageFor(study);else if(studyKey!=='original1655')imageFor(neutralFaces);imageFor(primary);imageFor(nayutaUnadorned);imageFor(support);imageFor(others);imageFor(adjustment);imageFor(hellorGlasses);imageFor(rainProtect);imageFor(epilogue);}});
  window.GedouDedicatedDialogueCast.warm();
 })();
