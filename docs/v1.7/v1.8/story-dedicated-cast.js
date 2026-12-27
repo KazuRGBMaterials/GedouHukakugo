@@ -90,7 +90,52 @@
   for(const a of arms){ctx.save();ctx.translate(...a.pivot);ctx.rotate(a.angle*lift);ctx.translate(-a.pivot[0],-a.pivot[1]);ctx.beginPath();path(a.polygon);ctx.clip();ctx.drawImage(im,0,0,W,H,0,0,W,H);ctx.restore();}
   ctx.restore();return true;
  }
+ // Articulated stills made from the approved Rain sprite. Cache five distinct
+ // shrug poses once per page; no network requests or replacement character art.
+ let rainShrugSheet=null;
+ const trace=(c,pts)=>{pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
+ function buildRainShrugSheet(im){
+  const atlas=document.createElement('canvas');atlas.width=W*5;atlas.height=H;
+  const c=atlas.getContext('2d');c.imageSmoothingEnabled=false;
+  const poses=[{lift:0,eye:0,nod:0},{lift:.35,eye:.55,nod:1},{lift:1,eye:1,nod:3},{lift:.55,eye:1,nod:2},{lift:.12,eye:1,nod:1}];
+  const arms=[
+   {pivot:[73,113],angle:1.08,pts:[[73,110],[81,114],[78,125],[75,140],[70,149],[64,147],[62,140],[66,126],[69,115]]},
+   {pivot:[111,114],angle:-1.08,pts:[[105,110],[116,110],[123,124],[128,139],[127,146],[121,150],[114,149],[111,140],[111,131],[107,121]]}
+  ];
+  const head=[[40,20],[135,20],[135,78],[108,96],[91,101],[71,98],[59,91],[42,80]];
+  const shape=(col,pts)=>{c.fillStyle=col;c.beginPath();trace(c,pts);c.fill();};
+  for(const [i,pose] of poses.entries()){
+   const {lift,eye,nod}=pose;
+   c.save();c.translate(i*W,0);
+   c.save();c.beginPath();c.rect(0,0,W,H);trace(c,head);arms.forEach(a=>trace(c,a.pts));c.clip('evenodd');
+   c.drawImage(im,0,0,W,H,0,0,W,H);c.restore();
+   for(const a of arms){
+    c.save();c.translate(a.pivot[0],a.pivot[1]-lift*1.7);c.rotate(a.angle*lift);c.translate(-a.pivot[0],-a.pivot[1]);
+    c.beginPath();trace(c,a.pts);c.clip();c.drawImage(im,0,0,W,H,0,0,W,H);c.restore();
+   }
+   c.save();c.translate(91,95+nod);c.rotate(-lift*.045);c.translate(-91,-95);
+   c.beginPath();trace(c,head);c.clip();c.drawImage(im,0,0,W,H,0,0,W,H);
+   if(eye>0){
+    // Replace just the exposed eye pixels with the surrounding skin and lid arc.
+    c.globalAlpha=eye;
+    shape('#efbfa7',[[82,77],[89,78],[91,82],[90,85],[83,85],[81,82]]);
+    shape('#efbfa7',[[95,77],[103,77],[103,83],[100,85],[95,84]]);
+    c.strokeStyle='#594047';c.lineWidth=1.7;c.lineCap='round';
+    c.beginPath();c.moveTo(82.8,79.7);c.quadraticCurveTo(86,82.9,90,80.4);c.moveTo(95.2,80.1);c.quadraticCurveTo(99,83,102.6,79.4);c.stroke();
+    c.globalAlpha=1;
+   }
+   c.restore();c.restore();
+  }
+  return atlas;
+ }
+ function drawRainShrug(ctx,cx,feet,width,height,age,reduced){
+  const im=imageFor(rainBunBodyPack);if(im.naturalWidth!==384||im.naturalHeight!==220)return false;
+  rainShrugSheet??=buildRainShrugSheet(im);
+  const frame=reduced?2:age<95?0:age<245?1:age<770?2:age<980?3:4,k=Math.min(width/146,height/190);
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rainShrugSheet,frame*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
+ }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing=''}={}){
+  if(name==='レイン'&&action==='rain-shrug')return drawRainShrug(ctx,cx,feet,width,height,age,reduced);
   if(name==='追手'&&action==='pursuer-surrender')return drawStreetSurrender(ctx,cx,feet,width,height,age,reduced);
   if(facing&&greetingSheets[name])return drawGreetingDirection(ctx,name,cx,feet,width,height,facing);
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
@@ -110,22 +155,29 @@
    return false;
   }
   if(name==='レイン'&&!showStudy){
-   const armed=['rain-drawgun','rain-aim-right','rain-aim-left'].includes(action),rainBunBody=imageFor(rainBunBodyPack),rainBunWeapon=armed?imageFor(rainBunWeaponPack):null;
+   const armed=['rain-drawgun','rain-aim-right','rain-aim-left','rain-raise-gun','rain-lower-gun'].includes(action),rainBunBody=imageFor(rainBunBodyPack),rainBunWeapon=armed?imageFor(rainBunWeaponPack):null;
    if(rainBunBody.naturalWidth!==384||(armed&&rainBunWeapon?.naturalWidth!==384))return false;
    const k=Math.min(width/146,height/190),sx=armed?192:0;
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
    const dy=feet-209*k;
-   if(chapter===4&&action==='rain-aim-right'){
+   if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
     // Borrow the actual right-looking head from the approved confrontation sprite.
     const head=imageFor(rainProtect);
     if(head.naturalWidth!==W*2||head.naturalHeight!==H){ctx.restore();return false;}
     ctx.save();ctx.translate(cx-96*k,dy);ctx.scale(k,k);
-    ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);
-    [[39,24],[116,24],[116,76],[106,93],[89,100],[72,99],[58,90],[43,80]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip('evenodd');
+    const q=reduced?1:Math.min(1,Math.max(0,age/440)),ease=q*q*(3-2*q);
+    const angle=action==='rain-raise-gun'?(1-ease)*1.34:action==='rain-lower-gun'?ease*1.34:0;
+    const arm=[[94,96],[111,94],[125,94],[131,80],[166,80],[166,112],[138,117],[94,117]];
+    const headMask=[[39,24],[116,24],[116,76],[106,93],[89,100],[72,99],[58,90],[43,80]];
+    ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);trace(ctx,headMask);if(angle>0.001)trace(ctx,arm);ctx.clip('evenodd');
     ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.restore();
     ctx.drawImage(head,57,26,82,73,39,26,82,73);
-    ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
+    if(angle>0.001){
+     ctx.save();ctx.translate(94,103);ctx.rotate(angle);ctx.translate(-94,-103);ctx.beginPath();trace(ctx,arm);ctx.clip();
+     ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
+    }else ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);
+    ctx.restore();
    }else{
     ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
     if(armed)ctx.drawImage(rainBunWeapon,sx,0,192,220,cx-96*k,dy,192*k,220*k);

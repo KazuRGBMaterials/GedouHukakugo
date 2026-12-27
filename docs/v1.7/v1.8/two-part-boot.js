@@ -3007,7 +3007,7 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
  const wo=c.origin[w],ro=c.origin[r],so=c.origin[s];c.events[w]="路地｜ロザはメイジとレインと別れ、自宅へ向かった。一人になったロザを、追手が呼び止めた。";c.events[r]="追手｜ジオ・バラードの娘に関わるな。";c.events[s]="ロザ｜誰だよ！？";
  c.origin[w]=so;c.origin[r]=wo;c.origin[s]=ro;c.timelineCast[w]=['ロザ'];c.timelineCast[r]=['ロザ','追手'];c.timelineCast[s]=['ロザ','追手'];
  for(const k of ['priorIndex',...Array.from({length:14},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const j of Object.keys(c[k])){const v=c[k][j];if(v===w)c[k][j]=r;else if(v===r)c[k][j]=s;else if(v===s)c[k][j]=w;}
- c.events[h]="ロザ｜うっ！家宅捜索か！？";
+ c.events[h]="ロザ｜うっ！家宅捜索だ！";
 }
 // STEP03b: author-source audit (003-04, 007-04, 009-02, 011-05, KK-01).
 // Keep event count, origin and save positions; correct text and who is present.
@@ -3019,7 +3019,7 @@ for(const [ch,i,cast] of [[5,7,["メイジ","レイン","ロザ","那由多"]],[
 // Apply the insertions after archived fixed-index text audits, before generating story directions.
 for(const c of data)restoreRev17(c);
 // First image-led cuts: preserve dialogue text, direct the already implemented motion.
-const directedPresets=[{"ch":4,"text":"街路｜レインは銃を取り出した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":4,"text":"勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":6,"text":"円卓の間｜ヘルオルが那由多に向けて発砲した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":8,"text":"レイン｜……お父さん。","direction":{"before":3000,"after":2000,"speed":12,"expression":"sad","camera":"close","visualOnly":false,"bgm":"auto"}}];
+const directedPresets=[{"ch":4,"text":"街路｜レインは銃を取り出した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":false,"bgm":"auto"}},{"ch":4,"text":"勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":6,"text":"円卓の間｜ヘルオルが那由多に向けて発砲した。","direction":{"before":0,"after":0,"speed":0,"expression":"auto","camera":"normal","visualOnly":true,"bgm":"auto"}},{"ch":8,"text":"レイン｜……お父さん。","direction":{"before":3000,"after":2000,"speed":12,"expression":"sad","camera":"close","visualOnly":false,"bgm":"auto"}}];
 for(const c of data)c.directions=c.events.map(text=>window.GedouDirection.normalize(directedPresets.find(p=>p.ch===c.id&&p.text===text)?.direction));
 const awakeningMode=new URLSearchParams(location.search).get('awakening');
 if(awakeningMode!=='original'){
@@ -3629,6 +3629,24 @@ const streetWarning='レイン｜引きなさい。この距離から外した�
  c.directions[at+2]=window.GedouDirection.normalize({...c.directions[at+2],expression:'surprise',facePortrait:'roza-early-2'});
  const ownership=c.events.indexOf('ロザ｜あなたが彼の所有者か？');
  if(ownership>=0)c.directions[ownership]=window.GedouDirection.normalize({...c.directions[ownership],expression:'neutral',facePortrait:'roza-base-1'});
+}
+// Author staging: Roza remains alone until the actual rescue; Koro is only shown after discovery.
+{
+ const c=data[4],e=c.events;
+ const parting=e.findIndex(x=>x.startsWith('路地｜ロザはメイジとレインと別れ')),field=e.findIndex(x=>x.startsWith('@ロザの家・裏口｜')),rescue=e.findIndex(x=>x.startsWith('勝手口｜ロザはコロを抱き、背中でかばった。'));
+ if(parting<0||field<=parting||rescue<=field)throw Error('ロザ単独行動の場面が見つかりません');
+ for(let i=parting;i<field;i++){
+  const row=e[i];
+  c.timelineCast[i]=(row.startsWith('追手｜')||row.startsWith('路地｜家の中から男が出てくる')||row.startsWith('ロザ｜誰だよ'))?['ロザ','追手']:['ロザ'];
+ }
+ for(let i=field+1;i<rescue;i++)c.timelineCast[i]=['ロザ','コロ'];
+ const house=e.indexOf('ロザ｜……まさか、俺んちか？　おい、コロはどうした。'),dog=e.indexOf('ロザ｜犬が居るんだ。帰らないと。');
+ if(house<0||dog<=house)throw Error('コロを案じる台詞の位置が見つかりません');
+ e[house]='ロザ｜……まさか、俺んちか？';e[dog]='ロザ｜おい、コロはどうした？';
+ const unable=e.indexOf('ロザ｜ダメだ、もう帰れない……');
+ if(unable>=0)c.directions[unable]=window.GedouDirection.normalize({...c.directions[unable],facePortrait:'roza-more-2',expression:'sad'});
+ const legal=e.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
+ if(legal>=0)c.directions[legal]=window.GedouDirection.normalize({...c.directions[legal],facePortrait:'rain-bun-neutral',expression:'neutral'});
 }
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
@@ -4757,6 +4775,9 @@ function cast(t){
  const streetConfrontation=mode==='dialogue'&&streetStart>=0&&state.i>=streetStart&&state.i<=streetEnd;
  const streetAftermath=mode==='dialogue'&&streetEnd>=0&&state.i>streetEnd&&state.i<=streetGagEnd;
  const fleeingPursuer=streetConfrontation&&data[c].events[state.i]===streetSurrender;
+ const streetSwap=streetAftermath&&rozaRetortLine();
+ const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
+ const streetShrug=streetAftermath&&state.i===streetGagEnd;
  const names=(streetConfrontation?['ロザ','メイジ','レイン','追手']:streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
@@ -4764,11 +4785,15 @@ function cast(t){
  const shoulderLanded=riding&&rideP>=.86&&window.GedouNayutaScene?.shoulderReady();
  let perch=null,riderStart=null;
  // All present participants are retained; render characters on the scene, without opaque portrait cards.
- const rows=names.length>4?2:1,cols=Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
+ const streetLayout=streetConfrontation||streetAftermath;
+ const rows=names.length>4?2:1,cols=streetLayout?4:Math.ceil(names.length/rows),gap=5,w=Math.min(rows===1?145:93,(384-gap*(cols-1))/Math.max(1,cols)),h=rows===1?158:77;
  names.forEach((n,i)=>{
-  const row=Math.floor(i/cols),idx=i%cols,count=Math.min(cols,names.length-row*cols);
+  const row=Math.floor(i/cols),idx=i%cols,count=streetLayout?4:Math.min(cols,names.length-row*cols);
   const standardX=200-(count*w+(count-1)*gap)/2+idx*(w+gap),protectCenters={'那由多':76,'レイン':112,'ヘルオル':252,'アルゲノン':348};
-  const x=rainProtectFormation?protectCenters[n]-w/2:standardX,y=rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10),active=n===speaker;
+  const swapping=streetSwap&&swapProgress<1&&['ロザ','メイジ'].includes(n);
+  const swapOffset=swapping?(n==='メイジ'?1:-1)*(w+gap)*(1-swapEase):0;
+  const swapLift=swapping?(n==='メイジ'?-1:1)*Math.sin(Math.PI*swapProgress)*3:0;
+  const x=(rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
   if(afterNayutaFight){
    const cx=x+w/2,feet=y+h-17,age=Math.max(0,t-puppetStart);
@@ -4805,14 +4830,14 @@ function cast(t){
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
-  const puppet=riding&&n==='ロザ'?null:puppetPose(t,n,names,c);
+  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン')?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
-  const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?'rain-aim-right':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
-  const age=cue==='rain-drawgun'?Math.max(0,t-drawGunStart):Math.max(0,t-puppetStart);
+  const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const age=cue==='rain-raise-gun'?Math.max(0,t-drawGunStart):cue==='roza-retort'&&!puppetMotion.matches?Math.max(0,swapAge-480):swapAge;
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
-  const anticipation=cue==='rain-aim-right'&&line===gunDrawLine&&age<82&&!puppetMotion.matches;
+  const anticipation=false;
   const isPerch=riding&&n==='ロザ';
   const landing=rideP>=.86?Math.sin(Math.min(1,(rideP-.86)/.14)*Math.PI)*3:0;
   const soles=y+h-17+(isPerch?landing:0);
@@ -4824,7 +4849,7 @@ function cast(t){
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):
-   c===4&&state.i>=data[4].events.indexOf(rainStreetArrival)&&state.i<=streetEnd&&['メイジ','ロザ'].includes(n)?'E':'',
+   swapping?(n==='メイジ'?'W':'E'):c===4&&state.i>=data[4].events.indexOf(rainStreetArrival)&&state.i<=streetEnd&&['メイジ','ロザ'].includes(n)?'E':'',
    nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);
@@ -5391,6 +5416,7 @@ function show(){
  if(state.c===4&&evacBeats.has(l)&&['threat','fright','shield','retreat','leave'].includes(evacBeats.get(l))&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},970);}
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
  if(state.c===4&&l===streetSurrender&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},1320);}
+ if(state.c===4&&rozaRetortLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},820);}
  if(replayBarrierIndex>=0)nav.append(btn('演出をもう一度',()=>{state.i=replayBarrierIndex;state.point=0;show()}));
  const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){
