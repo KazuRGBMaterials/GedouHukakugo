@@ -3658,10 +3658,12 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
 // Author's comic beat, staying in the same residential scene.
 const jessicaWomanLine='ジェシカ｜ドウ見テモ　アタシハ女ダロ。\nモノアイモ　女子色ナノニ。\nヤッパ　オマエ　キライ。';
 const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ　話ス　事ハ　無イ。';
+const angeSeriousFace={src:new URL('./story-assets/ange-serious-1228.webp',location.href).href,x:199,y:0,w:329,h:329,width:528,height:482,transparent:true};
+const angeReprimand='アンジェ｜ロザくん、今のは流石によくないよ。';
 const jessicaOilNarration='居住区｜ロザはジェシカに詫び、釈然としないまま最高級のオイルを買わされた。';
 const jessicaComedyRows=[
  'ロザ｜……あの、ジェシカ？',jessicaSnubReply,
- 'アンジェ｜ロザくん、今のは流石によくないよ。','メイ｜ワンワン！','コロ｜くぅん……',
+ angeReprimand,'メイ｜ワンワン！','コロ｜くぅん……',
  'ロザ｜お、俺が悪いのか……',jessicaOilNarration,'ロザ｜？？？？'
 ];
 {
@@ -4219,7 +4221,7 @@ function faceOf(who){
  const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
- const assigned=comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const assigned=(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=executiveFace??assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
@@ -5069,7 +5071,7 @@ function cast(t){
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
-   angeSerious:jessicaComedy&&data[c].events[state.i]==='アンジェ｜ロザくん、今のは流石によくないよ。',nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
+   angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);
   const special=!dedicated&&!canonical&&n==='レイン'&&gunHoldLine()&&paintDrawGun(ctx,x,y,w,h-17,line===gunDrawLine?drawGunFrame(t-drawGunStart):3);
@@ -5533,7 +5535,7 @@ function show(){
  if(rainRoute&&state.c===11&&state.i>=startGround()&&state.i<data[11].events.length&&!rainMusicStarted)startRainMusic();
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
- if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
+ if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){artworkImage(angeSeriousFace);for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
  if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。')){window.GedouDedicatedDialogueCast?.warmStreet?.();const neutral=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(neutral)artworkImage(neutral);}
  if(awakeBedGate&&(state.c!==1||state.i!==awakeBedGate.index||directionEpoch!==awakeBedGate.epoch))cancelAwakeBedGate();
  if(l&&waitForAwakeBed())return;
