@@ -82,5 +82,22 @@ function stomp(ac,dest,boom,index=0){
 function engine(ac,dest){const start=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
    o.type='sawtooth';o.frequency.setValueAtTime(49,start);o.frequency.exponentialRampToValueAtTime(89,start+.65);o.frequency.exponentialRampToValueAtTime(37,start+1.2);f.type='lowpass';f.frequency.value=205;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(.13,start+.38);g.gain.exponentialRampToValueAtTime(.001,start+1.35);o.connect(f).connect(g).connect(dest);o.start();o.stop(start+1.38);}
 function direction(ac,dest,id){if(id==='bell'){note(ac,dest,784,.24);note(ac,dest,1175,.48,.08);}else if(id==='impact')crash(ac,dest);else if(id==='alert'){note(ac,dest,740,.12);note(ac,dest,740,.12,.23);}else if(id==='step'){note(ac,dest,105,.10);note(ac,dest,78,.12,.19);}}
-g.GedouStoryEffects=Object.freeze({note,crash,glassBreak,firework,stomp,engine,direction});
+// Original, short two-part metallic coin/chime cue.
+function coinClink(ac,dest){
+ const rate=ac.sampleRate,length=Math.round(rate*.75),b=ac.createBuffer(1,length,rate),v=b.getChannelData(0),tau=Math.PI*2;
+ let seed=71117;
+ for(const [at,amp,hz] of [[0,.72,1870],[.042,.53,2520],[.19,.74,1980],[.237,.5,2710]]) {
+  const start=Math.round(at*rate);
+  for(let i=start;i<length;i++){
+   const t=(i-start)/rate;if(t>.43)break;
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const n=seed/2147483648-1;
+   const env=Math.min(1,t/.0015)*Math.exp(-t*15);
+   v[i]+=amp*env*(.36*Math.sin(tau*hz*t)+.24*Math.sin(tau*hz*1.37*t)*Math.exp(-t*9)+.16*Math.sin(tau*hz*2.19*t)*Math.exp(-t*23)+.22*n*Math.exp(-t*110));
+  }
+ }
+ let peak=0;for(let i=0;i<length;i++)peak=Math.max(peak,Math.abs(v[i]));for(let i=0;i<length;i++)v[i]*=.71/Math.max(peak,.01)*Math.min(1,(length-i-1)/(rate*.016));
+ const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=.85;src.connect(g).connect(dest);src.start();return src;
+}
+g.GedouStoryEffects=Object.freeze({note,crash,glassBreak,firework,stomp,engine,direction,coinClink});
 })(window);

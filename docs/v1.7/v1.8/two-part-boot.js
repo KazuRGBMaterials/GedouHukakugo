@@ -3658,7 +3658,7 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
 // Author's comic beat, staying in the same residential scene.
 const jessicaWomanLine='ジェシカ｜ドウ見テモ　アタシハ女ダロ。\nモノアイモ　女子色ナノニ。\nヤッパ　オマエ　キライ。';
 const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ　話ス　事ハ　無イ。';
-const jessicaOilNarration='居住区｜ロザはジェシカに詫び、最高級のオイルをねだられた。';
+const jessicaOilNarration='居住区｜ロザはジェシカに詫び、釈然としないまま最高級のオイルを買わされた。';
 const jessicaComedyRows=[
  'ロザ｜……あの、ジェシカ？',jessicaSnubReply,
  'アンジェ｜ロザくん、今のは流石によくないよ','メイ｜ワンワン！','コロ｜くぅん……',
@@ -3869,7 +3869,7 @@ function unlockStoryAudio(){
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state!=='running')ac.resume().then(()=>{if(rainMusicStarted)updateRainMusic();}).catch(()=>{});}}catch{}
  if(mode==='opening-montage')silentOpening?.sound(true);
  else if(rainMusicStarted)startRainMusic();else storyMusic?.retry(true);
- if(isInvasionCrashScene())invasionCrash();
+ if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();
 }
 
 function note(f,d=.14,time=0){if(audible&&ac?.state==='running')window.GedouStoryEffects.note(ac,ac.destination,f,d,time);}
@@ -3906,12 +3906,29 @@ function invasionCrash(){
   src.onended=()=>{if(invasionCrashSource===src)invasionCrashSource=null;};
  }catch(e){console.warn('Invasion glass sound unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;if(!audible){stopFestivalFirework();stopInvasionCrash();}try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible&&(!hundredThemeActive()||!hundredThemePaused)&&(!rozaJoinBattleActive()||!rozaJoinThemePaused));}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
+let oilPurchaseVisit=null,oilPurchaseSource=null;
+function stopOilPurchase(){try{oilPurchaseSource?.stop();}catch{}oilPurchaseSource=null;}
+function oilPurchaseCue(){
+ const active=mode==='dialogue'&&state?.c===5&&data[5].events[state.i]===jessicaOilNarration;
+ if(!active){oilPurchaseVisit=null;return;}
+ if(!oilPurchaseVisit||oilPurchaseVisit.state!==state||oilPurchaseVisit.index!==state.i)oilPurchaseVisit={state,index:state.i,played:false,resuming:false};
+ const visit=oilPurchaseVisit;if(visit.played||!audible||document.hidden)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac??=new C();
+  if(ac.state!=='running'){
+   if(visit.resuming)return;visit.resuming=true;
+   Promise.resolve(ac.resume()).then(()=>{visit.resuming=false;if(oilPurchaseVisit===visit&&ac?.state==='running')oilPurchaseCue();},()=>{visit.resuming=false;});return;
+  }
+  stopOilPurchase();const src=window.GedouStoryEffects.coinClink(ac,ac.destination);oilPurchaseSource=src;visit.played=true;
+  src.onended=()=>{if(oilPurchaseSource===src)oilPurchaseSource=null;};
+ }catch(e){console.warn('Oil purchase sound unavailable',e);}
+}
+$('sound').onclick=()=>{audible=!audible;if(!audible){stopFestivalFirework();stopInvasionCrash();stopOilPurchase();}try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible&&(!hundredThemeActive()||!hundredThemePaused)&&(!rozaJoinBattleActive()||!rozaJoinThemePaused));}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
 document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
 document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
 document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();stopInvasionCrash();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(isInvasionCrashScene())invasionCrash();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
-window.addEventListener('pagehide',()=>{stopFestivalFirework();stopInvasionCrash();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
+window.addEventListener('pagehide',()=>{stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
  window.addEventListener('storage',e=>{if(e.key===audioPreference&&(rainRoute||horizonWindActive()||hundredThemeActive()||rozaJoinBattleActive()||mode==='bad-ending'))syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -5514,7 +5531,7 @@ function show(){
  if(shelterOpening)shelterPanSkipped=false;
  if(!earthOpening&&!shelterOpening&&(a==='暗転'||a==='時系列'))art.className='dark';
  if(state.c===14&&!rainRoute&&l==='任務｜「生きて帰って来い」　──　任務完了。')note(440,.13);
- if(isInvasionCrashScene())invasionCrash();
+ if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();
  playRoundTableBoom(l);
  if(state.c===7&&l===festivalFireworkLine)festivalFirework();
  panel('<div class="row"><label>'+num(shown.id)+'　'+shown.title+'</label><small>'+rp.number+' / '+rp.total+'</small></div><div id="track"><div style="width:'+(rp.number*100/rp.total)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
