@@ -3880,9 +3880,9 @@ const frameStoryImages=new Set();let storyLoadingNav=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
- if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine())){
+ if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine())){
   const advance=$('nav')?.querySelector('button:last-child');
-  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:820);
+  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:820);
  }
 }
 function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
@@ -4590,6 +4590,9 @@ let titleCharacters=[];
 // A finite beat tied to accepted dialogue navigation; no timer or input state.
 const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
+const warningExitLine=()=>state?.c===4&&speaker==='ロザ'&&line==='誰だよ！？';
+const WARNING_EXIT_DELAY=100,WARNING_EXIT_MOTION=600,WARNING_EXIT_MS=WARNING_EXIT_DELAY+WARNING_EXIT_MOTION;
+const warningExitProgress=(age,reduced)=>reduced?1:Math.max(0,Math.min(1,(age-WARNING_EXIT_DELAY)/WARNING_EXIT_MOTION));
 let rozaRetortSheet=null;
 function warmRozaRetort(){
  if(!rozaRetortSheet){
@@ -4782,6 +4785,7 @@ function cast(t){
  const streetConfrontation=mode==='dialogue'&&streetStart>=0&&state.i>=streetStart&&state.i<=streetEnd;
  const streetAftermath=mode==='dialogue'&&streetEnd>=0&&state.i>streetEnd&&state.i<=streetGagEnd;
  const fleeingPursuer=streetConfrontation&&data[c].events[state.i]===streetSurrender;
+ const warningExit=mode==='dialogue'&&warningExitLine();
  const streetSwap=streetAftermath&&rozaRetortLine();
  const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
  const streetShrug=streetAftermath&&state.i===streetGagEnd;
@@ -4817,10 +4821,13 @@ function cast(t){
    }
   }
   if(departure&&n==='那由多'&&departP>=1)return;
+  const warningP=n==='追手'&&warningExit?warningExitProgress(t-puppetStart,puppetMotion.matches):0;
   const flee=n==='追手'&&fleeingPursuer&&!puppetMotion.matches?Math.max(0,Math.min(1,(t-puppetStart-420)/900)):0;
+  if(warningP>=1)return;
   if(flee>=1)return;
   ctx.save();
   if(flee>0){ctx.translate(flee*180,-Math.abs(Math.sin(flee*18))*5);}
+  if(warningP>0){ctx.translate(warningP*218,-Math.abs(Math.sin(warningP*24))*3);}
   if(departure&&n==='那由多'){ctx.translate(190*departP,-Math.abs(Math.sin(departAge/95))*3);ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+w/2+6,45+Math.sin(departAge/160)*3);}
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
@@ -4839,7 +4846,7 @@ function cast(t){
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
-  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン')?null:puppetPose(t,n,names,c);
+  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン'||warningExit&&n==='追手')?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
@@ -4855,6 +4862,8 @@ function cast(t){
    perch={x:x+w/2-2*k,y:soles-(209-91)*k+3,adultHeight:178*k};
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
+  const turnAway=warningExit&&warningP>0&&n==='追手';
+  if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):
@@ -4869,6 +4878,7 @@ function cast(t){
     (n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)&&paintEventSprite(ctx,n,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH,t,1)
   );
   if(!animated){if((n!=='那由多'||nayutaHasKanzashi(data,state))&&spec?.transparent){if(!paintArtwork(ctx,spec,x+w*(1-ratio)/2,y+(h-17)-spriteH,w*ratio,spriteH))sceneSprite(n,x+w/2,y+h-16,(h-18)/116,1,t);}else{sceneSprite(n,x+w/2,y+h-16,Math.min((h-18)/96,w/80),1,t);}}
+  if(turnAway)ctx.restore();
   if(puppet)ctx.restore();
   ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
@@ -5427,6 +5437,7 @@ function show(){
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
  if(state.c===4&&l===streetSurrender&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},1320);}
  if(state.c===4&&rozaRetortLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},820);}
+ if(state.c===4&&warningExitLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},WARNING_EXIT_MS);}
  if(replayBarrierIndex>=0)nav.append(btn('演出をもう一度',()=>{state.i=replayBarrierIndex;state.point=0;show()}));
  const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){
