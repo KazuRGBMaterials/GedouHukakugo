@@ -46,7 +46,7 @@ function packFor(path){
   if(/^rain-bun\/(?:dialogue-|field\.|idle8\.|neutral\.|standing\.|shot-|weapon-props|daily\.|serious\.|play\.)/.test(path))return 'common';
   if(path==='nayuta-fox-fire.mp3'||path==='hundred-shadows.mp3')return 'battle';
   if(/^rain-bun\//.test(path)||/^centaur-|^evacuation-|(?:cage-march|nanashi-ritual|nayuta-duel|pierrot-nightmare)-theme\.mp3$/.test(path)||/^story-assets\/(?:patze-ripple|candle-end)/.test(path))return 'battle';
-  if(/^story-assets\/(?:mage-runway|rescue-(?:cyborg|rain)-1228)/.test(path))return 'story';
+  if(/^story-assets\/(?:mage-runway|rescue-(?:cyborg|rain|roza-shield)-1228)/.test(path))return 'story';
   return null;
  }
  if(/^\.\.\/assets\//.test(path)||/^\.\.\/battle\/(?:assets\/|battle-loop\.wav$)/.test(path))return 'common';
