@@ -3748,7 +3748,7 @@ document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;
 document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
 window.addEventListener('pagehide',()=>{stopFestivalFirework();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
- window.addEventListener('storage',e=>{if(e.key===audioPreference&&rainRoute)syncStoryAudio();});
+ window.addEventListener('storage',e=>{if(e.key===audioPreference&&(rainRoute||horizonWindActive()||mode==='bad-ending'))syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
@@ -3804,10 +3804,13 @@ function draw(t){requestAnimationFrame(draw);if(art.hidden)return;ctx.imageSmoot
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54'+(selectedScenario&&!draftMode?'.project.'+(authorBundle?.id||'installed'):'');
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
+let badEndingWindEnabled=false;
+// Carry the very same wind across the two wasteland maps and intervening lines.
+function horizonWindActive(){if(!['dialogue','play'].includes(mode)||state?.c!==14)return false;const rows=data[14]?.events||[],start=rows.findIndex(x=>x.startsWith('@帰還・荒野｜メイジ｜')),end=rows.findIndex((x,i)=>i>start&&x.startsWith('荒野｜砂の上に横たわるメイジの傍らに'));return start>=0&&end>start&&state.i>=start&&state.i<end;}
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
+function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};if(horizonWindActive())return {cue:'horizonWind',volume:.75};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
  // Character themes are confined to exact authored dialogue windows. Overrides/mute still take priority.
@@ -3827,7 +3830,7 @@ function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(ra
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=patzeart1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=finalrush1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=wastelandwind1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=finalrush1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4069,6 +4072,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ if(m!=='bad-ending')badEndingWindEnabled=false;
  document.getElementById('final-defeat-abandon')?.remove();
  if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
  else if(state?.c!==7||data[7].events[state.i]!==festivalFireworkLine)festivalFireworkSeen=false;
@@ -5448,7 +5452,7 @@ function nayutaTrainingComplete(chapters,progress){
 }
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
 function showAlgenonOfferEnding(){
- clear('bad-ending');finishRainMusic();art.hidden=true;
+ badEndingWindEnabled=true;clear('bad-ending');finishRainMusic();art.hidden=true;
  const main=document.querySelector('main');main.inert=true;
  const ending=document.createElement('section');ending.id='algenon-offer-ending';ending.setAttribute('role','dialog');ending.setAttribute('aria-modal','true');ending.setAttribute('aria-label','アルゲノンの誘いを受けた結末');
  const screen=document.createElement('div');screen.className='offer-ending-screen';
@@ -5625,7 +5629,7 @@ function showAlgenonOfferEnding(){
     const type=()=>{if(closed||token!==faceToken)return;if(j<glyphs.length){const ch=glyphs[j++];say.textContent+=ch;timer=setTimeout(type,/[…。？]/.test(ch)?260:125);}else{next.disabled=false;timer=setTimeout(()=>{if(closed||token!==faceToken)return;irisClosingAt=performance.now();next.disabled=true;timer=setTimeout(advance,650);},1500);}};
     timer=setTimeout(type,420);
    }
-   const spec=gameDirector.dialogue.character(beat.who,beat.scene==='iris'?'neutral':beat.who==='メイジ'?'sad':'neutral','face',{chapter:13,rainCool:true});
+   const spec=beat.scene==='iris'?null:gameDirector.dialogue.character(beat.who,'neutral','face',{chapter:13,rainCool:true});
    if(spec){const pic=makeFaceImage(spec,beat.who);pic.onload=()=>{if(token!==faceToken||closed)return;face.replaceChildren(pic);face.hidden=false;};if(pic.complete&&pic.naturalWidth)pic.onload();}
   }
   if(beat.ms)timer=setTimeout(advance,beat.ms);
@@ -5642,7 +5646,7 @@ function showAlgenonOfferEnding(){
 // D41: voluntary surrender is an alternate ending, never a normal clear.
 // No save mutation; the last valid checkpoint (including final-burn retry state) remains intact.
 function showFinalDefeatEnding(route){
- clear('bad-ending');finishRainMusic();
+ badEndingWindEnabled=route==='mage';clear('bad-ending');finishRainMusic();
  const main=document.querySelector('main');main.inert=true;
  const ending=document.createElement('section');
  ending.id='final-defeat-ending';ending.setAttribute('role','dialog');ending.setAttribute('aria-modal','true');ending.setAttribute('aria-label','敗北の結末');
@@ -5713,7 +5717,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);
