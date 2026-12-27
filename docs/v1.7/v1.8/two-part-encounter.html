@@ -3736,27 +3736,31 @@ function fitFieldMonitor(){
  const layout=fieldMonitor.closest('.grid-layout');if(!layout||fieldMonitor.hidden)return;
  const {width,height}=layout.getBoundingClientRect();
  const columns=Math.max(1,battle.grid?.columns||5),rows=Math.max(1,battle.grid?.rows||5);
- // One logical cell size for the entire nine-row stack: four monitor rows and the existing combat board.
- const cell=Math.floor(Math.min(width/columns,(height-3)/(rows+4)));
+ // During the opening, only the central three combat rows are visible.
+ // The combat model and the full five-row backing board stay unchanged.
+ const crop=layout.classList.contains('field-monitor-open-crop')&&rows===5&&columns===5;
+ const viewRows=crop?3:rows,cell=Math.floor(Math.min(width/columns,(height-3)/(viewRows+4)));
  if(cell<1)return;
  layout.style.setProperty('--monitor-stack-width',cell*columns+'px');
  layout.style.setProperty('--monitor-stack-top',cell*4+'px');
- layout.style.setProperty('--monitor-stack-bottom',cell*rows+'px');
+ layout.style.setProperty('--monitor-stack-bottom',cell*viewRows+'px');
+ if(crop){layout.style.setProperty('--monitor-full-board',cell*rows+'px');layout.style.setProperty('--monitor-crop-offset',cell+'px');}
 }
 function hideFieldMonitor(){
  fieldTorrentStop?.();fieldTorrentStop=null;
  fieldMonitorResize?.disconnect();fieldMonitorResize=null;
  fieldMonitor.hidden=true;setFieldMonitorFocus(false);
  const layout=fieldMonitor.closest('.grid-layout');
- layout?.classList.remove('field-monitor-active');
- for(const key of ['--monitor-stack-width','--monitor-stack-top','--monitor-stack-bottom'])layout?.style.removeProperty(key);
+ layout?.classList.remove('field-monitor-active','field-monitor-open-crop');
+ for(const key of ['--monitor-stack-width','--monitor-stack-top','--monitor-stack-bottom','--monitor-full-board','--monitor-crop-offset'])layout?.style.removeProperty(key);
  fieldMonitorScreen.replaceChildren();
 }
-function showFieldMonitor(node){
+function showFieldMonitor(node,{crop=false}={}){
  cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');
  fieldMonitorScreen.replaceChildren(node);cutinOverlay.replaceChildren();
  fieldMonitor.hidden=false;
- const layout=fieldMonitor.closest('.grid-layout');layout?.classList.add('field-monitor-active');setFieldMonitorFocus(true);
+ const layout=fieldMonitor.closest('.grid-layout');layout?.classList.add('field-monitor-active');layout?.classList.toggle('field-monitor-open-crop',!!crop&&battle.grid?.rows===5&&battle.grid?.columns===5);setFieldMonitorFocus(true);
+ if(crop){const viewport=el('grid-viewport');viewport.scrollTop=0;viewport.scrollLeft=0;}
  fitFieldMonitor();
  if(!fieldMonitorResize&&layout&&typeof ResizeObserver!=='undefined'){fieldMonitorResize=new ResizeObserver(fitFieldMonitor);fieldMonitorResize.observe(layout);}
  cutinActive=true;applyForgottenLabels(battle,fieldMonitor);
@@ -4265,7 +4269,7 @@ function presentBattleTick(processed,done){
       later(next,shotTime(shot));
     };
     const line=document.createElement('strong');line.textContent='時間が全てを押し流していく！';line.style.cssText='text-align:center;padding:4px;font:800 clamp(12px,2.5vw,22px) system-ui;color:#fff1db;text-shadow:0 0 10px #fc7b55';
-    picture.append(line);showFieldMonitor(stage);skip.focus({preventScroll:true});
+    picture.append(line);showFieldMonitor(stage,{crop:entry.openingTorrent});skip.focus({preventScroll:true});
     skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
     if(entry.openingTorrent){
       stage.dataset.openingTorrent='true';line.className='opening-torrent-notice';stage.append(line);
@@ -9897,4 +9901,9 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 <style>
 .time-monitor-picture::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0005 0 1px,transparent 1px 4px);opacity:.36;z-index:1}
 [data-opening-torrent="true"] .time-monitor-static{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:2;opacity:0}
+</style>
+
+<style>
+#battle-main .grid-layout.field-monitor-active.field-monitor-open-crop>#grid-viewport{border:0!important;border-radius:0!important;overflow:hidden!important;overflow:clip!important;position:relative}
+#battle-main .grid-layout.field-monitor-active.field-monitor-open-crop #grid-playfield{position:relative;top:calc(-1 * var(--monitor-crop-offset,0px));height:var(--monitor-full-board,100%)!important;max-height:none!important;min-height:var(--monitor-full-board,100%)!important}
 </style>
