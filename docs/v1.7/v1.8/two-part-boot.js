@@ -5118,6 +5118,35 @@ function waitForCouncilFace(name){
  });
  return true;
 }
+// Retain the event index for existing saves and the editor, but let the silent sixth
+// executive's face convey the surprise instead of spelling it out in narration.
+const kowloonLastStrikeLine='狭間｜倒れたはずの最後の一人が、執念の一撃を放つ。';
+const kowloonLastStrikePortrait=window.GedouExecutiveCast?.portrait('九龍');
+const kowloonLastStrikeImage=kowloonLastStrikePortrait?new Image():null;
+if(kowloonLastStrikeImage){kowloonLastStrikeImage.decoding='async';kowloonLastStrikeImage.src=kowloonLastStrikePortrait.src;}
+function showKowloonLastStrike(shown,rp){
+ const at=state.i;
+ clear('dialogue');lastDialogueChapter=state.c;
+ panel('<div class="row"><label>'+num(shown.id)+'　'+shown.title+'</label><small>'+rp.number+' / '+rp.total+'</small></div><div id="track"><div style="width:'+(rp.number*100/rp.total)+'%"></div></div><div id="line" data-visual-only="true"></div><div class="row" id="nav"></div>');
+ const epoch=directionEpoch;
+ const valid=()=>epoch===directionEpoch&&state.c===13&&state.i===at&&mode==='dialogue';
+ const flash=document.createElement('div');flash.id='kowloon-face-flash';flash.setAttribute('role','img');flash.setAttribute('aria-label','九龍の顔が一瞬映る');
+ const face=document.createElement('canvas');face.width=384;face.height=384;flash.append(face);
+ let displayed=false;
+ const display=()=>{
+  if(displayed||!valid())return;displayed=true;clearTimeout(directionTimer);
+  const p=kowloonLastStrikePortrait,im=kowloonLastStrikeImage;
+  if(p&&im?.complete&&im.naturalWidth){
+   face.getContext('2d').drawImage(im,p.x,p.y,p.w,p.h,0,0,384,384);
+   stage.replaceChildren(flash);
+  }else if(p){
+   face.remove();const fallback=document.createElement('div');fallback.className='kowloon-flash-fallback';fallback.style.backgroundImage='url("'+p.src+'")';flash.append(fallback);stage.replaceChildren(flash);
+  }
+  directionTimer=setTimeout(()=>{if(!valid())return;flash.remove();forward();},580);
+ };
+ if(!kowloonLastStrikeImage||kowloonLastStrikeImage.complete)display();
+ else{kowloonLastStrikeImage.addEventListener('load',display,{once:true});kowloonLastStrikeImage.addEventListener('error',display,{once:true});directionTimer=setTimeout(display,1200);}
+}
 function show(){
  // Old saves and direct trial/editor entry on the retired row resume at the actual reply.
  if(skipHellorBarrierNarration(state.c,state.i)){state.i++;state.point=0;}
@@ -5158,6 +5187,7 @@ function show(){
  }
  const kind=l[0],params=l.slice(1).split('｜')
  if(kind==='@'||kind==='!')return play(kind,params)
+ if(state.c===13&&l===kowloonLastStrikeLine)return showKowloonLastStrike(shown,rp);
  const sameDialogue=mode==='dialogue'&&lastDialogueChapter===state.c;
  const priorPortrait=sameDialogue?$('speaker-picture'):null;
  clear('dialogue',{keepStage:sameDialogue});
