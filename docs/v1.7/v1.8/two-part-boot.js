@@ -5472,6 +5472,7 @@ function showAlgenonOfferEnding(){
   {scene:'mansion',who:'メイジ',line:'……なんでもない、なんでもないんだ',alt:'屋敷の仲間たちとメイジ'},
   {scene:'duplicates',ms:2600,alt:'同じ姿のレインが三人、ロザが二人。手前には倒れた二人と大量の白骨'},
   {scene:'duplicates',who:'メイジ',line:'また壊れてしまった……アルゲノン様に複製してもらわないとな……',alt:'レインとロザの複製が倒れ、白骨が散らばっている'},
+  {scene:'duplicates',who:'メイジ',line:'……私は幸せだ。そうだろう？',slow:true,alt:'複製たちに囲まれたメイジ'},
   {scene:'end',alt:'END'}
  ];
  let index=0,t0=performance.now(),timer=0,raf=0,closed=false,faceToken=0;
@@ -5602,11 +5603,16 @@ function showAlgenonOfferEnding(){
   if(closed)return;clearTimeout(timer);const beat=beats[index];t0=performance.now();
   ending.dataset.scene=beat.scene;ending.dataset.beat=String(index);picture.setAttribute('aria-label',beat.alt);
   message.hidden=!(beat.who||beat.narration);speakerNode.hidden=!beat.who;endLabel.hidden=beat.scene!=='end';screen.hidden=beat.scene==='end';
-  next.textContent=beat.scene==='end'?(trialMode?'試遊一覧':'表題へ'):'次へ　›';
+  next.textContent=beat.scene==='end'?(trialMode?'試遊一覧':'表題へ'):'次へ　›';next.disabled=!!beat.slow;
   const token=++faceToken;face.replaceChildren();face.hidden=true;
   if(beat.narration){say.textContent=beat.line;}
   if(beat.who){
-   speakerNode.textContent=beat.who;say.textContent=beat.line;
+   speakerNode.textContent=beat.who;say.textContent=beat.slow?'':beat.line;
+   if(beat.slow){
+    const glyphs=Array.from(beat.line);let j=0;
+    const type=()=>{if(closed||token!==faceToken)return;if(j<glyphs.length){const ch=glyphs[j++];say.textContent+=ch;timer=setTimeout(type,/[…。？]/.test(ch)?260:125);}else{next.disabled=false;timer=setTimeout(advance,1700);}};
+    timer=setTimeout(type,420);
+   }
    const spec=gameDirector.dialogue.character(beat.who,beat.who==='メイジ'?'sad':'neutral','face',{chapter:13,rainCool:true});
    if(spec){const pic=makeFaceImage(spec,beat.who);pic.onload=()=>{if(token!==faceToken||closed)return;face.replaceChildren(pic);face.hidden=false;};if(pic.complete&&pic.naturalWidth)pic.onload();}
   }
