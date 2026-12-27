@@ -1039,6 +1039,10 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
         </div>
         <div class="grid-info">
           <p id="grid-plan"></p>
+          <section id="battle-field-monitor" role="group" aria-label="戦闘フィールドのモニター" hidden>
+            <div class="field-monitor-bezel"><i aria-hidden="true"></i><span>TIME MONITOR</span></div>
+            <div id="battle-field-monitor-screen"></div>
+          </section>
         </div>
       </div>
       <p id="grid-result" class="grid-result"></p>
@@ -3725,12 +3729,22 @@ cutinStyle.textContent=`
 document.head.append(cutinStyle);
 const cutinOverlay=document.createElement('div');cutinOverlay.id='battle-cutin';cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');document.body.append(cutinOverlay);
 let cutinTimer=null,cutinActive=false,cutinEpoch=0;
+const fieldMonitor=el('battle-field-monitor'),fieldMonitorScreen=el('battle-field-monitor-screen');
+function hideFieldMonitor(){
+ fieldMonitor.hidden=true;fieldMonitor.closest('.grid-layout')?.classList.remove('field-monitor-active');fieldMonitorScreen.replaceChildren();
+}
+function showFieldMonitor(node){
+ cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');
+ fieldMonitorScreen.replaceChildren(node);cutinOverlay.replaceChildren();
+ fieldMonitor.hidden=false;fieldMonitor.closest('.grid-layout')?.classList.add('field-monitor-active');
+ cutinActive=true;applyForgottenLabels(battle,fieldMonitor);
+}
 function clearBattleCutin(){
  cutinEpoch++;clearTimeout(cutinTimer);cutinTimer=null;
- cutinActive=false;cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');cutinOverlay.replaceChildren();
+ cutinActive=false;hideFieldMonitor();cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');cutinOverlay.replaceChildren();
 }
 document.addEventListener('keydown',e=>{if(cutinActive){
- const skip=cutinOverlay.querySelector('[data-finale-monitor] button, [data-cutin-continue]');
+ const skip=(fieldMonitor.hidden?cutinOverlay:fieldMonitor).querySelector('[data-finale-monitor] button, [data-cutin-continue]');
  if(skip&&e.key==='Escape'){e.preventDefault();skip.click();return;}
  if(skip&&e.target===skip&&['Tab','Enter',' '].includes(e.key))return;
  e.preventDefault();e.stopImmediatePropagation();
@@ -4031,7 +4045,7 @@ function presentBattleTick(processed,done){
  const valid=()=>owner===cutinEpoch&&battle===current&&battle.tick===tick;
  const discard=()=>{if(owner===cutinEpoch)clearBattleCutin();};
  const fail=e=>{console.warn("Cut-in presentation:",e);if(valid()){clearBattleCutin();done();}else discard();};
- const display=node=>{cutinOverlay.replaceChildren(node);cutinOverlay.hidden=false;cutinActive=true;applyForgottenLabels(battle,cutinOverlay);};
+ const display=node=>{hideFieldMonitor();cutinOverlay.replaceChildren(node);cutinOverlay.hidden=false;cutinActive=true;applyForgottenLabels(battle,cutinOverlay);};
  const message=text=>{const node=document.createElement('div');node.className='cutin-wait';node.textContent=text;return node;};
  const later=(fn,ms)=>{cutinTimer=setTimeout(()=>{if(valid())Promise.resolve().then(fn).catch(fail);else discard();},ms);};
  const show=async()=>{
@@ -4066,7 +4080,7 @@ function presentBattleTick(processed,done){
    };
    const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},ALGENON_RUSH_DURATION+60);};
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
-    visual.replaceChildren();const storm=makeAlgenonStarStorm({finale:true});visual.append(storm.canvas);audio.play("fireWarning");
+    visual.replaceChildren();const storm=makeAlgenonStarStorm({finale:true});visual.append(storm.canvas);showFieldMonitor(stage);audio.play("fireWarning");
     storm.start(valid,cue=>{
      if(cue==="orbit"){stage.dataset.moment="star-orbit";caption.hidden=true;audio.play("fireWarning");}
      else if(cue==="thirteenth"){stage.dataset.moment="thirteenth";audio.play("red");}
@@ -4133,10 +4147,10 @@ function presentBattleTick(processed,done){
     battle.grid.finalMonitorPresented=true;
     warmTimelineMontage();
     const stage=document.createElement('section');stage.setAttribute('data-finale-monitor','');stage.setAttribute('role','group');stage.setAttribute('aria-label','タイムアンカー完全断絶');
-    stage.style.cssText='position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:8px;box-sizing:border-box;overflow:hidden;background:#08080e;color:#fff1e6';
-    const status=document.createElement('small');status.textContent='TIME ANCHOR　完全断絶　／　時間同期不能';status.style.cssText='text-align:center;color:#ffd3a3;font:600 clamp(10px,2vw,15px) system-ui';
+    stage.style.cssText='position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2px;padding:3px;box-sizing:border-box;overflow:hidden;background:#08080e;color:#fff1e6';
+    const status=document.createElement('small');status.textContent='TIME ANCHOR　完全断絶　／　時間同期不能';status.style.cssText='text-align:center;color:#ffd3a3;font:600 clamp(8px,1.6vw,12px) system-ui;line-height:1.1';
     const picture=document.createElement('div');picture.style.cssText='min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:#050508';
-    const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.cssText='justify-self:end;min-height:32px;font-size:12px;padding:4px 10px';
+    const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.cssText='justify-self:end;min-height:22px;font-size:10px;padding:2px 6px';
     stage.append(status,picture,skip);
     let frame=0,left=false;const priorFocus=document.activeElement;
     const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===skip)priorFocus?.focus?.({preventScroll:true});return show();};
@@ -4144,7 +4158,7 @@ function presentBattleTick(processed,done){
     const next=()=>{
       if(frame>=timelineMontage.length)return leave();
       const shot=timelineMontage[frame++],im=timelineImages.get(shot.path);
-      stage.dataset.timePhase=shot.phase;status.hidden=true;
+      stage.dataset.timePhase=shot.phase;
       const img=im?.cloneNode?.(false)||document.createElement('img');
       img.alt=shot.alt;img.style.cssText='display:block;width:100%;height:100%;min-height:0;object-fit:contain';
       if(im?.complete&&!im.naturalWidth){later(next,1);return;}
@@ -4154,8 +4168,8 @@ function presentBattleTick(processed,done){
       if(!reduced)img.animate?.([{opacity:.65,transform:'scale(1.025)'},{opacity:1,transform:'scale(1)'}],{duration:Math.min(270,shot.ms/2),fill:'both'});
       later(next,shot.ms);
     };
-    const line=document.createElement('strong');line.textContent='時間が全てを押し流していく！';line.style.cssText='text-align:center;padding:12px;font:800 clamp(18px,5vw,38px) system-ui;color:#fff1db;text-shadow:0 0 18px #fc7b55';
-    picture.append(line);display(stage);cutinOverlay.setAttribute('aria-hidden','false');skip.focus({preventScroll:true});
+    const line=document.createElement('strong');line.textContent='時間が全てを押し流していく！';line.style.cssText='text-align:center;padding:4px;font:800 clamp(12px,2.5vw,22px) system-ui;color:#fff1db;text-shadow:0 0 10px #fc7b55';
+    picture.append(line);showFieldMonitor(stage);skip.focus({preventScroll:true});
     skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
     audio.play('clash');later(next,1450);return;
    }
@@ -4233,7 +4247,7 @@ function presentBattleTick(processed,done){
   const name=actorName(entry.side);
   if(finalDuel&&name==="アルゲノン"&&entry.id==="fire"){
    // Ordinary red attacks get separate close-camera cuts; the hidden thirteenth star remains exclusive to the finale.
-   const storm=makeAlgenonStarStorm({finale:false});display(storm.canvas);audio.play("fireWarning");
+   const storm=makeAlgenonStarStorm({finale:false});showFieldMonitor(storm.canvas);audio.play("fireWarning");
    storm.start(valid,cue=>{if(cue==="impact"){audio.play("clash");}else if(cue==="orbit")audio.play("fireWarning");});
    later(()=>{storm.stop();show();},storm.duration);return;
   }
@@ -9675,5 +9689,30 @@ body.battle-compact #battle-main #grid-viewport{
  body.battle-compact #battle-main #commands .command-charge-marker:not([hidden]){
   font-size:7px;padding-inline:1px;
  }
+}
+</style>
+
+<style>
+/* The time monitor is housed in the battle information pane, not the global cut-in overlay. */
+#battle-field-monitor{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid #877d8c;border-radius:5px;background:#11111a;box-shadow:inset 0 0 8px #0a090d;}
+#battle-field-monitor[hidden]{display:none!important}
+#battle-field-monitor .field-monitor-bezel{display:flex;align-items:center;gap:4px;flex:none;padding:2px 6px;background:linear-gradient(90deg,#272535,#171722);color:#b8afb9;font:600 9px/1.2 system-ui;letter-spacing:.12em;}
+#battle-field-monitor .field-monitor-bezel i{width:5px;height:5px;border-radius:50%;background:#e0a07d;box-shadow:0 0 5px #ebac80;}
+#battle-field-monitor-screen{position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;background:#08080e;}
+#battle-main .grid-layout.field-monitor-active{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:4px;overflow:hidden;min-height:0;}
+#battle-main .grid-layout.field-monitor-active>#grid-viewport{grid-area:1/1;width:100%!important;height:100%!important;max-height:100%!important;min-height:0;overflow:hidden;pointer-events:none;}
+#battle-main .grid-layout.field-monitor-active>.grid-info{grid-area:1/2;display:flex!important;flex-direction:column;gap:2px;min-height:0;min-width:0;width:100%;height:100%!important;max-height:none!important;overflow:hidden!important;}
+#battle-main .field-monitor-active>.grid-info>p{flex:0 0 auto;max-height:1.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#battle-main .field-monitor-active #battle-field-monitor{flex:1 1 0;}
+#battle-main:has(.field-monitor-active) #commands{pointer-events:none}
+#battle-field-monitor-screen .algenon-last-caption{width:96%;bottom:20px;min-height:0;padding:3px 5px;border-radius:4px;}
+#battle-field-monitor-screen .algenon-last-caption p{font-size:clamp(10px,1.9vw,15px);line-height:1.2;margin:1px 0;}
+#battle-field-monitor-screen .algenon-last-stage>button{bottom:2px;right:3px;font-size:10px;padding:2px 6px;}
+@media(orientation:portrait){
+ #battle-main .grid-layout.field-monitor-active{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.05fr) minmax(0,1fr);}
+ #battle-main .grid-layout.field-monitor-active>.grid-info{grid-area:2/1;}
+}
+@media(min-width:850px) and (min-height:650px){
+ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:min(46dvh,420px);}
 }
 </style>
