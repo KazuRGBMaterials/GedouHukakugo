@@ -15,7 +15,7 @@
   const t=reduced?0:age, phase=t/430;
   const step=beat===0&&!reduced?ease(age/410):1;
   const relax=beat>=2?(reduced?1:ease(age/470)):0;
-  const rozaX=208+14*(1-step)-8*relax;
+  const rozaX=147+14*(1-step)-8*relax,mageX=237,nayutaX=58,rainX=326;
   ctx.save();
   try{
    const grad=ctx.createLinearGradient(0,5,0,184);
@@ -26,18 +26,20 @@
    [[0,59,27,79],[30,48,21,85],[63,69,26,65],[145,56,23,80],[173,66,15,71],[235,63,23,73],[267,44,18,91],[296,58,22,74],[349,47,22,88],[376,59,22,79]].forEach(([x,y,w,h],i)=>{
     ctx.beginPath();ctx.moveTo(x,y+4);ctx.lineTo(x+w*.3,y);ctx.lineTo(x+w*.53,y+3+i%4);ctx.lineTo(x+w,y+1);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
    });
-   [[68,149,26],[327,156,31],[rozaX,168,39],[111,176,42]].forEach(([x,y,w])=>{
+   [[mageX,149,26],[rainX,156,31],[rozaX,168,39],[nayutaX,176,42]].forEach(([x,y,w])=>{
     ctx.fillStyle='#15111d75';ctx.beginPath();ctx.ellipse(x,y,w,5,0,0,Math.PI*2);ctx.fill();
    });
-   if(!cast.drawAftermathGuard(ctx,'メイジ',67,151,115,172,{reduced:true}))
-    cast.draw(ctx,'メイジ',67,151,115,172,{reduced:true});
+   ctx.save();ctx.translate(mageX*2,0);ctx.scale(-1,1);
+   if(!cast.drawAftermathGuard(ctx,'メイジ',mageX,151,115,172,{reduced:true}))
+    cast.draw(ctx,'メイジ',mageX,151,115,172,{reduced:true});
+   ctx.restore();
    const sprite=(i,x,y,h,stretch=1,tilt=0)=>{
     const k=h/274;ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(1,stretch);ctx.imageSmoothingEnabled=true;
     ctx.drawImage(sheet,i*250,0,250,280,-125*k,-h,250*k,280*k);ctx.restore();
    };
    // Match the ordinary white-coat mini and turn towards Nayuta on the left.
-   if(!cast.draw(ctx,'レイン',323,157,96,141,{action:'rain-aim-left',age:250,reduced:true}))
-    sprite(0,329,157,147,1+Math.sin(phase)*.008);
+   if(!cast.draw(ctx,'レイン',rainX,157,96,141,{action:'rain-aim-left',age:250,reduced:true}))
+    sprite(0,rainX,157,147,1+Math.sin(phase)*.008);
    const tilt=Math.sin(phase)*.008;
    sprite(1,rozaX,167,155,1,tilt);
    // Slide the last visible strip of steel down the fixed axis of the scabbard.
@@ -47,13 +49,13 @@
     ctx.lineCap='round';ctx.strokeStyle='#a29baa';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(13*q,0);ctx.stroke();ctx.restore();
    }
-   sprite(2,116,177,116,1+Math.sin(phase*1.35)*.02);
+   sprite(2,nayutaX,177,116,1+Math.sin(phase*1.35)*.02);
    for(let i=0;i<12;i++){
     const x=(49*i+17+Math.sin(i+t*.0018)*9)%400,y=182-((i*31+t*(.013+i%3*.003))%138);
     ctx.fillStyle=i%3?'#fb8e4268':'#ffcb797c';ctx.fillRect(x,y,i%3?1:2,i%3?1:2);
    }
    ctx.textAlign='center';ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
-   [['メイジ',55],['那由多',116],['ロザ',209],['レイン',330]].forEach(([n,x])=>{
+   [['那由多',nayutaX],['ロザ',rozaX],['メイジ',mageX],['レイン',rainX]].forEach(([n,x])=>{
     ctx.fillStyle=n===active?'#ffe9c0':'#d8e0e8';ctx.font=(n===active?'bold ':'')+'11px sans-serif';ctx.fillText(n,x,194,84);
    });
    return true;
