@@ -3,10 +3,10 @@
  // Only an explicit QA query opts in; ordinary users use the unchanged production keys.
  const qa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qa')==='1',scope=qa?'.qa':'';
  const OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v1.8.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
- // Current author timeline revision 28 (max index is the chapter-end checkpoint).
- const bounds=[12,39,46,41,61,74,73,74,139,54,44,109,18,35,39];
+ // Current author timeline revision 29 (max index is the chapter-end checkpoint).
+ const bounds=[12,39,46,41,61,74,73,77,139,54,44,109,18,35,39];
  // Earlier chapter 5 versions retained two dialogue rows now removed.
- const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:bounds[s.c];
+ const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:s.c===7&&(typeof s.timelineRev!=='number'||s.timelineRev<29)?74:bounds[s.c];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','四谷吏理']);
  function progress(s){
   if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
@@ -20,6 +20,7 @@
   if(s.lostEpisodes!==undefined){if(!Array.isArray(s.lostEpisodes)||s.lostEpisodes.some(x=>!Number.isInteger(x)||x<1||x>11))return null;clean.lostEpisodes=[...new Set(s.lostEpisodes)];}
   if(s.finalBurnRainLosses!==undefined){if(!Number.isInteger(s.finalBurnRainLosses)||s.finalBurnRainLosses<0||s.finalBurnRainLosses>2)return null;clean.finalBurnRainLosses=s.finalBurnRainLosses;}
   if(s.giftConsumed===true)clean.giftConsumed=true;
+  if(s.finalBitePresented===true)clean.finalBitePresented=true;
   if(['number','string'].includes(typeof s.timelineRev))clean.timelineRev=s.timelineRev;
   return clean;
  }

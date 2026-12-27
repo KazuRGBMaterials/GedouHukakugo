@@ -1841,7 +1841,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=28;
+const TIMELINE_REV=29;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1939,7 +1939,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -3177,8 +3177,12 @@ const ririOpening=reordered;
  const routeRanges={mage:{11:[[9,48],[59,71],[79,82]],14:[[25,36]]},rain:{11:[[0,8],[42,45],[49,58],[72,81],[83,data[11].events.length-1]],14:[[0,24],[37,38]]}};
  const finaleVisible=(part,c,i)=>!routeRanges[part]?.[c]||routeRanges[part][c].some(([a,b])=>i>=a&&i<=b);
  const routePart=()=>rainRoute?'rain':'mage';
- const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)))i++;return i;};
- const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)))i--;return i;};
+ const finalBiteMovedRows=new Set(["狭間｜十二の球体がひとつずつ光を失っていく。","狭間｜隠されていた十三個目の球体がメイジを撃った。","狭間｜互いに傷だらけだった。露出した機械の身体で、メイジはなおアルゲノンに迫った。","狭間｜最後にメイジはアルゲノンの喉元に噛みついた。"]);
+ // Only the four exact cinematic duplicates are hidden after the real cut plays.
+ // The intervening memory-loss row remains visible, and old save indices stay intact.
+ const skipFinalBiteNarration=(c,i)=>c===13&&state?.c===13&&state.finalBitePresented===true&&finalBiteMovedRows.has(data[c].events[i]);
+ const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)))i++;return i;};
+ const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
@@ -3306,7 +3310,7 @@ const blueFollowupRows=new Set([
   if(row.i===obs)continue;
   if(row.i===father)newRows.push({text:'メイジ｜レイン。何を探しているんだ？',i:null});
   if(row.i===parents)newRows.push({text:'メイジ｜父親も遺跡の調査をしていたのか？',i:null});
-  const text=row.i===father?'レイン｜父よ。ジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。':row.text==='メイジ｜主人を守るのが私の役目だろう'?'メイジ｜主人を守るのが私の役目だろう？':row.text;
+  const text=row.i===father?'レイン｜父よ。ジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。\nニナも、行方が分からないの。':row.text==='メイジ｜主人を守るのが私の役目だろう'?'メイジ｜主人を守るのが私の役目だろう？':row.text;
   newRows.push({...row,text});
   if(row.i===end)newRows.push({text:'レイン｜観測器を見てから遺跡に入りましょう。父が残した記録があるかもしれないから。',i:obs});
  }
@@ -3316,6 +3320,21 @@ const blueFollowupRows=new Set([
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[map[i],v]));
  for(const key of ['origin','directions','battleRules'])if(Array.isArray(c[key])){const prior=c[key];c[key]=newRows.map(r=>r.i===null?(key==='directions'?window.GedouDirection.normalize({expression:'neutral'}):null):prior[r.i]);}
  c.events=newRows.map(r=>r.text);newRows.forEach((r,i)=>{if(r.i===null)c.timelineCast[i]=['メイジ','レイン'];});
+}
+// Ver.1.8 chapter 7: Tachibana tests Mage before giving his explanation of the future.
+{
+ const c=data[7],anchor='タチバナ｜詳しくは言えないが、ある程度の未来が俺には見える……いつか説明するよ。',at=c.events.indexOf(anchor);
+ if(at<0)throw Error('タチバナとの合流位置が見つかりません');
+ const rows=['タチバナ｜メイジ、少し手合わせしてくれ。','!タチバナ｜500｜メイジ｜1｜tachibana-duel','タチバナ｜メイジお前……なんでそんなに弱いんだ？計算が合わないぞ'];
+ const remap=i=>i>=at?i+rows.length:i;
+ c.rev28Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
+ for(const key of ['priorIndex',...Array.from({length:27},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
+ c.events.splice(at,0,...rows);
+ c.origin.splice(at,0,null,null,null);
+ c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
+ if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null,null);
+ rows.forEach((_,j)=>{c.timelineCast[at+j]=['メイジ','タチバナ'];});
 }
 function skipBlueFollowup(c,i){
  return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
@@ -3591,7 +3610,7 @@ function selectedMusic(){if(rainRoute&&state?.c===11&&state.i>=startGround())ret
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=ep01sprite1227&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=kanzashi1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=ep01sprite1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=duel1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3610,7 +3629,7 @@ const rainApologyFace=window.GedouPortraitStudio?.spec('rain-bun-sad','レイン
 const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||line==='銃刀法違反んんん！'||line==='こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
-function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22,23,24,25,26,27].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
+function read(){try{const saved=gate.read(localStorage);return saved&&[19,20,21,22,23,24,25,26,27,28].includes(saved.timelineRev)?migrateTimelineSave(saved,data):saved}catch{return null}}
 function save(){
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
@@ -3624,6 +3643,8 @@ function save(){
  }catch{$('save').textContent='保存不可'}
 }
 function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
+function archiveEntry(id=''){const b=btn('蔵書室へ寄る',async()=>{b.disabled=true;try{const m=await import(new URL('./archive-subevent.js?v=1',location.href).href);if(b.isConnected)m.openArchive({returnFocus:b});}catch(error){console.warn('Archive',error);b.textContent='蔵書室（再試行）';}finally{b.disabled=false;}});if(id)b.id=id;return b;}
+
 // Coordinates in the uncropped illustration, measured in its preview space.
 const faces={
  メイジ:['party',960,190,61,100,'#ef9364'],
@@ -3828,6 +3849,7 @@ function clear(m,{keepStage=false}={}){
  document.querySelector('main').classList.toggle('opening-playing',m==='opening-montage');
  document.querySelector('main').classList.toggle('world-navigation',['world-map','trial-list','trial-pick','travel'].includes(m));
  $('travel-field').textContent='ワールドマップ';
+ document.getElementById('archive-field-entry')?.remove();
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
@@ -4967,6 +4989,7 @@ function show(){
  const replayBarrierIndex=hellorBarrierReplayIndex(state.c,state.i);
  const prevIndex=routePrev(routePart(),state.c,replayBarrierIndex>=0?replayBarrierIndex-1:state.i-1);
  if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{state.i=prevIndex;show()}))
+ if(state.c===8&&l==='時系列｜ある日の中庭　／　パッツェと絵を描く')nav.append(archiveEntry());
  let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
  if(shelterOpening&&!puppetMotion.matches){
   advance.disabled=true;
@@ -5090,6 +5113,7 @@ function visitField(place){
  if(!revisitPlaces().some(p=>p.name===place.name))return;
  revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
  $('exit').textContent='元の場面へ';$('travel-field').textContent='ワールドマップ';$('travel-field').hidden=false;
+ if(place.name==='中庭')$('travel-field').after(archiveEntry('archive-field-entry'));
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
  const bridge={revisit:true,nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
@@ -5118,6 +5142,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!(trialMode||revisitPlaces().length)
+ if(field&&event[0]==='中庭'&&state.c===8&&!authorDone)$('travel-field').after(archiveEntry('archive-field-entry'));
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
  let ready=false,failed=false,watch
  function run(){bridge.act?.();f.focus()}
@@ -5155,12 +5180,9 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   state.lostEpisodes=[...new Set([...(state.lostEpisodes||[]),...state.burnedChoices.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)))])];
   state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ','四谷吏理'].includes(n))])];
  }
- // The original four finishing narration rows are now presented in the battle cinematic.
- // Skip only that exact consecutive group when the cinematic completed; do not reindex saves or edited scenarios.
- if(!field&&!authorDone&&!linkedMap&&state.c===13&&event[4]==="last"&&bridge.finalBitePresented){
-  const moved=["狭間｜十二の球体がひとつずつ光を失っていく。","狭間｜隠されていた十三個目の球体がメイジを撃った。","狭間｜互いに傷だらけだった。露出した機械の身体で、メイジはなおアルゲノンに迫った。","狭間｜最後にメイジはアルゲノンの喉元に噛みついた。"];
-  if(moved.every((line,j)=>data[13].events[state.i+1+j]===line))state.i+=moved.length;
- }
+ // D37: remember the completed cinematic before advancing. Navigation skips each duplicate
+ // separately (not across the surviving memory-loss line). Persist it through save/reload.
+ if(!field&&!authorDone&&!linkedMap&&state.c===13&&event[4]==="last"&&bridge.finalBitePresented)state.finalBitePresented=true;
  window.shakudo=null;if(linkedMap)stageReceipt(stageApi.keyFor(linkedMap.link));setTimeout(()=>authorDone?authorDone():forward(!!linkedMap),0)}}
  if(!field&&state.c===5&&event[0]==='那由多')window.GedouDedicatedDialogueCast?.warmAftermath();
  action.onclick=run
@@ -5184,7 +5206,7 @@ if(trialMode){
   else trialMenu();
  }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
-  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20,21,22,23,24,25].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
+  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20,21,22,23,24,25,26,27,28].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
  state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
  clear('rain-intro');cover.innerHTML='<strong>第二部</strong><h1>私たちの世界</h1>';
  panel('<label>同じ夜　レインの戦い</label><h2>生きて帰って来い。</h2><div class="row" id="nav"></div>');

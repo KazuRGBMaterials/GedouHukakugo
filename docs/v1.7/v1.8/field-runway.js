@@ -36,3 +36,25 @@ export function paintRunwayApproach(c,scene){
  }
  c.restore();
 }
+
+/* Ver.1.8: a dedicated, grounded high-speed slide. Art shares the field Mage's foot pivot. */
+export function runwayGlideFrame(speed){
+ const ratio=Math.max(0,Math.min(1,Number(speed)/1800||0));
+ return ratio<.45?-1:ratio<.56?0:ratio<.78?1:2;
+}
+export function createRunwayGlide(win=window){
+ const art=new win.Image();art.decoding='async';
+ art.src=new URL('./story-assets/mage-runway-glide-1227.webp',import.meta.url).href;
+ function draw(ctx,player,height,footOffset){
+  const frame=runwayGlideFrame(player.runwayGlideSpeed);
+  if(frame<0||player.runwayGone||!art.complete||art.naturalWidth!==384||art.naturalHeight!==128)return false;
+  const scale=height/45*49.5/105;
+  ctx.save();
+  try{
+   ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(art,frame*128,0,128,128,player.x-64*scale,player.y+footOffset-112*scale,128*scale,128*scale);
+   return true;
+  }finally{ctx.restore();}
+ }
+ return Object.freeze({draw});
+}

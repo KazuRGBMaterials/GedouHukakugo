@@ -1772,6 +1772,8 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
+ if(tachibanaDuel&&name==='タチバナ'&&side==='enemy'&&d.damage>0)d={...d,damage:Math.ceil(d.damage*4),level:d.level+2};
+ if(tachibanaDuel&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.max(1,Math.round(d.damage*.35))};
  if(rainFinalFight&&side==="enemy"&&d.damage>0)d={...d,damage:Math.round(d.damage*RAIN_LAST_BOSS_ATTACK)};
  if(rainFinalFight&&side==="enemy"&&id==="heavy")return {...d,id,name:"集中砲撃",range:6};
  if(side==="enemy"&&id==="fire"&&hellorPattern){
@@ -2009,6 +2011,7 @@ const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
     {delayBySide:{enemy2:centaurEncounter?0:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
 const BATTLE_LOG_LIMIT=96;
 const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
+const tachibanaDuel=stagedStory&&parent.shakudo.c===7&&parent.shakudo.event[0]==='タチバナ'&&parent.shakudo.event[2]==='メイジ'&&Number(parent.shakudo.event[3])===1&&parent.shakudo.event[4]==='tachibana-duel';
 const intersticeLane=stagedStory&&parent.shakudo.c===12&&parent.shakudo.event[0]==="狭間の敵"&&
   parent.shakudo.event[2]==="メイジ"&&Number(parent.shakudo.event[3])===4;
 const executiveWaves=stagedStory&&parent.shakudo.c===13&&parent.shakudo.event[0]==="六幹部"&&
@@ -2354,13 +2357,22 @@ const supplyRules=(()=>{
       !bridge.freeVersus&&!bridge.networkVersus&&!bridge.networkView&&!bridge.practice&&!bridge.tutorial&&!bridge.fieldEncounter&&!bridge.revisit);
   }
   function resolve(battle,maxStamina){
-    if(battle?.phase!=="running"||battle.finalSupply||!battle.grid||battle.tick<9||battle.grid.finalMonitorTick===battle.tick)return null;
+    if(battle?.phase!=="running"||!battle.grid||battle.grid.finalMonitorTick===battle.tick)return null;
+    const previous=battle.finalSupply,wave=(previous?.wave||0)+1;
+    if(wave>3||previous&&battle.tick<previous.tick+3||battle.tick<([0,4,7,9][wave]))return null;
     const foe=battle.enemy,allies=PARTY_SIDES.filter(side=>battle[side]&&battle.grid?.[side]&&!battle.grid[side].retired).map(side=>[side,battle[side]]);
     if(!allies.length||!foe?.hp)return null;
-    const need=allies.some(([,a])=>a.maxHp-a.hp>=Math.ceil(a.maxHp*.2)||maxStamina-a.stamina>=3);
-    if(!need&&foe.hp>foe.maxHp*.62&&battle.tick<16)return null;
-    const received=allies.map(([side,a])=>{const revived=a.hp===0,target=revived?Math.ceil(a.maxHp/2):a.maxHp,hp=Math.max(0,target-a.hp),stamina=Math.round(Math.max(0,maxStamina-a.stamina)*100)/100;a.hp=target;a.stamina=maxStamina;if(revived){a.actions=[];a.recoveryReserved=0;}return {side,hp,stamina,revived};});
-    return battle.finalSupply={tick:battle.tick,rain:true,received,hp:received.reduce((n,a)=>n+a.hp,0),stamina:received.reduce((n,a)=>n+a.stamina,0)};
+    const need=allies.some(([,a])=>(wave===3||a.hp>0)&&(a.maxHp-a.hp>=Math.ceil(a.maxHp*.2)||maxStamina-a.stamina>=3));
+    if(wave<3&&!need&&battle.tick<([0,6,10][wave]))return null;
+    if(wave===3&&!need&&foe.hp>foe.maxHp*.62&&battle.tick<16)return null;
+    const received=allies.filter(([,a])=>wave===3||a.hp>0).map(([side,a])=>{
+      const revived=wave===3&&a.hp===0;
+      const target=wave===3?(revived?Math.ceil(a.maxHp/2):a.maxHp):Math.min(a.maxHp,a.hp+(wave===1?0:Math.ceil(a.maxHp*.2)));
+      const targetST=wave===3?maxStamina:Math.min(maxStamina,a.stamina+(wave===1?3:2));
+      const hp=Math.max(0,target-a.hp),stamina=Math.round(Math.max(0,targetST-a.stamina)*100)/100;a.hp=target;a.stamina=targetST;
+      if(revived){a.actions=[];a.recoveryReserved=0;}return {side,hp,stamina,revived};
+    });
+    return battle.finalSupply={tick:battle.tick,wave,rain:true,received,hp:received.reduce((n,a)=>n+a.hp,0),stamina:received.reduce((n,a)=>n+a.stamina,0)};
   }
   function sprite(name,file,rect,width,height){
     const c=document.createElement("canvas");c.className="final-supply-sprite";c.width=width;c.height=height;c.setAttribute("role","img");c.setAttribute("aria-label",name);
@@ -2370,32 +2382,34 @@ const supplyRules=(()=>{
     return c;
   }
   function make(supply){
-    const wrap=document.createElement("section");wrap.className="final-supply";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","アンジェ・メイ・コロの補給");
+    const final=supply.wave===3,first=supply.wave===1;
+    const wrap=document.createElement("section");wrap.className="final-supply";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label",final?"アンジェ・メイ・コロの補給":first?"武器屋・研究者の補給":"避難民の支援");
     const title=document.createElement("strong");title.className="final-supply-title";title.textContent="補給到着";
     const cast=document.createElement("div");cast.className="final-supply-cast";
-    cast.append(sprite("アンジェ","sprite-art/recast-ange-redraw-battle.webp",[32,22,62,101],62,101),
+    if(final)cast.append(sprite("アンジェ","sprite-art/recast-ange-redraw-battle.webp",[32,22,62,101],62,101),
       sprite("メイ","sprite-art/recast-redraw-mei-1220.webp",[44,53,39,66],39,66),
       sprite("コロ","rescue-koro.webp",[20,10,64,64],64,64));
-    const arrival=document.createElement("p");arrival.className="final-supply-arrival";
-    arrival.textContent="アンジェ、メイ、コロが駆けつけた。地上の街から、ロザが助けた親子、武器屋、研究者、シェルターの住人たちもやってきた。遠くで号砲が響く。";wrap.dataset.groundReinforcement="true";
-    const crowd=document.createElement("div");crowd.className="final-supply-crowd";crowd.setAttribute("aria-hidden","true");
-    for(const cls of ["parent","child","resident","resident second"]){
-      const figure=document.createElement("i");figure.className=cls;crowd.append(figure);
+    else if(!first){
+      const crowd=document.createElement("div");crowd.className="final-supply-crowd";crowd.setAttribute("aria-hidden","true");
+      for(const cls of ["parent","child","resident","resident second"]){
+        const figure=document.createElement("i");figure.className=cls;crowd.append(figure);
+      }
+      cast.append(crowd);
     }
-    cast.prepend(crowd);
+    const arrival=document.createElement("p");arrival.className="final-supply-arrival";
+    arrival.textContent=final?"アンジェ、メイ、コロが駆けつけた。遠くで号砲が響く。":first?"街の武器屋と研究者から補給が届いた。":"ロザが助けた親子とシェルターの住人たちが駆けつけた。";wrap.dataset.groundReinforcement="true";
     const lines=document.createElement("div");lines.className="final-supply-lines";
-    for(const [name,words] of [["武器屋","持っていけ！　まだ使える装備だ！"],["研究者","予備電源と補給を持ってきました！"],["アンジェ","みんな避難させたよ！"],["親","この子を助けてもらった。今度は、私たちの番だよ。"],["避難民","退路はこっちで見てる。"],["コロ","ワン！"]]){
+    for(const [name,words] of (final?[["アンジェ","みんな避難させたよ！"],["コロ","ワン！"]]:first?[["武器屋","持っていけ！　まだ使える装備だ！"],["研究者","予備電源と補給を持ってきました！"]]:[["親","この子を助けてもらった。今度は、私たちの番だよ。"],["避難民","退路はこっちで見てる。"]])){
       const line=document.createElement("div"),tag=document.createElement("b");
       tag.textContent=name;line.append(tag,document.createTextNode("「"+words+"」"));lines.append(line);
     }
     const handoff=document.createElement("p");handoff.className="final-supply-arrival";
-    handoff.textContent="住人が救急箱を差し出し、メイが予備電源を運んできた。立っていた仲間のHP・STが全回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分・ST全回復で復帰した。":"");
+    handoff.textContent=final?"メイが予備電源を運んできた。立っていた仲間のHP・STが全回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分・ST全回復で復帰した。":""):first?"STが回復。":"住人が救急箱を差し出した。HP・STが回復。";
     const recovered=document.createElement("p");recovered.className="final-supply-recovery";
-    const effects=[supply.hp?"HP ＋"+supply.hp:"",supply.stamina?"ST ＋"+supply.stamina:""].filter(Boolean);
     recovered.textContent=supply.received.map(a=>fighterName(battle,a.side)+"："+([a.revived?"復帰（HP50%）":"",a.hp?"HP ＋"+a.hp:"",a.stamina?"ST ＋"+a.stamina:""].filter(Boolean).join("　")||"満タン")).join("　");
     recovered.setAttribute("role","status");
     const next=document.createElement("button");next.type="button";next.dataset.cutinContinue="";next.textContent="戦闘に戻る";
-    wrap.append(title,cast,arrival,lines,handoff,recovered,next);return {node:wrap,next};
+    wrap.append(title);if(cast.childElementCount)wrap.append(cast);wrap.append(arrival,lines,handoff,recovered,next);return {node:wrap,next};
   }
   return Object.freeze({enabled,resolve,make});
 })();
@@ -2806,7 +2820,7 @@ function newBattle() {
       enemyType: encounter?.battleType === "hellor" ? "hellor" : "default",
       enemyDefinitionId: encounterId,
       deciders: battleAI.forEnemy(encounter),
-      enemyTactics: freeVersus&&versusMode!=='duel'?'standard':boss==="ヘルオル"||cageHard?"optimal":tacticsField.value,
+      enemyTactics: freeVersus&&versusMode!=='duel'?'standard':boss==="ヘルオル"||cageHard||tachibanaDuel?"optimal":tacticsField.value,
       automatic:freeVersus?Object.fromEntries(PARTY_SIDES.map(id=>[id,!versusHumans.includes(id)])):automatic, columns, rows,versusMode,versusHumans,manualEnemySides:freeVersus?versusHumans.filter(id=>FOE_SIDES.includes(id)):six?FOE_SIDES:[] });
   state.grid.enemyName=boss;
   if(six){
@@ -2821,6 +2835,10 @@ function newBattle() {
        six?SIX_BASE_HP:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
+  }
+  if(tachibanaDuel){
+    state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=500;
+    state.events.unshift("タチバナとの一対一の手合わせ。");
   }
   if(burnFight)initializeFinalBurn(state);
   if(finalSupplyEnabled&&rainBloodScene()){
@@ -4176,8 +4194,8 @@ function stepBattle() {
   if(finalDuel&&battle.grid&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='obscured';}
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
-    el("battle-main").dataset.finalSupply="delivered";
-    battle.events.unshift("アンジェ「みんな避難させたよ！」 武器屋、研究者、アンジェ・メイ・コロ、避難民が地上の仲間を支援した。HP・ST回復。"+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
+    el("battle-main").dataset.finalSupply=supply.wave===3?"delivered":"wave-"+supply.wave;
+    battle.events.unshift((supply.wave===3?"アンジェ「みんな避難させたよ！」 アンジェ・メイ・コロの補給。HP・ST回復。":supply.wave===1?"武器屋・研究者からの補給。ST回復。":"親子と避難民からの支援。HP・ST回復。")+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
     planRainFinalChain(battle);
@@ -4694,9 +4712,9 @@ function render(processed) {
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open&&!algenonBurnUI?.isOpen():bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
    if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);const label=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.firstElementChild.textContent=label;rozaGiftButton.toggleAttribute("data-long-label",label==="スタングレネード");rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
-  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):'敗北　再挑戦'):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):'再戦'):gift?rozaGiftName(battle,true):'');
+  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):(tachibanaDuel?'敗北　次の場面へ':'敗北　再挑戦')):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):(tachibanaDuel?'次の場面へ':'再戦')):gift?rozaGiftName(battle,true):'');
   bridge.act=()=>{
-    if(finished){if(won||fieldEncounter){
+    if(finished){if(won||fieldEncounter||tachibanaDuel){
       if(burnFight&&won){
         if(finalDuel&&!finalBurnComplete(battle))return;
         bridge.finalBurnUsed=[...finalBurnState(battle).used];
@@ -7002,6 +7020,15 @@ function advanceGrid(battle, tick) {
       battle.grid.finalSurgeFrom=Math.max(1,battle.enemy.hp);battle.enemy.hp=battle.grid.finalSurgeFrom;battle.grid.finalBiteReady=true;battle.grid.finalSpeechTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
       for(const side of ["player","enemy"]){battle[side].actions=[];battle[side].recoveryReserved=0;}
       battle.player.automatic=false;reportGrid(battle,"残された力を振り絞る。コマンド「戦う」を選択。");
+    }
+    // A scripted story loss, but all preceding slots are ordinary controllable combat.
+    if(tachibanaDuel){
+      battle.enemy.hp=Math.max(1,battle.enemy.hp);
+      if(battle.player.hp>0&&tick>=18){
+        const damage=battle.player.hp,hit={from:"enemy",to:"player",damage,tick,attack:characterCommand("タチバナ","heavy",COMMANDS.heavy,"enemy")};
+        battle.player.hp=0;battle.grid.roundHits.push(hit);battle.lastHits.player=hit;
+        reportGrid(battle,"タチバナの一撃。メイジは立っていられなかった。");
+      }
     }
     const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
    const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
