@@ -1311,6 +1311,13 @@ body {background:var(--fight-bg);color:var(--fight-text)}
 }
 #battle-main #grid-threat {margin:0; padding:0 2px; font-size:12px; line-height:1.3; font-weight:650; color:#ffd4a3;}
 #battle-main #grid-threat:empty {display:none}
+#battle-main #grid-threat:not(:empty){white-space:pre-line;overflow-wrap:anywhere;text-overflow:clip}
+body.battle-compact #battle-main:has(#grid-threat[data-multiple="true"]){--fit-warning:26px}
+#battle-main .grid-threat-slot{position:absolute;right:3px;top:3px;z-index:3;padding:1px 3px;background:#1d1120e8;border:1px solid #eb9060;border-radius:3px;color:#ffdcc2;font:bold clamp(8px,1.45vw,11px)/1 system-ui;pointer-events:none;font-variant-numeric:tabular-nums}
+#battle-main .grid-threat-slot[hidden]{display:none!important}
+#battle-main .grid-threat-slot.next{background:#a12c29;color:#fffac4;border-color:#fff1ad}
+#battle-main .beat.scripted-strike{background:#833345;color:#fff1ad;box-shadow:inset 0 0 0 1px #ffbc5e}
+
 #battle-main .grid-layout {display:flex; flex-direction:column; align-items:stretch; min-width:0; gap:5px; overflow:visible; flex:none;}
 #battle-main .grid-viewport {width:100%; max-width:100%; min-width:0; max-height:min(52dvh,460px); height:auto; overflow:auto; border-radius:4px; align-self:stretch; flex:none;}
 #battle-main .grid-playfield {min-width:var(--grid-min-width,246px);}
@@ -1940,7 +1947,7 @@ const nayutaSafe=(p,g,t,origin=g.enemy,heading=g.nayutaAim)=>nayutaPattern(t)===
  :!!origin&&!!heading&&((p.x-origin.x)*heading.x+(p.y-origin.y)*heading.y<=0);
 const nayutaSafeLabel=t=>nayutaPattern(t)==='corners'?'四隅のみ':'那由多の後方・側面';
 const nayutaLive=b=>nayutaBoost&&b.enemy?.hp>0&&b.phase!=='finished';
-const nayutaBlastSpec=Object.freeze({name:'大規模火炎（仮）',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
+const nayutaBlastSpec=Object.freeze({name:'大規模火炎',tc:1,impact:1,sc:0,level:5,color:'red',damage:180,area:'blast'});
 // Editor add-ons only extend a scripted campaign encounter. They never replace
 // the common movement/initiative/damage system or alter practice/network play.
 const specialRulesFor=(bridge)=>{
@@ -2023,6 +2030,7 @@ const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
 const BATTLE_LOG_LIMIT=96;
 const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
 const tachibanaDuel=stagedStory&&parent.shakudo.c===7&&parent.shakudo.event[0]==='タチバナ'&&parent.shakudo.event[2]==='メイジ'&&Number(parent.shakudo.event[3])===1&&parent.shakudo.event[4]==='tachibana-duel';
+const TACHIBANA_FINISH_TICK=18;
 const intersticeLane=stagedStory&&parent.shakudo.c===12&&parent.shakudo.event[0]==="狭間の敵"&&
   parent.shakudo.event[2]==="メイジ"&&Number(parent.shakudo.event[3])===4;
 const executiveWaves=stagedStory&&parent.shakudo.c===13&&parent.shakudo.event[0]==="六幹部"&&
@@ -4499,7 +4507,7 @@ function slot(className, text) {
 }
 
 function makeTrack(actor, tick, side) {
-  return Array.from({ length: TIMELINE_SIZE }, (_, i) => {
+  const slots=Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
     if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目："+rozaGiftName(battle)+"による硬直";return node;}
     const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
@@ -4527,6 +4535,12 @@ function makeTrack(actor, tick, side) {
     node.title = `${time}枠目 ${actionTitle(battle,side,action)}${impact ? " インパクト" : ""}`;
     return node;
   });
+  if(side==="enemy"&&battle.phase!=="finished"){
+    const hazard=nayutaForecast(battle,tick);
+    const specials=[...(hazard&&hazard.impact>tick?[{impact:hazard.impact,label:"炎★",name:"大規模火炎"}]:[]),...(tachibanaDuel&&tick>=TACHIBANA_FINISH_TICK-4&&tick<TACHIBANA_FINISH_TICK?[{impact:TACHIBANA_FINISH_TICK,label:"決★",name:"決着の一撃"}]:[])];
+    for(const f of specials){const i=f.impact-tick-1,node=slots[i];if(!node)continue;node.classList.add("strike","scripted-strike");if(i===0)node.classList.add("imminent");node.textContent=node.textContent.includes("★")?node.textContent+"＋"+f.label:f.label;node.title=(node.title?node.title+" ／ ":"")+f.impact+"枠目 "+f.name+" インパクト";}
+  }
+  return slots;
 }
 
 function resources(actor) {
@@ -5559,6 +5573,8 @@ function resolveMovement(battle, actions, landings, report) {
 function attackPreviewCells(battle,side,action){
   const {grid}=battle,from=grid[side],spec=action?.spec;
   if(!from||!spec||!spec.damage)return [];
+  if(action.finalPressure)return footprint(grid.player);
+  if(action.interrupt&&action.targetSide)return attackTargets(battle,side,action).includes(action.targetSide)?footprint(grid[action.targetSide]):[];
   const target=targetFor(battle,side,action.targetSide,from,true);
   if(spec.area==="finalBite")return battle.grid.finalBiteReady?footprint(grid.enemy):[];
   if(spec.area==="nanashiHarvest")return footprint(from).flatMap(pos=>cellsAround(pos,nearOffsets,grid)).filter(p=>!overlap(from,p));
@@ -5579,12 +5595,19 @@ function attackPreviewCells(battle,side,action){
 }
 function enemyThreats(battle,perspective="player"){
   if(battle.phase==="finished")return [];
-  return opposingSides(battle,perspective).flatMap(side=>{
-    const action=battle[side].actions.find(a=>a.status==="pending"&&a.start<=battle.tick+1&&a.impact>battle.tick);
-    if(!action?.spec?.damage)return [];
+  // A queued wait, move or recovery must never hide the next damaging ★.
+  // Show the earliest committed hit per enemy, even before its wind-up starts.
+  const threats=opposingSides(battle,perspective).flatMap(side=>{
+    const action=battle[side].actions.filter(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact>battle.tick&&a.impact<=battle.tick+12).sort((a,b)=>a.impact-b.impact)[0];
+    if(!action)return [];
     const projected=plannedImpactBattle(battle,action);
     return [{side,action,cells:attackPreviewCells(projected,side,action)}];
   });
+  // The scripted defeat stays a scripted defeat, but its fixed impact is announced.
+  if(tachibanaDuel&&perspective!=="enemy"&&battle.player?.hp>0&&battle.tick>=TACHIBANA_FINISH_TICK-4&&battle.tick<TACHIBANA_FINISH_TICK){
+    threats.push({side:"enemy",scripted:true,action:{commandId:"heavy",start:TACHIBANA_FINISH_TICK-4,impact:TACHIBANA_FINISH_TICK,spec:{name:"決着の一撃",damage:battle.player.hp}},cells:footprint(battle.grid.player)});
+  }
+  return threats.sort((a,b)=>a.action.impact-b.action.impact);
 }
 
 ;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,plannedImpactBattle,mageFanArea,fireCells,fireReaches,attackTargets,attackPreviewCells,magneticDestination,resolveMovement,enemyThreats,patternAxis,stagePatternCells});
@@ -6061,7 +6084,7 @@ function shiftImpact(battle, side = "player") {
 function startBattle(battle) {
   if (battle.phase !== "planning") return;
   battle.phase = "running";
-  if (battle.grid) planEnemy(battle);
+  if (battle.grid){planEnemy(battle);if(!openingTorrentLocked(battle)&&!battle.grid.finalBiteReady)prepareInterruptAI(battle,"forecast");}
 }
 
 function activeAction(actor, tick) {
@@ -6140,7 +6163,7 @@ function reserveInterrupt(battle,side,kind,destination,requested){
 }
 // Deliberately conservative AI: ordinary foes protect against fatal hits;
 // strongest AI/automatic companions may guard against heavy hits. Training dummy never reacts.
-function prepareInterruptAI(battle){
+function prepareInterruptAI(battle,stage="defense"){
  if(!battle.grid||battle.phase!=="running"||battle.grid.addedRules?.noInterrupts)return;
  const tick=battle.tick+1,choices=[];
  for(const side of gridSides(battle)){
@@ -6153,8 +6176,12 @@ function prepareInterruptAI(battle){
    const cunning=actorName(side)==="ヘルオル"&&battle.grid.enemyTactics==="optimal";
    const counter=interruptOption(battle,side,"counter");
    const enemyAttack=incoming.find(h=>h.id===counter.target);
-   if(cunning&&actor.stamina>=8&&counter.ok&&enemyAttack&&winsClash(counter.spec,enemyAttack.action.spec||COMMANDS[enemyAttack.action.commandId]))choices.push([side,"counter"]);
-   else if(damage>=actor.hp&&interruptOption(battle,side,"dodge").ok)choices.push([side,"dodge"]);
+   if(stage==="forecast"){
+    // Damaging reactions are committed one displayed slot ahead, never injected at resolution.
+    if(cunning&&actor.stamina>=8&&counter.ok&&enemyAttack&&winsClash(counter.spec,enemyAttack.action.spec||COMMANDS[enemyAttack.action.commandId]))choices.push([side,"counter"]);
+    continue;
+   }
+   if(damage>=actor.hp&&interruptOption(battle,side,"dodge").ok)choices.push([side,"dodge"]);
    else if(!(rainFinalFight&&teamOf(side)==="player"&&current?.status==="pending"&&battle.grid.rainChainPlan?.tick===current.impact)&&(battle.grid.enemyTactics==="optimal"||teamOf(side)==="player")&&damage>=24&&actor.stamina>=7&&interruptOption(battle,side,"guard").ok)choices.push([side,"guard"]);
  }
  for(const [side,kind] of choices)reserveInterrupt(battle,side,kind);
@@ -7242,10 +7269,10 @@ function advanceGrid(battle, tick) {
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
     if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage+(hit.absorbed??0) > largest.damage+(largest.absorbed??0) ? hit : largest);
-    for (const { damage, evading, comboBonus, harvestIndex } of incoming) {
+    for (const { damage, evading, comboBonus, harvestIndex,attack,from } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        if(!harvestIndex)event(battle, `${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
+        if(!harvestIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
         if (ordinaryHitCancelsLift(action)) {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
@@ -7317,7 +7344,7 @@ function advanceGrid(battle, tick) {
        const damage=NAYUTA_EMBER_DAMAGE-absorbed;
        battle[side].hp=Math.max(0,battle[side].hp-damage);
        if(absorbed)event(battle,`${fighterName(battle,side)}のバリアが残り火を${absorbed}吸収。`);
-       if(damage)event(battle,`${fighterName(battle,side)}に残り火で ${damage} ダメージ。`);
+       if(damage)event(battle,`${tick}枠目 · 地面の残り火：${fighterName(battle,side)}に ${damage} ダメージ。`);
      }
      for(const [key,lastTick] of Object.entries(embers))if(lastTick<=tick)delete embers[key];
      if(!Object.keys(embers).length)delete battle.grid.nayutaEmbers;
@@ -7346,10 +7373,10 @@ function advanceGrid(battle, tick) {
     // A scripted story loss, but all preceding slots are ordinary controllable combat.
     if(tachibanaDuel){
       battle.enemy.hp=Math.max(1,battle.enemy.hp);
-      if(battle.player.hp>0&&tick>=18){
+      if(battle.player.hp>0&&tick===TACHIBANA_FINISH_TICK){
         const damage=battle.player.hp,hit={from:"enemy",to:"player",damage,tick,attack:characterCommand("タチバナ","heavy",COMMANDS.heavy,"enemy")};
         battle.player.hp=0;battle.grid.roundHits.push(hit);battle.lastHits.player=hit;
-        reportGrid(battle,"タチバナの一撃。メイジは立っていられなかった。");
+        reportGrid(battle,"タチバナの決着の一撃。メイジは立っていられなかった。");
       }
     }
     const players=sides.some(side=>teamOf(side)==='player'&&battle[side].hp>0);
@@ -7382,7 +7409,7 @@ function advanceGrid(battle, tick) {
 function advanceBattle(battle) {
   if (battle.phase !== "running") return;
   const tick = ++battle.tick;
-  if (battle.grid) return advanceGrid(battle, tick);
+  if (battle.grid){const result=advanceGrid(battle,tick);if(battle.phase==='running'&&!openingTorrentLocked(battle)&&!battle.grid.finalBiteReady)prepareInterruptAI(battle,"forecast");return result;}
   const playerAction = activeAction(battle.player, tick);
   const enemyAction = activeAction(battle.enemy, tick);
   rejectAction(actorName("player"),playerAction);rejectAction(actorName("enemy"),enemyAction);
@@ -7761,7 +7788,8 @@ function bindBattleGrid({
       const content = document.createElement("span");
       content.className = "grid-cell-main";
       content.setAttribute("aria-hidden", "true");
-      const cell = { button, position: { x, y }, label, content, target: null, crew: null };
+      const impactBadge=document.createElement("span");impactBadge.className="grid-threat-slot";impactBadge.setAttribute("aria-hidden","true");impactBadge.hidden=true;
+      const cell = { button, position: { x, y }, label, content, impactBadge, target: null, crew: null };
       button.type = "button";
       button.style.setProperty("--tile-x", `${-((x * 9 + y * 5) % 4) * 6}px`);
       button.style.setProperty("--tile-y", `${-((x * 3 + y * 11) % 4) * 6}px`);
@@ -7770,7 +7798,7 @@ function bindBattleGrid({
       const embers=document.createElement("span");
       embers.className="nayuta-embers";
       embers.setAttribute("aria-hidden","true");
-      button.replaceChildren(embers, coord, content);
+      button.replaceChildren(embers, coord, content, impactBadge);
       button.addEventListener("click", () => {
         if (cell.crew) onSelect(cell.crew);
         else if (cell.target) onTarget(cell.target);
@@ -7794,6 +7822,7 @@ function bindBattleGrid({
     board.dataset.terrain = scene;
     const threats = enemyThreats(battle, online ? controlled : "player");
     const danger = new Set(threats.flatMap(threat => threat.cells.map(cellName)));
+    const dangerAt=new Map();for(const threat of threats)for(const cell of threat.cells){const key=cellName(cell);dangerAt.set(key,Math.min(dangerAt.get(key)??Infinity,threat.action.impact));}
     const foxThreats=threats.filter(({side,action})=>actorName(side)==='那由多'&&action.spec?.area==='fox');
     const foxDanger=new Set(foxThreats.flatMap(threat=>threat.cells.map(cellName)));
     const blast=nayutaLive(battle)&&nayutaCharging(battle,battle.tick)?nayutaForecast(battle,battle.tick):null;
@@ -7845,6 +7874,8 @@ function bindBattleGrid({
       const emberTurns=(battle.grid.nayutaEmbers?.[label]??battle.tick)-battle.tick;
       if(emberTurns>0)button.dataset.embers=String(emberTurns);else delete button.dataset.embers;
       const hazardous = danger.has(label)||blastWarning;
+      const nextHit=Math.min(dangerAt.get(label)??Infinity,blastWarning?blast.impact:Infinity);
+      cell.impactBadge.hidden=!Number.isFinite(nextHit);cell.impactBadge.textContent=Number.isFinite(nextHit)?"★"+nextHit:"";cell.impactBadge.classList.toggle("next",nextHit===battle.tick+1);
       const booked = label !== playerCell && label === plannedCell;
       const targetable = manual && id && id!==controlled && (battle.grid.versusMode==='ffa'||teamOf(id) !== teamOf(controlled));
       // The controlled unit's old cell may be a legal return destination after a scheduled step.
@@ -7928,7 +7959,7 @@ function bindBattleGrid({
       button.disabled = !selectable && !targetable && !landingOption && !cell.move && !cell.blocked;
       cell.content.textContent = rushStart ? "突撃起点" : fanStart&&!occupant ? "砲起点" : occupant || magneticCell || (currentLanding ? (rush ? "到達" : "着地") : landingOption ? "候補" :
         booked ? "移動先" : hazardous ? "！" : emberTurns>0?"炎":climbable?"跳上":attribute==="ice"?"氷":attribute==="mud"?"泥":height==="h"?"高台":height==="s"?"坂":"");
-      const details = [label, occupant, magneticCell?`磁力の${magneticCell}`:"",id&&hasLiveMagneticMark(battle,id)?"磁石マークあり":"",id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "",
+      const details = [label, occupant, magneticCell?`磁力の${magneticCell}`:"",id&&hasLiveMagneticMark(battle,id)?"磁石マークあり":"",id==="enemy"&&cyborgSeam(battle,battle.tick+1)?"装甲の継ぎ目が露出中":"",id&&mageChargeNow(battle,id)?(mageChargeNow(battle,id).guardReady?"力溜め保持・防御強化可":"力溜め保持"):"",id&&barrierFor(battle[id],battle.tick)?`高域バリア残りHP${battle[id].barrier.hp}`:"",emberTurns>0?`残り火：あと${emberTurns}ターン、毎ターン2ダメージ`:"", rushStart ? "発動直前の突撃起点" : "",fanStart?"灼紅砲の発動予定位置":"",height==="h"?"高台":height==="s"?"坂道":"",climbable?"跳び乗る":"", booked ? "移動予定" : "", foxWarning ? "狐火の範囲" : "", blastWarning ? "大規模火炎の範囲" : "", hazardous&&!foxWarning&&!blastWarning ? "攻撃範囲" : "", Number.isFinite(nextHit)?nextHit+"枠目に着弾":"",
         id&&battle[id].hp===0?"戦闘不能・占有中":"",
         targetable ? previewTarget === id ? "選択中の攻撃対象" : "攻撃対象に選ぶ" : "",
         imminent && luminousTarget ? "次の枠に攻撃発動" : "",
@@ -7943,29 +7974,24 @@ function bindBattleGrid({
     }
 
     const patternWarnings=threats.filter(t=>t.action.spec?.pattern);
-    const notices=threats.filter(t=>!t.action.spec?.pattern).map(({side,action})=>{
+    const notices=threats.map(({side,action,scripted})=>{
       const fox=actorName(side)==='那由多'&&action.spec?.area==='fox';
       const who=online?nameFor(side)+" ":battle.enemy2?shortNames[side]+" ":"";
-      const title=actionTitle(battle,side,action);
-      return {impact:action.impact,fox,text:action.spec?.nayutaEmbers?`${who}${action.impact}枠目★ 強打・残り火`:fox?`${title}：${action.impact}枠目（あと${action.impact-battle.tick}）`:`${who}${action.impact}枠目★ ${title}`};
+      const title=scripted?action.spec.name:actionTitle(battle,side,action);
+      const prefix=`★${action.impact}枠（あと${action.impact-battle.tick}）`;
+      const help=action.spec?.pattern==="candleEnd"?" · 赤マスから★前までに離脱":action.spec?.pattern==="giantSweep"?" · 正面帯から離れる":action.spec?.pattern==="modifiedJessicaMissiles"?" · 防御・回避":action.commandId==="nanashiHarvest"?" · 隣接のみ":action.finalPressure?" · 決着入力を急げ":action.spec?.nayutaEmbers?" · 残り火に注意":"";
+      return {impact:action.impact,fox,text:`${prefix} ${who}${title}${help}`};
     });
-    if(blast)notices.push({impact:blast.impact,fox:true,text:`大規模火炎：${blast.impact}枠目（あと${blast.impact-battle.tick}） ${nayutaPattern(blast.impact)==='corners'?'四隅へ':'後方・側面へ'}`});
+    if(blast)notices.push({impact:blast.impact,fox:true,text:`★${blast.impact}枠（あと${blast.impact-battle.tick}） 大規模火炎／${nayutaPattern(blast.impact)==='corners'?'四隅へ':'後方・側面へ'}`});
+    for(const move of magnetic){const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";notices.push({impact:move.impact,fox:true,text:`★${move.impact}枠 ${name}：${nameFor(move.target)} → ${move.blocked?"その場":cellName(move.to)}${move.damage?` · 威力${move.damage}`:""}`});}
     notices.sort((a,b)=>a.impact-b.impact);
-    cue.dataset.fireForecast=String(notices.some(n=>n.fox));
-    cue.title=blast?`大規模火炎：${nayutaSafeLabel(blast.impact)}が安全。${explainNayutaCounter()?"コアショットで中断可。":""}`:"";
+    cue.dataset.fireForecast=String(notices.some(n=>n.fox)||patternWarnings.length>0||magnetic.length>0);
+    cue.dataset.multiple=String(notices.length>1);
+    cue.title=blast?`大規模火炎：${nayutaSafeLabel(blast.impact)}が安全。${explainNayutaCounter()?"コアショットで中断可。":""} 通常移動は★の前枠までに。`:"通常移動は着弾★の前の枠までに。";
     const cyborgOpen=cyborgSeam(battle,battle.tick+1)&&battle.phase==="running";
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
-    const cueLabels=patternWarnings.map(({action})=>
-      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="candleEnd"?"赤い範囲の外へ！":action.spec.pattern==="giantSweep"?"正面帯から離れる":action.spec.pattern==="modifiedJessicaMissiles"?"全体攻撃：防御・回避、または青技を同じ★へ":"範囲外へ／ロザの青を同じ★へ"}`);
-    const comingHarvest=battle.enemy?.actions.find(a=>a.status==="pending"&&a.commandId==="nanashiHarvest"&&a.impact>battle.tick);
-    if(comingHarvest)cueLabels.unshift(`${comingHarvest.impact}枠目★ ${NANASHI_HARVEST}：隣接のみ。離脱・回避・防御！`);
-    if(patternWarnings.length||comingHarvest)cue.dataset.fireForecast="true";
-    for(const move of magnetic){
-      const name=move.kind==="repel"?"磁力排斥":"磁力引き寄せ";
-      cueLabels.push(`${move.impact}枠目★ ${name}：${nameFor(move.target)} → ${move.blocked?"その場":cellName(move.to)}${move.damage?` · 威力${move.damage}`:""}`);
-    }
-    if(magnetic.length)cue.dataset.fireForecast="true";
+    const cueLabels=[];
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
     else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
     if(chapterTen==="pierrot"&&battle.phase!=="finished"&&!patternWarnings.some(t=>t.action.spec.pattern==="candleEnd") )cueLabels.push("腕が2〜3枠おきに出現。キャンドルエンドも再発動する");
@@ -7978,7 +8004,7 @@ function bindBattleGrid({
     }
     if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
     if(cyborgOpen)cueLabels.push(`継ぎ目露出 · あと${battle.grid.cyborgOpenThrough-battle.tick}枠`);
-    else if(cyborgWindup)cueLabels.push(`${cyborgWindup.impact}枠目★ 装甲拳 · 発動後に隙`);
+    else if(cyborgWindup)cueLabels.push("装甲拳発動後に隙");
     if(cyborgOpen||cyborgWindup)cue.dataset.fireForecast="true";
     const retryId=battle.grid.finalClashRetry;
     const retryCast=retryId&&battle.enemy.actions.find(a=>a.id===retryId&&a.status==="pending"&&a.impact>battle.tick);
@@ -7987,11 +8013,11 @@ function bindBattleGrid({
       cue.dataset.fireForecast="true";
     }
     if(cyborgOpen)cue.title="今から着弾する攻撃が装甲の継ぎ目を捉えます。";
-    cue.textContent=[...cueLabels,...notices.filter(n=>!cyborgWindup||!n.text.includes("装甲拳")).map(n=>n.text)].join(" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
+    cue.textContent=[...notices.map(n=>n.text),...cueLabels].join(notices.length>1?"\n":" ／ ")||(battle.phase==="finished"?"戦闘終了":"いま構えている攻撃はありません。");
     if(cageShieldCycle&&battle.phase!=="finished"&&battle.enemy.hp>0){
       const shield=cageShieldAt(battle.tick+1);
       const message=shield.open?`盾開放 · ${shield.end}枠目まで`:`盾閉鎖 · ${shield.start}〜${shield.end}枠目に開放`;
-      cue.textContent=message+(notices.length?" ／ "+notices.map(n=>n.text).join(" ／ "):"");
+      cue.textContent=(notices.length?notices.map(n=>n.text).join(notices.length>1?"\n":" ／ ")+" ／ ":"")+message;
       cue.title=shield.open?"今なら防御が薄い。攻撃の★を同じ枠へ。":"開放予告の範囲に攻撃の★を合わせる。閉鎖中も弱点解析は有効。";
       cue.dataset.fireForecast="true";
     }
