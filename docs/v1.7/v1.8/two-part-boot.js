@@ -4214,6 +4214,7 @@ function clear(m,{keepStage=false}={}){
  $('travel-field').textContent='ワールドマップ';
  document.getElementById('archive-field-entry')?.remove();
  clearTimeout(directionTimer);directionEpoch++;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.cutAssetPending;delete art.dataset.assetLoading;delete art.dataset.assetError;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
+ art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
  $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
