@@ -3944,7 +3944,7 @@ function cinematicSky(dark){
  }
 const frameStoryImages=new Set();let storyLoadingNav=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
-function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&state?.c===5?jessicaRozaPortrait(data[5].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
+function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
  if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine()||streetEntranceLine()||streetJoinLine())){
   const advance=$('nav')?.querySelector('button:last-child');
@@ -4122,10 +4122,10 @@ function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
  const h=Math.min(130,scale*96),w=h*(smallSprite?40/56:120/184);ctx.imageSmoothingEnabled=!smallSprite;ctx.drawImage(im,-w/2,-h,w,h);if(maskFace){const k=h/184;rect(-20*k,-h+17*k,40*k,40*k,'#000');}ctx.restore();
 }
 // STABLE_DIALOGUE_ART: do not tear down decoded portraits or repeat an identical picture.
-// Only the Jessica comedy exchange uses these already-approved current Roza portraits.
-function jessicaRozaPortrait(row){
+// The street ownership question and Jessica exchange use approved Roza portraits.
+function sceneRozaPortrait(row){
  if(!row?.startsWith('ロザ｜'))return null;
- const id=row.startsWith('ロザ｜ジェシカ、お前ほどの男が')?'roza-natural-3':jessicaComedyRows.includes(row)?(row.endsWith('？？？？')?'roza-comic-3':'roza-natural-2'):null;
+ const id=row==='ロザ｜あなたが彼の所有者か？'?'roza-base-1':row.startsWith('ロザ｜ジェシカ、お前ほどの男が')?'roza-natural-3':jessicaComedyRows.includes(row)?(row.endsWith('？？？？')?'roza-comic-3':'roza-natural-2'):null;
  return id?window.GedouPortraitStudio?.spec(id,'ロザ')||null:null;
 }
 const portraitRenders=new WeakMap();
@@ -4156,7 +4156,7 @@ function faceOf(who){
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const requestedPortrait=currentDirection().facePortrait;
  const safeRozaPortrait=identity==='ロザ'&&rozaRetortLine()?'roza-comic-1':identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
- const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line)):null;
+ const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?(window.GedouPortraitStudio?.spec('roza-base-1',identity)??gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line))):null;
  // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
  const preGiftNayuta=identity==='那由多'&&!nayutaHasKanzashi(data,state);
  const bareheadedNayutaIds=new Set(['nayuta-base-1','nayuta-early-1','nayuta-early-2','nayuta-early-3','nayuta-more-1','nayuta-more-2','nayuta-more-3','nayuta-more-4','nayuta-anger-1','nayuta-anger-2','nayuta-anger-3','nayuta-anger-4','nayuta-comic-1','nayuta-comic-2','nayuta-comic-3','nayuta-comic-4']);
@@ -4165,7 +4165,7 @@ function faceOf(who){
  const bareheadedFace=preGiftNayuta?window.GedouPortraitStudio?.spec(bareheadedId,identity):null;
  const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
- const comedyRozaFace=state.c===5&&identity==='ロザ'?jessicaRozaPortrait(data[5].events[state.i]):null;
+ const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
  const assigned=comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=executiveFace??assigned??standard;
@@ -4177,7 +4177,7 @@ function faceOf(who){
  const request={key};view.request=request;
  if(box.firstElementChild?.alt!==label)box.hidden=true;
  const prepared=assigned?null:council?.preparePortrait(who);
- const pic=spec?makeFaceImage(spec,label,comedyRozaFace?artworkImage(comedyRozaFace):prepared?.status==='ready'?prepared.image:null):document.createElement('img');
+ const pic=spec?makeFaceImage(spec,label,comedyRozaFace||currentRozaFace?artworkImage(comedyRozaFace??currentRozaFace):prepared?.status==='ready'?prepared.image:null):document.createElement('img');
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
   if(view.request!==request||!box.isConnected)return;
@@ -5453,7 +5453,7 @@ function show(){
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
  if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){for(const id of ['roza-natural-3','roza-comic-3']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
- if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。'))window.GedouDedicatedDialogueCast?.warmStreet?.();
+ if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。')){window.GedouDedicatedDialogueCast?.warmStreet?.();const neutral=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(neutral)artworkImage(neutral);}
  if(awakeBedGate&&(state.c!==1||state.i!==awakeBedGate.index||directionEpoch!==awakeBedGate.epoch))cancelAwakeBedGate();
  if(l&&waitForAwakeBed())return;
  if(councilFaceGate&&(state.c!==councilFaceGate.chapter||state.i!==councilFaceGate.index||directionEpoch!==councilFaceGate.epoch))cancelCouncilFaceGate();
