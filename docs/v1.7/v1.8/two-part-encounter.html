@@ -2314,7 +2314,7 @@ factories["next/battle/entry.js"]=function(exports,use){
 const {
   COMMANDS, TIMELINE_SIZE, SHIFT_STAMINA, createBattle, canReserve, reserve, lastUnstartedAction, undoReservation,
   canShiftImpact, shiftImpact, startBattle, nextAction, nextRecovery, advanceBattle:advanceCoreBattle, fighterName:coreFighterName,
-  isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI, planRainFinalChain
+  isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI, planRainFinalChain, planEnemy
 }=use("battle/rules.js");
 const { createBattleAudio }=use("battle/audio.js");
 const { victoryFanfare,createVictoryGate }=use("next/battle/victory-fanfare.js");
@@ -2419,7 +2419,7 @@ const supplyRules=(()=>{
       const target=wave===3?(revived?Math.ceil(a.maxHp/2):a.maxHp):Math.min(a.maxHp,a.hp+(wave===1?0:Math.ceil(a.maxHp*.2)));
       const targetST=wave===3?maxStamina:Math.min(maxStamina,a.stamina+(wave===1?3:2));
       const hp=Math.max(0,target-a.hp),stamina=Math.round(Math.max(0,targetST-a.stamina)*100)/100;a.hp=target;a.stamina=targetST;
-      if(revived){a.actions=[];a.recoveryReserved=0;}return {side,hp,stamina,revived};
+      if(revived){a.actions=[];a.recoveryReserved=0;delete a.giftStunUntil;delete a.barrier;delete a.mageChargeState;delete a.previousAction;if(battle.lastHits)battle.lastHits[side]=null;}return {side,hp,stamina,revived};
     });
     return battle.finalSupply={tick:battle.tick,wave,rain:true,received,hp:received.reduce((n,a)=>n+a.hp,0),stamina:received.reduce((n,a)=>n+a.stamina,0)};
   }
@@ -3978,17 +3978,17 @@ function openingTorrentOverlay(layout,monitor,duration,valid){
   // Thin, intermittent streaks in front of the monitor, not an opaque video or a board effect.
   ctx.globalAlpha=1;
   if(mw>0&&md>0&&!reduced){
-   const left=m.left-r.left,top=m.top-r.top;
-   ctx.save();ctx.beginPath();ctx.rect(left,top,mw,md);ctx.clip();
-   for(let i=0;i<48;i++){
+   const left=m.left-r.left,top=m.top-r.top,fullH=board.bottom-m.top;
+   ctx.save();ctx.beginPath();ctx.rect(left,top,mw,fullH);ctx.clip();
+   for(let i=0;i<72;i++){
     const seed=((i*73+23)%149)/149,offset=((i*47+11)%137)/137,cycle=850+seed*1000;
     const f=((time+offset*cycle)%cycle)/cycle;
     if(f>.62)continue;
     const p=f/.62,track=((i*53+9)%127)/127,
-      hx=left+mw*(1.15+track*.55-p*2.04),hy=top+md*(-.80+track*.96+p*1.91);
+      hx=left+mw*(1.15+track*.55-p*2.04),hy=top+fullH*(-.62+track*1.60)+mw*p*1.65;
     const len=mw*(.10+.20*seed+(i%7===0?.11:0)),tailX=hx+len,tailY=hy-len*.80;
     const near=i%7===0,bright=Math.min(1,p*10,(1-p)*10),width=Math.max(1,mw*(near?.018+.012*seed:.003+.007*seed));
-    if(hx<-len+left||hx>left+mw+len||hy<top-len||hy>top+md+len)continue;
+    if(hx<-len+left||hx>left+mw+len||hy<top-len||hy>top+fullH+len)continue;
     const g=ctx.createLinearGradient(tailX,tailY,hx,hy);g.addColorStop(0,'#b7a0ff00');g.addColorStop(.27,'#8054dc28');g.addColorStop(.78,'#cfc3ffc9');g.addColorStop(1,'#fff8e8');
     ctx.globalAlpha=bright*(near?.74:.83);ctx.lineCap='round';ctx.strokeStyle=g;ctx.lineWidth=width*3.2;ctx.beginPath();ctx.moveTo(tailX,tailY);ctx.lineTo(hx,hy);ctx.stroke();
     ctx.globalAlpha=bright*.91;ctx.strokeStyle=g;ctx.lineWidth=width*.75;ctx.beginPath();ctx.moveTo(tailX,tailY);ctx.lineTo(hx,hy);ctx.stroke();
@@ -4401,7 +4401,7 @@ function emitBattleEffects(){
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
 function stepBattle() {
-  if(!openingTorrentLocked(battle))prepareInterruptAI(battle);
+  if(!openingTorrentLocked(battle)&&!battle.grid?.finalBiteReady)prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
@@ -4412,7 +4412,8 @@ function stepBattle() {
     battle.events.unshift((supply.wave===3?"アンジェ「みんな避難させたよ！」 アンジェ・メイ・コロの補給。HP・ST回復。":supply.wave===1?"武器屋・研究者からの補給。ST回復。":"親子と避難民からの支援。HP・ST回復。")+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
-    planRainFinalChain(battle);
+    if(supply.received.some(a=>a.revived)){delete battle.grid.rainChainPlan;delete battle.grid.rainChainHint;}
+    planEnemy(battle);
   }
   if(jessicaLesson&&battle.grid?.jessicaPauseCue&&battle.phase==="running"){
     battle.grid.jessicaPauseCue=false;
@@ -5862,7 +5863,7 @@ function canReserve(battle, side, commandId, destination) {
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)||battle.tick<(actor.giftStunUntil??0)) return false;
   if(["finalFight","finalBite"].includes(commandId))return side==="player"&&!!battle.grid?.finalBiteReady&&commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&finalBurnComplete(battle)&&!actor.actions.some(a=>["finalFight","finalBite"].includes(a.commandId)&&a.status==="pending");
-  if(battle.grid?.finalBiteReady)return false;
+  if(battle.grid?.finalBiteReady&&(side!=="enemy"||!["heavy","wait"].includes(commandId)))return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
   if(commandId==="nanashiHarvest"&&(!nanashiHarvestFight||side!=="enemy"||!battle.grid?.nanashiHarvestBooking))return false;
   if (commandId === "move"||commandId==="climb") {
@@ -6293,7 +6294,22 @@ function planRainFinalChain(battle){
  return claimed;
 }
 
+// Final command windows are timed, not an indefinite truce.
+function planFinalPressure(battle){
+ const grid=battle.grid,enemy=battle.enemy;
+ if(!grid?.finalBiteReady||battle.phase!=="running"||!battle.player.hp||!enemy.hp||battle.tick<(enemy.giftStunUntil??0))return;
+ const phase=grid.finalRushDone?"bite":"fight";
+ if(grid.finalPressurePhase!==phase){
+   grid.finalPressurePhase=phase;
+   for(let i=0;i<3;i++)if(!reserve(battle,"enemy","wait"))break;
+ }else if(enemy.actions.some(a=>a.status==="pending"&&a.end>battle.tick))return;
+ if(reserve(battle,"enemy","heavy",undefined,"player")){
+   const a=lastAction(enemy);a.spec={...a.spec,name:"ブーンサテライト"};a.targetSide="player";a.finalPressure=true;
+   reportGrid(battle,fighterName(battle,"enemy")+"： "+a.impact+"枠目にブーンサテライト！");
+ }else if(!enemy.actions.some(a=>a.end>battle.tick))reserve(battle,"enemy","wait");
+}
 function planEnemy(battle) {
+  if(battle.grid?.finalBiteReady){planFinalPressure(battle);return;}
   if(openingTorrentLocked(battle)&&battle.grid){
     if(!battle.enemy.actions.some(a=>a.commandId==="fire"&&a.status==="pending")&&!battle.grid.algenonOpeningReleased){
       if(reserve(battle,"enemy","fire",undefined,"player"))reportGrid(battle,"十二星の奔流をセットした。");
@@ -6386,7 +6402,7 @@ function planGridActor(battle, side) {
   const { grid } = battle;
   if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return;
   const actor = battle[side];
-  if (!actor.hp || lastAction(actor)?.end > battle.tick) return;
+  if (!actor.hp || grid[side]?.retired || lastAction(actor)?.end > battle.tick) return;
 
   const target = targetFor(battle, side);
   if (!target) return;
@@ -6474,11 +6490,16 @@ function planGridActor(battle, side) {
       if(book("wait"))return;
     }
     if(chapterTen==="pierrot"&&side==="enemy"){
-      if(battle.tick>=5&&!grid.candleReleased&&book("fire")){
+      if(battle.tick>=(grid.candleNextAt??5)&&book("fire")){
         reportGrid(battle,"ピエロがキャンドルエンドを構えた。着弾の前の枠までに、赤い予告マスの外へ！");
         return;
       }
       if(adjacent.length&&book("quick",adjacent.includes(target)?target:adjacent[0]))return;
+      const gap=p=>distance(p,grid[target]);
+      const move=pierrotSteps.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
+        .filter(p=>gap(p)<gap(from)).sort((a,b)=>gap(a)-gap(b))
+        .find(p=>canChoose("move",p)||canChoose("climb",p));
+      if(move&&reserve(battle,side,canChoose("move",move)?"move":"climb",move))return;
       if(book("wait"))return;
     }
     if(isPierrotArm(side)){
@@ -6757,7 +6778,7 @@ function spawnPierrotArm(battle,tick){
   if(!side)return;
   const boss=grid.enemy,cells=[];
   for(let y=0;y<grid.rows;y++)for(let x=0;x<grid.columns;x++){
-    const p={x,y};if(!gridSides(battle).some(id=>overlap(p,grid[id])))cells.push(p);
+    const p={x,y};if(!gridSides(battle).some(id=>id!==side&&!grid[id]?.retired&&overlap(p,grid[id])))cells.push(p);
   }
   cells.sort((a,b)=>distance(a,boss)-distance(b,boss)||((wave%2?b.y-a.y:a.y-b.y))||b.x-a.x);
   const cell=cells[0];if(!cell)return;
@@ -6777,24 +6798,35 @@ function advanceGrid(battle, tick) {
     }
     return;
   }
-  // The final blow is deliberately a player-selected three-slot action, never an automatic cutscene.
+  // Timely player-selected three-slot commands win; late input allows ordinary enemy hits.
   if(battle.grid.finalBiteReady){
-    const a=activeAction(battle.player,tick);battle.grid.roundHits=[];
-    if(a?.commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&a.status==="pending"&&a.impact===tick){
+    const grid=battle.grid,player=battle.player,enemy=battle.enemy;
+    const a=activeAction(player,tick),foe=activeAction(enemy,tick);grid.roundHits=[];
+    if(player.hp&&a?.commandId===(grid.finalRushDone?"finalBite":"finalFight")&&a.status==="pending"&&a.impact===tick){
       a.status="resolved";
-      if(!battle.grid.finalRushDone){
-        const pd=Math.max(0,battle.player.hp-1),ed=Math.max(0,battle.enemy.hp-1);
-        battle.player.hp=battle.enemy.hp=1;battle.player.stamina=battle.enemy.stamina=0;
-        battle.grid.finalRushDone=true;battle.grid.finalRushTick=tick;battle.grid.finalWear={score:FINAL_WEAR_CAP,tick};
-        battle.grid.roundHits=[{from:"enemy",to:"player",damage:pd,tick,attack:a.spec},{from:"player",to:"enemy",damage:ed,tick,attack:a.spec}];
+      if(!grid.finalRushDone){
+        const pd=Math.max(0,player.hp-1),ed=Math.max(0,enemy.hp-1);
+        player.hp=enemy.hp=1;player.stamina=enemy.stamina=0;
+        grid.finalRushDone=true;grid.finalRushTick=tick;grid.finalWear={score:FINAL_WEAR_CAP,tick};
+        grid.roundHits=[{from:"enemy",to:"player",damage:pd,tick,attack:a.spec},{from:"player",to:"enemy",damage:ed,tick,attack:a.spec}];
         for(const side of ["player","enemy"]){battle[side].actions=[];battle[side].recoveryReserved=0;}
-        reportGrid(battle,"互いに限界を迎えた。「食らいつく」を選択。");return;
+        reportGrid(battle,"互いに限界を迎えた。「食らいつく」を選択。");planFinalPressure(battle);return;
       }
-      const damage=battle.enemy.hp;battle.enemy.hp=0;battle.grid.finalBiteTick=tick;
-      battle.grid.roundHits=[{from:"player",to:"enemy",damage,tick,attack:a.spec}];battle.phase="finished";battle.outcome="勝利";
-      reportGrid(battle,"メイジはアルゲノンの喉元に食らいついた。");
+      const damage=enemy.hp;enemy.hp=0;grid.finalBiteTick=tick;
+      grid.roundHits=[{from:"player",to:"enemy",damage,tick,attack:a.spec}];battle.phase="finished";battle.outcome="勝利";
+      reportGrid(battle,"メイジはアルゲノンの喉元に食らいついた。");return;
     }
-    return;
+    const attack=attackAt(foe,tick);
+    if(attack&&foe.finalPressure&&player.hp){
+      const hit={...assessHit(attack,a,tick,false),tick,from:"enemy",to:"player"};
+      applyFinalBurnHits(battle,[hit]);const absorbed=absorbBarrier(player,tick,hit.damage);
+      if(absorbed){hit.absorbed=absorbed;hit.damage=Math.max(0,hit.damage-absorbed);}
+      player.hp=Math.max(0,player.hp-hit.damage);grid.roundHits=[hit];battle.lastHits.player=hit;
+      reportGrid(battle,fighterName(battle,"enemy")+"のブーンサテライト！ "+fighterName(battle,"player")+"に "+hit.damage+" ダメージ。");
+    }
+    finishAction(enemy,foe,tick);
+    if(!player.hp){player.actions=[];player.recoveryReserved=0;battle.phase="finished";battle.outcome="敗北";return;}
+    planFinalPressure(battle);return;
   }
   battle.grid.moveFailures={};
   battle.grid.candleCutinTick=null;
@@ -6956,7 +6988,7 @@ function advanceGrid(battle, tick) {
     actions[side].performedTarget = targets[0];
     if(rainFinalFight&&actorName(side)==="那由多"&&actions[side].commandId==="fire"&&nayutaTrained())rainFinalQuote(battle,"那由多",side,"ロザ！つないで！",tick);
     if(command.pattern==="candleEnd"){
-      battle.grid.candleReleased=true;battle.grid.candleCutinTick=tick;
+      battle.grid.candleReleased=true;battle.grid.candleNextAt=tick+10;battle.grid.candleCutinTick=tick;
       reportGrid(battle,targets.length?"ピエロのキャンドルエンド！":"ピエロのキャンドルエンド！ 範囲外へ退避した。");
     }
     if(actorName(side)==='那由多'&&actions[side].commandId==='fire'&&command.area==='fox'){
@@ -7249,7 +7281,7 @@ function advanceGrid(battle, tick) {
    for(const side of sides){
      const actor=battle[side];
      if(actor.barrier&&(actor.barrier.through<=tick||!actor.hp))delete actor.barrier;
-     if(!actor.hp)delete actor.mageChargeState;
+     if(!actor.hp){delete actor.mageChargeState;actor.actions=[];actor.recoveryReserved=0;}
    }
    if(pendingEmbers.length){
      const embers=battle.grid.nayutaEmbers??={};
@@ -7364,7 +7396,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple,planRainFinalChain});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple,planRainFinalChain,planEnemy});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';
@@ -7892,7 +7924,7 @@ function bindBattleGrid({
     if(magnetic.length)cue.dataset.fireForecast="true";
     if(nayutaRetryLesson&&battle.phase==="finished"&&["敗北","相打ち"].includes(battle.outcome))cueLabels.push("再戦ヒント：溜め中にレインのコアショット");
     else if(nayutaRetryLesson&&nayutaAttempt>1&&battle.phase==="planning")cueLabels.push("レイン：射線を通してコアショット");
-    if(chapterTen==="pierrot"&&battle.phase!=="finished"&&!patternWarnings.some(t=>t.action.spec.pattern==="candleEnd")&&!battle.grid.candleReleased)cueLabels.push("腕が2〜3枠おきに出現");
+    if(chapterTen==="pierrot"&&battle.phase!=="finished"&&!patternWarnings.some(t=>t.action.spec.pattern==="candleEnd") )cueLabels.push("腕が2〜3枠おきに出現。キャンドルエンドも再発動する");
     if(chapterTen==="secondWave"&&notices.some(n=>n.text.includes("同時強打")))cueLabels.push("同時強打 · 青の★にロザの黄「一閃」を合わせる");
     if(chapterTen==="kakuri"&&battle.phase!=="finished"&&battle.enemy.hp>0){
       const next=battle.tick+1;
