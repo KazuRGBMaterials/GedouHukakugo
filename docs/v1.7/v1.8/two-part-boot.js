@@ -3750,7 +3750,7 @@ const storyBeats={
  findAfter:'回想｜幼いレインは、その少年のそばにしゃがみ込んだ。',
  funeral:'回想｜母の棺にすがった幼いレインは、長いあいだ顔を上げなかった。',
  rozaRain:rozaSilentRecollection,
- rozaEnd:'回想｜',
+ rozaEnd:'メイジ｜彼の行動は引き続き観察が必要だ。',
  accident:'回想｜レインの前に、リリの背があった。',
  sleep:'回想｜小さなラボで、リリは生命維持装置につながれた。'
 };
@@ -3770,7 +3770,8 @@ if(reordered){
  const end3=data[3].events.length;data[3].events.push(storyBeats.funeral);data[3].origin.push(null);data[3].directions.push(window.GedouDirection.normalize({effect:'dim'}));
  altIllustrations.set('3.'+end3,['14','リタの葬儀']);
  // The discovery and silent recollection are now independent dialogue rows.
- replaceStory(4,'メイジ｜…………。彼の判断基準については',storyBeats.rozaEnd);
+ const rozaEndAt=replaceStory(4,'メイジ｜…………。彼の判断基準については',storyBeats.rozaEnd);
+ data[4].directions[rozaEndAt]=window.GedouDirection.normalize({...data[4].directions[rozaEndAt],visualOnly:false,expression:'neutral',facePortrait:'mage-base-1'});
  replaceStory(7,'隔壁｜片方はシェルターの外へ通じている。', 'メイジ｜手前の扉なら、六百ニュートンまでは蝶番がもつ。奥の扉は、押しても開く構造ではない。');
 }
 
@@ -5515,7 +5516,7 @@ function show(){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
  }
- if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=true;}
+ if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=false;}
  if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
