@@ -3614,7 +3614,7 @@ const rainStreetArrival='街路｜追手を退けた後、遅れてレインが�
  c.timelineCast[at]=['メイジ','ロザ','レイン'];
 }
 // The pursuer backs down before Roza's comic retort.
-const streetWarning='レイン｜引きなさい。この距離から外した事は一度もないわよ。',streetSurrender='追手｜……まっ　待て！';
+const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン｜引きなさい。この距離から外した事は一度もないわよ。',streetSurrender='追手｜……まっ　待て！';
 {
  const c=data[4],at=c.events.indexOf('ロザ｜銃刀法違反んんん！');
  if(at<1||c.events[at-1]!=='街路｜レインは銃を取り出した。')throw Error('銃を構える場面の位置が見つかりません');
@@ -3629,6 +3629,11 @@ const streetWarning='レイン｜引きなさい。この距離から外した�
  c.directions[at+2]=window.GedouDirection.normalize({...c.directions[at+2],expression:'surprise',facePortrait:'roza-early-2'});
  const ownership=c.events.indexOf('ロザ｜あなたが彼の所有者か？');
  if(ownership>=0)c.directions[ownership]=window.GedouDirection.normalize({...c.directions[ownership],expression:'neutral',facePortrait:'roza-base-1'});
+ const join=c.events.indexOf(rainStreetArrival),arrival=c.events.indexOf(streetEntranceRow),reflection=c.events.indexOf('ロザ｜……俺が元々したかったことってこういうことだったよな');
+ if(reflection<0||join<=reflection||arrival<=join||arrival>=at)throw Error('追手の再登場位置が見つかりません');
+ for(let i=reflection;i<join;i++)c.timelineCast[i]=['メイジ','ロザ'];
+ for(let i=join;i<arrival;i++)c.timelineCast[i]=['ロザ','メイジ','レイン'];
+ for(let i=arrival;i<=at+1;i++)c.timelineCast[i]=['ロザ','メイジ','レイン','追手'];
 }
 // Author staging: Roza remains alone until the actual rescue; Koro is only shown after discovery.
 {
@@ -3897,9 +3902,9 @@ const frameStoryImages=new Set();let storyLoadingNav=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
- if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine())){
+ if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine()||streetEntranceLine())){
   const advance=$('nav')?.querySelector('button:last-child');
-  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:820);
+  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:820);
  }
 }
 function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
@@ -4609,6 +4614,9 @@ let titleCharacters=[];
 const puppetMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const rozaRetortLine=()=>state?.c===4&&speaker==='ロザ'&&/^銃刀法違反ん{2,}[！!]+$/.test(line);
 const warningExitLine=()=>state?.c===4&&speaker==='ロザ'&&line==='誰だよ！？';
+const streetEntranceLine=()=>state?.c===4&&data[4].events[state.i]===streetEntranceRow;
+const STREET_ENTRANCE_MS=580;
+const streetEntryProgress=(age,reduced)=>reduced?1:Math.max(0,Math.min(1,age/STREET_ENTRANCE_MS));
 const WARNING_EXIT_DELAY=100,WARNING_EXIT_MOTION=600,WARNING_EXIT_MS=WARNING_EXIT_DELAY+WARNING_EXIT_MOTION;
 const warningExitProgress=(age,reduced)=>reduced?1:Math.max(0,Math.min(1,(age-WARNING_EXIT_DELAY)/WARNING_EXIT_MOTION));
 let rozaRetortSheet=null;
@@ -4797,18 +4805,20 @@ function cast(t){
  const departAge=Math.max(0,t-puppetStart),departP=puppetMotion.matches?1:Math.min(1,departAge/1150);
  const protectStart=c===6?data[6].events.indexOf('レイン｜されど、空の深さを知る。'):-1,protectEnd=c===6?data[6].events.indexOf('円卓の間｜ドガァン！'):-1;
  const rainProtectFormation=mode==='dialogue'&&c===6&&protectStart>=0&&protectEnd>protectStart&&state.i>=protectStart&&state.i<protectEnd;
- const streetStart=c===4?data[c].events.indexOf('ロザ｜あなたが彼の所有者か？'):-1;
+ const streetStart=c===4?data[c].events.indexOf(rainStreetArrival):-1;
+ const streetEntranceAt=c===4?data[c].events.indexOf(streetEntranceRow):-1;
  const streetEnd=c===4?data[c].events.indexOf(streetSurrender):-1;
  const streetGagEnd=c===4?data[c].events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。'):-1;
  const streetConfrontation=mode==='dialogue'&&streetStart>=0&&state.i>=streetStart&&state.i<=streetEnd;
  const streetAftermath=mode==='dialogue'&&streetEnd>=0&&state.i>streetEnd&&state.i<=streetGagEnd;
+ const streetEntering=streetConfrontation&&streetEntranceLine(),streetBeforeArrival=streetConfrontation&&state.i<streetEntranceAt;
  const fleeingPursuer=streetConfrontation&&data[c].events[state.i]===streetSurrender;
  const warningExit=mode==='dialogue'&&warningExitLine();
  const streetSwap=streetAftermath&&rozaRetortLine();
  const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
  const streetShrug=streetAftermath&&state.i===streetGagEnd;
  const rozaDogTogether=mode==='dialogue'&&c===4&&(data[c].events[state.i]?.startsWith('勝手口｜天井裏で見つけたコロを抱き')||data[c].events[state.i]==='ロザ｜お前が臆病でよかったよ。');
- const names=(rozaDogTogether?['ロザ','コロ']:streetConfrontation?['ロザ','メイジ','レイン','追手']:streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
+ const names=(rozaDogTogether?['ロザ','コロ']:streetConfrontation?(streetBeforeArrival?['ロザ','メイジ','レイン']:['ロザ','メイジ','レイン','追手']):streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
  const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
@@ -4846,6 +4856,7 @@ function cast(t){
   ctx.save();
   if(flee>0){ctx.translate(flee*180,-Math.abs(Math.sin(flee*18))*5);}
   if(warningP>0){ctx.translate(warningP*218,-Math.abs(Math.sin(warningP*24))*3);}
+  if(streetEntering&&n==='追手'){const p=streetEntryProgress(t-puppetStart,puppetMotion.matches),remain=(1-p)*(1-p);ctx.translate(145*remain,-Math.abs(Math.sin(p*24))*3*Math.sin(Math.PI*p));}
   if(departure&&n==='那由多'){ctx.translate(190*departP,-Math.abs(Math.sin(departAge/95))*3);ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+w/2+6,45+Math.sin(departAge/160)*3);}
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
@@ -4864,7 +4875,7 @@ function cast(t){
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
-  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン'||warningExit&&n==='追手')?null:puppetPose(t,n,names,c);
+  const puppet=(riding&&n==='ロザ'||streetSwap||streetShrug&&n==='レイン'||(warningExit||streetEntering)&&n==='追手')?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=dialogueWidth(n),spriteH=(h-17)*dialogueHeight(n);
@@ -5456,6 +5467,7 @@ function show(){
  if(state.c===4&&l===streetSurrender&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},1320);}
  if(state.c===4&&rozaRetortLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},820);}
  if(state.c===4&&warningExitLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},WARNING_EXIT_MS);}
+ if(state.c===4&&streetEntranceLine()&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},STREET_ENTRANCE_MS);}
  if(replayBarrierIndex>=0)nav.append(btn('演出をもう一度',()=>{state.i=replayBarrierIndex;state.point=0;show()}));
  const cut=state.c===6&&l===nanashiStompRow?'nanashi-stomp':state.c===4&&l==="勝手口｜ロザはコロを抱き、背中でかばった。サイボーグの拳をまともに受け、膝をつく。それでもコロを離さない。致命的な追撃が振り下ろされる寸前、メイジとレインが割って入った。"?'dog':state.c===6&&l==='円卓の間｜ヘルオルが那由多に向けて発砲した。'?'barrier':state.c===6&&l==='円卓の間｜レインはヘルオルに向けて発砲した。'?'rain-shot':null;
  if(cut){
