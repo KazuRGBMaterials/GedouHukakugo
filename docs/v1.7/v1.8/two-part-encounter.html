@@ -2105,10 +2105,10 @@ function finalTiltCamera({width,height,viewportWidth,viewportHeight,columns,rows
  return {scale,x:(a.x+b.x)/2*scale,y:(a.y+b.y)/2*scale};
 }
 // Six-executive tuning is isolated from the Algenon duel and all shared encounters.
-const SIX_BASE_HP=310;
+const SIX_BASE_HP=135; // Same base HP as ordinary Mage battles; only actual sacrifices increase it.
 const SIX_EXECUTIVE_HP=Object.freeze({enemy:180,enemy2:155,enemy3:210,enemy4:165,enemy5:190,enemy6:160});
-const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*Math.max(ids.length?3.4:1,1+.65*ids.length);
-const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*Math.max(ids.length?2.2:1,1+.25*ids.length);
+const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.65*ids.length);
+const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
 const forgottenFighterName=(b,side)=>{const f=finalBurnState(b);if(side==="player"&&f?.used.includes("ep01"))return "[Null]";if(side==="enemy"&&f?.duel&&f.used.includes("algenon"))return "Unknown";return null;};
@@ -2173,7 +2173,7 @@ function initializeFinalBurn(b){
  const allowed=FINAL_BURNS.filter(x=>duel||x.sense||x.id.startsWith("ep")&&x.id!=="ep01").map(x=>x.id);
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
  const power=finalBurnFactor(used),baseHp=sixFight?SIX_BASE_HP:b.player.maxHp;
- b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:Math.max(1,used.length),newCount:0,baseHp,baseStamina:MAX_STAMINA};
+ b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:Math.max(2,used.length),newCount:0,baseHp,baseStamina:MAX_STAMINA};
  if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
@@ -2745,7 +2745,7 @@ if(hearingLine){
  if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();warmTimelineMontage();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：感覚・エピソードから一つだけ、戦闘中いつでも焚べられる。';
+ hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：感覚・エピソードから最大2つ、戦闘中いつでも焚べられる。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
@@ -3131,7 +3131,7 @@ const algenonBurnUI=burnFight?(()=>{
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
   owner=battle;chosen=null;burning=false;finalMoment=false;resetBalanceConfirm();ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume)pauseClock(false,true);
-  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"感覚・エピソードから一つだけ選ぶ。";
+  choiceText.textContent=finalDuel?"思い出を火にくべろ。":"感覚・エピソードから選ぶ。最大2つ。";
   const f=finalBurnState(battle);category=defaultBurnSection(f);
   cursor=0;refresh();dialog.showModal();showIntro();scroll.scrollTop=0;render();
  };

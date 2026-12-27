@@ -45,7 +45,8 @@ add('battle',authored('algenon-finale','十二星の残火（アルゲノン決�
 // Same author-owned MP3 and loop points as Rain's live game finale; no secondary attenuation.
 add('battle',authored('rain-finale','ラストバトル（私たちの世界）','rainFinale',{start:39.58199546485261,end:186.556462585034}));
 add('field',track('shrine','Veiled Shrine（既存曲）',()=>new URL('../assets/audio/veiled-shrine-loop.wav',location.href).href));
-for(const name of scoreNames){const score=scoreFor(name);if(score)add('field',track('field-'+name,name,()=>scoreURL(score,window),true))}
+for(const name of scoreNames){const score=scoreFor(name);if(score)add('field',track('field-'+name,name==='一本道・百の影'?name+'（旧フィールド曲）':name,()=>scoreURL(score,window),true))}
+add('field',authored('hundred-shadows-field','影の戦列（一本道・百の影）','hundredShadows'));
 for(const [id,label] of [['start','戦闘開始'],['heavyWarning','強打予告'],['fireWarning','火炎予告'],['yellow','黄攻撃'],['blue','青攻撃'],['red','赤攻撃'],['damage','被弾'],['critical','クリティカル'],['dodge','回避'],['guard','防御'],['clash','相殺'],['recover','回復'],['victory','勝利ファンファーレ'],['defeat','敗北'],['draw','相打ち']]){
  const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{await se.unlock();se.play(id);describe('効果音：'+label)}catch(e){describe('効果音再生失敗：'+e.message,true)}};$('effects').append(b)
 }
