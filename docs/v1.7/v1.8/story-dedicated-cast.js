@@ -139,7 +139,7 @@
    // Draw an entire existing directional body (including its own head and neck).
    const im=imageFor(rainBunFieldPack);
    if(im.naturalWidth!==1024||im.naturalHeight!==720)return false;
-   const col=action==='rain-look-right'||reduced?2:age<75?0:age<145?1:2,k=Math.min(width/62,height/105);
+   const col=action==='rain-look-right'||reduced?2:age<75?0:age<145?1:2,k=action==='rain-look-right'?Math.min(width/82,height*.89/105):Math.min(width/62,height/105);
    ctx.save();ctx.imageSmoothingEnabled=false;
    ctx.drawImage(im,col*128,0,128,144,cx-64*k,feet-120*k,128*k,144*k);
    ctx.restore();return true;
