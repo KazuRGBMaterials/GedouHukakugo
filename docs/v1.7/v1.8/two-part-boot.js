@@ -3510,7 +3510,7 @@ const mageNameReturnedLine='ローブの人影｜彼がメイジ……';
  rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','ローブの人影'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Tamer-name';});
 }
 // Author 12/27: Algenon's offer is a deliberate false choice before the final battle.
-const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまらん男だな。興が失せた。\nだが約束は守ってやろう。｜いいえ｜戦闘開始';
+const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまらん男だな。興が削がれた。\nだが約束は守ってやろう。｜いいえ｜戦闘開始';
 {
  const c=data[13],at=c.events.findIndex(row=>row.startsWith('!アルゲノン｜')&&row.endsWith('｜last'));
  if(at<1||c.events[at-1]!=='狭間｜しばらく動かなかった。残された道はひとつだった。')throw Error('アルゲノンの選択位置が見つかりません');
