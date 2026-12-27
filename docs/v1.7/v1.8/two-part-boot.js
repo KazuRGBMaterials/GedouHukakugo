@@ -2987,7 +2987,7 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
  if(walk<0)throw Error('Awakening walk anchor missing');
  const narrationBed={
   'まぶたを押し上げる。青い髪が、視界いっぱいに広がった。':'まぶたを押し上げる。ベッドに横たわったまま、腕や身体に繋がったケーブルを感じた。すぐ傍らに、青い髪の女性がいた。',
-  '首に回された腕が震えている。動くと、この人の顔が見えなくなる。':'ベッドの傍らに身を寄せたレインの手が震えている。身体にはまだ、いくつもの機器が繋がっている。',
+  '首に回された腕が震えている。動くと、この人の顔が見えなくなる。':'ベッドの傍らに身を寄せた女性の手が震えている。身体にはまだ、いくつもの機器が繋がっている。',
   '腕がほどけた。彼女は濡れた頬を拭い、さっきまで私を見ていた目で、計器を見た。':'彼女はゆっくり身を起こし、濡れた頬を拭うと、ベッド脇の計器へ目を向けた。',
   'レインはゆっくり腕を離す。その目から、先ほどまでの温かさが消えていった。':'レインはゆっくり手を離す。その目から、先ほどまでの温かさが消えていった。'
  };
@@ -3675,13 +3675,20 @@ function beforeMageNaming(chapter,i){
  const namedAt=chapter.events.findIndex(e=>/^レイン｜.*メイジ.*そう呼ぶわ/s.test(e));
  return namedAt<0||i<=namedAt;
 }
+// Keep the internal Rain identity for art and character behavior, reveal only after her introduction.
+function beforeRainNaming(chapter,i){
+ if(chapter?.id!==1)return false;
+ const namedAt=chapter.events.findIndex(e=>e.startsWith('レイン｜私よ。レイン。'));
+ return namedAt>=0&&i<=namedAt;
+}
 function speakerLabel(chapter,i,name){
+ if(name==='レイン'&&beforeRainNaming(chapter,i))return '青い髪の女性';
  if(chapter?.id===13){const text=chapter.events[i]||"";if(name==='狭間'&&text.includes('最後の一人が無言で武器を展開した。'))return '九龍（クーロン）';return window.GedouExecutiveCast?.speakerName(name,text)??name;}
  return name==='メイジ'&&beforeMageNaming(chapter,i)?'':name;
 }
 function awakeningCaption(chapter,i,label){
  return beforeMageNaming(chapter,i)&&label==='医療ベッドで目覚めるメイジと傍らのレイン'
-  ?'医療ベッドでの目覚めと、傍らのレイン':label;
+  ?(beforeRainNaming(chapter,i)?'医療ベッドでの目覚めと、傍らの青い髪の女性':'医療ベッドでの目覚めと、傍らのレイン'):label;
 }
 // Data-driven authoring for the actual current build. The source timeline stays canonical;
 // replacements affect display or battle parameters; new events are linked after an existing row.
@@ -5069,6 +5076,7 @@ function runAuthorExtras(list,complete){
 }
 function playDirectionSE(id){if(audible&&ac?.state==='running')window.GedouStoryEffects.direction(ac,ac.destination,id);}
 function storyMemoryText(text){
+ if(text==='レイン'&&state&&beforeRainNaming(data[state.c],state.i))return '青い髪の女性';
  if(typeof text!=="string"||rainRoute||!state||state.c<13)return text;
  // The erased name remains absent beyond victory. Only the hooded observer's
  // spoken recognition releases the display alias; the burn data stays intact.
