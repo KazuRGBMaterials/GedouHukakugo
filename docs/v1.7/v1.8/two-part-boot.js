@@ -3665,6 +3665,10 @@ const jessicaComedyRows=[
 {
  const c=data[5],i=c.events.indexOf('ジェシカ｜アタシハ女ダ。ヤッパお前嫌イ。'),at=i+1;
  if(i<0)throw Error('ジェシカの会話の位置が見つかりません');
+ const rozaAt=c.events.indexOf('ロザ｜……お前男なのか？');
+ if(rozaAt<0||rozaAt>=i)throw Error('ロザの台詞の位置が見つかりません');
+ c.events[rozaAt]='ロザ｜お前ほどの男が言うならそうなんだろう……でも那由多は大丈夫だよ';
+ c.directions[rozaAt]=window.GedouDirection.normalize({...c.directions[rozaAt],expression:'neutral',facePortrait:'roza-base-1'});
  const n=jessicaComedyRows.length,remap=k=>k>=at?k+n:k;
  c.rev44Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,k)=>[k,remap(k)]));
  for(const key of ['priorIndex',...Array.from({length:43},(_,k)=>'rev'+(k+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([k,v])=>[k,remap(v)]));
