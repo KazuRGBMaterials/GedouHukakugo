@@ -3526,7 +3526,7 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
 {
  const c=data[13],anchor='メイジ｜私がここで退けば、私たちの過去はどうなる。',at=c.events.indexOf(anchor)+1;
  if(at<1||c.events[at]!=='狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。')throw Error('代理戦争の説明位置が見つかりません');
- const rows=['アルゲノン｜これは、互いの世界の存亡をかけた代理戦争だ。','アルゲノン｜私が勝てばお前の世界が消える。お前が勝てば、私の世界が消える。','アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな'];
+ const rows=['アルゲノン｜これは、互いの世界の存亡をかけた代理戦争だ。','アルゲノン｜私が勝てばお前の世界が消える。\nお前が勝てば、私の世界が消える。\n……負けんがね。','アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな'];
  const remap=i=>i>=at?i+rows.length:i;
  for(const key of ['priorIndex',...Array.from({length:37},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
@@ -3826,7 +3826,7 @@ function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(ra
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=algenontone1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=torrentoverlap1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
