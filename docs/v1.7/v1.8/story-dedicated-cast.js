@@ -166,7 +166,7 @@
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
    const dy=feet-209*k;
-   if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
+   if(chapter===4&&['rain-look-right','rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
     // Borrow the actual right-looking head from the approved confrontation sprite.
     const head=imageFor(rainProtect);
     if(head.naturalWidth!==W*2||head.naturalHeight!==H){ctx.restore();return false;}
@@ -181,7 +181,7 @@
     if(angle>0.001){
      ctx.save();ctx.translate(94,103);ctx.rotate(angle);ctx.translate(-94,-103);ctx.beginPath();trace(ctx,arm);ctx.clip();
      ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
-    }else ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);
+    }else if(armed)ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);
     ctx.restore();
    }else{
     ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
