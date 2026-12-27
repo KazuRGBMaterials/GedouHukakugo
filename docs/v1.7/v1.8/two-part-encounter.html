@@ -3358,12 +3358,26 @@ async function mageCutinAsset(name,key){
  }
  return loadCutinAsset(name,key);
 }
+// Dedicated Patze illustration (presentation only; no command or damage changes).
+let patzeRippleArt=null;
+function loadPatzeRippleArt(){
+ if(patzeRippleArt)return patzeRippleArt;
+ const p=new Promise((resolve,reject)=>{
+  const im=new Image();im.decoding="async";im.alt="パッツェのリップルレーザー";
+  const timer=setTimeout(()=>reject(Error("Patze cut-in art timeout")),3500);
+  im.onload=()=>{clearTimeout(timer);resolve(im);};
+  im.onerror=()=>{clearTimeout(timer);reject(Error("Patze cut-in art unavailable"));};
+  im.src=new URL("./story-assets/patze-ripple-laser-1227.png?v=1227",location.href).href;
+ });
+ patzeRippleArt=p;p.catch(()=>{if(patzeRippleArt===p)patzeRippleArt=null;});return p;
+}
 function preloadCutinArt(){
  if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
+ if(active.has('パッツェ'))loadPatzeRippleArt().catch(()=>{});
  // Keep independent original references for characters not covered by the four new sets.
  for(const name of active){
   if(hasAssignedCutins(name))continue;
@@ -4161,6 +4175,16 @@ function presentBattleTick(processed,done){
    const storm=makeAlgenonStarStorm({finale:false});display(storm.canvas);audio.play("fireWarning");
    storm.start(valid,cue=>{if(cue==="impact"){audio.play("clash");}else if(cue==="orbit")audio.play("fireWarning");});
    later(()=>{storm.stop();show();},storm.duration);return;
+  }
+  if(name==="パッツェ"&&entry.id==="fire"){
+   display(message('パッツェ：カットイン準備中'));
+   let picture;
+   try{picture=await loadPatzeRippleArt();}
+   catch(e){console.warn(e);picture=cutinArt(name);}
+   if(!valid()){discard();return;}
+   display(picture);
+   if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)picture.animate?.([{opacity:.4,transform:"scale(1.04)"},{opacity:1,transform:"scale(1)"}],{duration:210,easing:"ease-out"});
+   later(show,1000);return;
   }
   const plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
