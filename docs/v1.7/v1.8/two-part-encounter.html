@@ -1776,6 +1776,7 @@ function characterCommand(name,id,base,side){
  if(tachibanaDuel&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.max(1,Math.round(d.damage*.35))};
  if(rainFinalFight&&side==="enemy"&&d.damage>0)d={...d,damage:Math.round(d.damage*RAIN_LAST_BOSS_ATTACK)};
  if(rainFinalFight&&side==="enemy"&&id==="heavy")return {...d,id,name:"集中砲撃",range:6};
+ if(modifiedJessicaFight&&side==="enemy"&&id==="fire")return {...d,id,name:"魔改造ミサイル",pattern:"modifiedJessicaMissiles"};
  if(side==="enemy"&&id==="fire"&&hellorPattern){
    return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3};
  }
@@ -1803,7 +1804,8 @@ const moveNames={
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'居合い',jumpSlash:'落月斬'},
  那由多:{quick:'ビンタ',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
  パッツェ:{quick:'レーザー（1基）',heavy:'レーザー（3基集中）',fire:'リップルレーザー',jumpSlash:'空中攻撃'},
- ヘルオル:{quick:'銃撃',heavy:'重兵器',fire:'蹂躙する人知',jumpSlash:'強襲'}
+ ヘルオル:{quick:'銃撃',heavy:'重兵器',fire:'蹂躙する人知',jumpSlash:'強襲'},
+ 改造機体:{fire:'魔改造ミサイル'}
 }
 const practice=parent.shakudo.freeVersus===true&&!parent.shakudo.networkVersus?parent.shakudo.practice:null;
 const fieldEncounter=parent.shakudo.fieldEncounter||null;
@@ -1990,6 +1992,7 @@ const kakuriHeading=(from,to)=>{
 const kakuriArrow=({x,y})=>[["↖","↑","↗"],["←","·","→"],["↙","↓","↘"]][y+1][x+1];
 
 const authoredLateBattle=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
+const modifiedJessicaFight=authoredLateBattle&&parent.shakudo.c===9&&parent.shakudo.event[0]==="改造機体";
 const nanashiHarvestFight=authoredLateBattle&&parent.shakudo.c===6&&parent.shakudo.event[0]==="ナナシ";
 const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
 const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
@@ -2453,14 +2456,14 @@ const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const authoredFallback=new Map();
-const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"]]);
+const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"],["改造機体","ジェシカ"]]);
 const actorVisual = (side, state) => {
   if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
   if(who===CENTAUR&&centaurRules)return centaurRules.graphics;
   if(isPierrotArm(side))return pierrotArmArt;
-  if(visualSelect?.value==="legacy"){
+  if(visualSelect?.value==="legacy"&&who!=="改造機体"){
     if(side==="player"&&characterSelect?.value){
       const selected=battleContent.registry.get("characters",characterSelect.value)?.graphics;
       if(selected)return selected;
@@ -5194,6 +5197,7 @@ function patternAxis(origin,target){
   return Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
 }
 function stagePatternCells(grid,origin,spec,axis){
+  if(spec?.pattern==="modifiedJessicaMissiles")return Array.from({length:grid.columns*grid.rows},(_,i)=>({x:i%grid.columns,y:Math.floor(i/grid.columns)}));
   if(spec?.pattern==="candleEnd"){
     if(!origin)return [];
     const radius=2,cells=[];
@@ -6206,6 +6210,10 @@ function planGridActor(battle, side) {
       return;
     }
     reserve(battle,side,"wait");return;
+  }
+  // Modified Jessica uses a telegraphed all-party missile attack; common hit and guard rules still apply.
+  if(modifiedJessicaFight&&side==="enemy"&&battle.tick>=(actor.modifiedMissileNext??0)&&canChoose("fire")&&reserve(battle,side,"fire",undefined,target)){
+    actor.modifiedMissileNext=battle.tick+8;actor.previousAction="fire";actor.decision=(actor.decision??0)+1;return;
   }
   // Introduce the readable wind-up once it can actually threaten the party.
   // After that Hellor and the machine still use their established planner.
@@ -7646,7 +7654,7 @@ function bindBattleGrid({
     const analyzerReady=cyborgLesson&&(battle.grid.analysis?.enemy??-1)>=battle.tick+1&&battle.phase==="running";
     const cyborgWindup=cyborgLesson&&battle.phase!=="finished"&&battle.enemy?.hp>0&&battle.enemy.actions.find(a=>a.status==="pending"&&a.spec?.cyborgHeavy&&a.impact>battle.tick);
     const cueLabels=patternWarnings.map(({action})=>
-      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="candleEnd"?"赤い範囲の外へ！":action.spec.pattern==="giantSweep"?"正面帯から離れる":"範囲外へ／ロザの青を同じ★へ"}`);
+      `${action.impact}枠目★ ${action.spec.name}：${action.spec.pattern==="candleEnd"?"赤い範囲の外へ！":action.spec.pattern==="giantSweep"?"正面帯から離れる":action.spec.pattern==="modifiedJessicaMissiles"?"全体攻撃：防御・回避、または青技を同じ★へ":"範囲外へ／ロザの青を同じ★へ"}`);
     const comingHarvest=battle.enemy?.actions.find(a=>a.status==="pending"&&a.commandId==="nanashiHarvest"&&a.impact>battle.tick);
     if(comingHarvest)cueLabels.unshift(`${comingHarvest.impact}枠目★ ${NANASHI_HARVEST}：隣接のみ。離脱・回避・防御！`);
     if(patternWarnings.length||comingHarvest)cue.dataset.fireForecast="true";
@@ -8378,7 +8386,7 @@ function bindGridMotion(layer, {
       node.toggleAttribute('data-mob-pending',!!graphics?.hdMob&&!!window.GedouMobArt?.loading(node.dataset.actor));
       node.classList.toggle("grid-unit-down", battle[side].hp === 0);
       node.dataset.stance = next?.status === "pending" ? next.commandId : "";
-      const namedActor=node.dataset.actor;
+      const namedActor=node.dataset.actor==='改造機体'?'ジェシカ':node.dataset.actor;
       const poseHeading=mood==='cheer'&&!rainFinalAim?victoryHeading(namedActor):null;
       node.dataset.victory=poseHeading?'pose':mood;
       const presentation=spriteContext(side);
@@ -8424,7 +8432,7 @@ function bindGridMotion(layer, {
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
             if(!mageCharge)playAction(unit,command.commandId==="barrier"?"guard":command.commandId,facing);else node.dataset.acting="charge";
-            if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,copiedMotion||command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,node.dataset.actor,battle.tick);
+            if(stepped&&!authoredVisible&&battle[side].hp>0)playStepped(unit,copiedMotion||command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,namedActor,battle.tick);
           }
         }
         if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
