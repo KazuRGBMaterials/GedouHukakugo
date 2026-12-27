@@ -15,6 +15,37 @@ function crash(ac,dest){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(dest);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
+// Dedicated invasion cue: thin, brittle glass, a sharp fracture and irregular falling shards.
+const glassBuffers=new WeakMap();
+function glassBreak(ac,dest){
+ let b=glassBuffers.get(ac);
+ if(!b){
+  const rate=ac.sampleRate,duration=.94,length=Math.round(rate*duration),v=new Float32Array(length),tau=Math.PI*2;
+  let seed=48271;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  let previous=0;
+  for(let i=0;i<length;i++){
+   const t=i/rate,n=rand()*2-1,high=(n-previous*.86)*.55;previous=n;
+   // Initial sharp break; a little low impact grounds it without a heavy boom.
+   const attack=Math.min(1,t/.0008),fracture=high*.82*Math.exp(-t*34)+Math.sin(tau*245*t)*.10*Math.exp(-t*49);
+   v[i]=attack*fracture;
+  }
+  for(let j=0;j<52;j++){
+   const r=rand(),start=j<20?r*.085:.05+Math.pow(r,1.6)*.73,at=Math.round(start*rate);
+   const hz=Math.min(rate*.36,1450+rand()*6450),amp=(.045+rand()*.11)*(1-start*.8),decay=34+rand()*105;
+   const phase=rand()*tau,span=Math.min(length-at,Math.round(rate*Math.min(.19,6/decay)));
+   let last=0;
+   for(let i=0;i<span;i++){
+    const t=i/rate,n=rand()*2-1,hi=(n-last)*.5;last=n;
+    const env=Math.min(1,(t+.00018)/.00065)*Math.exp(-decay*t);
+    v[at+i]+=amp*env*(.68*Math.sin(tau*hz*t+phase)+.23*Math.sin(tau*hz*.773*t+phase*.7)+.32*hi*Math.exp(-t*130));
+   }
+  }
+  let peak=0;for(let i=0;i<length;i++){v[i]=Math.tanh(v[i]*1.48)*Math.min(1,(length-i-1)/(rate*.018));peak=Math.max(peak,Math.abs(v[i]));}
+  b=ac.createBuffer(1,length,rate);const dst=b.getChannelData(0),gain=.9/Math.max(peak,.01);
+  for(let i=0;i<length;i++)dst[i]=v[i]*gain;glassBuffers.set(ac,b);
+ }
+ const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=b;gain.gain.value=.92;src.connect(gain).connect(dest);src.start();return src;
+}
 function firework(ac,dest){
   const rate=ac.sampleRate,length=Math.round(rate*2.85),b=ac.createBuffer(1,length,rate),v=b.getChannelData(0),tau=2*Math.PI;
   let seed=21845;function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;}
@@ -51,5 +82,5 @@ function stomp(ac,dest,boom,index=0){
 function engine(ac,dest){const start=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
    o.type='sawtooth';o.frequency.setValueAtTime(49,start);o.frequency.exponentialRampToValueAtTime(89,start+.65);o.frequency.exponentialRampToValueAtTime(37,start+1.2);f.type='lowpass';f.frequency.value=205;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(.13,start+.38);g.gain.exponentialRampToValueAtTime(.001,start+1.35);o.connect(f).connect(g).connect(dest);o.start();o.stop(start+1.38);}
 function direction(ac,dest,id){if(id==='bell'){note(ac,dest,784,.24);note(ac,dest,1175,.48,.08);}else if(id==='impact')crash(ac,dest);else if(id==='alert'){note(ac,dest,740,.12);note(ac,dest,740,.12,.23);}else if(id==='step'){note(ac,dest,105,.10);note(ac,dest,78,.12,.19);}}
-g.GedouStoryEffects=Object.freeze({note,crash,firework,stomp,engine,direction});
+g.GedouStoryEffects=Object.freeze({note,crash,glassBreak,firework,stomp,engine,direction});
 })(window);

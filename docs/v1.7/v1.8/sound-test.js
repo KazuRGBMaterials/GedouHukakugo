@@ -62,6 +62,7 @@ for(const [id,label] of [['finalStance','構える（ザッ）'],['burnReject','
 effectButton('special-effects','refusal','アルゲノンへの拒絶（シャキン）',()=>fileEffect('./refusal-shing.mp3?v=1227',.9));
 async function scenarioEffect(id,epoch){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio 非対応');storyContext??=new C();if(storyContext.state!=='running')await storyContext.resume();if(epoch!==fxEpoch)return;const g=storyContext.createGain();g.gain.value=seVolume();g.connect(storyContext.destination);storyOutputs.add(g);const fx=window.GedouStoryEffects,a=storyContext;
  if(['bell','alert','step','impact'].includes(id))fx.direction(a,g,id);
+ else if(id==='invasion-glass')fx.glassBreak(a,g);
  else if(id==='firework')fx.firework(a,g);
  else if(id==='engine')fx.engine(a,g);
  else if(id==='boom')fx.stomp(a,g,true);
@@ -75,7 +76,7 @@ async function scenarioEffect(id,epoch){const C=window.AudioContext||window.webk
  else if(id==='rain-shot')fx.note(a,g,101,.13);
  setTimeout(()=>{if(storyOutputs.delete(g))try{g.disconnect()}catch{}},3200);
 }
-for(const [id,label] of [['bell','鐘'],['alert','警告音'],['step','足音'],['impact','衝撃・侵入'],['firework','花火'],['engine','ロザのバイク'],['fox-arrival','那由多の帰還'],['boom','爆発（ドガァン）'],['stomp','踏みつけ'],['gun','発砲'],['barrier','バリア展開'],['ricochet','跳弾'],['cut-hit','打撃（会話カット）'],['cut-block','防御（会話カット）'],['rain-shot','レインの射撃']])effectButton('story-effects',id,label,epoch=>scenarioEffect(id,epoch));
+for(const [id,label] of [['bell','鐘'],['alert','警告音'],['step','足音'],['impact','衝撃（共通）'],['invasion-glass','侵入体登場（ガシャーン）'],['firework','花火'],['engine','ロザのバイク'],['fox-arrival','那由多の帰還'],['boom','爆発（ドガァン）'],['stomp','踏みつけ'],['gun','発砲'],['barrier','バリア展開'],['ricochet','跳弾'],['cut-hit','打撃（会話カット）'],['cut-block','防御（会話カット）'],['rain-shot','レインの射撃']])effectButton('story-effects',id,label,epoch=>scenarioEffect(id,epoch));
 $('play').onclick=()=>playTrack(selected);$('pause').onclick=()=>{halt(false);describe(selected?'一時停止：'+selected.label:'一時停止')};$('stop').onclick=()=>{halt(true);describe('停止')};
 $('loop').onchange=()=>{syncLoop();loopPosition();};
 $('volume').oninput=()=>{player.volume=volume();$('volume-label').textContent=$('volume').value+'%'};
