@@ -2,7 +2,7 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
- const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'};
+ const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'},rainBunFieldPack={file:'../rain-bun/field.webp'};
  let trackingFrame=false;const frameImages=new Set();
  function beginFrame(){frameImages.clear();trackingFrame=true;}
  function endFrame(){trackingFrame=false;return [...frameImages];}
@@ -66,7 +66,7 @@
   if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
  function hasCanonical(name){return childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
- function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(name==='ジェシカ'?[imageFor(greetingSheets[name])]:[])]:[];}
+ function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack),imageFor(rainBunFieldPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
  const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
@@ -135,6 +135,15 @@
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rainShrugSheet,frame*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing=''}={}){
+  if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
+   // Draw an entire existing directional body (including its own head and neck).
+   const im=imageFor(rainBunFieldPack);
+   if(im.naturalWidth!==1024||im.naturalHeight!==720)return false;
+   const col=action==='rain-look-right'||reduced?2:age<75?0:age<145?1:2,k=Math.min(width/62,height/105);
+   ctx.save();ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(im,col*128,0,128,144,cx-64*k,feet-120*k,128*k,144*k);
+   ctx.restore();return true;
+  }
   if(name==='レイン'&&action==='rain-shrug')return drawRainShrug(ctx,cx,feet,width,height,age,reduced);
   if(name==='追手'&&action==='pursuer-surrender')return drawStreetSurrender(ctx,cx,feet,width,height,age,reduced);
   if(name==='ロザ'&&facing){
@@ -166,7 +175,7 @@
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
    const dy=feet-209*k;
-   if(chapter===4&&['rain-look-right','rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
+   if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
     // Borrow the actual right-looking head from the approved confrontation sprite.
     const head=imageFor(rainProtect);
     if(head.naturalWidth!==W*2||head.naturalHeight!==H){ctx.restore();return false;}
@@ -330,6 +339,6 @@
   }finally{ctx.restore();}
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
- function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
+ function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainBunFieldPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
  window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
