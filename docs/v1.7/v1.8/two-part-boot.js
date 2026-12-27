@@ -4430,7 +4430,7 @@ function paintHellorCinematic(c,t){
  return true;
 }
 // High-resolution, original full-body animation atlases. No drawn-on arms or stick weapons.
-const DOG_APPROACH_SECONDS=1.8,DOG_CHALLENGE='マヌケがぁ！犬の匂いがすんだよぉーッ！';
+const DOG_APPROACH_SECONDS=1.8,DOG_CHALLENGE='マヌケがぁ！犬の匂いがすんだよぉーッ！',DOG_BATTLE_DECLARATION='あいにく俺は魔改造タイプでね。\nお前たちをミンチにするのに1分とかかるまいよ。';
 const dogAttackSheets=new Map();
 function dogAttackSheet(key){
  if(!dogAttackSheets.has(key)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/rescue-'+key+'-1228.webp',location.href).href;dogAttackSheets.set(key,im);}
@@ -4460,13 +4460,13 @@ function dogBackDoor(){
  for(let i=0;i<5;i++){const p=i/4,y=106+63*p;ctx.strokeStyle='#71616b44';ctx.beginPath();ctx.moveTo(288-82*p,y);ctx.lineTo(342+53*p,y);ctx.stroke();}
  ctx.restore();
 }
-function dogChallenge(c){
+function dogChallenge(c,body=DOG_CHALLENGE,phase='approach'){
  const line=$('line');if(!line)return;
  const existing=$('dog-challenge');if(existing)existing.remove();
  const notice=document.createElement('div');notice.id='dog-challenge';
  const name=document.createElement('h2');name.textContent='サイボーグ';name.style.margin='13px 0 0';
- const text=document.createElement('article');text.textContent=DOG_CHALLENGE;text.style.cssText='font-size:clamp(15px,3.6vw,22px);line-height:1.5;color:#fbe7d4;font-weight:600;margin:8px 0 12px;white-space:pre-wrap';
- notice.append(name,text);line.before(notice);c.speech=notice;
+ const text=document.createElement('article');text.textContent=body;text.style.cssText='font-size:clamp(15px,3.6vw,22px);line-height:1.5;color:#fbe7d4;font-weight:600;margin:8px 0 12px;white-space:pre-wrap';
+ notice.append(name,text);line.before(notice);c.speech=notice;c.speechPhase=phase;
 }
 function paintRescueCut(now){
  const c=rescueCut;if(!c||mode!=='dialogue')return false;
@@ -4487,7 +4487,7 @@ function paintRescueCut(now){
    if(!puppetMotion.matches)for(let i=0;i<3;i++)cutSound(c,t,'run'+i,.22+i*.43,78+i*9,.09);
    ctx.restore();return true;
   }
-  c.speech?.remove();c.speech=null;
+  if(c.speechPhase==='approach'){c.speech?.remove();c.speech=null;c.speechPhase='attack';}
   const u=t-DOG_APPROACH_SECONDS,hit=.86,threat=1.65,intervene=2.12;
   const p=smooth((u-.30)/.55),hurt=smooth((u-hit)/.26);
   const rx=143-12*hurt,ry=163+9*hurt;
@@ -4549,8 +4549,8 @@ function startRescueCut(kind,advance,replay,onFinish=null){
  Promise.all(requested.map(waitStoryImage)).then(()=>{
   if(!valid())return;delete art.dataset.cutAssetPending;
   const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?DOG_APPROACH_SECONDS+3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};rescueCut=c;if(kind==='dog')dogChallenge(c);
-  setTimeout(()=>{if(rescueCut!==c||!valid())return;if(onFinish){onFinish();return;}advance.disabled=false;replay.disabled=false;},c.duration*1000);
- }).catch(()=>{if(!valid())return;delete art.dataset.cutAssetPending;art.dataset.pictureError='true';advance.disabled=false;replay.disabled=false;});
+  setTimeout(()=>{if(rescueCut!==c||!valid())return;if(onFinish){onFinish();return;}if(kind==='dog')dogChallenge(c,DOG_BATTLE_DECLARATION,'declaration');advance.disabled=false;replay.disabled=false;},c.duration*1000);
+ }).catch(()=>{if(!valid())return;delete art.dataset.cutAssetPending;art.dataset.pictureError='true';if(kind==='dog')dogChallenge({},DOG_BATTLE_DECLARATION,'declaration');advance.disabled=false;replay.disabled=false;});
 }
 // Preload the existing field art without blocking game startup.
 function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();for(const id of Object.keys(dogAtlases))dogAtlas(id);for(const n of ['ロザ','コロ','サイボーグ','メイジ','レイン','那由多','ヘルオル'])for(const d of [0,2,6]){try{const im=new Image();im.src=fieldFrameUrl(n,d,0);rescueImages.set(n+'|'+d+'|0',im);}catch{}}}
