@@ -3661,7 +3661,7 @@ const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ　�
 const jessicaOilNarration='居住区｜ロザはジェシカに詫び、釈然としないまま最高級のオイルを買わされた。';
 const jessicaComedyRows=[
  'ロザ｜……あの、ジェシカ？',jessicaSnubReply,
- 'アンジェ｜ロザくん、今のは流石によくないよ','メイ｜ワンワン！','コロ｜くぅん……',
+ 'アンジェ｜ロザくん、今のは流石によくないよ。','メイ｜ワンワン！','コロ｜くぅん……',
  'ロザ｜お、俺が悪いのか……',jessicaOilNarration,'ロザ｜？？？？'
 ];
 {
