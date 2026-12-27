@@ -19,3 +19,8 @@
 #asset-cache-panel .cache-maint button{margin:5px 5px 0 0;background:#283b4a;color:#e4eaf0;border-color:#697f93}
 #asset-cache-panel [data-id=note]{min-height:1.5em;overflow-wrap:anywhere}
 #asset-cache-entry{color:#e4eaf0;background:#273b4b;border-color:#697f93}
+
+#asset-cache-panel .cache-warning{background:#47331e;color:#ffe4ae;border:1px solid #d5a75e;border-radius:6px;padding:9px;font-weight:700}
+#asset-cache-panel [data-id=download]{background:#ffcc91;color:#271b16;border-color:#be965e}
+#asset-cache-panel [data-id=skip]{background:#273b4b;color:#e4eaf0;border-color:#697f93}
+.asset-cache-title-note{color:#d4dfed;border:1px solid #52667a;border-radius:6px;padding:7px 9px;line-height:1.5}

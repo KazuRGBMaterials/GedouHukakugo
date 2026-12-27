@@ -1,4 +1,4 @@
-/* Manual pack download for the existing title menu. No save data is touched. */
+/* Recommended, explicit-consent predownload for title entry; manual maintenance also available. No save data is touched. */
 (function(){
   'use strict';
   const button=document.getElementById('asset-cache-entry');
@@ -7,14 +7,16 @@
   const dialog=document.createElement('dialog');
   dialog.id='asset-cache-panel';dialog.setAttribute('aria-labelledby','asset-cache-title');
   dialog.innerHTML=`<header class="cache-heading"><h2 id="asset-cache-title">ゲーム素材を事前ダウンロード</h2><button type="button" data-id="close" aria-label="閉じる">閉じる</button></header>
-  <p>いつものWeb版で遊ぶための画像と音声を、このブラウザー内に保存します。本編・セーブは今まで通りです。未保存の素材は必要時にWebから取得します。</p>
+  <p>戦闘・会話・カットインを澱みなく楽しむため、画像・音声をプレイ前にこの端末へ保存することを推奨します。ゲーム本体とセーブは今まで通りです。</p>
+  <p class="cache-warning" data-id="warning">大容量ダウンロードにご注意ください。通信量が多くなるためWi-Fiでの取得を推奨します。</p>
+  <p>ダウンロードせずにオンデマンドで始めることもできます。ただし未保存素材の読み込みごとに通信が発生し、回線状況により画面や音声の表示が遅れ、演出が途切れる場合があります。</p>
   <p class="cache-help">Wi-Fi推奨。保存量は目安です。端末容量やブラウザー設定によって保存が消える場合があります。ゲーム本体はオンラインでの利用が必要です。</p>
   <div class="cache-list" data-id="packs" aria-label="素材パック"></div>
   <div data-id="storage" class="cache-info" role="status"></div>
   <p data-id="selection"></p>
   <progress data-id="progress" value="0" max="1" hidden aria-label="素材の保存進捗"></progress>
   <p data-id="note" role="status" aria-live="polite"></p>
-  <div class="cache-buttons"><button type="button" data-id="download" disabled>選んだ素材を保存・更新</button><button type="button" data-id="stop" hidden>中断</button><button type="button" data-id="refresh">素材一覧を再確認</button></div>
+  <div class="cache-buttons"><button type="button" data-id="download" disabled>選んだ素材を保存・更新</button><button type="button" data-id="skip" hidden>ダウンロードせずに開始（オンデマンド）</button><button type="button" data-id="stop" hidden>中断</button><button type="button" data-id="refresh">素材一覧を再確認</button></div>
   <details class="cache-maint"><summary>保存先・削除について</summary>
   <p>更新時は内容が変わった素材だけを取り直します。保存済みの音楽は再生位置も利用できます。未保存の音楽のストリーミングは通信する場合があります。</p>
   <p>この素材保存はブラウザーの同じサイト内で有効です。別のホスティング先や端末では素材の再取得が必要です。移行前は表題の「その他」からセーブをJSONに書き出し、新しいサイトで読み込んでください。</p>
@@ -25,14 +27,23 @@
   document.body.append(dialog);
   const $=key=>dialog.querySelector('[data-id="'+key+'"]');
   const supported=!!(core&&window.isSecureContext&&'serviceWorker' in navigator&&'caches' in window&&window.crypto?.subtle);
-  const state={catalog:null,present:new Set(),busy:false,controller:null,online:false,lastRefresh:0};
+  const state={catalog:null,present:new Set(),busy:false,controller:null,online:false,lastRefresh:0,pendingLaunch:null,defaultAll:false,replaying:false};
+  const prefKey='gedou.media-cache.setup.v2:'+base.pathname;
+  function readPref(){try{return JSON.parse(localStorage.getItem(prefKey)||'null');}catch{return null;}}
+  function savePref(mode){try{localStorage.setItem(prefKey,JSON.stringify({mode,version:state.catalog?.version||'',savedAt:Date.now(),knownShas:allEntries().map(e=>e.sha),missingAtChoice:allEntries().filter(e=>!state.present.has(e.sha)).reduce((n,e)=>n+e.size,0)}));}catch{}}
+  function allEntries(){return core?.uniqueEntries(state.catalog?.entries.filter(e=>e.pack)||[])||[];}
+  function launchNow(mode,remember=true){const target=state.pendingLaunch;if(!target)return;if(remember)savePref(mode);state.pendingLaunch=null;closePanel();state.replaying=true;try{target.click();}finally{state.replaying=false;}}
+  function closePanel(){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
+  function openPanel(target=null){state.pendingLaunch=target;state.defaultAll=true;dialog.querySelectorAll('input[data-pack]').forEach(i=>{i.checked=true;});$('skip').hidden=!target;$('skip').disabled=false;$('download').textContent=target?'事前ダウンロードして開始':'選んだ素材を保存・更新';if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}drawSelection();}
   const size=n=>!Number.isFinite(n)?'不明':n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' KB';
   const status=message=>{$('note').textContent=message;};
-  const selection=()=>core.uniqueEntries(state.catalog?.entries.filter(e=>e.pack&&dialog.querySelector('input[data-pack="'+e.pack+'"]')?.checked)||[]);
+  const selection=()=>core?.uniqueEntries(state.catalog?.entries.filter(e=>e.pack&&dialog.querySelector('input[data-pack="'+e.pack+'"]')?.checked)||[])||[];
   function drawSelection(){
     const list=selection(),missing=list.filter(e=>!state.present.has(e.sha));
+    const all=allEntries(),total=all.reduce((sum,e)=>sum+e.size,0),needed=missing.reduce((sum,e)=>sum+e.size,0);
+    $('warning').textContent='大容量ダウンロード注意：'+(total?'推奨する全パックは約'+size(total)+'（現在の選択は追加で約'+size(needed)+'）。':'容量を確認中。')+' 通信量が多くなるためWi-Fiでの取得を推奨します。';
     $('selection').textContent=list.length?'選択 '+list.length+'種類 / '+size(list.reduce((s,e)=>s+e.size,0))+'（追加取得 '+size(missing.reduce((s,e)=>s+e.size,0))+'）':'素材パックを選んでください。';
-    $('download').disabled=state.busy||!state.catalog||!state.online||!missing.length;
+    $('download').disabled=state.busy||!state.catalog||!state.online||!list.length||(!missing.length&&!state.pendingLaunch);
     if(list.length&&!missing.length&&!state.busy)$('selection').textContent+='　保存済み';
     return missing;
   }
@@ -40,7 +51,7 @@
     state.busy=busy;
     for(const k of ['refresh','clear'])$(k).disabled=busy;
     $('prune').disabled=busy||!state.online;
-    $('close').disabled=busy;$('stop').hidden=!busy||!state.controller;$('stop').disabled=!busy||!state.controller;
+    $('close').disabled=busy;$('skip').disabled=!!state.controller;$('stop').hidden=!busy||!state.controller;$('stop').disabled=!busy||!state.controller;
     for(const input of dialog.querySelectorAll('input[data-pack]'))input.disabled=busy;
     drawSelection();
     if(!busy)$('progress').hidden=true;
@@ -53,7 +64,7 @@
       if(!entries.length)continue;
       const missing=entries.filter(e=>!state.present.has(e.sha));
       const label=document.createElement('label');label.className='cache-pack';
-      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.pack=p.id;checkbox.checked=previous.get(p.id)??(p.id==='common');checkbox.disabled=state.busy;checkbox.addEventListener('change',drawSelection);
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.pack=p.id;checkbox.checked=previous.get(p.id)??(state.defaultAll||p.id==='common');checkbox.disabled=state.busy;checkbox.addEventListener('change',drawSelection);
       const copy=document.createElement('span');
       const title=document.createElement('strong');title.textContent=p.label+'　'+size(entries.reduce((s,e)=>s+e.size,0));
       const desc=document.createElement('small');desc.textContent=(p.description?p.description+'　':'')+(missing.length?entries.length-missing.length+'/'+entries.length+'保存済・残り'+size(missing.reduce((s,e)=>s+e.size,0)):'すべて保存済み');
@@ -84,18 +95,44 @@
       state.online=false;
     }finally{setBusy(false);}
   }
-  button.addEventListener('click',()=>{
-    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
-    if(!supported){status('このブラウザーでは素材の端末保存が使えません。ゲームはそのままプレイできます。');for(const k of ['download','refresh','clear','prune'])$(k).disabled=true;return;}
-    status('端末保存の機能を確認中…');
-    void (async()=>{
-      const reg=await (window.GedouAssetCacheReady||Promise.resolve(null));
-      if(!reg){status('素材を保存する機能を開始できませんでした。通常プレイは引き続き利用できます。');for(const k of ['download','clear','prune'])$(k).disabled=true;return;}
-      await refresh();
-    })();
-  });
-  $('close').addEventListener('click',()=>{if(!state.busy){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}});
-  dialog.addEventListener('cancel',event=>{if(state.busy)event.preventDefault();});
+  async function setup(target=null){
+    if(!supported){if(target){state.pendingLaunch=target;launchNow('on-demand',false);return;}openPanel();status('このブラウザーでは素材の端末保存が使えません。ゲームはそのままプレイできます。');for(const k of ['download','refresh','clear','prune'])$(k).disabled=true;return;}
+    if(target){
+      const pref=readPref();
+      // A deliberate choice is remembered; do not interrupt with repeated setup prompts.
+      if(pref&&Date.now()-Number(pref.savedAt||0)<86400000){state.pendingLaunch=target;launchNow(pref.mode,false);return;}
+      openPanel(target);status('推奨素材の容量を確認中…');
+    }else{openPanel();status('端末保存の機能を確認中…');}
+    const reg=await (window.GedouAssetCacheReady||Promise.resolve(null));
+    if(!dialog.open)return;
+    if(!reg){status('素材保存を利用できません。オンデマンドで開始できます。');for(const k of ['download','clear','prune'])$(k).disabled=true;return;}
+    await refresh(false);
+    if(!dialog.open)return;
+    const pending=state.pendingLaunch;
+    if(pending&&state.catalog){
+      const pref=readPref(),missing=allEntries().filter(e=>!state.present.has(e.sha)),remaining=missing.reduce((sum,e)=>sum+e.size,0);
+      const prior=new Set(pref?.knownShas||[]),changedBytes=missing.filter(e=>!prior.has(e.sha)).reduce((sum,e)=>sum+e.size,0);
+      const meaningfulChange=pref?.version!==state.catalog.version&&changedBytes>=5000000;
+      const lostCache=pref?.mode==='predownload'&&remaining-Number(pref.missingAtChoice||0)>=5000000;
+      if(!remaining||(pref&&!meaningfulChange&&!lostCache)){
+        launchNow(pref?.mode||'predownload');return;
+      }
+    }
+    if(state.online)status(pending?'推奨：全パックを事前に取得してから開始します。不要なパックは外せます。':'使用するパックを選択できます。');
+    else status('素材一覧を取得できません。オンデマンドでも開始できます。');
+  }
+  button.addEventListener('click',()=>void setup());
+  const playIds=new Set(['start','continue','rain-entry','latest-trial','versus-entry','practice-entry','author-release-entry']);
+  document.addEventListener('click',event=>{
+    if(event.defaultPrevented||state.replaying||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    const target=event.target.closest('a,button');if(!target||target.hidden||target.getAttribute('aria-disabled')==='true')return;
+    if(!playIds.has(target.id)&&!target.matches('.title-actions a[href*="view=trial#world"]'))return;
+    if(target.disabled)return;
+    event.preventDefault();event.stopImmediatePropagation();if(!state.pendingLaunch)void setup(target);
+  },true);
+  $('close').addEventListener('click',()=>{if(!state.busy){state.pendingLaunch=null;closePanel();}});
+  $('skip').addEventListener('click',()=>{if(!state.controller)launchNow('on-demand');});
+  dialog.addEventListener('cancel',event=>{if(state.busy)event.preventDefault();else state.pendingLaunch=null;});
   $('refresh').addEventListener('click',()=>void refresh());
   $('stop').addEventListener('click',()=>{state.controller?.abort();$('stop').disabled=true;status('中断しています。保存済み素材は残ります。');});
   $('download').addEventListener('click',async()=>{
@@ -105,6 +142,7 @@
     state.controller=new AbortController();setBusy(true);
     const signal=state.controller.signal, selected=selection();
     try{
+      if(!selection().some(e=>!state.present.has(e.sha))&&state.pendingLaunch){launchNow('predownload');return;}
       const latest=await core.readCatalog(base);
       if(!latest.online)throw Error('ネット接続が必要です');
       if(latest.data.version!==state.catalog.version){
@@ -131,8 +169,8 @@
       await Promise.all([work(),work()]);
       await inspect();
       if(errors.length)status('保存できなかった素材 '+errors.length+'件：'+errors[0].message+'。保存済み分は残っています。再試行できます。');
-      else if(signal.aborted)status('中断しました。続きは「選んだ素材を保存・更新」で再開できます。');
-      else status('選択した素材を保存しました。通常通りゲームを開始できます。');
+      else if(signal.aborted)status('中断しました。続きは保存ボタンで再開できます。');
+      else {status('選択した素材を保存しました。通常通りゲームを開始できます。');if(state.pendingLaunch){launchNow('predownload');return;}}
       navigator.serviceWorker.controller?.postMessage({type:'gedou-media-refresh'});
     }catch(err){status('保存を完了できませんでした：'+err.message);}
     finally{state.controller=null;setBusy(false);}
@@ -144,7 +182,7 @@
   });
   $('clear').addEventListener('click',async()=>{
     if(state.busy||!confirm('このゲームのダウンロード済み素材を削除しますか？ セーブは削除されません。'))return;
-    setBusy(true);try{await caches.delete(core.cacheName(base));await inspect();status('ゲームの保存素材を削除しました。');}
+    setBusy(true);try{await caches.delete(core.cacheName(base));try{localStorage.removeItem(prefKey);}catch{}await inspect();status('ゲームの保存素材を削除しました。');}
     catch{status('素材を削除できませんでした。');}finally{setBusy(false);}
   });
 })();
