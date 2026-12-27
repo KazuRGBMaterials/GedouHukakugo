@@ -4698,8 +4698,8 @@ const cyborgIntroDialog=el("cyborg-intro-dialog");
 const cyborgIntroNext=el("cyborg-intro-next");
 let cyborgIntroSeen=false,cyborgIntroPage=0;
 const cyborgIntroPages=[
-  // Same neutral portrait crop as the dialogue chapter, not the combat sprite.
-  {speaker:"メイジ",text:"先ほどまでのやつらと出力が段違いだ",file:"../v1.3/art/birth.webp",crop:[768,960,112,98,235]},
+  // Main-story portrait studio: mage-early-3 (quiet anger in Roza's rescue scene).
+  {speaker:"メイジ",text:"先ほどまでのやつらと出力が段違いだ。レイン。下がってくれ。",file:"../v1.8/story-assets/portrait-studio/portraits-01.webp",crop:[1056,704,0,352,352]},
   {speaker:"レイン",text:"解析するわ。時間を稼いで",file:"../v1.8/rain-bun/neutral.webp?v=face1225",crop:[352,352,0,0,352]}
 ].map(page=>{
   if(!cyborgLesson)return page;
