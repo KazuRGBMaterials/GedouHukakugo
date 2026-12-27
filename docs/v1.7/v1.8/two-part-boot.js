@@ -3920,7 +3920,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=fielddepth1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=sixburn2-1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=rozaattic1228')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=sixburn2-1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4043,6 +4043,7 @@ const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
  if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
+ if(n==='ロザ'&&!maskFace&&state?.c!==14&&window.GedouDedicatedDialogueCast?.hasCanonical(n)){window.GedouDedicatedDialogueCast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,chapter:state?.c??0,facing:flip<0?'W':'E'});return;}
  if(n==='那由多'&&!maskFace&&!nayutaHasKanzashi(data,state)){const cast=window.GedouDedicatedDialogueCast;if(cast?.hasCanonical(n)){cast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,nayutaKanzashi:false});return;}}
  if((n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}trackStoryImage(eventSpriteAsset(n));return;}
  const expression=n===speaker?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,expression,'bust');
@@ -4784,7 +4785,8 @@ function cast(t){
  const streetSwap=streetAftermath&&rozaRetortLine();
  const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
  const streetShrug=streetAftermath&&state.i===streetGagEnd;
- const names=(streetConfrontation?['ロザ','メイジ','レイン','追手']:streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
+ const rozaDogTogether=mode==='dialogue'&&c===4&&(data[c].events[state.i]?.startsWith('勝手口｜天井裏で見つけたコロを抱き')||data[c].events[state.i]==='ロザ｜お前が臆病でよかったよ。');
+ const names=(rozaDogTogether?['ロザ','コロ']:streetConfrontation?['ロザ','メイジ','レイン','追手']:streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['レイン','メイジ','ロザ','那由多']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const riding=mode==='dialogue'&&c===5&&(line===nayutaHeadLine||line===rozaNeckLine)&&names.includes('ロザ')&&names.includes('那由多');
  const rideAge=Math.max(0,t-puppetStart);
  const rideP=riding&&line===nayutaHeadLine&&!puppetMotion.matches?Math.min(1,rideAge/460):1;
@@ -4799,7 +4801,8 @@ function cast(t){
   const swapping=streetSwap&&swapProgress<1&&['ロザ','メイジ'].includes(n);
   const swapOffset=swapping?(n==='メイジ'?1:-1)*(w+gap)*(1-swapEase):0;
   const swapLift=swapping?(n==='メイジ'?-1:1)*Math.sin(Math.PI*swapProgress)*3:0;
-  const x=(rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
+  const x=(rozaDogTogether?(n==='ロザ'?175:221)-w/2:rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
+  if(rozaDogTogether&&n==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h-17,42,{direction:'W'})){ctx.save();ctx.fillStyle='#d8e0e8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('コロ',x+w/2,y+h-5);ctx.restore();return;}
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
   if(afterNayutaFight){
    const cx=x+w/2,feet=y+h-17,age=Math.max(0,t-puppetStart);
@@ -4854,7 +4857,7 @@ function cast(t){
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
-   facing:c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):
+   facing:rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):
    swapping?(n==='メイジ'?'W':'E'):c===4&&state.i>=data[4].events.indexOf(rainStreetArrival)&&state.i<=streetEnd&&['メイジ','ロザ'].includes(n)?'E':'',
    nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
