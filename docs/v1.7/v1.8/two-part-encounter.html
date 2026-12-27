@@ -3731,6 +3731,10 @@ const cutinOverlay=document.createElement('div');cutinOverlay.id='battle-cutin';
 let cutinTimer=null,cutinActive=false,cutinEpoch=0;
 const fieldMonitor=el('battle-field-monitor'),fieldMonitorScreen=el('battle-field-monitor-screen');
 let fieldMonitorResize=null;
+function setFieldMonitorFocus(active){
+ // The parent story bar is part of the same game; remove its footprint only during the monitor.
+ try{window.frameElement?.toggleAttribute('data-gedou-monitor',active);}catch{}
+}
 function fitFieldMonitor(){
  const layout=fieldMonitor.closest('.grid-layout');if(!layout||fieldMonitor.hidden)return;
  const {width,height}=layout.getBoundingClientRect();
@@ -3744,7 +3748,7 @@ function fitFieldMonitor(){
 }
 function hideFieldMonitor(){
  fieldMonitorResize?.disconnect();fieldMonitorResize=null;
- fieldMonitor.hidden=true;
+ fieldMonitor.hidden=true;setFieldMonitorFocus(false);
  const layout=fieldMonitor.closest('.grid-layout');
  layout?.classList.remove('field-monitor-active');
  for(const key of ['--monitor-stack-width','--monitor-stack-top','--monitor-stack-bottom'])layout?.style.removeProperty(key);
@@ -3754,7 +3758,7 @@ function showFieldMonitor(node){
  cutinOverlay.hidden=true;cutinOverlay.setAttribute('aria-hidden','true');
  fieldMonitorScreen.replaceChildren(node);cutinOverlay.replaceChildren();
  fieldMonitor.hidden=false;
- const layout=fieldMonitor.closest('.grid-layout');layout?.classList.add('field-monitor-active');
+ const layout=fieldMonitor.closest('.grid-layout');layout?.classList.add('field-monitor-active');setFieldMonitorFocus(true);
  fitFieldMonitor();
  if(!fieldMonitorResize&&layout&&typeof ResizeObserver!=='undefined'){fieldMonitorResize=new ResizeObserver(fitFieldMonitor);fieldMonitorResize.observe(layout);}
  cutinActive=true;applyForgottenLabels(battle,fieldMonitor);
@@ -9739,4 +9743,30 @@ body.battle-compact #battle-main #grid-viewport{
 #battle-field-monitor-screen .algenon-last-caption p{font-size:clamp(10px,1.9vw,15px);line-height:1.2;margin:1px 0;}
 #battle-field-monitor-screen .algenon-last-stage>button{bottom:2px;right:3px;font-size:10px;padding:2px 6px;}
 body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:min(62dvh,650px);}
+</style>
+
+<style>
+/* Presentation-only focus mode: the monitor and tactical board share every available pixel.
+   No battle state, inputs, timers, or save data are changed. */
+#battle-main:has(.field-monitor-active){
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+ grid-template-areas:none!important;grid-template-rows:none!important;grid-template-columns:none!important;
+ width:100%!important;max-width:none!important;height:var(--trial-battle-height,100dvh)!important;
+ max-height:var(--trial-battle-height,100dvh)!important;min-height:0!important;
+ margin:0!important;padding:0!important;gap:0!important;overflow:hidden!important;
+}
+#battle-main:has(.field-monitor-active)>:not(#grid-panel){display:none!important}
+#battle-main:has(.field-monitor-active)>#grid-panel{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+ flex:1 1 0!important;height:100%!important;max-height:none!important;width:100%!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;gap:0!important;overflow:hidden!important;
+}
+#battle-main:has(.field-monitor-active)>#grid-panel>:not(.grid-layout){display:none!important}
+#battle-main .grid-layout.field-monitor-active{
+ flex:1 1 0!important;height:100%!important;max-height:none!important;width:100%!important;min-height:0!important;min-width:0!important;
+ margin:0!important;padding:0!important;gap:3px!important;
+}
+#battle-main .grid-layout.field-monitor-active>:not(#grid-viewport,.grid-info){display:none!important}
+#battle-main .grid-layout.field-monitor-active>.grid-info{padding:0!important;margin:0!important;gap:0!important}
+#battle-main .grid-layout.field-monitor-active>.grid-info>:not(#battle-field-monitor){display:none!important}
 </style>
