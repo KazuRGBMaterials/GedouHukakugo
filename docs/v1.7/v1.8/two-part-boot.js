@@ -3748,7 +3748,7 @@ if(studioPreview==='1'){
  for(const i of rows.slice(1).map((_,i)=>at+i+1)){c.timelineCast[i]=[...cast];if(c.corpusSources)c.corpusSources[i]='author-20261228-samurai';}
 }
 // Author: reluctant oil purchase, Roza appeals to Mage, Mage looks away.
-const oilRozaCall='ロザ｜めっ　メイジ！',oilMageReply='メイジ｜……中長期的な投資だと思え……';
+const oilRozaCall='ロザ｜めっ　メイジ！',oilMageReply='メイジ｜……意志を押し通すには、時には代償が必要だ。';
 {
  const c=data[5],anchor=c.events.indexOf('ロザ｜？？？？'),at=anchor+1;
  if(anchor<0||c.events.lastIndexOf('ロザ｜？？？？')!==anchor)throw Error('オイル購入会話の位置が見つかりません');
