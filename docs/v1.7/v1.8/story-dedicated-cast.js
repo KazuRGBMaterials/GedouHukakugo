@@ -324,5 +324,7 @@
    return true;
   }finally{ctx.restore();}
  }
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
+ function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ'],greetingSheets['ロザ']])imageFor(pack);}
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();

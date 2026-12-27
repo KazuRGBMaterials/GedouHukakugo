@@ -3878,7 +3878,13 @@ function cinematicSky(dark){
  }
 const frameStoryImages=new Set();let storyLoadingNav=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
-function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();}else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}}
+function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
+ else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
+ if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine())){
+  const advance=$('nav')?.querySelector('button:last-child');
+  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:820);
+ }
+}
 function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(cinematicSky(!!night),0,0,400,204);let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
  }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}finally{finishStoryFrame(module?.endFrame()||[]);}}
@@ -5286,6 +5292,7 @@ function show(){
  if(rainRoute&&state.c===11&&state.i>=startGround()&&state.i<data[11].events.length&&!rainMusicStarted)startRainMusic();
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
+ if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。'))window.GedouDedicatedDialogueCast?.warmStreet?.();
  if(awakeBedGate&&(state.c!==1||state.i!==awakeBedGate.index||directionEpoch!==awakeBedGate.epoch))cancelAwakeBedGate();
  if(l&&waitForAwakeBed())return;
  if(councilFaceGate&&(state.c!==councilFaceGate.chapter||state.i!==councilFaceGate.index||directionEpoch!==councilFaceGate.epoch))cancelCouncilFaceGate();
