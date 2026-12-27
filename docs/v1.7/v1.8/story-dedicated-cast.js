@@ -72,11 +72,26 @@
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
   const sheet=greetingSheets[name];if(!sheet)return false;
   const im=imageFor(sheet);if(im.naturalWidth!==1024||im.naturalHeight<128)return false;
-  const k=Math.min(width*.78/128,height*.94/105),col=facing==='W'?6:2;
+  const k=Math.min(width/82,height*.89/105),col=facing==='W'?6:2;
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.drawImage(im,col*128,sheet.row*128,128,128,cx-64*k,feet-112*k,128*k,128*k);ctx.restore();return true;
  }
+ // Keep the existing armored sprite: lift its forearms at the elbow, not a simplified replacement.
+ function drawStreetSurrender(ctx,cx,feet,width,height,age,reduced){
+  const im=imageFor(others);if(im.naturalWidth!==W*others.cols||im.naturalHeight!==H*others.rows)return false;
+  const k=Math.min(width/146,height/190),p=reduced?1:Math.min(1,Math.max(0,age/220)),lift=p*p*(3-2*p);
+  const arms=[
+   {pivot:[62,115],angle:2.32,polygon:[[55,112],[68,114],[67,125],[65,139],[60,148],[52,146],[51,136],[53,124]]},
+   {pivot:[128,115],angle:-2.32,polygon:[[116,112],[132,110],[137,121],[138,137],[133,146],[123,150],[116,144],[115,130]]}
+  ];
+  const path=pts=>{pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();};
+  ctx.save();ctx.translate(cx-W*k/2,feet-SOLE*k);ctx.scale(k,k);ctx.imageSmoothingEnabled=false;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);arms.forEach(a=>path(a.polygon));ctx.clip('evenodd');ctx.drawImage(im,0,0,W,H,0,0,W,H);ctx.restore();
+  for(const a of arms){ctx.save();ctx.translate(...a.pivot);ctx.rotate(a.angle*lift);ctx.translate(-a.pivot[0],-a.pivot[1]);ctx.beginPath();path(a.polygon);ctx.clip();ctx.drawImage(im,0,0,W,H,0,0,W,H);ctx.restore();}
+  ctx.restore();return true;
+ }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing=''}={}){
+  if(name==='追手'&&action==='pursuer-surrender')return drawStreetSurrender(ctx,cx,feet,width,height,age,reduced);
   if(facing&&greetingSheets[name])return drawGreetingDirection(ctx,name,cx,feet,width,height,facing);
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
   if(name==='パッツェ'){
@@ -100,8 +115,21 @@
    const k=Math.min(width/146,height/190),sx=armed?192:0;
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
-   const dy=feet-209*k;ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
-   if(armed)ctx.drawImage(rainBunWeapon,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+   const dy=feet-209*k;
+   if(chapter===4&&action==='rain-aim-right'){
+    // Borrow the actual right-looking head from the approved confrontation sprite.
+    const head=imageFor(rainProtect);
+    if(head.naturalWidth!==W*2||head.naturalHeight!==H){ctx.restore();return false;}
+    ctx.save();ctx.translate(cx-96*k,dy);ctx.scale(k,k);
+    ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);
+    [[39,24],[116,24],[116,76],[106,93],[89,100],[72,99],[58,90],[43,80]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip('evenodd');
+    ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.restore();
+    ctx.drawImage(head,57,26,82,73,39,26,82,73);
+    ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
+   }else{
+    ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+    if(armed)ctx.drawImage(rainBunWeapon,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+   }
    ctx.restore();return true;
   }
   const lookRight=name==='レイン'&&action==='rain-aim-right';
