@@ -5181,7 +5181,7 @@ function show(){
    const epoch=directionEpoch;let ended=false;
    const execute=()=>{if(ended||epoch!==directionEpoch||state.c!==13||data[13].events[state.i]!==algenonOfferChoice)return;ended=true;clearTimeout(directionTimer);nav.replaceChildren();note(80,.24);if(!puppetMotion.matches){art.classList.add('dark');art.animate?.([{opacity:1,filter:'brightness(1)'},{opacity:1,filter:'brightness(3)',offset:.15},{opacity:0,filter:'brightness(.1)'}],{duration:260});}directionTimer=setTimeout(()=>{if(epoch===directionEpoch)showFinalDefeatEnding('mage');},260);};
    nav.replaceChildren(btn('次へ　›',execute,true));directionTimer=setTimeout(execute,2000);
-  }),btn('いいえ',()=>{state.choice[choiceKey]='いいえ';forward();},true));
+  }),btn('いいえ',()=>{state.choice[choiceKey]='いいえ';speaker='アルゲノン';line='……それでこそだ。';name.textContent='アルゲノン';say.textContent=line;faceOf('アルゲノン');nav.replaceChildren(btn('戦闘開始ッ！',forward,true));},true));
  }else{
  name.textContent='選択';say.textContent=params[0]
  const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
