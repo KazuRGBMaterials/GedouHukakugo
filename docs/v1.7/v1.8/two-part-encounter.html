@@ -1833,6 +1833,7 @@ function mageRushPath(from,to){
  while(x!==to.x||y!==to.y){const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}path.push({x,y});}return path;
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
+const openingTorrentLocked=b=>isFinalDuel(parent.shakudo)&&!b.grid?.algenonOpeningReady;
 function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&isFinalDuel(parent.shakudo)){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
@@ -2358,7 +2359,6 @@ battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.r
 const finalDuel=isFinalDuel(bridge);
 // The first torrent is aimed at the time anchor, not Mage's HP. Normal combat
 // and sacrifice selection unlock after the release, montage and challenge.
-const openingTorrentLocked=b=>finalDuel&&!b.grid?.algenonOpeningReady;
 const timelineMontage=Object.freeze([
  ...[
  ['08-rita-creature-mound','ジオがリタに近づく',780],
