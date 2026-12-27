@@ -68,7 +68,7 @@
  function hasCanonical(name){return childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
  function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
- const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
+ const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0},'ロザ':{file:'../../v1.6.54/sprite-art/roza-field-idle-walk.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
   const sheet=greetingSheets[name];if(!sheet)return false;
   const im=imageFor(sheet);if(im.naturalWidth!==1024||im.naturalHeight<128)return false;
