@@ -5324,6 +5324,33 @@ function startWordlessOpening(){
   paint();
  }
 
+// A Showa-style comedy iris-out: only the existing baffled Roza portrait survives the closing aperture.
+function showOilIris(done){
+ if(document.getElementById('roza-oil-iris'))return;
+ const spec=window.GedouPortraitStudio?.spec('roza-comic-3','ロザ');
+ const image=spec&&artworkImage(spec);
+ if(!spec||!image){done();return;}
+ const main=document.querySelector('main'),overlay=document.createElement('div'),canvas=document.createElement('canvas');
+ overlay.id='roza-oil-iris';overlay.setAttribute('role','img');overlay.setAttribute('aria-label','ロザの顔へアイリスアウト');
+ overlay.style.cssText='position:fixed;inset:0;z-index:3200;background:#050506;display:grid;place-items:center;overflow:hidden;touch-action:none;';
+ canvas.width=720;canvas.height=720;canvas.style.cssText='width:min(82vw,82dvh,620px);height:auto;max-height:82dvh;aspect-ratio:1;display:block;';
+ overlay.append(canvas);const previous=main.inert;main.inert=true;document.body.append(overlay);
+ const g=canvas.getContext('2d'),reduced=puppetMotion.matches,started=performance.now();let first=null,raf=0,finished=false;
+ const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(raf);overlay.remove();main.inert=previous;done();};
+ const paint=now=>{
+  g.fillStyle='#050506';g.fillRect(0,0,720,720);
+  if(!image.complete||!image.naturalWidth){if(now-started>1500){finish();return;}raf=requestAnimationFrame(paint);return;}
+  if(first===null)first=now;
+  const elapsed=now-first,close=Math.max(0,Math.min(1,(elapsed-360)/760)),radius=360*(1-close*close);
+  if(radius>0&&(!reduced||elapsed<620)){
+   g.save();g.beginPath();g.arc(360,360,radius,0,Math.PI*2);g.clip();
+   paintArtwork(g,spec,0,0,720,720);g.restore();
+  }
+  if(elapsed>=1260){finish();return;}
+  raf=requestAnimationFrame(paint);
+ };
+ raf=requestAnimationFrame(paint);
+}
 function forward(afterConnectedMap=false,afterGallery=false,afterAuthorEvents=false){
  if(!afterConnectedMap&&!afterGallery&&state.c===7&&data[state.c]?.events[state.i]==='ロザ｜よし、俺がとってやる'&&window.GedouRozaGallery){
   try{if(window.GedouRozaGallery.open({done:()=>forward(false,true),audio:()=>ac,enabled:()=>audible})){
@@ -5622,7 +5649,7 @@ function show(){
  const prevIndex=routePrev(routePart(),state.c,replayBarrierIndex>=0?replayBarrierIndex-1:state.i-1);
  if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{state.i=prevIndex;show()}))
  if(state.c===8&&l==='時系列｜ある日の中庭　／　パッツェと絵を描く')nav.append(archiveEntry());
- let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',forward,true);nav.append(advance);
+ let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',state.c===5&&l===oilMageReply?()=>showOilIris(()=>forward()):forward,true);nav.append(advance);
  if(shelterOpening&&!puppetMotion.matches){
   advance.disabled=true;
   const finish=(skip=false)=>{
