@@ -3652,6 +3652,8 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
  if(unable>=0)c.directions[unable]=window.GedouDirection.normalize({...c.directions[unable],facePortrait:'roza-more-2',expression:'sad'});
  const legal=e.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
  if(legal>=0)c.directions[legal]=window.GedouDirection.normalize({...c.directions[legal],facePortrait:'rain-bun-neutral',expression:'neutral'});
+ const ownershipAnswer=e.findIndex(row=>row.startsWith('レイン｜あまり好きな言い方じゃないけど……'));
+ if(ownershipAnswer>=0)c.directions[ownershipAnswer]=window.GedouDirection.normalize({...c.directions[ownershipAnswer],facePortrait:'rain-bun-neutral',expression:'neutral'});
 }
 // Author's comic beat, staying in the same residential scene.
 const jessicaWomanLine='ジェシカ｜ドウ見テモ　アタシハ女ダロ。\nモノアイモ　女子色ナノニ。\nヤッパ　オマエ　キライ。';
