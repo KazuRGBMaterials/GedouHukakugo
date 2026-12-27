@@ -134,7 +134,7 @@
   const frame=reduced?2:age<95?0:age<245?1:age<770?2:age<980?3:4,k=Math.min(width/146,height/190);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rainShrugSheet,frame*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
- function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing=''}={}){
+ function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing='',angeSerious=false}={}){
   if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
    // Draw an entire existing directional body (including its own head and neck).
    const im=imageFor(rainBunFieldPack);
@@ -211,6 +211,8 @@
   if(im.naturalWidth!==W*pack.cols||im.naturalHeight!==H*pack.rows)return false;
   const region=!showStudy&&studyKey!=='original1655'&&(!pose&&neutralPreview||pose==='rain-drawgun')?faceRegions[name]:null;
   const patch=region?imageFor(neutralFaces):null;
+  const seriousFace=name==='アンジェ'&&angeSerious?imageFor(support):null;
+  if(seriousFace&&(seriousFace.naturalWidth!==W*support.cols||seriousFace.naturalHeight!==H*support.rows))return false;
   if(region&&(patch?.naturalWidth!==224||patch.naturalHeight!==58))return false;
   const k=Math.min(width/146,height/190);
   let sx=k,sy=k,shift=0;
@@ -236,6 +238,15 @@
     ctx.beginPath();region[1].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
     ctx.drawImage(patch,region[0]*56,0,56,58,63,42,56,58);
    };
+   // Keep the current short-hair sprite. Reuse only the existing neutral eyes and mouth
+   // as local facial layers; the original smiling sprite is unchanged on every other line.
+   const paintAngeSerious=()=>{
+    if(!seriousFace)return;
+    const part=(src,dst,outline)=>{ctx.save();ctx.beginPath();outline.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(seriousFace,W+src[0],src[1],src[2],src[3],...dst);ctx.restore();};
+    part([93,68,13,12],[87,74,16,13],[[88,75],[95,74],[100,74],[103,77],[103,84],[101,87],[89,86],[87,81]]);
+    part([112,68,10,12],[111,74,11,13],[[112,75],[120,74],[122,78],[121,85],[118,87],[111,85],[110,79]]);
+    part([103,79,12,7],[98,86,15,10],[[99,86],[112,86],[114,89],[111,95],[105,97],[99,95],[97,90]]);
+   };
    if(lookLeft||(name==='アンジェ'&&facing==='W')){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    if(lookRight){
     // Turn only the head: the original white coat, arm and prop stay in place.
@@ -255,7 +266,7 @@
    }else{
     const dx=cx-W*.5*sx+shift,dy=feet-SOLE*sy;
     ctx.drawImage(im,sourceX,sourceY,W,H,dx,dy,W*sx,H*sy);
-    if(region){ctx.translate(dx,dy);ctx.scale(sx,sy);paintFace();}
+    if(region||seriousFace){ctx.translate(dx,dy);ctx.scale(sx,sy);if(region)paintFace();if(seriousFace)paintAngeSerious();}
    }
   }finally{ctx.restore();}
   return true;
