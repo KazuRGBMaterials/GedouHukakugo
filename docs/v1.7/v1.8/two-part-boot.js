@@ -3527,7 +3527,7 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
 {
  const c=data[13],anchor='メイジ｜私がここで退けば、私たちの過去はどうなる。',at=c.events.indexOf(anchor)+1;
  if(at<1||c.events[at]!=='狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。')throw Error('代理戦争の説明位置が見つかりません');
- const rows=['アルゲノン｜これは、互いの世界の存亡をかけた代理戦争だ。','アルゲノン｜私が勝てばお前の世界が消える。\nお前が勝てば、私の世界が消える。\n……負けんがね。','アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな'];
+ const rows=['アルゲノン｜これは、互いの世界の存亡をかけた代理戦争だ。','アルゲノン｜私が勝てばお前の世界が消える。\nお前が勝てば、私の世界が消える。\n……無論、負けんがね。','アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな'];
  const remap=i=>i>=at?i+rows.length:i;
  for(const key of ['priorIndex',...Array.from({length:37},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
