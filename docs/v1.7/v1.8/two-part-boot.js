@@ -3653,6 +3653,12 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
  const legal=e.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
  if(legal>=0)c.directions[legal]=window.GedouDirection.normalize({...c.directions[legal],facePortrait:'rain-bun-neutral',expression:'neutral'});
 }
+// Latest author dialogue: Jessica's dry indignation; keep the single saved row.
+{
+ const c=data[5],i=c.events.indexOf('ジェシカ｜アタシハ女ダ。ヤッパお前嫌イ。');
+ if(i<0)throw Error('ジェシカの会話の位置が見つかりません');
+ c.events[i]='ジェシカ｜ドウ見テモ　アタシハ女ダロ。\n　モノアイノ　光源ノ波長モ　艶ヤカナ　女子色ナンダゾ。\nヤッパ　オ前　嫌イ。';
+}
 // Author: preserve the Mage's discovery, then Rain's unspoken recollection.
 const rozaDogDiscovery='メイジ｜……犬を庇ったのか……',rozaSilentRecollection='レイン｜……';
 {
