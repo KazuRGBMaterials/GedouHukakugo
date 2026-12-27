@@ -3609,6 +3609,8 @@ function replaceStory(ch,find,newText){
  data[ch].events[i]=newText;return i;
 }
 const altIllustrations=new Map();
+// This narration refers to the life being defended, not the fight that has yet to begin.
+{const c=data[13],i=c.events.indexOf('狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。');if(i>=0)altIllustrations.set('13.'+i,['../../v1.8/finale-memory-v2/memory-10','仲間たちが囲んだ食卓']);}
 for(const row of geoDiscoveryRows){const i=data[8].events.indexOf(row);if(i>=0)altIllustrations.set('8.'+i,['../../v1.8/rain-bun/geo-remains','瓦礫の隙間でジオの遺骨を見つけたレイン']);}
 const altAsset=id=>new URL('./opening-assets/'+id+'.webp',document.baseURI).href;
 if(reordered){
@@ -3824,7 +3826,7 @@ function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(ra
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=algenonfirstword1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=timeanchor1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),

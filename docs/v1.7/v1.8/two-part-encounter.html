@@ -2031,7 +2031,7 @@ const enemyOpeningDelay=(battle,side)=>Math.max(battle.grid?.addedRules?.enemyOp
 const rozaGiftTargets=b=>isFinalDuel(parent.shakudo)?["enemy"]:(executiveWaves?["enemy2","enemy3","enemy4","enemy5","enemy6"]:[]);
 const rozaGiftName=(b,long=false)=>finalBurnState(b)?.used.includes("roza")?"スタングレネード":long?"ロザからの餞別":"ロザの餞別";
 const forgetRozaGiftName=text=>String(text).replaceAll("ロザからの餞別","スタングレネード").replaceAll("ロザの餞別","スタングレネード");
-function canUseRozaGift(b){return !!parent.shakudo.giftAvailable&&b.phase!=="finished"&&b.player.hp>0&&!b.gift&&rozaGiftTargets(b).some(id=>b[id]?.hp>0);}
+function canUseRozaGift(b){return !openingTorrentLocked(b)&&!!parent.shakudo.giftAvailable&&b.phase!=="finished"&&b.player.hp>0&&!b.gift&&rozaGiftTargets(b).some(id=>b[id]?.hp>0);}
 function useRozaGift(b){
  if(!canUseRozaGift(b))return [];
  const duel=isFinalDuel(parent.shakudo),affected=rozaGiftTargets(b).filter(id=>b[id]?.hp>0),turns=duel?5:10;b.gift=true;
@@ -2356,6 +2356,48 @@ el("battle-log-open").onclick=()=>{if(battleLogDialog.open)return;battleLogDialo
 el("battle-log-close").onclick=()=>battleLogDialog.close();
 battleLogDialog.addEventListener("close",()=>{const list=el("battle-log");list.replaceChildren();delete list.dataset.key;});
 const finalDuel=isFinalDuel(bridge);
+// The first torrent is aimed at the time anchor, not Mage's HP. Normal combat
+// and sacrifice selection unlock after the release, montage and challenge.
+const openingTorrentLocked=b=>finalDuel&&!b.grid?.algenonOpeningReady;
+const timelineMontage=Object.freeze([
+ ...[
+ ['08-rita-creature-mound','ジオがリタに近づく',780],
+ ['protect-scar','リタを守るジオ',560],
+ ['rita-geo-reading-scar','リタとジオ',680],
+ ['10-rain-birth-jessica-cradle-polished','レインの誕生',620],
+ ['12','吏理とバラード一家',620],
+ ['12a','幼いレインと吏理',540],
+ ['riri-shields-rain','吏理がレインをかばう',650],
+ ['14','幼いレイン、リタの葬儀',760],
+ ['17a','吏理の眠る装置',780],
+ ['18-field-survey-hats','レインとジオの調査',600],
+ ['19','レインとM-AGE',760]
+ ].map(([file,alt,ms])=>({path:'../v1.6.54/opening-assets/'+file+'.webp',alt,ms,phase:'past'})),
+ ...[
+ ['story-assets/awakening-bed.webp','覚醒',850],
+ ['story-assets/opening-cut-03-scarf.webp','赤いマフラー',740],
+ ['finale-memory/memory-03.webp','ジェシカ',600],
+ ['finale-memory/memory-07.webp','ロザ',630],
+ ['finale-memory/memory-09.webp','那由多',650],
+ ['finale-memory/memory-04.webp','パッツェ',700],
+ ['finale-memory-v2/memory-05.webp','タチバナ',620],
+ ['rain-bun/geo-remains.webp','ジオの遺骨',640],
+ ['finale-memory-v2/memory-10.webp','仲間と食卓',970],
+ ['rain-bun/recall-farewell.webp','メイジの出立',850]
+ ].map(([file,alt,ms])=>({path:'./'+file,alt,ms,phase:'journey'})),
+ ...[['home','残された日々',1600],['leave','季節が流れる',1450],['embrace','遠い未来',1200],['work','年月',1050],['graves','墓標',1050],['dust','風化',900]].map(([file,alt,ms])=>({path:'../v1.6.38/finale-art/'+file+'.webp',alt,ms,phase:'future'}))
+]);
+const timelineImages=new Map();let timelineWarmAt=0;
+function timelinePending(){return timelineWarmAt&&performance.now()-timelineWarmAt<18000?[...timelineImages.values()].filter(im=>!im.complete).length:0;}
+function warmTimelineMontage(){
+ if(!finalDuel||timelineImages.size)return;
+ timelineWarmAt=performance.now()||1;
+ setTimeout(()=>syncBattleArtNotice(),18050);
+ for(const frame of timelineMontage){
+  const image=new Image();image.decoding='async';image.onload=image.onerror=()=>syncBattleArtNotice();image.src=new URL(frame.path,location.href).href;
+  timelineImages.set(frame.path,image);
+ }
+}
 const burnFight=finalDuel||executiveWaves;
 const burningArtPreload=burnFight?window.GedouMemoryCollection?.preload?.(()=>syncBattleArtNotice()):null;
 const supplyRules=(()=>{
@@ -2691,10 +2733,10 @@ if(authoredBossURL)bgmElement.addEventListener('error',()=>{if(bgmElement.src===
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
 if(hearingLine){
- if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();}
+ if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();warmTimelineMontage();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
- hint.textContent=finalDuel?'十二星の奔流は即死級。火に焚べて強化し、赤技の★を合わせろ。':'炎のさだめ：エピソードと感覚から最大5つ、戦闘中いつでも焚べられる。';
+ hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：エピソードと感覚から最大5つ、戦闘中いつでも焚べられる。';
  el('grid-plan').after(hint,hearingLine);
  // The hint is only about the opening preview, not later enemy actions.
  el('start').addEventListener('click',()=>{hint.hidden=true;});
@@ -3072,7 +3114,7 @@ const algenonBurnUI=burnFight?(()=>{
   setTimeout(()=>{if(owner!==current||battle!==current)return;burning=false;delete dialog.dataset.burning;back.disabled=false;renderKey="";finalMoment=!!finalBurnComplete(battle);refresh();if(!finalMoment)choiceText.textContent=message;applyForgottenLabels(battle,dialog);},matchMedia("(prefers-reduced-motion: reduce)").matches?240:gestureDuration);
  };
  trigger.onclick=()=>{
-  if(battle.phase!=="running"||cutinActive||dialog.open||!battle.player.hp)return;
+  if(battle.phase!=="running"||openingTorrentLocked(battle)||cutinActive||dialog.open||!battle.player.hp)return;
   const skillDialog=el("battle-skill-sheet");if(skillDialog?.open)skillDialog.close();
   owner=battle;chosen=null;burning=false;finalMoment=false;ash.clear();renderKey="";back.disabled=false;resume=!paused;
   if(resume)pauseClock(false,true);
@@ -3105,7 +3147,7 @@ const algenonBurnUI=burnFight?(()=>{
   const running=battle.phase==="running";
   const count=burnDisplayCount(battle),empty=finalBurnComplete(battle);trigger.textContent=`焚べる ${count}`+(empty?"":`\n×${finalBurnFactor(f.used).toFixed(2)}`);
   trigger.setAttribute("aria-label","火に焚べる "+count);
-  trigger.disabled=!running||!battle.player.hp||cutinActive||(!empty&&!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id)));
+  trigger.disabled=!running||openingTorrentLocked(battle)||!battle.player.hp||cutinActive||(!empty&&!FINAL_BURNS.some(x=>finalBurnCanChoose(battle,x.id)));
   compactTrigger.disabled=trigger.disabled;compactTrigger.textContent="焚べる "+count;
   main.toggleAttribute("data-burn-tilt",f.used.includes("balance"));
    main.toggleAttribute("data-burn-focus",f.used.includes("balance"));
@@ -3257,16 +3299,9 @@ function launch() {
   playBattleTransition("start");
   playEnemyWarning(.26);
   paused=false;visibilityPause=false;
-  if(finalDuel&&!battle.grid.algenonChallengePresented){
-    // Opening challenge is delivered before the first memory choice or combat slot.
-    battle.grid.algenonChallengePending=true;
-    render();
-    presentBattleTick(null,()=>{
-      if(battle.phase!=="running")return;
-      algenonBurnUI?.open();
-      if(!paused&&!algenonBurnUI?.isOpen())armClock();
-    });
-    return;
+  if(openingTorrentLocked(battle)){
+    // The already-booked opening command is visible on the belt before release.
+    render();armClock(650);return;
   }
   armClock();render();
   if(burnFight)algenonBurnUI?.open();
@@ -3963,11 +3998,8 @@ function presentBattleTick(processed,done){
  const lastRush=finalDuel&&battle.grid.finalRushTick===battle.tick;
  const ordinaryCuts=selectBattleCutins(battle.grid?.roundHits,processed,battle.tick);
  const challenge=finalDuel&&battle.grid?.algenonChallengePending===true;
- if(challenge){battle.grid.algenonChallengePending=false;battle.grid.algenonChallengePresented=true;
-  // Show the world that will be lost before the opening challenge and first sacrifice command.
-  if(!battle.grid.finalMonitorPresented){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
- }
- let entries=challenge?[{finalBite:true,challengeOnly:true}]:bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
+ if(challenge){battle.grid.algenonChallengePending=false;battle.grid.algenonChallengePresented=true;}
+ let entries=challenge?[...ordinaryCuts.filter(entry=>entry.torrent),{finalBite:true,challengeOnly:true}]:bite?[{finalBite:true,biteOnly:true}]:lastRush?[{finalBite:true,rushOnly:true}]:finalSpeech?[{finalBite:true,speechOnly:true}]:finisher?[{rainFinish:finisher}]:ordinaryCuts;
  if(bite||lastRush||finalSpeech)entries.unshift(...ordinaryCuts.filter(entry=>entry.torrent));
  const triple=battle.grid?.rainTriple?.tick===battle.tick?battle.grid.rainTriple:null;
  const quotes=(battle.grid?.rainFinalQuotes||[]).filter(q=>q.tick===battle.tick);
@@ -4099,12 +4131,33 @@ function presentBattleTick(processed,done){
    }
    if(entry.finalMonitor){
     battle.grid.finalMonitorPresented=true;
-    const monitor=makeMonitor();let frame=0,left=false;const priorFocus=document.activeElement;
-    const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===monitor.skip)priorFocus?.focus?.({preventScroll:true});return show();};
-    const renderFrame=(n)=>{monitor.show(n);monitor.node.querySelector('small').textContent='TIME ANCHOR　完全断絶　／　時間同期不能';const caption=monitor.node.querySelector('p');if(caption)caption.hidden=true;};
-    const next=()=>{if(frame>=memories.length)return leave();const n=frame++;renderFrame(n);later(next,[1700,1450,1200,1000,850,700][n]||700);};
-    monitor.skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
-    display(monitor.node);cutinOverlay.setAttribute('aria-hidden','false');monitor.skip.focus({preventScroll:true});next();return;
+    warmTimelineMontage();
+    const stage=document.createElement('section');stage.setAttribute('data-finale-monitor','');stage.setAttribute('role','group');stage.setAttribute('aria-label','タイムアンカー完全断絶');
+    stage.style.cssText='position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:8px;box-sizing:border-box;overflow:hidden;background:#08080e;color:#fff1e6';
+    const status=document.createElement('small');status.textContent='TIME ANCHOR　完全断絶　／　時間同期不能';status.style.cssText='text-align:center;color:#ffd3a3;font:600 clamp(10px,2vw,15px) system-ui';
+    const picture=document.createElement('div');picture.style.cssText='min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:#050508';
+    const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.cssText='justify-self:end;min-height:32px;font-size:12px;padding:4px 10px';
+    stage.append(status,picture,skip);
+    let frame=0,left=false;const priorFocus=document.activeElement;
+    const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===skip)priorFocus?.focus?.({preventScroll:true});return show();};
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    const next=()=>{
+      if(frame>=timelineMontage.length)return leave();
+      const shot=timelineMontage[frame++],im=timelineImages.get(shot.path);
+      stage.dataset.timePhase=shot.phase;status.hidden=true;
+      const img=im?.cloneNode?.(false)||document.createElement('img');
+      img.alt=shot.alt;img.style.cssText='display:block;width:100%;height:100%;min-height:0;object-fit:contain';
+      if(im?.complete&&!im.naturalWidth){later(next,1);return;}
+      if(!img.src)img.src=new URL(shot.path,location.href).href;
+      img.onerror=()=>{img.hidden=true;};
+      picture.replaceChildren(img);
+      if(!reduced)img.animate?.([{opacity:.65,transform:'scale(1.025)'},{opacity:1,transform:'scale(1)'}],{duration:Math.min(270,shot.ms/2),fill:'both'});
+      later(next,shot.ms);
+    };
+    const line=document.createElement('strong');line.textContent='時間が全てを押し流していく！';line.style.cssText='text-align:center;padding:12px;font:800 clamp(18px,5vw,38px) system-ui;color:#fff1db;text-shadow:0 0 18px #fc7b55';
+    picture.append(line);display(stage);cutinOverlay.setAttribute('aria-hidden','false');skip.focus({preventScroll:true});
+    skip.addEventListener('click',()=>{if(valid())leave().catch(fail);},{once:true});
+    audio.play('clash');later(next,1450);return;
    }
   if(entry.harvest){
    warmHarvestArt();
@@ -4232,7 +4285,7 @@ function emitBattleEffects(){
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
 function stepBattle() {
-  prepareInterruptAI(battle);
+  if(!openingTorrentLocked(battle))prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
   advanceBattle(battle);
@@ -4266,9 +4319,14 @@ function stepBattle() {
     if (recovery.source === "待機" && (!recovery.full || recovery.reserved)) audio.play("recover", impacted ? .28 : 0);
     playEnemyWarning(impacted ? .28 : 0);
   }
+  // The first burn menu opens only after the time anchor has broken and the
+  // entire montage plus Algenon's challenge has finished.
+  const initialChoice=openingTorrentLocked(battle)&&battle.grid?.algenonOpeningReleased&&battle.grid?.algenonChallengePresented;
+  if(initialChoice)battle.grid.algenonOpeningReady=true;
   render(processed);
   emitBattleEffects();
-  if(battle.phase==="running"&&!paused&&!onlineMode&&!document.hidden)armClock();
+  if(initialChoice){algenonBurnUI?.open();if(algenonBurnUI?.isOpen())return;}
+  if(battle.phase==="running"&&!paused&&!onlineMode&&!document.hidden)armClock(openingTorrentLocked(battle)?650:intervalMs);
   });
 }
 
@@ -4917,12 +4975,13 @@ if(onlineMode){
 render();
 window.GedouMobArt?.onLoad(()=>render()); 
 function waitingForBattleArt(){
+  if(finalDuel&&timelinePending())return true;
   if(burnFight&&(window.GedouMemoryCollection?.preloadStatus?.().pending??0)>0)return true;
   return !!el('grid-units')?.querySelector('.grid-unit:not([hidden])[data-authored-pending],.grid-unit:not([hidden])[data-mob-pending]');
 }
 function syncBattleArtNotice(){
   const m=burnFight?window.GedouMemoryCollection?.preloadStatus?.():null;
-  const notice=el('battle-art-loading');notice.textContent=m?.pending?`画像を読み込み中…（${m.total-m.pending}/${m.total}）`:"キャラクター画像を読み込み中…";notice.hidden=!waitingForBattleArt();
+  const notice=el('battle-art-loading');notice.textContent=m?.pending?`画像を読み込み中…（${m.total-m.pending}/${m.total}）`:finalDuel&&timelinePending()?`画像を読み込み中…（${timelineImages.size-timelinePending()}/${timelineImages.size}）`:"キャラクター画像を読み込み中…";notice.hidden=!waitingForBattleArt();
   if(!onlineMode)el('start').disabled=battle.phase==='planning'&&waitingForBattleArt();
 }
 const battleArtObserver=new MutationObserver(syncBattleArtNotice);
@@ -5683,6 +5742,7 @@ function magneticForecasts(battle){
 }
 const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side))&&isHigh(battle.grid,plannedPosition(battle,side));
 function canReserve(battle, side, commandId, destination) {
+  if(openingTorrentLocked(battle)&&side!=="enemy")return false;
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)||battle.tick<(actor.giftStunUntil??0)) return false;
   if(["finalFight","finalBite"].includes(commandId))return side==="player"&&!!battle.grid?.finalBiteReady&&commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&finalBurnComplete(battle)&&!actor.actions.some(a=>["finalFight","finalBite"].includes(a.commandId)&&a.status==="pending");
@@ -5868,6 +5928,7 @@ function interruptAttackSpec(side,kind){
  return {...raw,tc:1,impact:1,sc:interruptCost(kind,actorName(side)),damage:Math.max(1,Math.round(raw.damage*modifier)),name:INTERRUPTS[kind].label};
 }
 function interruptOption(battle,side,kind,destination,requested){
+ if(openingTorrentLocked(battle))return {ok:false,reason:"十二星の奔流を発動中"};
  if(mageSkillsSealed(actorName(side)))return {ok:false,reason:"覚醒ではスキルは封印中"};
  if(battle.grid?.addedRules?.noInterrupts)return {ok:false,reason:"この戦闘では割り込み禁止"};
  if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return {ok:false,reason:"敵は開幕待機中"};
@@ -6117,6 +6178,12 @@ function planRainFinalChain(battle){
 }
 
 function planEnemy(battle) {
+  if(openingTorrentLocked(battle)&&battle.grid){
+    if(!battle.enemy.actions.some(a=>a.commandId==="fire"&&a.status==="pending")&&!battle.grid.algenonOpeningReleased){
+      if(reserve(battle,"enemy","fire",undefined,"player"))reportGrid(battle,"十二星の奔流をセットした。");
+    }
+    return;
+  }
   if (battle.grid) {
     const rainClaimed=planRainFinalChain(battle);
     for (const side of gridSides(battle)) {
@@ -6582,6 +6649,18 @@ function spawnPierrotArm(battle,tick){
   reportGrid(battle,`ピエロの腕が${cellName(cell)}に出現！`);
 }
 function advanceGrid(battle, tick) {
+  if(openingTorrentLocked(battle)){
+    const grid=battle.grid;
+    grid.roundHits=[];
+    const opener=battle.enemy.actions.find(a=>a.commandId==="fire"&&a.status==="pending");
+    if(!opener){planEnemy(battle);return;}
+    if(tick>=opener.impact){
+      opener.status="resolved";grid.algenonOpeningReleased=true;grid.timeAnchorSevered=true;
+      grid.algenonTorrentCutinTick=tick;grid.finalMonitorTick=tick;grid.finalMonitorMode="visible";grid.algenonChallengePending=true;
+      reportGrid(battle,"時間が全てを押し流していく！");
+    }
+    return;
+  }
   // The final blow is deliberately a player-selected three-slot action, never an automatic cutscene.
   if(battle.grid.finalBiteReady){
     const a=activeAction(battle.player,tick);battle.grid.roundHits=[];
