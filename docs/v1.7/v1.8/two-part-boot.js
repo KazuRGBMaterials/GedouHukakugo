@@ -4625,9 +4625,10 @@ function paintRehabHand(t){
  ctx.restore();return true;
 }
 let refusalStance=null;
-const refusalMage=new Image();refusalMage.decoding='async';refusalMage.src=new URL('../v1.6.54/sprite-art/active-chibi-mage.webp',location.href).href;
+let refusalMage=null,refusalSfx=null;
+function prepareRefusal(){if(!refusalMage){refusalMage=new Image();refusalMage.decoding='async';refusalMage.src=new URL('../v1.6.54/sprite-art/active-chibi-mage.webp',location.href).href;}if(!refusalSfx){refusalSfx=new Audio(new URL('./refusal-shing.mp3?v=1227',location.href).href);refusalSfx.preload='auto';refusalSfx.volume=.90;refusalSfx.setAttribute('playsinline','');}}
 function refusalShing(){
- if(!audible)return;
+ audible=readAudioPreference();if(!audible)return;prepareRefusal();
  unlockStoryAudio();const ring=()=>{if(!ac||ac.state!=='running'||refusalStance?.epoch!==directionEpoch)return;
   try{const t=ac.currentTime;
    for(const [hz,amp,d] of [[1740,.11,.22],[3310,.085,.33],[4870,.035,.21]]){
@@ -4635,12 +4636,14 @@ function refusalShing(){
    }
   }catch(e){console.warn('Stance audio unavailable',e);}
  };
- if(ac?.state==='running')ring();else ac?.resume().then(ring).catch(()=>{});
+ const alternate=()=>{if(ac?.state==='running')ring();else ac?.resume().then(ring).catch(()=>{});};
+ // Start the recorded original sound from the actual choice gesture, not a delayed timer.
+ try{refusalSfx.currentTime=0;const p=refusalSfx.play();if(p?.catch)p.catch(alternate);}catch{alternate();}
 }
 function paintRefusalStance(t){
  if(mode!=='dialogue'||state?.c!==13||data[13].events[state.i]!==algenonOfferChoice||refusalStance?.epoch!==directionEpoch)return false;
  const age=t-refusalStance.start,p=puppetMotion.matches?1:Math.max(0,Math.min(1,age/190)),mageX=110+p*7;
- if(refusalMage.complete&&refusalMage.naturalWidth){
+ if(refusalMage?.complete&&refusalMage.naturalWidth){
   const cw=refusalMage.naturalWidth/8,ch=refusalMage.naturalHeight/3,i=p<.3?0:p<.7?1:2;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(refusalMage,i*cw,(p<.3?0:1)*ch,cw,ch,mageX-72,28+p*4,144,145);ctx.restore();
  }else if(!window.GedouDedicatedDialogueCast?.draw(ctx,'メイジ',mageX,174,135,147,{chapter:13,time:t,reduced:true}))sceneSprite('メイジ',mageX,174,1.1,1,t);
@@ -5252,7 +5255,7 @@ function show(){
  if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
-  name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
+  prepareRefusal();name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
   const choiceKey=c.id+'-'+state.i;
   nav.append(btn('はい',()=>{
    state.choice[choiceKey]='はい';
