@@ -6,10 +6,10 @@
  // Current author timeline revision 37 (max index is the chapter-end checkpoint).
  const bounds=[12,39,46,41,61,74,73,77,152,50,47,109,18,35,41];
  // Earlier chapter 5 versions retained two dialogue rows now removed.
- const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:s.c===7&&(typeof s.timelineRev!=='number'||s.timelineRev<29)?74:s.c===7&&s.timelineRev===34?80:s.c===9&&(typeof s.timelineRev!=='number'||s.timelineRev<33)?54:s.c===8&&(typeof s.timelineRev!=='number'||s.timelineRev<34)?150:bounds[s.c];
+ const maxIndex=s=>s.c===5&&(typeof s.timelineRev!=='number'||s.timelineRev<26)?76:s.c===7&&(typeof s.timelineRev!=='number'||s.timelineRev<29)?74:s.c===7&&s.timelineRev===34?80:s.c===9&&(typeof s.timelineRev!=='number'||s.timelineRev<33)?54:s.c===8&&(typeof s.timelineRev!=='number'||s.timelineRev<34)?150:s.c===14&&(typeof s.timelineRev!=='number'||s.timelineRev<37)?39:bounds[s.c];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','四谷吏理']);
  function progress(s){
-  if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==bounds[14])))return null;
+  if(!s||typeof s!=='object'||!Number.isInteger(s.c)||s.c<1||s.c>14||!Number.isInteger(s.i)||s.i<0||s.i>maxIndex(s)||!Number.isInteger(s.point)||s.point<0||s.point>9999||typeof s.slot!=='string'||s.slot.length>100||!Array.isArray(s.lost)||s.lost.some(x=>!memories.has(x))||typeof s.complete!=='boolean'||(s.complete&&(s.c!==14||s.i!==maxIndex(s))))return null;
   if(!s.choice||typeof s.choice!=='object'||Array.isArray(s.choice))return null;
   const choice={};for(const [k,v] of Object.entries(s.choice)){if(!/^\d{1,2}-\d{1,3}$/.test(k)||typeof v!=='string'||v.length>300)return null;choice[k]=v;}
   const clean={c:s.c,i:s.i,point:s.point,lost:[...new Set(s.lost)],slot:s.slot,choice,complete:s.complete};
