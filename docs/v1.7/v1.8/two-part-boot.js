@@ -710,7 +710,8 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   // Roza's embarrassment is conveyed by a dry smile or brave face, not blushing.
   if(who==='ロザ'){
    const key=({neutral:'roza-base-1',smile:'roza-natural-3',laugh:'roza-early-3',sad:'roza-more-3',anger:'roza-anger-3',pain:'roza-anger-4',surprise:'roza-early-2',relief:'roza-natural-1',shame:'roza-natural-2',fear:'roza-natural-2'}[expression]||'roza-base-1');
-   const portrait=window.GedouPortraitStudio?.spec(key,who);
+   // The authored 2026-12-20 neutral portrait supersedes the old base face.
+   const portrait=key==='roza-base-1'?storyFace('adopted-roza-1220',352):window.GedouPortraitStudio?.spec(key,who);
    if(portrait)return portrait;
   }
   const adopted=adoptedPortraits.get(who);
@@ -3912,8 +3913,17 @@ function faceOf(who){
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const requestedPortrait=currentDirection().facePortrait;
  const safeRozaPortrait=identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
- const assigned=window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
- const standard=executiveFace??streetFace??councilFace??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line)):null;
+ // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
+ const preGiftNayuta=identity==='那由多'&&!nayutaHasKanzashi(data,state);
+ const bareheadedNayutaIds=new Set(['nayuta-base-1','nayuta-early-1','nayuta-early-2','nayuta-early-3','nayuta-more-1','nayuta-more-2','nayuta-more-3','nayuta-more-4','nayuta-anger-1','nayuta-anger-2','nayuta-anger-3','nayuta-anger-4','nayuta-comic-1','nayuta-comic-2','nayuta-comic-3','nayuta-comic-4']);
+ const bareheadedRemap={'nayuta-scene-1':'nayuta-anger-4','nayuta-scene-2':'nayuta-anger-3','nayuta-scene-3':'nayuta-anger-4','nayuta-scene-4':'nayuta-more-3','nayuta-scene-5':'nayuta-more-3','nayuta-scene-6':'nayuta-anger-2','nayuta-scene-7':'nayuta-more-3','nayuta-festival-1':'nayuta-early-3','nayuta-festival-2':'nayuta-more-3'};
+ const bareheadedId=line==='大丈夫。慣れてるから'?'nayuta-more-3':bareheadedNayutaIds.has(requestedPortrait)?requestedPortrait:bareheadedRemap[requestedPortrait]||({neutral:'nayuta-base-1',smile:'nayuta-early-3',laugh:'nayuta-early-3',sad:'nayuta-more-3',anger:'nayuta-more-4',pain:'nayuta-early-2',surprise:'nayuta-early-1',relief:'nayuta-early-3',shame:'nayuta-more-2',fear:'nayuta-more-3'}[expression]||'nayuta-base-1');
+ const bareheadedFace=preGiftNayuta?window.GedouPortraitStudio?.spec(bareheadedId,identity):null;
+ const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
+ const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
+ const assigned=bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const standard=executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  const spec=executiveFace??assigned??standard;
  const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
  const label=council?.label(who)??speakerLabel(data[state.c],state.i,who);
@@ -3938,7 +3948,8 @@ function faceOf(who){
  pic.onerror=()=>{
   if(view.request!==request||!box.isConnected)return;
   if(assigned&&pic.src===assigned.src){
-   if(standard){makeFaceImage(standard,label,pic);pic.src=standard.src;}
+   if(standard&&standard.src!==assigned.src){makeFaceImage(standard,label,pic);pic.src=standard.src;}
+   else if(preGiftNayuta||currentRozaFace){view.request=null;box.replaceChildren();box.hidden=true;}
    else{pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';pic.src=gameDirector.assets.portrait(identity,'neutral');}
    return;
   }
