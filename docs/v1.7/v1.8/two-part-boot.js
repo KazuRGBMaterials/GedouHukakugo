@@ -3508,7 +3508,7 @@ const mageNameReturnedLine='ローブの人影｜彼がメイジ……';
  rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','ローブの人影'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Tamer-name';});
 }
 // Author 12/27: Algenon's offer is a deliberate false choice before the final battle.
-const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまらん男だな。興が失せた。｜いいえ｜戦闘開始';
+const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまらん男だな。興が失せた。\nだが約束は守ってやろう。｜いいえ｜戦闘開始';
 {
  const c=data[13],at=c.events.findIndex(row=>row.startsWith('!アルゲノン｜')&&row.endsWith('｜last'));
  if(at<1||c.events[at-1]!=='狭間｜しばらく動かなかった。残された道はひとつだった。')throw Error('アルゲノンの選択位置が見つかりません');
@@ -5224,10 +5224,10 @@ function show(){
   const choiceKey=c.id+'-'+state.i;
   nav.append(btn('はい',()=>{
    state.choice[choiceKey]='はい';
-   speaker='アルゲノン';line=params[2];name.textContent='アルゲノン';say.textContent=line;faceOf('アルゲノン');
+   speaker='アルゲノン';line=params[2];name.textContent='アルゲノン';say.textContent=line;say.style.whiteSpace='pre-wrap';faceOf('アルゲノン');
    const epoch=directionEpoch;let ended=false;
-   const execute=()=>{if(ended||epoch!==directionEpoch||state.c!==13||data[13].events[state.i]!==algenonOfferChoice)return;ended=true;clearTimeout(directionTimer);nav.replaceChildren();note(80,.24);if(!puppetMotion.matches){art.classList.add('dark');art.animate?.([{opacity:1,filter:'brightness(1)'},{opacity:1,filter:'brightness(3)',offset:.15},{opacity:0,filter:'brightness(.1)'}],{duration:260});}directionTimer=setTimeout(()=>{if(epoch===directionEpoch)showFinalDefeatEnding('mage');},260);};
-   nav.replaceChildren(btn('次へ　›',execute,true));directionTimer=setTimeout(execute,2000);
+   const execute=()=>{if(ended||epoch!==directionEpoch||state.c!==13||data[13].events[state.i]!==algenonOfferChoice)return;ended=true;clearTimeout(directionTimer);nav.replaceChildren();showAlgenonOfferEnding();};
+   nav.replaceChildren(btn('次へ　›',execute,true));
   }),btn('いいえ',()=>{state.choice[choiceKey]='いいえ';speaker='アルゲノン';line='……それでこそだ。';name.textContent='アルゲノン';say.textContent=line;faceOf('アルゲノン');nav.replaceChildren(btn('戦闘開始ッ！',forward,true));},true));
  }else{
  name.textContent='選択';say.textContent=params[0]
@@ -5412,6 +5412,164 @@ function nayutaTrainingComplete(chapters,progress){
  const returned=chapter?.events?.findIndex(row=>row==='地上｜修行へ出ていた那由多が、戦線に戻った。')??-1;
  return returned>=0&&!!progress&&(progress.c>11||(progress.c===11&&progress.i>returned));
 }
+// The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
+function showAlgenonOfferEnding(){
+ clear('bad-ending');finishRainMusic();art.hidden=true;
+ const main=document.querySelector('main');main.inert=true;
+ const ending=document.createElement('section');ending.id='algenon-offer-ending';ending.setAttribute('role','dialog');ending.setAttribute('aria-modal','true');ending.setAttribute('aria-label','アルゲノンの誘いを受けた結末');
+ const screen=document.createElement('div');screen.className='offer-ending-screen';
+ const picture=document.createElement('canvas');picture.width=960;picture.height=540;picture.setAttribute('role','img');screen.append(picture);
+ const message=document.createElement('div');message.className='offer-ending-message';
+ const face=document.createElement('div');face.className='offer-ending-face';face.hidden=true;
+ const copy=document.createElement('div'),speakerNode=document.createElement('h2'),say=document.createElement('p');copy.className='offer-ending-copy';copy.append(speakerNode,say);
+ message.append(face,copy);
+ const next=document.createElement('button');next.className='gold offer-ending-next';next.type='button';next.textContent='次へ　›';
+ const endLabel=document.createElement('strong');endLabel.className='offer-ending-end';endLabel.textContent='END';endLabel.hidden=true;
+ ending.append(screen,message,endLabel,next);document.body.append(ending);
+ const ctx=picture.getContext('2d'),W=960,H=540,reduced=puppetMotion.matches;
+ const beats=[
+  {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
+  {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
+  {scene:'court',ms:2300,alt:'アルゲノンに付き従うメイジ'},
+  {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
+  {scene:'mansion',who:'メイジ',line:'レイン……',alt:'メイジの屋敷。レイン、ロザ、那由多、パッツェがいる'},
+  {scene:'mansion',who:'レイン',line:'メイジ様、どうかなさいましたか',alt:'メイジに従うレインの複製'},
+  {scene:'mansion',who:'メイジ',line:'……なんでもない、なんでもないんだ',alt:'屋敷の仲間たちとメイジ'},
+  {scene:'duplicates',ms:2600,alt:'同じ姿のレインが三人、ロザが二人。手前には倒れた二人と大量の白骨'},
+  {scene:'duplicates',who:'メイジ',line:'また壊れてしまった……アルゲノン様に複製してもらわないとな……',alt:'レインとロザの複製が倒れ、白骨が散らばっている'},
+  {scene:'end',alt:'END'}
+ ];
+ let index=0,t0=performance.now(),timer=0,raf=0,closed=false,faceToken=0;
+ const assetNames=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','タチバナ','アンジェ','アルゲノン','ネームレス'];
+ const actorArt=new Map(),fallback=new Map();const off=document.createElement('canvas');off.width=320;off.height=340;const octx=off.getContext('2d');
+ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+ function getActor(n){
+  if(actorArt.has(n))return actorArt.get(n);
+  octx.clearRect(0,0,320,340);
+  if(window.GedouDedicatedDialogueCast?.draw(octx,n,160,319,234,285,{chapter:13,reduced:true,time:0,neutralPreview:true,nayutaKanzashi:true})){
+   const im=document.createElement('canvas');im.width=320;im.height=340;im.getContext('2d').drawImage(off,0,0);actorArt.set(n,im);return im;
+  }
+  if(!fallback.has(n)){const im=new Image();im.src=gameDirector.assets.standing(n,'neutral');fallback.set(n,im);}return null;
+ }
+ assetNames.forEach(getActor);
+ function grad(x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([i,c])=>g.addColorStop(i,c));return g;}
+ function fill(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+ function poly(points,color){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=color;ctx.fill();}
+ function oval(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+ function stroke(points,color,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+ function shade(x,y,rx,ry,a=.48){oval(x,y,rx,ry,'rgba(0,0,0,'+a+')');}
+ function figure(n,x,y,h,{flip=1,alpha=1,down=false,shadow=true,sit=false}={}){
+  const im=getActor(n),fb=fallback.get(n);if(!im&&!(fb?.complete&&fb.naturalWidth))return;
+  if(shadow)shade(x,y+3,h*(down?.40:.25),h*.046,.52*alpha);
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;
+  if(down){ctx.translate(0,-h*.13);ctx.rotate(-Math.PI/2);ctx.translate(0,h*.5);}
+  if(im){
+   const k=h/285;
+   if(sit){
+    // Keep the original head, scarf, torso and armor; the seated legs meet the chair.
+    const top=28,cut=235;ctx.drawImage(im,0,top,320,cut-top,-160*k,-h*.81,320*k,(cut-top)*k);
+    ctx.drawImage(im,0,cut,320,105,-160*k,-h*.17,320*k,105*k*.56);
+   }else ctx.drawImage(im,-160*k,-319*k,320*k,340*k);
+  }else{let w=h*fb.naturalWidth/fb.naturalHeight;ctx.drawImage(fb,-w/2,-h,w,h);}
+  ctx.restore();
+ }
+ function floor(horizon,theme){
+  const warm=theme==='mansion',cold=theme==='court';
+  fill(0,horizon,W,H-horizon,grad(0,horizon,0,H,[[0,warm?'#41342d':cold?'#252031':'#20202a'],[1,warm?'#141018':'#080a10']]));
+  for(let i=-8;i<=8;i++)stroke([[480+i*36,horizon],[480+i*150,H]],warm?'#83705c44':'#80768730',2);
+  for(let i=1;i<=7;i++){const q=(i/7)**1.75,y=horizon+q*(H-horizon);stroke([[0,y],[W,y]],warm?'#8b745348':'#7a778933',2);}
+ }
+ function palace(theme){
+  const warm=theme==='mansion',court=theme==='court',wall=warm?'#4b3936':court?'#262337':'#25242c',edge=warm?'#6a5144':'#444253';
+  fill(0,0,W,H,grad(0,0,0,H,[[0,'#080914'],[.55,wall],[1,'#121016']]));
+  const horizon=warm?331:323;floor(horizon,theme);
+  for(let j=0;j<5;j++){
+   const x=74+j*205;const ww=140;
+   ctx.beginPath();ctx.moveTo(x,319);ctx.lineTo(x,111);ctx.quadraticCurveTo(x+ww/2,-4,x+ww,111);ctx.lineTo(x+ww,319);ctx.closePath();
+   ctx.fillStyle=warm?grad(x,55,x+ww,319,[[0,'#1b1c2b'],[.75,'#30343c'],[1,'#181c26']]):grad(x,30,x+ww,319,[[0,'#12111f'],[.65,'#201d2a'],[1,'#090a10']]);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=8;ctx.stroke();
+   if(warm){stroke([[x+ww/2,63],[x+ww/2,308]],'#b0925e50',4);stroke([[x,181],[x+ww,181]],'#b0925e50',4);}
+  }
+  for(const x of [18,233,437,642,847]){
+   fill(x,0,34,329,grad(x,0,x+34,0,[[0,'#110e17'],[.45,edge],[1,'#16131e']]));
+   fill(x-6,310,46,19,warm?'#594234':'#323041');
+  }
+  if(warm){
+   for(const x of [250,705]){fill(x-12,115,24,60,'#473829');oval(x,111,7,12,'#f6d6a4');const g=ctx.createRadialGradient(x,110,2,x,110,125);g.addColorStop(0,'#f8cb8c36');g.addColorStop(1,'#e4a65800');fill(x-125,-15,250,250,g);}
+   poly([[395,331],[560,331],[760,540],[191,540]],'#542e3a');stroke([[395,331],[191,540]],'#97734d',4);stroke([[560,331],[760,540]],'#97734d',4);
+  }else if(court){
+   poly([[425,322],[535,322],[727,540],[229,540]],'#372341');stroke([[425,322],[229,540]],'#82658b',3);stroke([[535,322],[727,540]],'#82658b',3);
+  }
+  const vignette=ctx.createRadialGradient(480,260,120,480,260,560);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#03030baa');fill(0,0,W,H,vignette);
+ }
+ function chair(x,feet,h){
+  const left=x-100,y=feet-h-27;
+  fill(left+18,y+12,164,h-20,grad(left,y,left+200,y,[[0,'#23191c'],[.45,'#704d45'],[1,'#271c26']]));
+  ctx.beginPath();ctx.moveTo(left+12,feet-72);ctx.lineTo(left+12,y+65);ctx.quadraticCurveTo(x,y-20,left+188,y+65);ctx.lineTo(left+188,feet-72);ctx.closePath();ctx.fillStyle='#32252d';ctx.fill();ctx.strokeStyle='#94775c';ctx.lineWidth=7;ctx.stroke();
+  fill(left+6,feet-78,188,24,'#76534a');fill(left+17,feet-54,22,50,'#33212a');fill(left+161,feet-54,22,50,'#33212a');
+  figure('メイジ',x,feet-12,h,{sit:true,shadow:false});
+  fill(left+3,feet-89,40,13,'#88644c');fill(left+157,feet-89,40,13,'#88644c');fill(left+22,feet-76,13,40,'#4b3230');fill(left+165,feet-76,13,40,'#4b3230');
+ }
+ function bones(x,y,k,angle){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(k,k);ctx.globalAlpha=.72;
+  const bone='#cdc5ae',dim='#766f65';oval(0,0,28,7,'#0d0e15a0');oval(-14,-7,11,9,bone);fill(-21,-7,15,12,bone);oval(-18,-9,3,3,'#22212c');oval(-9,-9,3,3,'#22212c');poly([[-15,-3],[-12,-3],[-14,0]],'#322d31');stroke([[-17,3],[-9,3]],dim,1.8);
+  [[-3,2,20,-8],[4,-6,26,4],[-1,-1,21,8],[0,5,18,6]].forEach(([a,b,c,d])=>{stroke([[a,b],[c,d]],bone,3);oval(a,b,2.8,2.6,bone);oval(c,d,2.8,2.6,bone);});
+  for(let i=0;i<5;i++)stroke([[i*3-1,1],[i*3+1,-4],[i*3+4,-1]],'#b8b09d',1.2);
+  ctx.restore();
+ }
+ function paint(now){
+  if(closed||!ending.isConnected)return;
+  const beat=beats[index],t=now-t0;ctx.clearRect(0,0,W,H);
+  if(beat.scene==='extinction'){
+   fill(0,0,W,H,grad(0,0,0,H,[[0,'#151d29'],[1,'#05060a']]));
+   const list=['ジェシカ','タチバナ','パッツェ','レイン','ロザ','那由多','アンジェ'];
+   list.forEach((n,i)=>{const a=reduced?.52:1-clamp((t-350-i*125)/850);figure(n,115+i*121,410,172,{alpha:a,shadow:false});});
+  }else if(beat.scene==='chair'){
+   palace('chair');chair(480,469,290);
+  }else if(beat.scene==='court'){
+   palace('court');figure('メイジ',341,434,263,{flip:-1});figure('アルゲノン',586,412,300); 
+  }else if(beat.scene==='nameless'){
+   palace('court');[180,300,420,540,660,780].forEach((x,i)=>figure('ネームレス',x,366+(i%2)*14,203,{alpha:.82}));figure('メイジ',480,483,285);
+  }else if(beat.scene==='mansion'){
+   palace('mansion');chair(180,466,239);
+   figure('レイン',385,444,252);figure('ロザ',550,445,253);figure('那由多',694,444,204);figure('パッツェ',828,446,202);
+  }else if(beat.scene==='duplicates'){
+   palace('mansion');fill(0,0,W,H,'#07081338');
+   // Exactly three standing Rain replicas and two standing Roza replicas.
+   [100,232,364].forEach(x=>figure('レイン',x,355,165,{alpha:.93}));
+   [620,756].forEach(x=>figure('ロザ',x,355,165,{alpha:.93}));
+   figure('メイジ',480,391,230);
+   // Floor reveal: duplicates remain in the background while broken ones lie in front.
+   const a=reduced?1:clamp((t-120)/850),floorAlpha=index===7?a:1;
+   ctx.save();ctx.globalAlpha=floorAlpha;
+   for(let i=0;i<21;i++){let x=34+((i*139+51)%889),y=407+((i*67+17)%116);bones(x,y,.55+(i%4)*.15,((i*23)%41-20)*.06);}
+   figure('レイン',275,507,235,{down:true,alpha:floorAlpha});figure('ロザ',690,491,239,{down:true,alpha:floorAlpha,flip:-1});
+   ctx.restore();
+  }else fill(0,0,W,H,'#050507');
+  if(!reduced&&beat.scene!=='extinction'&&beat.scene!=='end'){const a=1-clamp(t/380);if(a>0)fill(0,0,W,H,'rgba(3,3,7,'+a+')');}
+  raf=requestAnimationFrame(paint);
+ }
+ function update(){
+  if(closed)return;clearTimeout(timer);const beat=beats[index];t0=performance.now();
+  ending.dataset.scene=beat.scene;ending.dataset.beat=String(index);picture.setAttribute('aria-label',beat.alt);
+  message.hidden=!beat.who;endLabel.hidden=beat.scene!=='end';screen.hidden=beat.scene==='end';
+  next.textContent=beat.scene==='end'?(trialMode?'試遊一覧':'表題へ'):'次へ　›';
+  const token=++faceToken;face.replaceChildren();face.hidden=true;
+  if(beat.who){
+   speakerNode.textContent=beat.who;say.textContent=beat.line;
+   const spec=gameDirector.dialogue.character(beat.who,beat.who==='メイジ'?'sad':'neutral','face',{chapter:13,rainCool:true});
+   if(spec){const pic=makeFaceImage(spec,beat.who);pic.onload=()=>{if(token!==faceToken||closed)return;face.replaceChildren(pic);face.hidden=false;};if(pic.complete&&pic.naturalWidth)pic.onload();}
+  }
+  if(beat.ms)timer=setTimeout(advance,beat.ms);
+ }
+ function advance(){
+  if(closed)return;clearTimeout(timer);
+  if(index<beats.length-1){index++;update();return;}
+  closed=true;cancelAnimationFrame(raf);ending.remove();main.inert=false;
+  if(trialMode)trialMenu();else rainTitle();
+ }
+ next.onclick=advance;update();raf=requestAnimationFrame(paint);next.focus({preventScroll:true});
+}
+
 // D41: voluntary surrender is an alternate ending, never a normal clear.
 // No save mutation; the last valid checkpoint (including final-burn retry state) remains intact.
 function showFinalDefeatEnding(route){
