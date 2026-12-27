@@ -42,10 +42,10 @@ function preloadStatus(){
  const values=[...loadedMemoryImages.values()];
  return {total:values.length,pending:values.filter(x=>x.state==="pending").length,failed:values.filter(x=>x.state==="failed").length};
 }
-function preload(onProgress){
- if(preloadPromise)return preloadPromise;
+function preload(onProgress,{retry=false}={}){
+ if(preloadPromise&&(!retry||preloadStatus().pending))return preloadPromise;
  if(typeof Image!=="function")return Promise.resolve(preloadStatus());
- const jobs=requiredMemoryUrls().map(url=>new Promise(resolve=>{
+ const jobs=requiredMemoryUrls().filter(url=>loadedMemoryImages.get(url)?.state!=="ready").map(url=>new Promise(resolve=>{
   const image=new Image(),entry={image,state:"pending"};loadedMemoryImages.set(url,entry);
   let timer=0;const finish=state=>{if(entry.state!=="pending")return;entry.state=state;clearTimeout(timer);try{onProgress?.(preloadStatus());}catch(e){}resolve(state);};
   const loaded=()=>{if(!(image.naturalWidth>0)){finish("failed");return;}if(typeof image.decode==="function"){Promise.resolve().then(()=>image.decode()).catch(()=>{}).then(()=>finish("ready"));}else finish("ready");};

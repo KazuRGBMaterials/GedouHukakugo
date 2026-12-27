@@ -1623,7 +1623,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 .final-supply button{font:700 14px system-ui;color:#0f2a2b;background:#c2f7dc;border:1px solid #e1ffee;border-radius:7px;min-height:42px;padding:4px 16px;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas[aria-label="メイ"]{animation-delay:.09s}.final-supply-cast canvas[aria-label="コロ"]{animation-delay:.18s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
-<script src="../../v1.8/memory-collection.js?v=patzeart1227"></script>
+<script src="../../v1.8/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.8/executive-cast.js?v=1226"></script>
 <script data-battle-entry>
 (function(){
@@ -2395,16 +2395,37 @@ const timelineMontage=Object.freeze([
  ].map(([file,alt,ms])=>({path:'./'+file,alt,ms,phase:'journey'})),
  ...[['home','残された日々',1600],['leave','季節が流れる',1450],['embrace','遠い未来',1200],['work','年月',1050],['graves','墓標',1050],['dust','風化',900]].map(([file,alt,ms])=>({path:(['home','leave','embrace','work'].includes(file)?'finale-art-v2/':'../v1.6.38/finale-art/')+file+'.webp',alt,ms,phase:'future'}))
 ]);
-const timelineImages=new Map();let timelineWarmAt=0;
-function timelinePending(){return timelineWarmAt&&performance.now()-timelineWarmAt<18000?[...timelineImages.values()].filter(im=>!im.complete).length:0;}
-function warmTimelineMontage(){
- if(!finalDuel||timelineImages.size)return;
- timelineWarmAt=performance.now()||1;
- setTimeout(()=>syncBattleArtNotice(),18050);
- for(const frame of timelineMontage){
-  const image=new Image();image.decoding='async';image.onload=image.onerror=()=>syncBattleArtNotice();image.src=new URL(frame.path,location.href).href;
-  timelineImages.set(frame.path,image);
- }
+const timelineImages=new Map();
+// Final-battle presentation assets are retained until the battle ends.
+const finaleLoadJobs=new Map();let finalePreparationStarted=false;
+const notifyFinaleLoad=()=>queueMicrotask(()=>syncBattleArtNotice());
+function trackFinaleLoad(key,loader,retry=false,image=null){
+ const old=finaleLoadJobs.get(key);
+ if(old&&(!retry||old.state!=="failed"))return old;
+ const job={state:"pending",image,promise:null};finaleLoadJobs.set(key,job);
+ job.promise=Promise.resolve().then(loader).then(value=>{if(!value)throw Error("empty asset");job.state="ready";job.value=value;notifyFinaleLoad();return value;}).catch(error=>{job.state="failed";job.error=String(error);notifyFinaleLoad();return null;});
+ return job;
+}
+function finaleImage(path,retry=false){
+ const url=new URL(path,location.href).href,key="image:"+url,old=finaleLoadJobs.get(key);
+ if(old&&(!retry||old.state!=="failed"))return old.image;
+ const im=new Image();im.decoding="async";
+ trackFinaleLoad(key,()=>new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(ok)=>{if(settled)return;settled=true;clearTimeout(timer);im.onload=im.onerror=null;ok?resolve(im):reject(Error(url));};
+  const loaded=()=>{if(!im.naturalWidth){finish(false);return;}Promise.resolve(im.decode?.()).then(()=>finish(true),()=>finish(im.complete&&im.naturalWidth>0));};
+  const timer=setTimeout(()=>finish(false),45000);
+  im.onload=loaded;im.onerror=()=>finish(false);im.src=url;if(im.complete&&im.naturalWidth)loaded();
+ }),retry,im);
+ return im;
+}
+function finaleLoadStatus(){
+ const jobs=[...finaleLoadJobs.values()];return {total:jobs.length,pending:jobs.filter(j=>j.state==="pending").length,failed:jobs.filter(j=>j.state==="failed").length};
+}
+function timelinePending(){return [...timelineImages.values()].filter(im=>!im.complete).length;}
+function warmTimelineMontage(retry=false){
+ if(!finalDuel)return;
+ for(const frame of timelineMontage)timelineImages.set(frame.path,finaleImage(frame.path,retry));
 }
 const burnFight=finalDuel||executiveWaves;
 const burningArtPreload=burnFight?window.GedouMemoryCollection?.preload?.(()=>syncBattleArtNotice()):null;
@@ -2433,9 +2454,9 @@ const supplyRules=(()=>{
   }
   function sprite(name,file,rect,width,height){
     const c=document.createElement("canvas");c.className="final-supply-sprite";c.width=width;c.height=height;c.setAttribute("role","img");c.setAttribute("aria-label",name);
-    const i=new Image();
-    i.onload=()=>{const ctx=c.getContext("2d");if(!ctx)return;ctx.imageSmoothingEnabled=false;ctx.drawImage(i,...rect,0,0,width,height);};
-    i.src=new URL("../v1.6.54/"+file,location.href).href;
+    const i=finaleImage("../v1.6.54/"+file);
+    const draw=()=>{const ctx=c.getContext("2d");if(!ctx||!i.naturalWidth)return;ctx.imageSmoothingEnabled=false;ctx.drawImage(i,...rect,0,0,width,height);};
+    if(i.complete&&i.naturalWidth)draw();else i.addEventListener("load",draw,{once:true});
     return c;
   }
   function make(supply){
@@ -2742,7 +2763,7 @@ if(authoredBossURL)bgmElement.addEventListener('error',()=>{if(bgmElement.src===
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
 if(hearingLine){
- if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";preloadFinaleArt();warmTimelineMontage();}
+ if(finalDuel){installFinaleStyle();document.body.dataset.finaleHd="true";warmTimelineMontage();}
  hearingLine.id='final-hearing';hearingLine.hidden=true;hearingLine.setAttribute('role','status');
  const hint=document.createElement('p');hint.className='grid-info';
  hint.textContent=finalDuel?'アルゲノンが十二星の奔流を構えている。':'炎のさだめ：感覚・エピソードから最大2つ、戦闘中いつでも焚べられる。';
@@ -3391,7 +3412,7 @@ function mageWearLevel(score){return Math.min(4,Math.max(0,Math.ceil((Number(sco
 function loadMageWearSheet(key){
  if(!["standing","charge","rush","fire"].includes(key))return Promise.reject(Error("unknown Mage cut-in"));
  if(mageWearArt.has(key))return mageWearArt.get(key);
- const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),4500);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL("./mage-wear-1226/"+key+".webp",location.href).href;});
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),45000);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL("./mage-wear-1226/"+key+".webp",location.href).href;});
  mageWearArt.set(key,p);p.catch(()=>mageWearArt.delete(key));return p;
 }
 function cropMageWear(im,level,key){
@@ -3421,7 +3442,7 @@ function loadPatzeRippleArt(){
  patzeRippleArt=p;p.catch(()=>{if(patzeRippleArt===p)patzeRippleArt=null;});return p;
 }
 function preloadCutinArt(){
- if(finalDuel){for(const key of ["standing","charge","rush","fire"])loadMageWearSheet(key).catch(()=>{});for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"]){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;}}
+ if(finalDuel||finalSupplyEnabled){prepareFinaleAssets();return;}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
@@ -3464,13 +3485,35 @@ function rainMemoryCards(){return [
  ['メイジ',{...finaleArt('memory-11'),fallback:rainMemoryPortrait('mage-early-2',rainMemoryScene('table',[90,118,220,220,960,640]))}]
 ];}
 const finaleMemoryImages=new Map();
-function warmRainMemory(){
+function warmRainMemory(retry=false){
  if(!finalSupplyEnabled)return;
  const specs=[...rainMemoryCards().map(([,s])=>s),...['rain-aim','core-shot','core-impact','rain-eyes-closed','rain-eyes-open','rain-charge','rain-flight','shot-rear','shot-tracking','shot-explosion'].map(finaleArt)];
- for(const spec of specs.flatMap(s=>s.fallback?[s,s.fallback]:[s])){
-   if(!spec?.src||finaleMemoryImages.has(spec.src))continue;
-   const im=new Image();im.decoding='async';im.src=spec.src;finaleMemoryImages.set(spec.src,im);
+ for(const spec of specs){if(spec?.src)finaleMemoryImages.set(spec.src,finaleImage(spec.src,retry));}
+}
+function prepareFinaleAssets(retry=false){
+ if(!finalDuel&&!finalSupplyEnabled)return;
+ finalePreparationStarted=true;
+ const track=(key,fn)=>trackFinaleLoad(key,fn,retry);
+ const warm=path=>finaleImage(path,retry);
+ if(finalDuel){
+  warmTimelineMontage(retry);
+  for(const key of ["standing","charge","rush","fire"])track("wear:"+key,()=>loadMageWearSheet(key));
+  for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"])warm(path);
+  for(const path of ["../v1.6.54/sprite-art/active-chibi-mage.webp","../v1.6.54/sprite-art/mage-field-idle-walk.webp","../v1.6.54/sprite-art/active-chibi-victory-mage.webp","../v1.6.52/sprite-art/mage-redrawn-stand.webp","../v1.6.52/sprite-art/mage-redrawn-actions.webp","../v1.6.52/sprite-art/algernon-redrawn-stand.webp","../v1.6.52/sprite-art/algernon-redrawn-actions.webp"])warm(path);
+  for(const key of ["standing","charge","rush","fire"])track("cutin:メイジ:"+key,()=>loadCutinAsset("メイジ",key));
+  if(retry)window.GedouMemoryCollection?.preload?.(notifyFinaleLoad,{retry:true});
+  track("bgm:algenon",()=>preloadFinaleBgm(algenonMusicURL));
+ }else{
+  warmRainMemory(retry);
+  for(const path of ["../v1.6.54/sprite-art/active-chibi-roza.webp","../v1.6.54/sprite-art/active-chibi-victory-roza.webp","../v1.6.54/sprite-art/nayuta-one-tail-stand.webp","../v1.6.54/sprite-art/nayuta-one-tail-actions.webp","../v1.6.54/sprite-art/nayuta-one-tail-victory.webp","../v1.6.54/sprite-art/recast-giant-arcane-machine.webp","rain-bun/battle-body.webp","rain-bun/battle-weapon-back.webp","rain-bun/battle-weapon-front.webp","rain-bun/shot-body.webp","rain-bun/shot-weapon-front.webp","rain-bun/victory.webp","rain-bun/roza-separated-body.webp","rain-bun/roza-separated-weapon.webp","../v1.6.54/sprite-art/recast-ange-redraw-battle.webp","../v1.6.54/sprite-art/recast-redraw-mei-1220.webp","../v1.6.54/rescue-koro.webp"])warm(path);
+  for(const [name,keys] of [["レイン",["standing","analyzer","core","blood"]],["ロザ",["standing","iai","lunar","life"]],["那由多",["standing","slap","fox","kyuren"]]])for(const key of keys)track("cutin:"+name+":"+key,()=>loadCutinAsset(name,key));
+  track("bgm:rain",()=>typeof bridge.groundMusicPrepared==="function"?bridge.groundMusicPrepared(retry):preloadFinaleBgm(new URL("./rain-finale-theme-v4-leadin.mp3",location.href).href));
  }
+ notifyFinaleLoad();
+}
+async function preloadFinaleBgm(url){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ try{const res=await fetch(url,{cache:"force-cache",signal:controller.signal});if(!res.ok)throw Error("BGM "+res.status);const bytes=await res.arrayBuffer();return bytes.byteLength>0;}finally{clearTimeout(timer);}
 }
 function rainMemoryImage(spec,name){
  const im=finaleMemoryImages.get(spec?.src);
@@ -3855,7 +3898,7 @@ function makeAlgenonStarStorm({finale=true}={}){
  const c=document.createElement("canvas");c.className="algenon-starfield";c.setAttribute("aria-label",finale?"十二星の奔流、十三個目の球体が迫る":"十二星の奔流");c.setAttribute("role","img");
  const ctx=c.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true,duration=finale?3750:1480;
  const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),ready=img=>!!img&&(img.naturalWidth||img.width)>0&&(!("complete" in img)||img.complete);
- const image=path=>{const im=new Image();im.src=new URL(path,location.href).href;return im;};
+ const image=path=>finaleImage(path);
  const art=image(ALGENON_FINAL_ART),atlas=image(ALGENON_RUSH_ATLAS),transitions=image(ALGENON_MAGE_TRANSITIONS);
  let currentMage=null,mageFallback=null;
  if(!finale)try{mageFallback=cutinArt("メイジ");}catch{}
@@ -4080,12 +4123,12 @@ function paintFinalImpact(ctx,x,y,r,life,index,reduced=false){
 }
 function makeAlgenonFinalRush(){
  const canvas=document.createElement("canvas");canvas.className="algenon-final-rush";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","最後の高速連撃");
- const image=new Image();image.src=new URL(ALGENON_RUSH_ATLAS,location.href).href;
- const arms=new Image();arms.src=new URL(ALGENON_AIR_ARMS,location.href).href;
- const strikes=new Image();strikes.src=new URL(ALGENON_MAGE_STRIKES,location.href).href;
- const roundhouse=new Image();roundhouse.src=new URL(ALGENON_MAGE_ROUNDHOUSE,location.href).href;
- const transitions=new Image();transitions.src=new URL(ALGENON_MAGE_TRANSITIONS,location.href).href;
- const variety=new Image();variety.src=new URL(ALGENON_BOSS_VARIETY,location.href).href;
+ const image=finaleImage(ALGENON_RUSH_ATLAS);
+ const arms=finaleImage(ALGENON_AIR_ARMS);
+ const strikes=finaleImage(ALGENON_MAGE_STRIKES);
+ const roundhouse=finaleImage(ALGENON_MAGE_ROUNDHOUSE);
+ const transitions=finaleImage(ALGENON_MAGE_TRANSITIONS);
+ const variety=finaleImage(ALGENON_BOSS_VARIETY);
  const ctx=canvas.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
  let raf=0,dead=false;
  function drawActor(p,row,size,alpha=1){
@@ -5159,21 +5202,29 @@ if(onlineMode){
 render();
 window.GedouMobArt?.onLoad(()=>render()); 
 function waitingForBattleArt(){
-  if(finalDuel&&timelinePending())return true;
-  if(burnFight&&(window.GedouMemoryCollection?.preloadStatus?.().pending??0)>0)return true;
+  const strict=finalDuel||finalSupplyEnabled,status=finaleLoadStatus(),m=burnFight?window.GedouMemoryCollection?.preloadStatus?.():null;
+  if(strict&&(!finalePreparationStarted||status.pending||status.failed||finalDuel&&m?.failed))return true;
+  if(burnFight&&m?.pending)return true;
   return !!el('grid-units')?.querySelector('.grid-unit:not([hidden])[data-authored-pending],.grid-unit:not([hidden])[data-mob-pending]');
 }
 function syncBattleArtNotice(){
-  const m=burnFight?window.GedouMemoryCollection?.preloadStatus?.():null;
-  const notice=el('battle-art-loading');notice.textContent=m?.pending?`画像を読み込み中…（${m.total-m.pending}/${m.total}）`:finalDuel&&timelinePending()?`画像を読み込み中…（${timelineImages.size-timelinePending()}/${timelineImages.size}）`:"キャラクター画像を読み込み中…";notice.hidden=!waitingForBattleArt();
-  if(!onlineMode)el('start').disabled=battle.phase==='planning'&&waitingForBattleArt();
+  const strict=finalDuel||finalSupplyEnabled,status=finaleLoadStatus(),m=burnFight?window.GedouMemoryCollection?.preloadStatus?.():null;
+  const pending=status.pending+(m?.pending??0),failed=status.failed+(finalDuel?m?.failed??0:0),total=status.total+(m?.total??0);
+  const notice=el('battle-art-loading'),waiting=waitingForBattleArt(),planning=battle.phase==='planning';
+  notice.hidden=!waiting||strict&&!planning;
+  notice.style.pointerEvents='none';
+  if(strict&&planning&&failed&&!pending){
+   notice.textContent="素材の読み込みに失敗しました。";
+   const retry=document.createElement("button");retry.type="button";retry.textContent="再読み込み";retry.style.cssText="margin-left:6px;pointer-events:auto";retry.onclick=()=>{prepareFinaleAssets(true);syncBattleArtNotice();};notice.append(retry);
+  }else notice.textContent=strict&&pending?`画像・音楽を読み込み中…（${total-pending-failed}/${total}）`:m?.pending?`画像を読み込み中…（${m.total-m.pending}/${m.total}）`:"画像を読み込み中…";
+  if(!onlineMode)el('start').disabled=planning&&waiting;
 }
 const battleArtObserver=new MutationObserver(syncBattleArtNotice);
 battleArtObserver.observe(el('grid-units'),{subtree:true,attributes:true,attributeFilter:['hidden','data-authored-pending','data-mob-pending']});
 syncBattleArtNotice();
 burningArtPreload?.then(()=>{syncBattleArtNotice();}).catch(()=>{syncBattleArtNotice();});
 // Asset requests cannot delay initial battle-ready handshake.
-setTimeout(()=>{try{preloadCutinArt()}catch(e){console.warn('Cut-in preload',e)}},0);
+if(finalDuel||finalSupplyEnabled)prepareFinaleAssets();else setTimeout(()=>{try{preloadCutinArt()}catch(e){console.warn('Cut-in preload',e)}},0);
 
 ;Object.assign(exports,{});
 };
