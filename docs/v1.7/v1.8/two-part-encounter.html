@@ -2177,7 +2177,7 @@ function initializeFinalBurn(b){
  if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
- if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*(1800/145));
+ if(duel)b.enemy.hp=b.enemy.maxHp=Math.round(b.enemy.maxHp*(2850/145));
  else for(const [id,maxHp] of Object.entries(SIX_EXECUTIVE_HP))if(b[id]?.hp)b[id].hp=b[id].maxHp=maxHp;
  return b;
 }
@@ -2264,7 +2264,7 @@ function commitFinalBurn(b,id){
 }
 // Algenon only: his power is lethal early and remains a large threat at full burn.
 // The second term captures the escalating output of the duel after Mage releases his limit.
-const finalBurnIncomingMultiplier=power=>120/Math.max(1,power)+26*Math.max(1,power)/20;
+const finalBurnIncomingMultiplier=power=>120/Math.max(1,power)+40*Math.max(1,power)/20;
 const FINAL_WEAR_CAP=16;
 function advanceFinalWear(b,releases,hits,tick){
  if(!finalBurnState(b)?.duel)return;
