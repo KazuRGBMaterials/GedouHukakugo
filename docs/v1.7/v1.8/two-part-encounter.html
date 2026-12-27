@@ -2209,7 +2209,7 @@ const burnBeforeMessage=(choice,battleState)=>{
  return BURN_BEFORE[choice.id]??choice.memory;
 };
 // Author-approved exact post-sacrifice copy is kept separate from the mechanical loss log.
-const BURN_AFTER=Object.freeze({ep02:"バリア装置。それ以上のものではない。",rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"彼女は戦士としての見本だった。",riri:"私は彼をまた殺すのか。","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
+const BURN_AFTER=Object.freeze({ep02:"バリア装置。それ以上のものではない。",rain:"",roza:"友と呼んだ男の背中が煤けていった。",nayuta:"彼女はかんざしを大切にしていた。",tachibana:"あの男の言葉も、姿も、遠のいていく。",jessica:"彼女は戦士としての手本だった。",riri:"私は彼をまた殺すのか。","ange-mei-koro":"もう、何も思い出せない。",hellor:"あの男の顔が、記憶の中で崩れていく。",nanashi:"この男と私、何が違うのだろう。",algenon:"名前はいらない。倒すべき相手。",patze:"にっこりと笑い消えていった。"});
 const burnAfterMessage=choice=>choice.id==="ep02"?burnLossMessage(choice)+"\n"+BURN_AFTER.ep02:BURN_AFTER[choice.id]??burnLossMessage(choice);
 // Cinematic-only perspective geometry, separate from battle damage and reservations.
 function algenonStarPositions(elapsed,width,height,reduced=false){
@@ -2385,7 +2385,7 @@ const timelineMontage=Object.freeze([
  ['finale-memory-v2/memory-10.webp','仲間と食卓',970],
  ['rain-bun/recall-farewell.webp','メイジの出立',850]
  ].map(([file,alt,ms])=>({path:'./'+file,alt,ms,phase:'journey'})),
- ...[['home','残された日々',1600],['leave','季節が流れる',1450],['embrace','遠い未来',1200],['work','年月',1050],['graves','墓標',1050],['dust','風化',900]].map(([file,alt,ms])=>({path:'../v1.6.38/finale-art/'+file+'.webp',alt,ms,phase:'future'}))
+ ...[['home','残された日々',1600],['leave','季節が流れる',1450],['embrace','遠い未来',1200],['work','年月',1050],['graves','墓標',1050],['dust','風化',900]].map(([file,alt,ms])=>({path:(['home','leave','embrace','work'].includes(file)?'finale-art-v2/':'../v1.6.38/finale-art/')+file+'.webp',alt,ms,phase:'future'}))
 ]);
 const timelineImages=new Map();let timelineWarmAt=0;
 function timelinePending(){return timelineWarmAt&&performance.now()-timelineWarmAt<18000?[...timelineImages.values()].filter(im=>!im.complete).length:0;}

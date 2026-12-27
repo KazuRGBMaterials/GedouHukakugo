@@ -3530,9 +3530,9 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  const remap=i=>i>=at?i+rows.length:i;
  for(const key of ['priorIndex',...Array.from({length:37},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
- c.events.splice(at,0,...rows);c.origin.splice(at,0,null,null);
+ c.events.splice(at,0,...rows);c.origin.splice(at,0,...rows.map(()=>null));
  c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
- if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null);
+ if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
  rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','アルゲノン'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Proxy-war';});
 }
 // Author 12/27: show child and adult Hilda separately in the ending, retaining both ages.
@@ -3826,7 +3826,7 @@ function selectedMusic(){if(mode==='bad-ending')return {cue:null,volume:0};if(ra
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=timeanchor1227b&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227':'rev=nullfield1227')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=futurehair1227&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3893,7 +3893,6 @@ const originalScenes={
  '11.10':['farewell','別れを前にした三人'],
  '12.2':['table','四人の食卓'],
  '13.4':['orbit','アルゲノンと十二の球体'],
- '13.6':['duel','メイジとアルゲノンの決戦'],
  '14.5':['portrait','青い髪の女性の肖像画']
 }
 const scenes={};for(const c of data){for(const [k,v] of Object.entries(originalScenes)){const [ch,i]=k.split('.').map(Number);if(ch===c.id)scenes[ch+'.'+c.origin.indexOf(i)]=v;}}
