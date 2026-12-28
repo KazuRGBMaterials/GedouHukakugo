@@ -5959,7 +5959,7 @@ function nayutaTrainingComplete(chapters,progress){
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
 let badEndingBonesImage=null;
 function warmBadEndingBones(retry=false){
- if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('./story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
+ if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.8/story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
  return badEndingBonesImage;
 }
 const badEndingBonesReady=im=>im?.naturalWidth===1152&&im?.naturalHeight===384;
