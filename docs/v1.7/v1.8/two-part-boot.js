@@ -5841,9 +5841,10 @@ function show(){
   name.textContent=params[k];say.textContent=params[k+1];if(params[k+1].includes('\n'))say.style.whiteSpace='pre-wrap';
   if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
   const afterAnswer=()=>nav.replaceChildren(...(azure?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
-  if(azure&&params[k]==='ワームとは？'){
+  const azureFollowup=azure?({'ワームとは？':'父の遺跡探索に同行した時に見つけたの。','足もとの草':'これはタンポポ。少し苦味があるけど、食べることも出来るの。'}[params[k]]||''):'';
+  if(azureFollowup){
    nav.replaceChildren(btn('次へ　›',()=>{
-    speaker='レイン';line='父の遺跡探索に同行した時に見つけたの。';
+    speaker='レイン';line=azureFollowup;
     name.textContent='レイン';say.textContent=line;faceOf('レイン');afterAnswer();
    },true));
   }else afterAnswer();
