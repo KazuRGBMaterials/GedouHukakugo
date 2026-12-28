@@ -4433,11 +4433,13 @@ function illustration(){
  if(!spec){stage.replaceChildren();return;}
  const [file,caption]=spec,captionAlt=awakeningCaption(data[state.c],state.i,caption),src=alt?altAsset(file):gameDirector.dialogue.picture(file);
  if(!src){stage.replaceChildren();return;}
- const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize]);
+ // 回想用エフェクト: apply to explicitly retrospective illustrations; add other approved rows here.
+ const memoryEffect=speaker==='回想';
+ const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize,memoryEffect]);
  if(stage.firstElementChild?.dataset.illustrationKey===key)return;
  art.dataset.picturePending='true';stage.replaceChildren();
  const shot=document.createElement('button'),pic=awakeBedApplies()&&awakeBedStatus==='ready'?awakeBedPicture:document.createElement('img');
- shot.className='scene';shot.dataset.illustrationKey=key;
+ shot.className='scene';shot.dataset.illustrationKey=key;if(memoryEffect)shot.dataset.memoryEffect='true';
  if(manual){shot.dataset.manualPicture='true';shot.dataset.position=d.picturePosition;shot.style.opacity=String(d.pictureOpacity/100);shot.style.setProperty('--picture-size',Math.max(1,d.pictureSize)+'%');}
  shot.setAttribute('aria-label',captionAlt+'を拡大');
  pic.alt=captionAlt;
