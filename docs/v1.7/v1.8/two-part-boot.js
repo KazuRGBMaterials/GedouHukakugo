@@ -3781,7 +3781,7 @@ const jessicaPremiumLines=['ジェシカ｜最高級プレミアムミレニア�
  for(let i=at;i<at+rows.length;i++){c.timelineCast[i]=[...cast];if(c.corpusSources)c.corpusSources[i]='author-20261228-premium-oil';}
 }
 // Author: Rain quietly reassures Roza before the iris-out.
-const oilRainAside='レイン｜（後で経費で落としてあげるから、今は黙っときなさい。）';
+const oilRainAside='レイン｜大丈夫、経費で落としてあげるから。……半分は。';
 {
  const c=data[5],anchor=c.events.indexOf(oilMageReply),at=anchor+1;
  if(anchor<0||c.events.lastIndexOf(oilMageReply)!==anchor)throw Error('レインの小声の位置が見つかりません');
