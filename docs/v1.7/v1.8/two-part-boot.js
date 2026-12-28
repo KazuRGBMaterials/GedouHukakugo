@@ -3658,7 +3658,7 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
 // Author's comic beat, staying in the same residential scene.
 const jessicaWomanLine='ジェシカ｜ドウ見ても　アタシハ　女ダロ。';
 const jessicaRozaSurprise='ロザ｜えっ？';
-const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ　話ス　事ハ　無イ。';
+const jessicaSnubReply='ジェシカ｜デリカシーノ　無イ　男ニ\n話ス　コトハ　無イ。';
 const angeSeriousFace={src:new URL('./story-assets/ange-serious-1228.webp',location.href).href,x:199,y:0,w:329,h:329,width:528,height:482,transparent:true};
 const angeReprimand='アンジェ｜ロザくん、今のは流石によくないよ。';
 const jessicaOilNarration='居住区｜ロザはジェシカに詫び、釈然としないまま最高級のオイルを買わされた。';
