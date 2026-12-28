@@ -3061,7 +3061,14 @@ const mageGaugeStyle=document.createElement("style");mageGaugeStyle.textContent=
 #mage-stance-gauge .stance-hint{font-size:12px;color:#ddd}
 `;document.head.append(mageGaugeStyle);
 let mageGaugeSession=null;
-function closeMageGauge(){if(!mageGaugeSession)return;cancelAnimationFrame(mageGaugeSession.frame);mageGaugeSession.layer.remove();mageGaugeSession=null;}
+function resumeMageGaugeClock(session){
+ if(session?.resumeAfterSelection&&session.battle===battle&&battle.phase==="running"&&paused)resumeClock();
+}
+function closeMageGauge(resume=true){
+ if(!mageGaugeSession)return;
+ const session=mageGaugeSession;mageGaugeSession=null;cancelAnimationFrame(session.frame);session.layer.remove();
+ if(resume)resumeMageGaugeClock(session);
+}
 function refreshMageGauge(manual){
  const actor=battle[controlled],enabled=mageStanceEnabled(actorName(controlled),battle,controlled)&&!!actor?.hp&&!battle.grid?.finalBiteReady&&!openingTorrentLocked(battle)&&battle.phase!=="finished";
  mageGaugeButton.hidden=!enabled;mageGaugeButton.disabled=!enabled||!manual||!Object.keys(MAGE_STANCE_IDS).some(id=>canReserve(battle,controlled,id));
@@ -3084,14 +3091,18 @@ function openMageGauge(){
  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="戻る";
  const layer=document.createElement("div");layer.id="mage-stance-tap-layer";
  panel.append(title,track,hint,stop,cancel);layer.append(panel);document.body.append(layer);
- const session={layer,panel,side:controlled,battle,start:performance.now(),frame:0,tap:null};mageGaugeSession=session;
+ const session={layer,panel,side:controlled,battle,start:performance.now(),frame:0,tap:null,resumeAfterSelection:battle.phase==="running"&&!paused};mageGaugeSession=session;
+ if(session.resumeAfterSelection)pauseClock(false,true);
  const position=()=>{const p=(.2+Math.max(0,(performance.now()-session.start)/1300))%2;return p<=1?p:2-p;};
  const tick=()=>{if(mageGaugeSession!==session)return;cursor.style.left=((session.tap?.at??position())*100)+"%";session.frame=requestAnimationFrame(tick);};
  const stopGauge=(at=position())=>{
-  if(mageGaugeSession!==session)return;const v=gaugeStance(at),same=battle===session.battle&&controlled===session.side;closeMageGauge();if(!same)return;
-  const id=Object.keys(MAGE_STANCE_IDS).find(k=>MAGE_STANCE_IDS[k]===v);
-  if(v===plannedMageStance(battle,controlled)){el("input-status").textContent="すでに"+mageStanceNames[v]+"の構え。";return;}
-  if(!queue(id))el("input-status").textContent="出力配分：STまたは予約枠が不足。";
+  if(mageGaugeSession!==session)return;const v=gaugeStance(at),same=battle===session.battle&&controlled===session.side;closeMageGauge(false);
+  try{
+   if(!same)return;
+   const id=Object.keys(MAGE_STANCE_IDS).find(k=>MAGE_STANCE_IDS[k]===v);
+   if(v===plannedMageStance(battle,controlled)){el("input-status").textContent="すでに"+mageStanceNames[v]+"の構え。";return;}
+   if(!queue(id))el("input-status").textContent="出力配分：STまたは予約枠が不足。";
+  }finally{resumeMageGaugeClock(session);}
  };
  // Sample at first touch, not on release; the full-screen layer also blocks stray battle inputs.
  layer.addEventListener("pointerdown",event=>{
@@ -4734,6 +4745,8 @@ function stepBattle() {
     audio.setMusic(false,{rewind:false});
   }
   updateHearing();
+  // Training success is a celebration, not an ordinary delayed result cue. Start immediately before the return control can be used.
+  if(jessicaLesson&&battle.phase==="finished"&&battle.outcome==="勝利"&&!jessicaFanfarePlayed){jessicaFanfarePlayed=true;audio.setMusic(false);playBattleTransition("victory");}
   publishFieldResult();
   if(cage&&battle.outcome==='勝利'){battle.enemy.hp=1;battle.outcome='中枢停止';}
   for (const hit of battle.grid?.roundHits ?? []) {
@@ -4744,7 +4757,7 @@ function stepBattle() {
   if (battle.phase === "finished") {
     clearTimeout(battleTimer);
     audio.setMusic(false);
-    playBattleTransition(outcomeSounds[battle.outcome]||"victory", impacted ? .35 : 0);
+    if(!(jessicaLesson&&jessicaFanfarePlayed&&battle.outcome==="勝利"))playBattleTransition(outcomeSounds[battle.outcome]||"victory", impacted ? .35 : 0);
   } else {
     if (recovery.source === "待機" && (!recovery.full || recovery.reserved)) audio.play("recover", impacted ? .28 : 0);
     playEnemyWarning(impacted ? .28 : 0);
@@ -4989,7 +5002,7 @@ cyborgIntroNext.addEventListener("click",()=>{
 });
 // The introductory instruction uses the same actual portrait as the persistent monitor.
 const jessicaLessonDialog=el("jessica-lesson-dialog"),jessicaLessonNext=el("jessica-lesson-next");
-let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false,jessicaColorExplained=false;
+let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false,jessicaColorExplained=false,jessicaFanfarePlayed=false;
 const jessicaPortraitSpec=jessicaLesson?bridge.tutorialPortrait:null;
 if(jessicaPortraitSpec?.src){
  const img=new Image(),canvas=el("jessica-lesson-face");
@@ -5333,7 +5346,7 @@ function render(processed) {
 }
 
 el("start").addEventListener("click", () => {
-  if(jessicaLesson&&!jessicaLessonDialog.hidden)return;
+  if(mageGaugeSession||jessicaLesson&&!jessicaLessonDialog.hidden)return;
   if(battle.phase==="planning")ensureFinaleMusic();
   audio.unlock();
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
@@ -5381,7 +5394,7 @@ el("reset").addEventListener("click", () => {
   if(onlineMode)return;
   cyborgIntroSeen=false;
   if(cyborgIntroDialog.open)cyborgIntroDialog.close();
-  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaColorExplained=false;jessicaLessonDialog.hidden=true;
+  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaColorExplained=false;jessicaFanfarePlayed=false;jessicaLessonDialog.hidden=true;
   clearBattleCutin();
   clearInterval(planningTimer);
   clearTimeout(battleTimer);
