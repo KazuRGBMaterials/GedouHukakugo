@@ -3982,7 +3982,7 @@ const altIllustrations=new Map();
 // This narration refers to the life being defended, not the fight that has yet to begin.
 {const c=data[13],i=c.events.indexOf('狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。');if(i>=0)altIllustrations.set('13.'+i,['../../v1.8/finale-memory-v2/memory-10','仲間たちが囲んだ食卓']);}
 for(const row of geoDiscoveryRows){const i=data[8].events.indexOf(row);if(i>=0)altIllustrations.set('8.'+i,['../../v1.8/rain-bun/geo-remains','瓦礫の隙間でジオの遺骨を見つけたレイン']);}
-const altAsset=id=>new URL('./opening-assets/'+id+'.webp',document.baseURI).href;
+const altAsset=id=>new URL('./opening-assets/'+id+'.webp'+(id.endsWith('/opening-cut-broken-road-1229')?'?v=shelter1229':''),document.baseURI).href;
 if(reordered){
  const first=replaceStory(1,'回想｜かつて、バラード家の前で行き倒れた',storyBeats.found);
  replaceStory(1,'回想｜年月を経て成長したレイン',storyBeats.findAfter);
@@ -4145,7 +4145,7 @@ function azureRoadSkyActive(){
  return (ruins<0||state.i<ruins)&&!altIllustrations.has('2.'+state.i);
 }
 function azureRoadSky(){
- if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v1.8/story-assets/opening-cut-broken-road-bg-1229.webp',document.baseURI).href;}
+ if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v1.8/story-assets/opening-cut-broken-road-bg-1229.webp?v=shelter1229',document.baseURI).href;}
  return azureRoadSkyImage;
 }
 function cinematicSky(dark){
