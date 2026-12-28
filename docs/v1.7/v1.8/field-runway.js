@@ -12,17 +12,48 @@ export function prepareRunwayApproach(scene){
 }
 export function paintRunwayTile(g,h=STORY_RUNWAY.height){
  const w=STORY_RUNWAY.tile,y=h/2;
- g.fillStyle='#161b30';g.fillRect(0,0,w,h);g.fillStyle='#586674';g.fillRect(0,64,w,h-128);
- g.fillStyle='#a2b4c4';g.fillRect(0,64,w,5);g.fillRect(0,h-69,w,5);
- for(let x=0;x<w;x+=64){g.fillStyle='#323f4d';g.fillRect(x,69,1,h-138);g.fillStyle='#d2edff';g.fillRect(x+8,y-2,32,4);}
+ g.fillStyle='#373039';g.fillRect(0,0,w,h);
+ const surface=g.createLinearGradient(0,64,0,h-64);surface.addColorStop(0,'#4e4544');surface.addColorStop(.49,'#625a57');surface.addColorStop(1,'#4a4548');g.fillStyle=surface;g.fillRect(0,64,w,h-128);
+ let seed=9321;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(let j=0;j<1050;j++){const x=Math.floor(rnd()*w),yy=Math.floor(rnd()*h),a=.07+rnd()*.16;g.fillStyle=yy<64||yy>h-64?'rgba(175,140,106,'+a+')':(j%2?'rgba(18,19,26,'+a+')':'rgba(192,168,144,'+a+')');g.fillRect(x,yy,1+rnd()*3,1+rnd()*2);}
+ g.fillStyle='#ad9990';g.fillRect(0,64,w,3);g.fillRect(0,h-67,w,3);
+ for(let x=0;x<w;x+=64){g.fillStyle='#b6aaa0';g.fillRect(x+8,y-2,32,3);}
+ for(let j=0;j<8;j++){let x=rnd()*w,yy=68+rnd()*(h-136);g.beginPath();g.moveTo(x,yy);g.lineTo(x+9,yy+5);g.lineTo(x+15,yy-3);g.lineTo(x+23,yy+12);g.strokeStyle='#27242b8c';g.lineWidth=.9;g.stroke();}
 }
+const runwayApproachArt=new WeakMap();
 export function paintRunwayApproach(c,scene){
+ if(typeof document==='undefined'){drawRunwayApproach(c,scene);return;}
+ let layer=runwayApproachArt.get(scene);
+ if(!layer){layer=document.createElement('canvas');layer.width=scene.width;layer.height=scene.height;drawRunwayApproach(layer.getContext('2d'),scene);runwayApproachArt.set(scene,layer);}
+ c.drawImage(layer,0,0);
+}
+function drawRunwayApproach(c,scene){
  const edge=STORY_RUNWAY.edge,h=scene.height;
  // The same lane ends here. The far side is inaccessible until the story returns to the road.
  c.save();
- const depth=c.createLinearGradient(edge-16,0,edge+scene.width-edge,0);
- depth.addColorStop(0,'#373646');depth.addColorStop(.4,'#1a1d2b');depth.addColorStop(1,'#111525');
+ const depth=c.createLinearGradient(edge-16,0,scene.width,0);
+ depth.addColorStop(0,'#403c49');depth.addColorStop(.36,'#211e2b');depth.addColorStop(1,'#292730');
  c.fillStyle=depth;c.fillRect(edge,0,scene.width-edge,h);
+ // Like the cinematic, the continuation is visible on separated mesas, but is NOT traversable.
+ const drawMesa=(left,right,light)=>{
+  if(right<=left)return;
+  c.save();
+  const cliff=c.createLinearGradient(left-12,0,left+24,0);cliff.addColorStop(0,'#181721');cliff.addColorStop(.75,'#5e4b48');cliff.addColorStop(1,'#6d5950');c.fillStyle=cliff;
+  c.beginPath();c.moveTo(left-10,0);for(let yy=0;yy<h;yy+=15)c.lineTo(left-10+(yy*17%9),yy);c.lineTo(left-10,h);c.lineTo(left+25,h);c.lineTo(left+25,0);c.closePath();c.fill();
+  c.beginPath();c.moveTo(left+8,0);for(let yy=0;yy<h;yy+=14)c.lineTo(left+5+((yy*19)%12),yy);c.lineTo(left+8,h);c.lineTo(right-4,h);
+  for(let yy=h;yy>=0;yy-=17)c.lineTo(right-4-((yy*11)%9),yy);c.lineTo(right-4,0);c.closePath();c.clip();
+  c.fillStyle='#63534a';c.fillRect(left,0,right-left,h);
+  c.fillStyle=light?'#68605b':'#524b4c';c.fillRect(left,64,right-left,h-128);
+  c.fillStyle='#b0a096';c.fillRect(left,64,right-left,3);c.fillRect(left,h-67,right-left,3);
+  const mid=h/2;for(let x=Math.ceil(left/64)*64-64;x<right;x+=64)c.fillRect(x+8,mid-2,32,3);
+  let seed=Math.floor(left);const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<90;i++){const x=left+rnd()*(right-left),yy=rnd()*h;c.fillStyle=i%2?'#28222a55':'#b39a7955';c.fillRect(x,yy,1+rnd()*4,1+rnd()*3);}
+  c.restore();
+ };
+ drawMesa(edge+82,edge+206,true);
+ drawMesa(edge+252,scene.width+5,false);
+ // A distant almost imperceptible point, not a destination marker.
+ c.save();const gl=c.createRadialGradient(scene.width-8,h/2,0,scene.width-8,h/2,13);gl.addColorStop(0,'#bcd9ffb3');gl.addColorStop(1,'#bcd9ff00');c.fillStyle=gl;c.fillRect(scene.width-22,h/2-14,25,28);c.restore();
  c.beginPath();c.moveTo(edge,0);
  for(let y=0;y<h;y+=16)c.lineTo(edge-4-(y*17%15),y);
  c.lineTo(edge,h);c.lineTo(edge+12,h);c.lineTo(edge+8,0);c.closePath();c.fillStyle='#a18c83';c.fill();

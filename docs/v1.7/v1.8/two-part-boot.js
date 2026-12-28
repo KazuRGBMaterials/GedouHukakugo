@@ -4138,6 +4138,16 @@ window.addEventListener('pagehide',()=>{stopFestivalFirework();stopInvasionCrash
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
+let azureRoadSkyImage=null;
+function azureRoadSkyActive(){
+ if(mode!=='dialogue'||state?.c!==2||state.i<1)return false;
+ const ruins=data[2].events.findIndex(row=>row.startsWith('@遺跡・外周｜'));
+ return (ruins<0||state.i<ruins)&&!altIllustrations.has('2.'+state.i);
+}
+function azureRoadSky(){
+ if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v1.8/story-assets/opening-cut-broken-road-bg-1229.webp',document.baseURI).href;}
+ return azureRoadSkyImage;
+}
 function cinematicSky(dark){
  if(hdSkies.has(dark))return hdSkies.get(dark);
  const a=document.createElement('canvas');a.width=1200;a.height=612;const c=a.getContext('2d');c.scale(3,3);
@@ -4192,7 +4202,7 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
   if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:streetJoinLine()?STREET_JOIN_MS:820);
  }
 }
-function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;const pan=streetPanAt(t),sky=cinematicSky(!!night);ctx.drawImage(sky,-pan,0,400,204);if(pan>0){ctx.save();ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);ctx.restore();}let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
+function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;const roadScene=azureRoadSkyActive(),pan=streetPanAt(t),sky=roadScene?azureRoadSky():cinematicSky(!!night);if(roadScene&&(!sky.complete||!sky.naturalWidth)){trackStoryImage(sky);return;}ctx.drawImage(sky,-pan,0,400,204);if(pan>0){ctx.save();ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);ctx.restore();}let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
  }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}finally{finishStoryFrame(module?.endFrame()||[]);}}
 requestAnimationFrame(draw)
@@ -4228,7 +4238,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=dandelion1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=jessicaautoguide1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=roadmatch1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=jessicaautoguide1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
