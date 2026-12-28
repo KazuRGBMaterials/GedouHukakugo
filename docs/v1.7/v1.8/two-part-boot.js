@@ -4188,7 +4188,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=rozaattic1228')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=balanceforget1228&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=rozaattic1228')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=hdcutins1228&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4370,8 +4370,12 @@ function faceOf(who){
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
  const assigned=(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
- const spec=executiveFace??assigned??standard;
- const src=spec?.src??gameDirector.assets.portrait(identity,'neutral');
+ // A missing or not-yet-loaded authored face must not become a procedural SVG.
+ const mobKind=window.GedouMobArt?.kind(identity);
+ const mobFace=mobKind?{src:new URL("../v1.6.54/mob-assets/"+mobKind+".webp",location.href).href,width:768,height:576,x:54,y:0,w:84,h:84,transparent:true}:null;
+ const spec=executiveFace??assigned??standard??mobFace;
+ if(!spec){view.request=null;view.shown=null;box.replaceChildren();box.hidden=true;return;}
+ const src=spec.src;
  const label=council?.label(who)??storyMemoryText(speakerLabel(data[state.c],state.i,who));
  const key=JSON.stringify([who,label,src,spec?.x,spec?.y,spec?.w,spec?.h,spec?.width,spec?.height,!!spec?.transparent]);
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
@@ -5120,7 +5124,7 @@ function cast(t){
  if([1,3,7].includes(c)||speaker==='ラボ'){
  for(let i=0;i<4;i++){let x=37+i*96;rect(x,21,40,122,'#192639');rect(x+4,26,32,106,'#367284');rect(x+8,29,4,101,'#71b8bc');rect(x+16,52,10,60,'#30566b');rect(x+6,136,27,2,'#92e3db')}
  }
- if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');portrait('レイン',267,127,1.36);rect(242,117,49,17,'#313044');portrait('メイジ',169,159,1.2);return}
+ if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');const face=window.GedouPortraitStudio?.spec('rain-bun-neutral','レイン');if(face&&!paintArtwork(ctx,face,244,74,45,45))trackStoryImage(artworkImage(face));rect(242,117,49,17,'#313044');sceneSprite('メイジ',169,159,1.2,1,t);return}
  const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
  if(afterNayutaFight&&!state?.lost?.some(n=>['レイン','メイジ','ロザ','那由多'].includes(n))&&window.GedouNayutaScene?.drawAftermath(ctx,{beat:state.i-nayutaBattleAt-1,age:Math.max(0,t-puppetStart),reduced:puppetMotion.matches,active:speaker}))return;
  const departure=mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0];

@@ -3551,9 +3551,8 @@ function preloadCutinArt(){
  // Keep independent original references for characters not covered by the four new sets.
  for(const name of active){
   if(hasAssignedCutins(name))continue;
-  if(name==='ヘルオル')for(const jump of [false,true]){
-   const art=referenceFor(name,jump);if(!art?.original||originalImages.has(art.id))continue;
-   const im=new Image();im.decoding='async';im.src=art.original;originalImages.set(art.id,im);
+  for(const jump of [false,true]){
+   const spec=detailedCutinSpec(name,jump);if(spec)warmMemorySpec(spec);
   }
  }
 }
@@ -3564,6 +3563,14 @@ const rainMemoryOpen=file=>({src:rainMemoryPath('../v1.6.54/opening-assets/',fil
 function rainMemoryPortrait(id,fallback){
  const spec=parent.GedouPortraitStudio?.spec(id);
  return spec?{src:spec.src,rect:[spec.x,spec.y,spec.w,spec.h,spec.width,spec.height]}:fallback;
+}
+// The dialogue portraits are independent of the memory CGs; warm the exact
+// same atlas/crop used by the quote, rather than its unrelated memory card.
+function rainChainPortrait(name){
+ const roza=name==="ロザ";
+ const file=roza?"portraits-05.webp":"portraits-08.webp";
+ const rect=roza?[704,0,352,352,1056,704]:[352,0,352,352,1056,704];
+ return rainMemoryPortrait(roza?"roza-anger-3":"nayuta-anger-4",{src:rainMemoryPath("./story-assets/portrait-studio/",file),rect});
 }
 const finaleArt=file=>{
  if(['shot-rear','shot-tracking','shot-explosion'].includes(file))return {src:rainMemoryPath('./finale-blast-1226/',file+'.webp')};
@@ -3585,10 +3592,11 @@ function rainMemoryCards(){return [
  ['メイジ',{...finaleArt('memory-11'),fallback:rainMemoryPortrait('mage-early-2',rainMemoryScene('table',[90,118,220,220,960,640]))}]
 ];}
 const finaleMemoryImages=new Map();
+function warmMemorySpec(spec,retry=false){if(spec?.src)finaleMemoryImages.set(spec.src,finaleImage(spec.src,retry));}
 function warmRainMemory(retry=false){
  if(!finalSupplyEnabled)return;
- const specs=[...rainMemoryCards().map(([,s])=>s),...['rain-aim','core-shot','core-impact','rain-eyes-closed','rain-eyes-open','rain-charge','rain-flight','shot-rear','shot-tracking','shot-explosion'].map(finaleArt)];
- for(const spec of specs){if(spec?.src)finaleMemoryImages.set(spec.src,finaleImage(spec.src,retry));}
+ const specs=[rainChainPortrait('ロザ'),rainChainPortrait('那由多'),detailedCutinSpec('レイン'),detailedCutinSpec('巨大魔法機械'),...rainMemoryCards().map(([,s])=>s),...['rain-aim','core-shot','core-impact','rain-eyes-closed','rain-eyes-open','rain-charge','rain-flight','shot-rear','shot-tracking','shot-explosion'].map(finaleArt)];
+ for(const spec of specs)warmMemorySpec(spec,retry);
 }
 function prepareFinaleAssets(retry=false){
  if(!finalDuel&&!finalSupplyEnabled)return;
@@ -3600,6 +3608,7 @@ function prepareFinaleAssets(retry=false){
   for(const key of ["standing","charge","rush","fire"])track("wear:"+key,()=>loadMageWearSheet(key));
   for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"])warm(path);
   for(const path of ["../v1.6.54/sprite-art/active-chibi-mage.webp","../v1.6.54/sprite-art/mage-field-idle-walk.webp","../v1.6.54/sprite-art/active-chibi-victory-mage.webp","../v1.6.52/sprite-art/mage-redrawn-stand.webp","../v1.6.52/sprite-art/mage-redrawn-actions.webp","../v1.6.52/sprite-art/algernon-redrawn-stand.webp","../v1.6.52/sprite-art/algernon-redrawn-actions.webp"])warm(path);
+  warmMemorySpec(detailedCutinSpec("メイジ"),retry);
   for(const key of ["standing","charge","rush","fire"])track("cutin:メイジ:"+key,()=>loadCutinAsset("メイジ",key));
   if(retry)window.GedouMemoryCollection?.preload?.(notifyFinaleLoad,{retry:true});
   track("bgm:algenon",()=>preloadFinaleBgm(algenonMusicURL));
@@ -3705,18 +3714,54 @@ function rainFinalCinematic({stage,art,audio,schedule,finish,fallback=()=>null})
 }
 
 
-const cutinPortraits=new Map();
-function cutinArt(name){
- if(name==='パッツェ'){const im=document.createElement('img');im.alt='パッツェ';im.src=new URL('../v1.3/art/patze.webp',location.href).href;return im;}
- const sheet=cutinSheets.get(name);
- if(sheet?.complete&&sheet.naturalWidth===640&&sheet.naturalHeight===368){
-  const c=document.createElement('canvas');c.width=160;c.height=184;
-  c.getContext('2d').drawImage(sheet,0,0,160,184,0,0,160,184);return c;
- }
- const im=document.createElement('img');im.alt=name;
- if(!cutinPortraits.has(name))cutinPortraits.set(name,standingUrl(name,name==='ヘルオル'?'anger':'neutral'));
- im.src=cutinPortraits.get(name);return im;
+// Never enlarge the generated/simple SVG standing placeholder into a story cut-in.
+// Prefer the original illustration. Where no dedicated illustration exists,
+// reuse the same authored character artwork as the battlefield.
+function detailedCutinSpec(name,jump=false){
+ const full={
+  "メイジ":"../v1.6.52/cutin-assets/mage/standing.jpg",
+  "レイン":"./rain-bun/standing.webp",
+  "ロザ":"../v1.6.52/cutin-assets/roza/standing.jpg",
+  "那由多":"../v1.6.52/cutin-assets/nayuta/standing.webp",
+  "パッツェ":"../v1.3/art/patze.webp",
+  "タチバナ":"../v1.5/art/tachibana.webp"
+ };
+ if(full[name])return {src:new URL(full[name],location.href).href};
+ const ref=referenceFor(name,jump);
+ if(ref?.original)return {src:new URL(ref.original,location.href).href};
+ const named={
+  "巨大魔法機械":"recast-giant-arcane-machine.webp","ＣＡＧＥ":"cage-redrawn-stand.webp","CAGE":"cage-redrawn-stand.webp",
+  "ジェシカ":"jessica-redrawn-stand.webp","改造機体":"jessica-redrawn-stand.webp",
+  "アルゲノン":"algernon-redrawn-stand.webp","ナナシ":"nanashi-redrawn-stand.webp",
+  "ネームレス":"nameless-redrawn-stand.webp","空絶のカクリ":"kakuri-redrawn-stand.webp","カクリ":"kakuri-redrawn-stand.webp",
+  "ピエロ":"recast-pierrot.webp","狭間の敵":"recast-rift-enemy.webp","武人":"recast-martial-officer.webp",
+  "幹部1":"recast-executive-01.webp","幹部2":"recast-executive-02.webp","幹部3":"recast-executive-03.webp","幹部4":"recast-executive-04.webp","幹部5":"recast-executive-05.webp",
+  "追手・近接型":"recast-pursuer-close.webp","追手・射撃型":"recast-pursuer-ranged.webp","追手・重装型":"recast-pursuer-heavy.webp",
+  "拷問者":"recast-torturer-redraw-battle.webp","アンジェ":"recast-ange-redraw-battle.webp"
+ };
+ if(named[name])return {src:rainMemoryPath("../v1.6.54/sprite-art/",named[name]),rect:[128,0,128,144,512,288],authoredSprite:true};
+ const mob=window.GedouMobArt?.kind(name)||(["追手","監視兵","先遣隊","追撃隊","災厄部隊","敵","兵士","警備兵"].includes(name)?"soldier":["サイボーグ","クリーチャー","侵入体"].includes(name)?"cyborg":null);
+ if(mob)return {src:rainMemoryPath("../v1.6.54/mob-assets/",mob+".webp"),rect:[192,0,192,288,768,576],authoredSprite:true};
+ return null;
 }
+function detailedCutinNode(spec,name){
+ if(!spec)return null;
+ const node=rainMemoryImage(spec,name);
+ if(node&&spec.authoredSprite){
+  node.style.maxWidth="min(65vw,320px)";node.style.maxHeight="70vh";
+  node.style.imageRendering="auto";node.dataset.authoredCutinSprite="true";
+ }
+ return node;
+}
+async function loadDetailedSpec(spec,name){
+ if(!spec)return null;
+ let node=detailedCutinNode(spec,name);if(node)return node;
+ warmMemorySpec(spec,true);
+ const url=new URL(spec.src,location.href).href,job=finaleLoadJobs.get("image:"+url);
+ if(job)await job.promise;
+ return detailedCutinNode(spec,name);
+}
+function cutinArt(name){return detailedCutinNode(detailedCutinSpec(name),name);}
 const cutinStyle=document.createElement('style');
 cutinStyle.textContent=`
 #commands button[hidden],#commands [aria-hidden="true"]{display:none!important}
@@ -4348,8 +4393,12 @@ function presentBattleTick(processed,done){
   }
   if(entry.rainQuote){
    const q=entry.rainQuote,stage=document.createElement("section");stage.className="rain-chain-quote";stage.setAttribute("role","dialog");stage.setAttribute("aria-label",q.speaker+"の戦闘会話");
-   const faceSpec=q.speaker==="ロザ"?rainMemoryPortrait('roza-early-3',rainMemoryScene('table',[620,164,186,186,960,640])):rainMemoryPortrait('nayuta-early-3',rainMemoryScene('table',[731,290,220,220,960,640]));
-   const frame=document.createElement("div");frame.className="rain-chain-face";frame.append(rainMemoryImage(faceSpec,q.speaker)||cutinArt(q.speaker));
+   const faceSpec=rainChainPortrait(q.speaker);
+   let face=rainMemoryImage(faceSpec,q.speaker);
+   if(!face){display(message("画像を読み込み中…"));face=await loadDetailedSpec(faceSpec,q.speaker);}
+   if(!valid()){discard();return;}
+   const frame=document.createElement("div");frame.className="rain-chain-face";
+   if(face)frame.append(face);else frame.hidden=true;
    const copy=document.createElement("div");copy.className="rain-chain-copy";const name=document.createElement("strong");name.textContent=q.speaker;
    const line=document.createElement("p");line.textContent=q.line;line.setAttribute("aria-live","polite");copy.append(name,line);
    const next=document.createElement("button");next.type="button";next.textContent="次へ";next.dataset.cutinContinue="";next.onclick=()=>{if(valid())show().catch(fail);};stage.append(frame,copy,next);display(stage);cutinOverlay.setAttribute("aria-hidden","false");next.focus({preventScroll:true});return;
@@ -4569,7 +4618,8 @@ function presentBattleTick(processed,done){
    display(message('パッツェ：カットイン準備中'));
    let picture;
    try{picture=await loadPatzeRippleArt();}
-   catch(e){console.warn(e);picture=cutinArt(name);}
+   catch(e){console.warn(e);picture=await loadDetailedSpec(detailedCutinSpec(name),name);}
+   if(!picture){if(valid()){display(message(name+"：画像を読み込めませんでした"));later(show,600);}else discard();return;}
    if(!valid()){discard();return;}
    display(picture);
    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)picture.animate?.([{opacity:.4,transform:"scale(1.04)"},{opacity:1,transform:"scale(1)"}],{duration:210,easing:"ease-out"});
@@ -4587,9 +4637,12 @@ function presentBattleTick(processed,done){
    else{display(message(name+'：指定カットインの読み込みに失敗しました'));later(show,600);}
    return;
   }
-  const art=name==='ヘルオル'?referenceFor(name,entry.jump):null;
-  if(art&&readyImage(originalImages.get(art.id))){display(originalImages.get(art.id));}else display(cutinArt(name));
-  later(show,1000);
+  const spec=detailedCutinSpec(name,entry.jump);
+  let picture=detailedCutinNode(spec,name);
+  if(!picture&&spec){display(message("画像を読み込み中…"));picture=await loadDetailedSpec(spec,name);}
+  if(!valid()){discard();return;}
+  if(picture){display(picture);later(show,1000);}
+  else{display(message(name+"："+(entry.attack?.name||"攻撃")));later(show,500);}
  };
  show().catch(fail);
 }
