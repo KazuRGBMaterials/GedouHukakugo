@@ -1692,10 +1692,23 @@ const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
 const MAGE_STANCE_IDS=Object.freeze({stanceAttack:1,stanceNeutral:0,stanceGuard:-1});
 const mageStanceNames={"1":"攻","0":"中","-1":"守"};
 const isMageStanceCommand=id=>Object.hasOwn(MAGE_STANCE_IDS,id);
-const mageStanceEnabled=name=>name==="メイジ"&&!mageSkillsSealed(name)&&!parent.shakudo.networkVersus&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
+// The sacrificed sense is authoritative in the current encounter and inherited
+// through the story's existing burnedChoices. Offline practice is independent.
+function mageBalanceLost(battle,side="player"){
+ return side==="player"&&!parent.shakudo.freeVersus&&
+  (battle?.grid?.finalBurn?.used??parent.shakudo.burnedChoices??[]).includes("balance");
+}
+const mageStanceEnabled=(name,battle,side="player")=>name==="メイジ"&&!mageSkillsSealed(name)&&!parent.shakudo.networkVersus&&!mageBalanceLost(battle,side)&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
+function forgetMageStance(battle){
+ const actor=battle.player;if(!actor)return;
+ delete actor.mageStance;
+ for(const action of actor.actions||[])if(action.status==="pending"&&isMageStanceCommand(action.commandId))action.status="stopped";
+ if(battle.grid?.mageStanceCutins)battle.grid.mageStanceCutins=battle.grid.mageStanceCutins.filter(c=>c.side!=="player");
+}
 const mageStanceFactor=stance=>stance===1?1.5:stance===-1?.6:1;
 const gaugeStance=value=>value<=.15?-1:value>=.85?1:value>=.425&&value<=.575?0:null;
 function plannedMageStance(battle,side){
+ if(mageBalanceLost(battle,side))return 0;
  let v=battle[side]?.mageStance??0;
  for(const a of battle[side]?.actions||[])if(a.status==="pending"&&a.impact>battle.tick&&isMageStanceCommand(a.commandId))v=MAGE_STANCE_IDS[a.commandId];
  return v;
@@ -1706,12 +1719,12 @@ function mageStanceCommand(battle,side,id){
 }
 function mageStanceHit(battle,hit){
  if(!hit||!(hit.damage>0))return;
- const f=(typeof hit.from==="string"&&actorName(hit.from)==="メイジ"?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&actorName(hit.to)==="メイジ"?mageStanceFactor(battle[hit.to]?.mageStance):1);
+ const f=(typeof hit.from==="string"&&actorName(hit.from)==="メイジ"&&!mageBalanceLost(battle,hit.from)?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&actorName(hit.to)==="メイジ"&&!mageBalanceLost(battle,hit.to)?mageStanceFactor(battle[hit.to]?.mageStance):1);
  if(f!==1){hit.damage=Math.max(1,Math.round(hit.damage*f));hit.mageStanceFactor=f;}
 }
-const allowsCommand=(name,id)=>isMageStanceCommand(id)?mageStanceEnabled(name):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
-const rejectAction=(name,action)=>{
- if(isMageStanceCommand(action?.commandId)){if(mageStanceEnabled(name))return false;action.status='stopped';return true;}
+const allowsCommand=(name,id,battle,side)=>isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const rejectAction=(name,action,battle,side)=>{
+ if(isMageStanceCommand(action?.commandId)){if(mageStanceEnabled(name,battle,side))return false;action.status='stopped';return true;}
  if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
  if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest"&&action?.commandId!=="finalBite"&&action?.commandId!=="finalFight")return rejectUnauthorizedAction(name,action);
  if(allowsCommand(name,action.commandId))return false;
@@ -2195,6 +2208,7 @@ function initializeFinalBurn(b){
  const used=[...new Set((parent.shakudo.burnedChoices||[]).filter(id=>FINAL_BURNS.some(x=>x.id===id)))];
  const power=finalBurnFactor(used),baseHp=sixFight?SIX_BASE_HP:b.player.maxHp;
  b.grid.finalBurn={used,allowed,duel,limit:duel?FINAL_BURNS.length:Math.max(2,used.length),newCount:0,baseHp,baseStamina:MAX_STAMINA};
+ if(used.includes("balance"))forgetMageStance(b);
  if(duel)b.grid.finalWear={score:0,tick:-1};
  b.player.finalBurnPower=power;b.player.finalBurnStamina=Math.round(MAX_STAMINA*power*100)/100;
  b.player.maxHp=b.player.hp=Math.round(baseHp*power);b.player.stamina=b.player.finalBurnStamina;
@@ -2262,6 +2276,7 @@ const emptyMemoryMessage=finalMoment=>finalMoment?ALL_BURNED_LINE:EMPTY_MEMORY_L
 function rejectRainDestination(candidates,currentId,rng=Math.random){const other=candidates.filter(x=>x.id!==currentId),people=other.filter(x=>!x.sense&&!x.id.startsWith("ep"));const pool=people.length?people:other;return pool.length?pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]:null;}
 function burnLossMessage(choice){
  if(BURN_MEANINGS[choice.id])return "メイジは"+BURN_MEANINGS[choice.id]+"を失った。";
+ if(choice.id==="balance")return "メイジは平衡感覚を失った。\n構えを忘れた。";
  if(choice.sense)return "メイジは"+({ear:"片耳の聴覚",red:"正常な色覚",tilt:"平衡感覚"}[choice.sense])+"を失った。";
  return "メイジは"+choice.label+"の記憶を失った。";
 }
@@ -2269,6 +2284,7 @@ function commitFinalBurn(b,id){
  if(!finalBurnCanChoose(b,id))return null;
  const f=finalBurnState(b),a=b.player,choice=FINAL_BURNS.find(x=>x.id===id),oldHp=a.maxHp,oldSt=a.finalBurnStamina;
  f.used.push(id);f.newCount++;
+ if(id==="balance")forgetMageStance(b);
  if(id==="roza"){b.events=b.events.map(forgetRozaGiftName);if(b.giftReaction?.effect)b.giftReaction.effect=forgetRozaGiftName(b.giftReaction.effect);}
  const power=finalBurnFactor(f.used);
  a.finalBurnPower=power;
@@ -3012,7 +3028,7 @@ const mageGaugeStyle=document.createElement("style");mageGaugeStyle.textContent=
 let mageGaugeSession=null;
 function closeMageGauge(){if(!mageGaugeSession)return;cancelAnimationFrame(mageGaugeSession.frame);mageGaugeSession.panel.remove();mageGaugeSession=null;}
 function refreshMageGauge(manual){
- const actor=battle[controlled],enabled=mageStanceEnabled(actorName(controlled))&&!!actor?.hp&&!battle.grid?.finalBiteReady&&!openingTorrentLocked(battle)&&battle.phase!=="finished";
+ const actor=battle[controlled],enabled=mageStanceEnabled(actorName(controlled),battle,controlled)&&!!actor?.hp&&!battle.grid?.finalBiteReady&&!openingTorrentLocked(battle)&&battle.phase!=="finished";
  mageGaugeButton.hidden=!enabled;mageGaugeButton.disabled=!enabled||!manual||!Object.keys(MAGE_STANCE_IDS).some(id=>canReserve(battle,controlled,id));
  const now=actor?.mageStance??0,planned=plannedMageStance(battle,controlled);mageGaugeTitle.textContent="構え："+mageStanceNames[now]+(planned!==now?" → "+mageStanceNames[planned]:"");
  mageGaugeMeta.textContent="目押し · 1枠 / ST1～2";
@@ -3371,7 +3387,7 @@ function ensureFinaleMusic(){
 }
 function queue(id, destination) {
   ensureFinaleMusic();
-  if(!allowsCommand(actorName(controlled),id))return;
+  if(!allowsCommand(actorName(controlled),id,battle,controlled))return;
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();return true;}return false;}
   if(isMagneticAction(id)&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
   if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
@@ -3525,7 +3541,7 @@ function loadMageStanceArt(stance){
  mageStanceArt.set(stance,p);p.catch(()=>{if(mageStanceArt.get(stance)===p)mageStanceArt.delete(stance);});return p;
 }
 function preloadCutinArt(){
- if(mageStanceEnabled("メイジ"))for(const n of [-1,0,1])loadMageStanceArt(n).catch(()=>{});
+ if(mageStanceEnabled("メイジ",battle,"player"))for(const n of [-1,0,1])loadMageStanceArt(n).catch(()=>{});
  if(finalDuel||finalSupplyEnabled){prepareFinaleAssets();return;}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmRainMemory();
@@ -6084,7 +6100,7 @@ const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side
 function canReserve(battle, side, commandId, destination) {
   if(openingTorrentLocked(battle)&&side!=="enemy")return false;
   const actor = battle[side];
-  if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId)||battle.tick<(actor.giftStunUntil??0)) return false;
+  if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId,battle,side)||battle.tick<(actor.giftStunUntil??0)) return false;
   if(["finalFight","finalBite"].includes(commandId))return side==="player"&&!!battle.grid?.finalBiteReady&&commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&finalBurnComplete(battle)&&!actor.actions.some(a=>["finalFight","finalBite"].includes(a.commandId)&&a.status==="pending");
   if(battle.grid?.finalBiteReady&&(side!=="enemy"||!["heavy","wait"].includes(commandId)))return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
@@ -6093,7 +6109,7 @@ function canReserve(battle, side, commandId, destination) {
     if (!battle.grid) return false;
     const from = (teamOf(side) === "player" || battle.grid.manualEnemySides?.includes(side) || battle.grid.versusHumans?.includes(side)) ? plannedPosition(battle, side) : battle.grid[side];
     if (!(commandId==="climb"?canClimb:canStep)(battle, side, from, destination)) return false;
-  } else if (!Object.hasOwn(COMMANDS, commandId) || !allowsCommand(actorName(side),commandId)) {
+  } else if (!Object.hasOwn(COMMANDS, commandId) || !allowsCommand(actorName(side),commandId,battle,side)) {
     return false;
   }
   const command = isMageStanceCommand(commandId)?mageStanceCommand(battle,side,commandId):commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
@@ -6966,7 +6982,7 @@ function completeMageCharge(battle,side,action,tick) {
 }
 function completeMageStance(battle,side,action,tick){
  const actor=battle[side],to=action?.spec?.mageStanceTo;
- if(!isMageStanceCommand(action?.commandId)||action.impact!==tick||action.status!=="resolved"||!actor.hp)return;
+ if(!isMageStanceCommand(action?.commandId)||action.impact!==tick||action.status!=="resolved"||!actor.hp||!mageStanceEnabled(actorName(side),battle,side))return;
  const distance=Math.abs(to-(actor.mageStance??0));
  if(distance>action.spec.mageStanceSteps){event(battle,"出力配分：先の構えが中断されたため切り替え失敗。");return;}
  if(!distance)return;
@@ -7124,7 +7140,7 @@ function advanceGrid(battle, tick) {
     if(phase.open&&!previous.open)event(battle,`ＣＡＧＥの盾が開いた！ ${phase.end}枠目まで集中攻撃の好機。`);
     else if(!phase.open&&previous.open)event(battle,`ＣＡＧＥの盾が閉じた。次の開放は${phase.start}枠目。`);
   }
-  for(const side of sides)if(rejectAction(actorName(side),actions[side]))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
+  for(const side of sides)if(rejectAction(actorName(side),actions[side],battle,side))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
   // Impact resolves before damage in this slot. Each living teammate owns
   // a separate pool; recasts refresh instead of adding to that pool.
   const protectedSides=new Set();
@@ -7624,7 +7640,7 @@ function advanceBattle(battle) {
   if (battle.grid){const result=advanceGrid(battle,tick);if(battle.phase==='running'&&!openingTorrentLocked(battle)&&!battle.grid.finalBiteReady)prepareInterruptAI(battle,"forecast");return result;}
   const playerAction = activeAction(battle.player, tick);
   const enemyAction = activeAction(battle.enemy, tick);
-  rejectAction(actorName("player"),playerAction);rejectAction(actorName("enemy"),enemyAction);
+  rejectAction(actorName("player"),playerAction,battle,"player");rejectAction(actorName("enemy"),enemyAction,battle,"enemy");
   resolveDependency(battle, "player", playerAction);
   resolveDependency(battle, "enemy", enemyAction);
   const chargeAttack=(side,action)=>{
