@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=61;
+const TIMELINE_REV=62;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1951,7 +1951,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -3990,6 +3990,44 @@ const groundAfterRozaRows=[
  groundAfterRozaRows.forEach((_,j)=>{c.timelineCast[at+j]=j>=6?['ロザ','那由多']:j?['ロザ','レイン']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-ground-aftermath';});
  routeRanges.rain[11].at(-1)[1]=c.events.length-1;
 }
+// Author 12/29: one year later, Nayuta leaves for Kunlun Mountain, without saying the words in her heart.
+const nayutaFarewellFire='那由多｜ほら。前より強くなってるでしょ。心配ないよ！';
+const nayutaFarewellExit='地上｜那由多は去っていった。';
+const nayutaFarewellRows=[
+ '時系列｜メイジが帰らないまま、一年が過ぎた',
+ '那由多｜ロザ、レイン',
+ '那由多｜前から決めてたんだけど……\n私、崑崙山に住むわ。',
+ 'ロザ｜崑崙山って、あの……雪山か。',
+ 'レイン｜パッツェ……',
+ '那由多｜あそこなら人も来ないし……私みたいな獣人が安心して暮らせるコミュニティを作りたいの。',
+ 'レイン｜でも、よりによってあんな過酷な場所……',
+ nayutaFarewellFire,
+ '那由多｜レイン、たまに遊びに来るね！',
+ '那由多｜ロザ……',
+ '那由多｜…………',
+ '那由多｜レインを困らせるんじゃないわよ！',
+ 'ロザ｜余計なお世話だ！たまには連絡しろよ！',
+ '那由多｜ええ！',
+ nayutaFarewellExit
+];
+{
+ const c=data[14],anchor='時系列｜メイジが帰らないまま、数年が過ぎた',at=c.events.indexOf(anchor);
+ if(at<0||c.events.lastIndexOf(anchor)!==at)throw Error('那由多の旅立ち位置が見つかりません');
+ const remap=i=>i>=at?i+nayutaFarewellRows.length:i;
+ c.rev61Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
+ for(const key of ['priorIndex',...Array.from({length:60},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
+ c.events[at]='時系列｜それから、何年もメイジを待ち続けた';
+ c.events.splice(at,0,...nayutaFarewellRows);c.origin.splice(at,0,...nayutaFarewellRows.map(()=>null));
+ const expressions={3:{expression:'neutral',facePortrait:'roza-base-1'},4:{expression:'sad',facePortrait:'rain-bun-sad'},6:{expression:'neutral',facePortrait:'rain-bun-neutral'},7:{expression:'smile',facePortrait:'nayuta-early-3'},8:{expression:'smile',facePortrait:'nayuta-early-3'},9:{expression:'sad',facePortrait:'nayuta-more-3'},10:{expression:'sad',facePortrait:'nayuta-more-3'},11:{expression:'smile',facePortrait:'nayuta-early-3'},12:{expression:'neutral',facePortrait:'roza-natural-3'},13:{expression:'smile',facePortrait:'nayuta-early-3'}};
+ c.directions.splice(at,0,...nayutaFarewellRows.map((_,j)=>window.GedouDirection.normalize(expressions[j]||{expression:'neutral'})));
+ if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...nayutaFarewellRows.map(()=>null));
+ nayutaFarewellRows.forEach((_,j)=>{c.timelineCast[at+j]=j?['ロザ','レイン','那由多']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-nayuta-kunlun';});
+ for(const part of ['mage','rain'])routeRanges[part][14]=routeRanges[part][14].map(([a,b])=>[remap(a),remap(b)]);
+ // Roza has already begun calling her Rain immediately after the ground battle.
+ const oldAddress=c.events.indexOf('ロザ｜姐さん……いや、レイン。');
+ if(oldAddress>at)c.events[oldAddress]='ロザ｜……レイン。';
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
@@ -5178,6 +5216,22 @@ function paintRefusalStance(t){
  }
  return true;
 }
+// The flame is an effect behind Nayuta's current, ornamented sprite, not an earlier costume.
+function paintFarewellFoxFire(ctx,cx,feet,width,age,reduced){
+ const phase=reduced?1:age/155,q=reduced?1:Math.min(1,age/330);
+ const k=width/112;ctx.save();ctx.translate(cx,feet-10);ctx.scale(k,k);
+ ctx.globalAlpha=q;
+ const glow=ctx.createRadialGradient(0,-47,8,0,-47,65);
+ glow.addColorStop(0,'rgba(255,234,164,.55)');glow.addColorStop(.45,'rgba(255,98,30,.35)');glow.addColorStop(1,'rgba(255,58,0,0)');
+ ctx.fillStyle=glow;ctx.fillRect(-68,-114,136,128);
+ for(let j=0;j<6;j++){
+  const side=j%2?1:-1,x=side*(30+j%3*6),hi=35+20*(.5+.5*Math.sin(phase+j*1.2)),sway=Math.sin(phase*.8+j*1.7)*10;
+  const g=ctx.createLinearGradient(x,0,x,-hi-35);g.addColorStop(0,'rgba(255,42,8,.05)');g.addColorStop(.35,'#ff6d24');g.addColorStop(.7,'#ffb738');g.addColorStop(1,'rgba(255,234,149,.27)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-10,-22);ctx.bezierCurveTo(x-18,-42,x+sway-9,-hi-23,x+sway,-hi-39);ctx.bezierCurveTo(x+sway+8,-hi-22,x+18,-37,x+10,-22);ctx.quadraticCurveTo(x,-11,x-10,-22);ctx.fill();
+ }
+ for(let j=0;j<13;j++){const a=j*2.399+phase*.45,dy=(j*13+phase*11)%87,px=Math.sin(a)*(38+dy/5),py=-17-dy;ctx.fillStyle=j%3===0?'#fff2ad':'#ff9a43';ctx.beginPath();ctx.arc(px,py,j%3===0?1.6:1,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+}
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
@@ -5218,7 +5272,9 @@ function cast(t){
  if(c===14&&line.includes('肖像画')){rect(239,63,55,75,'#ad7648');rect(243,67,47,67,'#313044');const face=window.GedouPortraitStudio?.spec('rain-bun-neutral','レイン');if(face&&!paintArtwork(ctx,face,244,74,45,45))trackStoryImage(artworkImage(face));rect(242,117,49,17,'#313044');sceneSprite('メイジ',169,159,1.2,1,t);return}
  const afterNayutaFight=mode==='dialogue'&&c===5&&nayutaBattleAt>=0&&state.i>nayutaBattleAt&&(nayutaTimeskipAt<0||state.i<nayutaTimeskipAt);
  if(afterNayutaFight&&!state?.lost?.some(n=>['レイン','メイジ','ロザ','那由多'].includes(n))&&window.GedouNayutaScene?.drawAftermath(ctx,{beat:state.i-nayutaBattleAt-1,age:Math.max(0,t-puppetStart),reduced:puppetMotion.matches,active:speaker}))return;
- const departure=mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0];
+ const farewellDeparture=mode==='dialogue'&&c===14&&data[14].events[state.i]===nayutaFarewellExit;
+ const farewellFlame=mode==='dialogue'&&c===14&&data[14].events[state.i]===nayutaFarewellFire;
+ const departure=farewellDeparture||mode==='dialogue'&&c===7&&data[7].events[state.i]===kanzashiRows[4][0];
  const departAge=Math.max(0,t-puppetStart),departP=puppetMotion.matches?1:Math.min(1,departAge/1150);
  const protectStart=c===6?data[6].events.indexOf('レイン｜されど、空の深さを知る。'):-1,protectEnd=c===6?data[6].events.indexOf('円卓の間｜ドガァン！'):-1;
  const rainProtectFormation=mode==='dialogue'&&c===6&&protectStart>=0&&protectEnd>protectStart&&state.i>=protectStart&&state.i<protectEnd;
@@ -5285,7 +5341,7 @@ function cast(t){
   if(flee>0){ctx.translate(flee*180,-Math.abs(Math.sin(flee*18))*5);}
   if(warningP>0){ctx.translate(warningP*218,-Math.abs(Math.sin(warningP*24))*3);}
   if(streetEntering&&n==='追手'){const p=streetEntryProgress(t-puppetStart,puppetMotion.matches),remain=(1-p)*(1-p);ctx.translate(145*remain,-Math.abs(Math.sin(p*24))*3*Math.sin(Math.PI*p));}
-  if(departure&&n==='那由多'){ctx.translate(190*departP,-Math.abs(Math.sin(departAge/95))*3);ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+w/2+6,45+Math.sin(departAge/160)*3);}
+  if(departure&&n==='那由多'){ctx.translate(190*departP,-Math.abs(Math.sin(departAge/95))*3);if(!farewellDeparture){ctx.fillStyle='#fce4a2';ctx.font='bold 14px sans-serif';ctx.fillText('♪',x+w/2+6,45+Math.sin(departAge/160)*3);}}
   if(n==='コロ'&&mode==='dialogue'&&koroRescueBeat()){
    const roza=names.indexOf('ロザ'),rozaX=x+w/2-(idx-roza)*(w+gap);
    const age=Math.max(0,t-puppetStart),reveal=line==='ワン！';
@@ -5303,6 +5359,7 @@ function cast(t){
    ctx.translate(fx,fy);ctx.rotate(-.055);ctx.translate(-fx,-fy);
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
+  if(farewellFlame&&n==='那由多')paintFarewellFoxFire(ctx,x+w/2,y+h-17,Math.min(w,112),Math.max(0,t-puppetStart),puppetMotion.matches);
   const floating=nayutaEntrance&&n==='那由多',lift=floating?nayutaEntranceLift(entranceRow,Math.max(0,t-puppetStart),puppetMotion.matches):0;
   if(floating){
    const fx=x+w/2,fy=y+h-17;
@@ -6447,7 +6504,7 @@ if(trialMode){
   else trialMenu();
  }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
-  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&[19,20,21,22,23,24,25,26,27,28].includes(rainSaved.timelineRev)?migrateTimelineSave(rainSaved,data):rainSaved;
+  rainRoute=true;preview=true;prepareRainTrack();const rainSaved=gate.readRain(localStorage),oldRain=rainSaved&&([19,20,21,22,23,24,25,26,27,28].includes(rainSaved.timelineRev)||rainSaved.c===14&&Number.isInteger(rainSaved.timelineRev)&&rainSaved.timelineRev>=39&&rainSaved.timelineRev<62)?migrateTimelineSave(rainSaved,data):rainSaved;
  state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
  clear('rain-intro');cover.innerHTML='<strong>第二部</strong><h1>私たちの世界</h1>';
  panel('<label>同じ夜　レインの戦い</label><h2>生きて帰って来い。</h2><div class="row" id="nav"></div>');
