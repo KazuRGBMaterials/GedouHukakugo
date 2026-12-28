@@ -6208,6 +6208,7 @@ function showAlgenonOfferEnding(){
   {scene:'court',ms:2300,alt:'血に染まったメイジがアルゲノンに跪き、敵のヘルメットと機械の頭部を捧げる'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
   {scene:'mansion',who:'メイジ',line:'ただいま。',alt:'血に染まったメイジが屋敷へ戻る'},
+  {scene:'mansion',who:'一同',line:'おかえりなさいませ！',alt:'屋敷の複製たちが一斉に迎える'} ,
   {scene:'mansion',who:'メイジ',line:'レイン……',alt:'メイジの屋敷。レイン、ロザ、那由多、パッツェがいる'},
   {scene:'mansion',who:'レイン',line:'メイジ様、どうかなさいましたか',alt:'メイジに従うレインの複製'},
   {scene:'mansion',who:'メイジ',line:'……なんでもない、なんでもないんだ',alt:'屋敷の仲間たちとメイジ'},
@@ -6395,7 +6396,7 @@ function showAlgenonOfferEnding(){
     const type=()=>{if(closed||token!==faceToken)return;if(j<glyphs.length){const ch=glyphs[j++];say.textContent+=ch;timer=setTimeout(type,/[…。？]/.test(ch)?260:125);}else{next.disabled=false;timer=setTimeout(()=>{if(closed||token!==faceToken)return;irisClosingAt=performance.now();next.disabled=true;timer=setTimeout(advance,650);},1500);}};
     timer=setTimeout(type,420);
    }
-   const spec=beat.scene==='iris'?null:gameDirector.dialogue.character(beat.who,'neutral','face',{chapter:13,rainCool:true});
+   const spec=beat.scene==='iris'||beat.who==='一同'?null:gameDirector.dialogue.character(beat.who,'neutral','face',{chapter:13,rainCool:true});
    if(spec){const pic=makeFaceImage(spec,beat.who);pic.onload=()=>{if(token!==faceToken||closed)return;face.replaceChildren(pic);face.hidden=false;};if(pic.complete&&pic.naturalWidth)pic.onload();}
   }
   if(beat.ms)timer=setTimeout(advance,beat.ms);
