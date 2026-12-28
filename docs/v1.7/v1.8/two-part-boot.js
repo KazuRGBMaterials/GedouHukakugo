@@ -3973,15 +3973,21 @@ const groundAfterRozaRows=[
  'レイン｜レインでいいわよ。昨日もそう呼んでいたでしょう。',
  'ロザ｜あれはとっさに……いや、レイン。\n目は、大丈夫なのか？',
  'ロザ｜レインの背中、こんなに小さかったっけ。',
- 'ロザ｜メイジ……早く帰って来いよ……'
+ 'ロザ｜メイジ……早く帰って来いよ……',
+ '那由多｜ロザ、レインの具合はどうなの。',
+ 'ロザ｜だいぶ視力が落ちているけど、失明は免れたんだ。',
+ '那由多｜ロザ……ロザは大丈夫だよね？',
+ 'ロザ｜この通り元気いっぱいだぜ！',
+ '那由多｜ちょっと！傷口が開くわよ！',
+ '那由多｜……でも、安心した。'
 ];
 {
  const c=data[11],at=c.events.length;
  if(c.events.at(-1)!=='敵｜死神を欺きやがった！')throw Error('地上決戦の終端が見つかりません');
  c.events.push(...groundAfterRozaRows);c.origin.push(...groundAfterRozaRows.map(()=>null));
- c.directions.push(...groundAfterRozaRows.map((row,j)=>window.GedouDirection.normalize({expression:j===2?'smile':'neutral',...(j===2?{facePortrait:'rain-bun-smile'}:j>0?{facePortrait:'roza-base-1'}:{})})));
+ c.directions.push(...groundAfterRozaRows.map((row,j)=>window.GedouDirection.normalize(({2:{expression:'smile',facePortrait:'rain-bun-smile'},8:{expression:'sad',facePortrait:'nayuta-more-3'},9:{expression:'smile',facePortrait:'roza-natural-3'},10:{expression:'surprise',facePortrait:'nayuta-early-1'},11:{expression:'smile',facePortrait:'nayuta-early-3'}}[j])||(row.startsWith('ロザ｜')?{expression:'neutral',facePortrait:'roza-base-1'}:{expression:'neutral'}))));
  if(Array.isArray(c.battleRules))c.battleRules.push(...groundAfterRozaRows.map(()=>null));
- groundAfterRozaRows.forEach((_,j)=>{c.timelineCast[at+j]=j?['ロザ','レイン']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-ground-aftermath';});
+ groundAfterRozaRows.forEach((_,j)=>{c.timelineCast[at+j]=j>=6?['ロザ','那由多']:j?['ロザ','レイン']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-ground-aftermath';});
  routeRanges.rain[11].at(-1)[1]=c.events.length-1;
 }
 let selectedScenario=null;
