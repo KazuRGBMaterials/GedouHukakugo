@@ -3768,7 +3768,7 @@ const oilRozaCall='ロザ｜めっ　メイジ！',oilMageReply='メイジ｜…
  if(c.corpusSources){c.corpusSources[at]='author-20261228-oil';c.corpusSources[at+1]='author-20261228-oil';}
 }
 // Author: Jessica specifies the extravagant oil before the reluctant purchase.
-const jessicaPremiumLines=['ジェシカ｜最高級プレミアムミレニアムナチュラルオイル。\nソレデ　手ヲ打ッテヤル。','ジェシカ｜ビンテージ　モノ　ノナ。\n混ゼ物ハ　スグニ　ワカル　カラナ。'];
+const jessicaPremiumLines=['ジェシカ｜最高級プレミアムミレニアムナチュラルオイル。\nソレデ　手ヲ打ッテ　ヤル。\n通信販売モ　アルゾ。','ジェシカ｜ビンテージ　モノ　ノナ。\n混ゼ物ハ　スグニ　ワカル　カラナ。'];
 {
  const c=data[5],at=c.events.indexOf(jessicaOilNarration);
  if(at<0||c.events.lastIndexOf(jessicaOilNarration)!==at)throw Error('オイル注文の位置が見つかりません');
