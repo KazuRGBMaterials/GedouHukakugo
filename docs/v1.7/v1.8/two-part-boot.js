@@ -5240,7 +5240,7 @@ function cast(t){
   }
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   // The pre-scarf, black-clothed Mage faces Rain with his entire existing body, not a substituted combat sprite.
-  const awakeningMageRight=c===1&&n==='メイジ'&&cue==='mage-awakening'&&names.indexOf('レイン')>i;
+  const awakeningMageRight=n==='メイジ'&&cue==='mage-awakening'&&names.indexOf('レイン')>i;
   const turnAway=awakeningMageRight||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
@@ -5774,7 +5774,14 @@ function show(){
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
  }
  if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=false;}
- if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
+ if(a==='時系列'){
+  if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}
+  else name.textContent='SCENE CHANGE';
+  const sceneLabel=(b||'').replace(/\s*／\s*/g,'／\n');
+  if(sceneLabel!==b){say.textContent=sceneLabel;say.style.whiteSpace='pre-line';}
+  if(!earthOpening&&!shelterOpening){cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6;white-space:pre-line"></h1>';cover.querySelector('h1').textContent=sceneLabel;}
+  say.style.textAlign='center';say.style.letterSpacing='.06em';
+ }
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
   prepareRefusal();window.GedouDedicatedDialogueCast?.warm(['メイジ','レイン','ロザ','那由多','パッツェ','アルゲノン','ネームレス']);name.textContent='アルゲノン';say.textContent=params[0];speaker='アルゲノン';line=params[0];faceOf('アルゲノン');
