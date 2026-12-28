@@ -1669,7 +1669,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=kanzashi1227',location.href);
+   const url=new URL('./battle-deps.js?v=rushsound1229',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -3665,7 +3665,7 @@ function prepareFinaleAssets(retry=false){
  if(finalDuel){
   warmTimelineMontage(retry);
   for(const key of ["standing","charge","rush","fire"])track("wear:"+key,()=>loadMageWearSheet(key));
-  for(const path of [ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_TRANSITIONS,ALGENON_MAGE_ROUNDHOUSE,ALGENON_BOSS_VARIETY,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"])warm(path);
+  for(const path of new Set([ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_MAGE_TRANSITIONS,...ALGENON_RUSH_ASSETS,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"]))warm(path);
   for(const path of ["../v1.6.54/sprite-art/active-chibi-mage.webp","../v1.6.54/sprite-art/mage-field-idle-walk.webp","../v1.6.54/sprite-art/active-chibi-victory-mage.webp","../v1.6.52/sprite-art/mage-redrawn-stand.webp","../v1.6.52/sprite-art/mage-redrawn-actions.webp","../v1.6.52/sprite-art/algernon-redrawn-stand.webp","../v1.6.52/sprite-art/algernon-redrawn-actions.webp"])warm(path);
   warmMemorySpec(detailedCutinSpec("メイジ"),retry);
   for(const key of ["standing","charge","rush","fire"])track("cutin:メイジ:"+key,()=>loadCutinAsset("メイジ",key));
@@ -4057,6 +4057,10 @@ const ALGENON_MAGE_STRIKES="./story-assets/mage-rush-strikes.webp?v=1226";
 const ALGENON_MAGE_ROUNDHOUSE="./story-assets/mage-rush-roundhouse.webp?v=1226";
 const ALGENON_MAGE_TRANSITIONS="./story-assets/mage-rush-transitions.webp?v=1226";
 const ALGENON_BOSS_VARIETY="./story-assets/algenon-rush-variety.webp?v=1226";
+// The approved taller rush is the default; the prior art, grips, and audio are retained.
+const ALGENON_RUSH_TALL=new URLSearchParams(location.search).get("rushArt")!=="legacy";
+const tallRushPath=legacy=>legacy.replace(".webp?v=1226","-tall-1229.webp?v=1229");
+const ALGENON_RUSH_ASSETS=Object.freeze([ALGENON_RUSH_ATLAS,ALGENON_AIR_ARMS,ALGENON_MAGE_STRIKES,ALGENON_MAGE_ROUNDHOUSE,ALGENON_MAGE_TRANSITIONS,ALGENON_BOSS_VARIETY].map(path=>ALGENON_RUSH_TALL?tallRushPath(path):path));
 const ALGENON_FINALE_SPEED=1.5;
 const ALGENON_RUSH_DURATION=10000;
 const ALGENON_RUSH_IMPACTS=Object.freeze([480,990,1510,2030,2550,3070,3590,4110,4630,5150,5670,6190,6710,7230,7750,8270,8790,9310,9790]);
@@ -4284,7 +4288,7 @@ function algenonRushPose(t,w,h,reduced=false){
  const ranged=["gap","charge","fire","satellite"].includes(beat.kind),approach=reduced?.4:ranged?(.12+.18*p):Math.pow(p,beat.kind==="dash"||beat.kind==="lastdash"?3:1.6)*(1-.63*exit);
  const final=index===hits.length-1,swap=!!beat.swap,sign=swap?-1:1;
  const cx=w*.5,span=w*beat.space,vertical=beat.lift*h*Math.sin(Math.PI*p);
- const size=Math.min(w*.56,h*.56)*(1+.10*approach);
+ const proportion=ALGENON_RUSH_TALL?.60:.56,size=Math.min(w*proportion,h*proportion)*(1+.10*approach);
  const y=Math.max(size*.88+8,h*(.81-.33*ascent)),stagger=beat.lead*w*.043*approach;
  const retreat=beat.kind==="gap"?(1+.15*p):1,close=span*(1-approach*(ranged?.48:.88))*retreat;
  const mage={x:cx-sign*close+stagger,y:y-(reduced?0:vertical),frame:beat.mage,flip:swap,tilt:reduced?0:beat.tilt*Math.sin(Math.PI*p)};
@@ -4325,14 +4329,52 @@ function paintFinalImpact(ctx,x,y,r,life,index,reduced=false){
  }
  ctx.restore();
 }
+// A distinct weighted material sound for each impact. All sounds pass through
+// the existing finale mixer, mute switch, and hearing-loss perspective.
+function playAlgenonRushImpact(i,beat){
+ if(!ALGENON_RUSH_TALL){if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");audio.play("clash",.045);return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);if(beat.kind==="lastdash"||beat.kind==="launch")audio.play("red",.065);return;}
+ if(beat.kind==="gap"){audio.play((t,{noise,tone})=>{noise(t,.19,1250,.15);noise(t+.045,.13,430,.08);tone(t,.18,330,145,.055,"triangle");});return;}
+ if(beat.kind==="charge"){audio.play("fireWarning");audio.play((t,{noise,tone})=>{tone(t,.31,92,530,.18,"triangle");noise(t+.025,.30,570,.17);});return;}
+ // low mass, crack, scrape and inharmonic steel-mode resonances; no repeated
+ // generic chime per blow. Frequencies and decays are deliberately different.
+ const profiles=[
+  [132,63,1250,420,2,.28],[155,78,1830,690,1,.24],[99,46,920,370,3,.31],
+  [116,48,760,250,0,.32],[177,76,1410,510,2,.29],[188,82,2250,890,3,.28],
+  [95,43,670,290,1,.26],[152,45,1760,520,4,.34],[82,37,1080,290,1,.36],
+  [143,61,1950,460,2,.32],[208,76,2650,760,3,.31],[105,39,3400,620,5,.38],
+  [230,84,3100,960,4,.24],[0,0,0,0,0,0],[0,0,0,0,0,0],
+  [78,31,1200,250,4,.40],[103,42,1300,380,2,.34],[126,44,1800,480,3,.37],[92,32,4200,410,5,.39]
+ ];
+ const [low,end,crack,body,variant,power]=profiles[i]||profiles[0];
+ audio.play((t,{tone,noise})=>{
+  const blade=beat.kind==="guard"||beat.kind==="lastdash";
+  const energy=beat.kind==="fire"||beat.kind==="satellite";
+  const long=beat.kind==="lastdash"||beat.kind==="fire";
+  tone(t, long?.34:.13+variant*.012,low,end,power*.88,"triangle");
+  noise(t,long?.36:.11+variant*.017,body,power*.78);
+  noise(t+.006,.058+variant*.012,crack,power*.72);
+  if(blade){
+   const ring=beat.kind==="guard"?[446,713,1087,1763,2812]:[379,607,973,1572,2461];
+   ring.forEach((hz,j)=>tone(t+j*.003,.46-j*.048,hz,hz*.97,power*[.40,.32,.29,.23,.17][j],"sine"));
+   noise(t+.012,.125,5200,.21);noise(t+.055,.23,1350,.15);
+   tone(t+.075,.21,222,107,.11,"triangle");
+  }else if(energy){
+   noise(t+.02,long?.36:.20,2400,power*.58);
+   tone(t+.025,long?.34:.19,beat.kind==="fire"?140:910,beat.kind==="fire"?39:210,power*.46,"triangle");
+   if(long)noise(t+.11,.34,405,power*.64);
+  }else{
+   const modes=[521,917,1327,1721,2249],hz=modes[variant%5]+(i%3)*34;
+   tone(t+.012,.12+variant*.026,hz,hz*.91,power*.34,"sine");
+   tone(t+.024,.09+variant*.018,hz*1.61,hz*1.54,power*.19,"sine");
+   if(["hook","highkick","spin","sweep","reengage","dash"].includes(beat.kind))noise(t+.024,.15,2900+variant*190,power*.38);
+   if(["upper","launch","flying"].includes(beat.kind)){tone(t+.038,.23,low*1.75,44,power*.41,"triangle");noise(t+.07,.21,470,power*.32);}
+  }
+ });
+}
 function makeAlgenonFinalRush(){
  const canvas=document.createElement("canvas");canvas.className="algenon-final-rush";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","最後の高速連撃");
- const image=finaleImage(ALGENON_RUSH_ATLAS);
- const arms=finaleImage(ALGENON_AIR_ARMS);
- const strikes=finaleImage(ALGENON_MAGE_STRIKES);
- const roundhouse=finaleImage(ALGENON_MAGE_ROUNDHOUSE);
- const transitions=finaleImage(ALGENON_MAGE_TRANSITIONS);
- const variety=finaleImage(ALGENON_BOSS_VARIETY);
+ const [image,arms,strikes,roundhouse,transitions,variety]=ALGENON_RUSH_ASSETS.map(path=>finaleImage(path));
+ canvas.dataset.rushArt=ALGENON_RUSH_TALL?"tall-1229":"legacy";
  const ctx=canvas.getContext("2d"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true;
  let raf=0,dead=false;
  function drawActor(p,row,size,alpha=1){
@@ -4346,7 +4388,7 @@ function makeAlgenonFinalRush(){
     if(src.complete&&src.naturalWidth){const cw=src.naturalWidth/4,ch=src.naturalHeight/2;ctx.drawImage(src,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,-size/2,-size*.86,size,size);}
     else ctx.drawImage(image,sw*(p.frame%4),0,sw,sh,-size/2,-size*.86,size,size);
   }else if(row===1&&arms.complete&&arms.naturalWidth){
-    const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2,oldGrips=[[.44,.51,-.56],[.082,.43,-Math.PI*.5],[.387,.084,-.18],[.508,.684,-2.0]],newGrips=[[.315,.42,-.55],[.05,.49,-Math.PI*.5],[.31,.69,-2.15],[.15,.40,-1.25],[.81,.15,-.20],[.58,.055,-.22],[.46,.41,-.62],[.70,.46,-.44]];
+    const cw=arms.naturalWidth/3,ch=arms.naturalHeight/2,oldGrips=ALGENON_RUSH_TALL?[[.367,.42,-.56],[.089,.32,-Math.PI*.5],[.377,.034,-.18],[.443,.60,-2.0]]:[[.44,.51,-.56],[.082,.43,-Math.PI*.5],[.387,.084,-.18],[.508,.684,-2.0]],newGrips=ALGENON_RUSH_TALL?[[.34,.33,-.55],[.081,.39,-Math.PI*.5],[.318,.65,-2.15],[.14,.325,-1.25],[.734,.156,-.20],[.51,.03,-.22],[.42,.37,-.62],[.65,.45,-.44]]:[[.315,.42,-.55],[.05,.49,-Math.PI*.5],[.31,.69,-2.15],[.15,.40,-1.25],[.81,.15,-.20],[.58,.055,-.22],[.46,.41,-.62],[.70,.46,-.44]];
     const useNew=p.frame<8&&variety.complete&&variety.naturalWidth,oldIndex=p.frame>=8?p.frame-8:p.frame%4,g=useNew?newGrips[p.frame]:oldGrips[oldIndex],blade=size*.82;
     ctx.save();ctx.translate(-size/2+g[0]*size,-size*.86+g[1]*size);ctx.rotate(g[2]);ctx.drawImage(arms,cw,ch,cw,ch,-blade/2,-blade*.84,blade,blade);ctx.restore();
     if(useNew){const bw=variety.naturalWidth/4,bh=variety.naturalHeight/2;ctx.drawImage(variety,(p.frame%4)*bw,Math.floor(p.frame/4)*bh,bw,bh,-size/2,-size*.86,size,size);}
@@ -4480,7 +4522,7 @@ function presentBattleTick(processed,done){
     image.onerror=()=>{image.remove();caption.hidden=false;name.hidden=true;text.textContent=forgottenCombatText(battle,"最後にメイジはアルゲノンの喉元に噛みついた。");};
     audio.play("clash");audio.play("red",.09);next.hidden=false;next.textContent="次へ";next.onclick=finish;later(finish,2400);
    };
-   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{if(beat.kind==="gap"){audio.play("finalStance");return;}if(beat.kind==="charge"){audio.play("fireWarning");return;}if(beat.kind==="fire"){audio.play("fireWarning");audio.play("red",.03);audio.play("clash",.12);return;}if(beat.kind==="satellite"){audio.play("critical");audio.play("clash",.045);return;}audio.play("clash");if(["kick","highkick","sweep","flying","spin","knee"].includes(beat.kind))audio.play("red",.035);else if(beat.kind==="guard")audio.play("guard",.03);else audio.play("critical",.05);if(beat.kind==="lastdash"||beat.kind==="launch")audio.play("red",.065);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},animation.duration+60);};
+   const rush=()=>{if(!valid())return;stage.dataset.moment="rush";caption.hidden=true;next.hidden=true;visual.replaceChildren();const animation=makeAlgenonFinalRush();visual.append(animation.canvas);animation.start(valid,(i,beat)=>{playAlgenonRushImpact(i,beat);});later(()=>{animation.stop();stage.dataset.moment="rush-aftermath";caption.hidden=false;name.hidden=true;text.textContent="互いに限界を迎えた。……最後の一撃を選べ。";next.hidden=false;next.textContent="戦闘に戻る";next.onclick=finish;},animation.duration+60);};
    const ultimate=()=>{if(!valid())return;stage.dataset.moment="ultimate";caption.hidden=false;name.hidden=true;text.textContent="十二星の奔流";
     visual.replaceChildren();const storm=makeAlgenonStarStorm({finale:true});visual.append(storm.canvas);showFieldMonitor(stage);audio.play("fireWarning");
     storm.start(valid,cue=>{

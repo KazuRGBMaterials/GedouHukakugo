@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "3bb6e96df89bb678c87fa763",
+  "version": "02c22dfcb30952112668757e",
   "packs": [
     {
       "id": "common",
@@ -4950,6 +4950,12 @@
       "pack": "common"
     },
     {
+      "path": "story-assets/algenon-air-rush-arms-tall-1229.webp",
+      "size": 210738,
+      "sha": "9384cc6dd3596b1a4da0e78b34bf6bc556805db1",
+      "pack": "finale"
+    },
+    {
       "path": "story-assets/algenon-air-rush-arms.webp",
       "size": 260008,
       "sha": "b174ace456cca69f362b29e6db397544ef1b85bf",
@@ -5010,6 +5016,12 @@
       "pack": null
     },
     {
+      "path": "story-assets/algenon-final-rush-atlas-tall-1229.webp",
+      "size": 374028,
+      "sha": "74cf4fe72cb5909836107b519447cd57b71ab8f6",
+      "pack": "finale"
+    },
+    {
       "path": "story-assets/algenon-final-rush-atlas.webp",
       "size": 466226,
       "sha": "84d20c57e36253c58ff93e4bf7a3e0fa4b26b607",
@@ -5025,6 +5037,12 @@
       "path": "story-assets/algenon-memory-farewell.png",
       "size": 676178,
       "sha": "5fbc800ab496c1b9d96bb28bf6b07854e35fabef",
+      "pack": "finale"
+    },
+    {
+      "path": "story-assets/algenon-rush-variety-tall-1229.webp",
+      "size": 363088,
+      "sha": "b4cf0987cc380f1c88b9f1e0890af5c4e87e7c6e",
       "pack": "finale"
     },
     {
@@ -5184,15 +5202,33 @@
       "pack": "story"
     },
     {
+      "path": "story-assets/mage-rush-roundhouse-tall-1229.webp",
+      "size": 308874,
+      "sha": "8b661be2bbdc6ac48095cfabd397b3a5321c9a5d",
+      "pack": "finale"
+    },
+    {
       "path": "story-assets/mage-rush-roundhouse.webp",
       "size": 431782,
       "sha": "fbba45e22e2ccf0185dda2ae20e6b720865666f8",
       "pack": "finale"
     },
     {
+      "path": "story-assets/mage-rush-strikes-tall-1229.webp",
+      "size": 356970,
+      "sha": "72044c278810296e090de683e795fc082c7485dc",
+      "pack": "finale"
+    },
+    {
       "path": "story-assets/mage-rush-strikes.webp",
       "size": 391330,
       "sha": "2997109c22340abc84a0f4d863cc89afcf31170d",
+      "pack": "finale"
+    },
+    {
+      "path": "story-assets/mage-rush-transitions-tall-1229.webp",
+      "size": 406378,
+      "sha": "04bb65a220904501949deafd43ed10ac81ac0342",
       "pack": "finale"
     },
     {
