@@ -1740,7 +1740,7 @@ function forgetMageStance(battle){
  if(battle.grid?.mageStanceCutins)battle.grid.mageStanceCutins=battle.grid.mageStanceCutins.filter(c=>c.side!=="player");
 }
 const mageStanceFactor=stance=>stance===1?1.5:stance===-1?.6:1;
-const gaugeStance=value=>value<=.15?-1:value>=.85?1:value>=.425&&value<=.575?0:null;
+const gaugeStance=value=>value<1/3?-1:value<2/3?0:1;
 function plannedMageStance(battle,side){
  if(mageBalanceLost(battle,side))return 0;
  let v=battle[side]?.mageStance??0;
@@ -3075,21 +3075,20 @@ function openMageGauge(){
  const panel=document.createElement("section");panel.id="mage-stance-gauge";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","出力配分の目押し");
  const title=document.createElement("strong");title.textContent="出力配分";
  const track=document.createElement("div");track.className="stance-track";
- for(const [label,left,width,color] of [["守",0,15,"#245a91"],["中",42.5,15,"#807449"],["攻",85,15,"#a33336"]]){
+ for(const [label,left,width,color] of [["守",0,100/3,"#245a91"],["中",100/3,100/3,"#807449"],["攻",200/3,100/3,"#a33336"]]){
   const zone=document.createElement("span");zone.className="stance-zone";zone.style.cssText="left:"+left+"%;width:"+width+"%;background:"+color;zone.textContent=label;track.append(zone);
  }
  const cursor=document.createElement("span");cursor.className="stance-cursor";track.append(cursor);
- const hint=document.createElement("div");hint.className="stance-hint";hint.textContent="画面のどこでもタップして止める。どの構えへも1枠。";
+ const hint=document.createElement("div");hint.className="stance-hint";hint.textContent="画面のどこでもタップ。守・中・攻のどれかに切替。1枠。";
  const stop=document.createElement("button");stop.type="button";stop.textContent="止める";
  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="戻る";
  const layer=document.createElement("div");layer.id="mage-stance-tap-layer";
  panel.append(title,track,hint,stop,cancel);layer.append(panel);document.body.append(layer);
  const session={layer,panel,side:controlled,battle,start:performance.now(),frame:0,tap:null};mageGaugeSession=session;
  const position=()=>{const p=(.2+Math.max(0,(performance.now()-session.start)/1300))%2;return p<=1?p:2-p;};
- const tick=()=>{if(mageGaugeSession!==session)return;if(!session.tap&&performance.now()-session.start>=2600){closeMageGauge();el("input-status").textContent="出力配分：時間切れ。";return;}cursor.style.left=((session.tap?.at??position())*100)+"%";session.frame=requestAnimationFrame(tick);};
+ const tick=()=>{if(mageGaugeSession!==session)return;cursor.style.left=((session.tap?.at??position())*100)+"%";session.frame=requestAnimationFrame(tick);};
  const stopGauge=(at=position())=>{
   if(mageGaugeSession!==session)return;const v=gaugeStance(at),same=battle===session.battle&&controlled===session.side;closeMageGauge();if(!same)return;
-  if(v===null){el("input-status").textContent="出力配分：目押し失敗。";return;}
   const id=Object.keys(MAGE_STANCE_IDS).find(k=>MAGE_STANCE_IDS[k]===v);
   if(v===plannedMageStance(battle,controlled)){el("input-status").textContent="すでに"+mageStanceNames[v]+"の構え。";return;}
   if(!queue(id))el("input-status").textContent="出力配分：STまたは予約枠が不足。";
