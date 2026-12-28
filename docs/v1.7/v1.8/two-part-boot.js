@@ -3903,7 +3903,7 @@ const mageStanceLesson='道中｜メイジは「出力配分」を覚えた。';
 {
  const c=data[7],anchor='タチバナ｜メイジお前……なんでそんなに弱いんだ？計算が合わないぞ',at=c.events.indexOf(anchor)+1;
  if(at<=0)throw Error('出力配分の習得位置が見つかりません');
- const rows=['タチバナ｜お前なら、攻撃と防御に回す出力を切り替えられるはずだ。','タチバナ｜守りを薄くすれば力が出る。逆も同じだ。元に戻せる範囲でやるんだ。',mageStanceLesson],remap=i=>i>=at?i+rows.length:i;
+ const rows=['タチバナ｜お前なら、攻撃と防御に回す出力を切り替えられるはずだ。','タチバナ｜守りを薄くすれば力が出る。逆も同じだ。元に戻せる範囲でやるんだ。\nそれ以上はダメだ。お前がお前で無くなるからな。',mageStanceLesson],remap=i=>i>=at?i+rows.length:i;
  c.rev57Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:56},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
