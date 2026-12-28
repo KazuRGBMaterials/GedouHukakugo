@@ -5002,7 +5002,7 @@ cyborgIntroNext.addEventListener("click",()=>{
 });
 // The introductory instruction uses the same actual portrait as the persistent monitor.
 const jessicaLessonDialog=el("jessica-lesson-dialog"),jessicaLessonNext=el("jessica-lesson-next");
-let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false,jessicaColorExplained=false,jessicaFanfarePlayed=false;
+let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaLessonTimer=0,jessicaLessonSignature='',jessicaColorExplained=false,jessicaFanfarePlayed=false;
 const jessicaPortraitSpec=jessicaLesson?bridge.tutorialPortrait:null;
 if(jessicaPortraitSpec?.src){
  const img=new Image(),canvas=el("jessica-lesson-face");
@@ -5014,19 +5014,20 @@ function jessicaLessonPage(){
  el("jessica-lesson-line").textContent=message;
  const diagram=message.includes("黄ハ青、青ハ赤、赤ハ黄ニ強イ。");el("jessica-color-diagram").hidden=!diagram;jessicaLessonDialog.classList.toggle("has-color-diagram",diagram);
  jessicaLessonNext.textContent=jessicaLessonQueue.length>1?"次へ":"了解";
+ clearTimeout(jessicaLessonTimer);
+ if(jessicaLessonQueue.length>1)jessicaLessonTimer=setTimeout(()=>{
+  if(!jessicaLessonDialog.hidden&&jessicaLessonQueue.length>1){jessicaLessonQueue.shift();jessicaLessonPage();}
+ },3800);
 }
 function showJessicaLesson(messages){
- if(!jessicaLesson||!jessicaLessonDialog.hidden)return;
- jessicaLessonQueue=[...messages];jessicaLessonPage();jessicaLessonDialog.hidden=false;
- jessicaAutoResume=battle.phase==="running"&&!paused;
- if(jessicaAutoResume)pauseClock(false,true);
+ if(!jessicaLesson)return;
+ jessicaLessonQueue=[...messages];jessicaLessonDialog.hidden=false;jessicaLessonPage();
 }
 jessicaLessonNext.addEventListener("click",()=>{
  if(jessicaLessonDialog.hidden)return;
+ clearTimeout(jessicaLessonTimer);
  jessicaLessonQueue.shift();if(jessicaLessonQueue.length){jessicaLessonPage();return;}
  jessicaLessonDialog.hidden=true;
- const resume=jessicaAutoResume;jessicaAutoResume=false;
- if(resume)resumeClock();else render();
 });
 function makeJessicaTrainingMonitor(){
  const canvas=document.createElement('canvas');canvas.className='battle-training-screen';
@@ -5058,23 +5059,28 @@ function renderBattleIntroQuip(){
     const skillHint=window.matchMedia("(max-height:335px),(max-width:359px) and (max-height:425px)").matches?"「技」カラ":"";
     const target=cue?`${cue.impact}枠目ノ★`:"敵ノ★";
     const text=phase==="finished"?(outcome==="勝利"?"ヨシ、3つトモ合格ダ。外縁ニ戻ロウ。":"モウ一度ダ。「最初カラ」デやり直セルゾ。"):
-      step===1?(phase==="planning"&&attack?"予約デキタナ。「戦闘開始」だ。":
+      step===1?(phase==="planning"&&attack?"予約デキタナ。「戦闘開始」だ。":phase==="running"&&attack?"① 攻撃ガ当タルノヲ待テ。":
         approach||adjacent?`① 隣ニ着イタラ${skillHint}「通常攻撃」ダ。`:"① 光ッタマスヲ押シ、ダミーニ近ヅケ。"):
       step===2?(!adjacent&&!cue?"② 隣ニ戻レ。敵ノ攻撃ニ防御カ回避ヲ合ワセルゾ。":`② ${target}ニ「防御」カ「回避」ヲ合ワセロ。「待機」デ枠ヲ調整ダ。`):
       !adjacent&&!cue?"③ 隣ニ戻レ。黄ハ青、青ハ赤、赤ハ黄ニ強イ。":
         `③ 黄ハ青、青ハ赤、赤ハ黄ニ強イ。青ノ${target}ニ黄ノ通常攻撃ヲ合ワセロ。`;
     line=["ジェシカ",text];
-    const promptKey=phase==="finished"?"result-"+outcome:step===1?(attack?"ready":approach||adjacent?"attack":"approach"):step===2?(!adjacent&&!cue?"defense-approach":"defense"):(!adjacent&&!cue?"color-approach":"color");
+    const promptKey=phase==="finished"?"result-"+outcome:step===1?(phase==="planning"&&attack?"ready":phase==="running"&&attack?"executing":approach||adjacent?"attack":"approach"):step===2?(!adjacent&&!cue?"defense-approach":"defense"):(!adjacent&&!cue?"color-approach":"color");
+    const signature=JSON.stringify(pending.map(a=>[a.commandId,a.start,a.impact,a.end]));
+    const changed=signature!==jessicaLessonSignature;jessicaLessonSignature=signature;
     if(!jessicaOpeningShown&&phase==="planning"){
       jessicaOpeningShown=true;jessicaLastPrompt="approach";
-      showJessicaLesson(["初級編ダゼ。","①光ッタマスヲ押シ、ダミーニ近ヅケ。"]);
-    }else if(jessicaLessonDialog.hidden&&promptKey!==jessicaLastPrompt){
+      showJessicaLesson(["初級編ダゼ。\n①光ッタマスヲ押シ、ダミーニ近ヅケ。"]);
+    }else if(promptKey!==jessicaLastPrompt){
       jessicaLastPrompt=promptKey;
       const messages=[text];
       if(step===3&&phase!=="finished"&&!jessicaColorExplained){
         jessicaColorExplained=true;messages.push('マア、「ジャンケン」ミタイナ　モンダ\nレベル差ガ　少ナケレバ　相手ノ　技ヲ　ツブセルゾ。');
       }
       showJessicaLesson(messages);
+    }else if(changed&&!jessicaLessonDialog.hidden&&jessicaLessonQueue.length>1){
+      // A successful combat reservation advances the optional explanation without a second tap.
+      jessicaLessonQueue.shift();jessicaLessonPage();
     }
   }
   if(!line){note.hidden=true;return;}
@@ -5346,7 +5352,7 @@ function render(processed) {
 }
 
 el("start").addEventListener("click", () => {
-  if(mageGaugeSession||jessicaLesson&&!jessicaLessonDialog.hidden)return;
+  if(mageGaugeSession)return;
   if(battle.phase==="planning")ensureFinaleMusic();
   audio.unlock();
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
@@ -5394,7 +5400,7 @@ el("reset").addEventListener("click", () => {
   if(onlineMode)return;
   cyborgIntroSeen=false;
   if(cyborgIntroDialog.open)cyborgIntroDialog.close();
-  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaColorExplained=false;jessicaFanfarePlayed=false;jessicaLessonDialog.hidden=true;
+  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];clearTimeout(jessicaLessonTimer);jessicaLessonSignature='';jessicaColorExplained=false;jessicaFanfarePlayed=false;jessicaLessonDialog.hidden=true;
   clearBattleCutin();
   clearInterval(planningTimer);
   clearTimeout(battleTimer);
