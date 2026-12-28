@@ -973,15 +973,16 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
 <link rel="stylesheet" href="../../v1.8/game-viewport-lock.css?v=5"><script defer src="../../v1.8/game-viewport-lock.js?v=3"></script><script src="../../v1.8/character-layer-model.js?v=1"></script><script src="../../v1.8/skill-motion-model.js?v=1"></script><style>
-#jessica-lesson-dialog{box-sizing:border-box;width:min(calc(100% - 16px),580px);max-height:calc(100dvh - 14px);overflow:auto;max-width:none;margin:auto;padding:clamp(12px,3vw,20px);color:#fff4de;background:#15222d;border:1px solid #7da9aa;border-top:3px solid #77d9ce;border-radius:10px;box-shadow:0 12px 34px #0008}
-#jessica-lesson-dialog[open]{display:grid;grid-template-columns:clamp(82px,25vw,115px) minmax(0,1fr);align-items:start;gap:10px 14px}
-#jessica-lesson-dialog::backdrop{background:#0a101a99}
-#jessica-lesson-dialog .jessica-lesson-portrait{aspect-ratio:1;overflow:hidden;border:1px solid #8abfbd;border-radius:8px;background:#1d3f50}
+#jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
+#jessica-lesson-dialog:not([hidden]){display:grid;grid-template-columns:clamp(36px,14vw,70px) minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+#jessica-lesson-dialog[hidden]{display:none!important}
+#jessica-lesson-dialog .jessica-lesson-portrait{aspect-ratio:1;width:100%;max-height:100%;align-self:center;overflow:hidden;border:1px solid #8abfbd;border-radius:5px;background:#1d3f50}
 #jessica-lesson-face{width:100%;height:100%;display:block;object-fit:contain}
-#jessica-lesson-dialog h2{color:#a7f1e1;font-size:1.15rem;margin:0 0 8px}
-#jessica-lesson-line{font:600 clamp(16px,4vw,20px)/1.65 system-ui,sans-serif;margin:0;line-break:strict;overflow-wrap:anywhere}
-#jessica-lesson-next{grid-column:2;justify-self:end;min-height:42px;min-width:85px}
-@media(max-height:250px){#jessica-lesson-dialog[open]{grid-template-columns:60px minmax(0,1fr);padding:8px;gap:4px 9px}#jessica-lesson-next{min-height:32px}#jessica-lesson-line{font-size:15px}}
+#jessica-lesson-dialog .jessica-lesson-copy{min-width:0;max-height:100%;overflow:auto}
+#jessica-lesson-dialog h2{color:#a7f1e1;font-size:clamp(11px,2.7vw,14px);margin:0 0 2px;line-height:1.15}
+#jessica-lesson-line{font:600 clamp(12px,3.1vw,17px)/1.35 system-ui,sans-serif;margin:0;line-break:strict;overflow-wrap:anywhere}
+#jessica-lesson-next{min-height:28px;min-width:40px;padding:3px 6px;font-size:clamp(11px,2.6vw,14px)}
+@media(max-height:360px){#jessica-lesson-dialog:not([hidden]){grid-template-columns:36px minmax(0,1fr) auto;padding:3px;gap:3px 5px}#jessica-lesson-line{font-size:11px}#jessica-lesson-next{min-height:24px}}
 </style></head>
 <body>
   <main id="battle-main">
@@ -1045,6 +1046,11 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
             <span id="battle-art-loading" role="status" hidden>キャラクター画像を読み込み中…</span>
             <div id="grid-board" class="grid-board" aria-label="戦場 5列5行"></div>
             <div id="grid-units" class="grid-units" aria-hidden="true"></div>
+<section hidden id="jessica-lesson-dialog" role="group" aria-label="ジェシカの戦闘訓練">
+ <div class="jessica-lesson-portrait"><canvas id="jessica-lesson-face" width="256" height="256" aria-label="ジェシカ"></canvas></div>
+ <div class="jessica-lesson-copy" aria-live="polite" aria-atomic="true"><h2>ジェシカ</h2><p id="jessica-lesson-line"></p></div>
+ <button id="jessica-lesson-next" class="primary" type="button">次へ</button>
+</section>
           </div>
         </div>
         <div class="grid-info">
@@ -1197,11 +1203,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
       </div>
       <button id="cyborg-intro-next" class="primary" type="button" autofocus>次へ</button>
     </dialog>
-    <dialog id="jessica-lesson-dialog" aria-label="ジェシカの戦闘訓練">
- <div class="jessica-lesson-portrait"><canvas id="jessica-lesson-face" width="256" height="256" aria-label="ジェシカ"></canvas></div>
- <div class="jessica-lesson-copy" aria-live="polite" aria-atomic="true"><h2>ジェシカ</h2><p id="jessica-lesson-line"></p></div>
- <button id="jessica-lesson-next" class="primary" type="button" autofocus>次へ</button>
-</dialog>
+    
 <dialog class="battle-log-dialog" id="battle-log-dialog" aria-labelledby="battle-log-title">
       <header><strong id="battle-log-title">戦闘ログの履歴</strong><button id="battle-log-close" type="button">閉じる</button></header>
       <section class="battle-log" id="battle-log" aria-label="過去の戦闘ログ"></section>
@@ -4956,7 +4958,7 @@ cyborgIntroNext.addEventListener("click",()=>{
 });
 // The introductory instruction uses the same actual portrait as the persistent monitor.
 const jessicaLessonDialog=el("jessica-lesson-dialog"),jessicaLessonNext=el("jessica-lesson-next");
-let jessicaOpeningShown=false,jessicaReservationShown=false,jessicaLessonQueue=[];
+let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false;
 const jessicaPortraitSpec=jessicaLesson?bridge.tutorialPortrait:null;
 if(jessicaPortraitSpec?.src){
  const img=new Image(),canvas=el("jessica-lesson-face");
@@ -4968,14 +4970,17 @@ function jessicaLessonPage(){
  jessicaLessonNext.textContent=jessicaLessonQueue.length>1?"次へ":"了解";
 }
 function showJessicaLesson(messages){
- if(!jessicaLesson||jessicaLessonDialog.open)return;
- jessicaLessonQueue=[...messages];jessicaLessonPage();jessicaLessonDialog.showModal();
+ if(!jessicaLesson||!jessicaLessonDialog.hidden)return;
+ jessicaLessonQueue=[...messages];jessicaLessonPage();jessicaLessonDialog.hidden=false;
+ jessicaAutoResume=battle.phase==="running"&&!paused;
+ if(jessicaAutoResume)pauseClock(false,true);
 }
-jessicaLessonDialog.addEventListener("cancel",event=>event.preventDefault());
 jessicaLessonNext.addEventListener("click",()=>{
- if(!jessicaLessonDialog.open)return;
+ if(jessicaLessonDialog.hidden)return;
  jessicaLessonQueue.shift();if(jessicaLessonQueue.length){jessicaLessonPage();return;}
- jessicaLessonDialog.close();
+ jessicaLessonDialog.hidden=true;
+ const resume=jessicaAutoResume;jessicaAutoResume=false;
+ if(resume)resumeClock();else render();
 });
 function makeJessicaTrainingMonitor(){
  const canvas=document.createElement('canvas');canvas.className='battle-training-screen';
@@ -5013,8 +5018,13 @@ function renderBattleIntroQuip(){
       !adjacent&&!cue?"③ 隣ニ戻レ。黄ハ青、青ハ赤、赤ハ黄ニ強イ。":
         `③ 黄ハ青、青ハ赤、赤ハ黄ニ強イ。青ノ${target}ニ黄ノ通常攻撃ヲ合ワセロ。`;
     line=["ジェシカ",text];
-    if(!jessicaOpeningShown&&phase==="planning"){jessicaOpeningShown=true;showJessicaLesson(["初級編ダゼ。","①光ッタマスヲ押シ、ダミーニ近ヅケ。"]);}
-    else if(step===1&&phase==="planning"&&attack&&!jessicaReservationShown&&!jessicaLessonDialog.open){jessicaReservationShown=true;showJessicaLesson(["予約デキタナ。「戦闘開始」だ。"]);}
+    const promptKey=phase==="finished"?"result-"+outcome:step===1?(phase==="planning"&&attack?"ready":approach||adjacent?"attack":"approach"):step===2?(!adjacent&&!cue?"defense-approach":"defense"):(!adjacent&&!cue?"color-approach":"color");
+    if(!jessicaOpeningShown&&phase==="planning"){
+      jessicaOpeningShown=true;jessicaLastPrompt="approach";
+      showJessicaLesson(["初級編ダゼ。","①光ッタマスヲ押シ、ダミーニ近ヅケ。"]);
+    }else if(jessicaLessonDialog.hidden&&promptKey!==jessicaLastPrompt){
+      jessicaLastPrompt=promptKey;showJessicaLesson([text]);
+    }
   }
   if(!line){note.hidden=true;return;}
   const [speaker,text]=line;
@@ -5118,7 +5128,7 @@ function render(processed) {
     renderGrid(battle, processed, controlled, targets[controlled]);
     const f=battle.grid?.rainFinalDefense;const main=el('battle-main');main.dataset.finalShield=String(!!(f&&!f.disabled&&f.shield>0));main.dataset.finalBarrier=String(!!(f&&!f.disabled&&f.barrier>0));
     if(jessicaLesson&&battle.phase==="planning"&&!battle.player.actions.length){
-      [...el("grid-board").querySelectorAll(".grid-cell")].find(cell=>cell.querySelector(".grid-cell-coord")?.textContent==="C3")?.classList.add("jessica-start-cell");
+      [...el("grid-board").querySelectorAll(".grid-cell")].find(cell=>cell.querySelector(".grid-cell-coord")?.textContent==="C2")?.classList.add("jessica-start-cell");
     }
     renderParty();
     renderGridAdvice();
@@ -5285,6 +5295,7 @@ function render(processed) {
 }
 
 el("start").addEventListener("click", () => {
+  if(jessicaLesson&&!jessicaLessonDialog.hidden)return;
   if(battle.phase==="planning")ensureFinaleMusic();
   audio.unlock();
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
@@ -5332,7 +5343,7 @@ el("reset").addEventListener("click", () => {
   if(onlineMode)return;
   cyborgIntroSeen=false;
   if(cyborgIntroDialog.open)cyborgIntroDialog.close();
-  jessicaOpeningShown=false;jessicaReservationShown=false;jessicaLessonQueue=[];if(jessicaLessonDialog.open)jessicaLessonDialog.close();
+  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaLessonDialog.hidden=true;
   clearBattleCutin();
   clearInterval(planningTimer);
   clearTimeout(battleTimer);
@@ -6126,8 +6137,8 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
       battle.grid.ally={x:x-1,y};
     }
     if(jessicaLesson){
-      battle.grid.player={x:1,y:2};
-      battle.grid.enemy={x:3,y:2};
+      battle.grid.player={x:1,y:1};
+      battle.grid.enemy={x:3,y:1};
       battle.grid.jessicaStep=1;
       battle.grid.jessicaMoved=false;
       battle.grid.jessicaPauseCue=false;
