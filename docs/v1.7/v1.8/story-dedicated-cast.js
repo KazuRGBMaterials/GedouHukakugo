@@ -134,6 +134,21 @@
   const frame=reduced?2:age<95?0:age<245?1:age<770?2:age<980?3:4,k=Math.min(width/146,height/190);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rainShrugSheet,frame*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
+ // Author's eight-frame spiral-foxfire entrance, using the no-hairpin design.
+ const nayutaEntranceAtlas={file:'dialogue-nayuta-entrance-1228.webp',cols:4,rows:2};
+ function nayutaEntranceFrame(beat,age,reduced){
+  if(beat==='puzzled')return 7;
+  if(beat==='fall')return reduced?0:Math.max(0,3-Math.floor(age/95));
+  if(reduced)return 4;
+  if(beat==='rise'&&age<600)return Math.min(3,Math.floor(age/150));
+  const phase=beat==='rise'?age-600:age;return [4,5,6,5][Math.floor(Math.max(0,phase)/160)%4];
+ }
+ function drawNayutaEntrance(ctx,cx,feet,width,height,{beat='rise',age=0,reduced=false}={}){
+  const im=imageFor(nayutaEntranceAtlas);
+  if(im.naturalWidth!==1024||im.naturalHeight!==512)return false;
+  const i=nayutaEntranceFrame(beat,age,reduced),k=Math.min(width/145,height/205),w=256*k;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(i%4)*256,Math.floor(i/4)*256,256,256,cx-w/2,feet-232*k,w,w);ctx.restore();return true;
+ }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing='',angeSerious=false}={}){
   if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
    // Draw an entire existing directional body (including its own head and neck).
@@ -351,5 +366,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainBunFieldPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
