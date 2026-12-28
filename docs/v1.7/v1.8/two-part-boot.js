@@ -4202,7 +4202,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=jessicacolor1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=jessicacolor1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=jessicajanken1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=jessicajanken1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4443,13 +4443,13 @@ function illustration(){
  if(manual){shot.dataset.manualPicture='true';shot.dataset.position=d.picturePosition;shot.style.opacity=String(d.pictureOpacity/100);shot.style.setProperty('--picture-size',Math.max(1,d.pictureSize)+'%');}
  shot.setAttribute('aria-label',captionAlt+'を拡大');
  pic.alt=captionAlt;
- const reveal=()=>{if(generation===illustrationGeneration&&mode==='dialogue'&&pic.naturalWidth){delete art.dataset.picturePending;stage.replaceChildren(shot);}};
+ const reveal=()=>{if(generation===illustrationGeneration&&mode==='dialogue'&&pic.naturalWidth){if(memoryEffect)shot.style.setProperty('--memory-aspect',String(pic.naturalWidth/pic.naturalHeight));delete art.dataset.picturePending;stage.replaceChildren(shot);}};
  pic.onload=reveal;
  pic.onerror=()=>{if(generation===illustrationGeneration){delete art.dataset.picturePending;stage.replaceChildren();art.dataset.pictureError='true';}};
  if(pic!==awakeBedPicture)pic.src=src;
  shot.style.backgroundImage='url("'+src+'")';
  const icon=document.createElement('span');icon.textContent='⤢　拡大';
- shot.append(pic,icon);
+ if(memoryEffect){const frame=document.createElement('div');frame.className='memory-illustration-frame';frame.append(pic);shot.append(frame,icon);}else shot.append(pic,icon);
  shot.onclick=()=>{
   const dlg=$('viewer'),big=$('fullpic');
   big.src=src;big.alt=pic.alt;

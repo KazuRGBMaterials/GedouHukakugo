@@ -980,7 +980,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 #jessica-lesson-face{width:100%;height:100%;display:block;object-fit:contain}
 #jessica-lesson-dialog .jessica-lesson-copy{min-width:0;max-height:100%;overflow:auto}
 #jessica-lesson-dialog h2{color:#a7f1e1;font-size:clamp(11px,2.7vw,14px);margin:0 0 2px;line-height:1.15}
-#jessica-lesson-line{font:600 clamp(12px,3.1vw,17px)/1.35 system-ui,sans-serif;margin:0;line-break:strict;overflow-wrap:anywhere}
+#jessica-lesson-line{font:600 clamp(12px,3.1vw,17px)/1.35 system-ui,sans-serif;margin:0;line-break:strict;overflow-wrap:anywhere;white-space:pre-wrap}
 #jessica-lesson-next{min-height:28px;min-width:40px;padding:3px 6px;font-size:clamp(11px,2.6vw,14px)}
 #jessica-color-diagram{width:100%;height:100%;min-height:0;display:block;overflow:visible;align-self:center}
 #jessica-color-diagram[hidden]{display:none!important}
@@ -4975,7 +4975,7 @@ cyborgIntroNext.addEventListener("click",()=>{
 });
 // The introductory instruction uses the same actual portrait as the persistent monitor.
 const jessicaLessonDialog=el("jessica-lesson-dialog"),jessicaLessonNext=el("jessica-lesson-next");
-let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false;
+let jessicaOpeningShown=false,jessicaLastPrompt='',jessicaLessonQueue=[],jessicaAutoResume=false,jessicaColorExplained=false;
 const jessicaPortraitSpec=jessicaLesson?bridge.tutorialPortrait:null;
 if(jessicaPortraitSpec?.src){
  const img=new Image(),canvas=el("jessica-lesson-face");
@@ -5042,7 +5042,12 @@ function renderBattleIntroQuip(){
       jessicaOpeningShown=true;jessicaLastPrompt="approach";
       showJessicaLesson(["初級編ダゼ。","①光ッタマスヲ押シ、ダミーニ近ヅケ。"]);
     }else if(jessicaLessonDialog.hidden&&promptKey!==jessicaLastPrompt){
-      jessicaLastPrompt=promptKey;showJessicaLesson([text]);
+      jessicaLastPrompt=promptKey;
+      const messages=[text];
+      if(step===3&&phase!=="finished"&&!jessicaColorExplained){
+        jessicaColorExplained=true;messages.push('マア、「ジャンケン」ミタイナ　モンダ\nレベル差ガ　少ナケレバ　相手ノ　技ヲ　ツブセルゾ。');
+      }
+      showJessicaLesson(messages);
     }
   }
   if(!line){note.hidden=true;return;}
@@ -5362,7 +5367,7 @@ el("reset").addEventListener("click", () => {
   if(onlineMode)return;
   cyborgIntroSeen=false;
   if(cyborgIntroDialog.open)cyborgIntroDialog.close();
-  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaLessonDialog.hidden=true;
+  jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];jessicaAutoResume=false;jessicaColorExplained=false;jessicaLessonDialog.hidden=true;
   clearBattleCutin();
   clearInterval(planningTimer);
   clearTimeout(battleTimer);
