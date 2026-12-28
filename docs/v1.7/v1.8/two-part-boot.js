@@ -3323,7 +3323,7 @@ const blueFollowupRows=new Set([
   if(row.i===obs)continue;
   if(row.i===father)newRows.push({text:'メイジ｜レイン。何を探しているんだ？',i:null});
   if(row.i===parents)newRows.push({text:'メイジ｜父親も遺跡の調査をしていたのか？',i:null});
-  const text=row.i===father?'レイン｜父よ。ジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。\nニナも、行方が分からないの。':row.text==='メイジ｜主人を守るのが私の役目だろう'?'メイジ｜主人を守るのが私の役目だろう？':row.text;
+  const text=row.i===father?'レイン｜父よ。ジオ・バラード。遺跡を一つずつ当たってるの。帰ってこない理由くらい、自分で確かめたいのよ。\nニナ……妹も、行方がわからないの。':row.text==='メイジ｜主人を守るのが私の役目だろう'?'メイジ｜主人を守るのが私の役目だろう？':row.text;
   newRows.push({...row,text});
   if(row.i===end)newRows.push({text:'レイン｜観測器を見てから遺跡に入りましょう。父が残した記録があるかもしれないから。',i:obs});
  }
