@@ -61,7 +61,7 @@ function drawRunwayApproach(c,scene){
   c.fillStyle='#252a39';c.fillRect(edge+12,y,24+(y*13%31),4);
  }
  // Dandelions are shown only here, beside Rain, growing through cracks in the old pavement.
- for(const [x,y,k] of [[654,336,.89],[682,345,1.02],[721,330,1.12],[750,355,.90],[779,335,.78]]){
+ for(const [x,y,k] of [[654,336,.43],[682,345,.49],[721,330,.54],[750,355,.45],[779,335,.40]]){
   c.save();c.translate(x,y);c.scale(k,k);
   // Asphalt fissure, base shadow and toothed rosette.
   c.strokeStyle='#303940';c.lineWidth=1.1;c.beginPath();c.moveTo(-18,6);c.lineTo(-7,2);c.lineTo(0,3);c.lineTo(10,0);c.lineTo(19,5);c.stroke();
