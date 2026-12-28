@@ -29,10 +29,27 @@ export function paintRunwayApproach(c,scene){
  for(let y=76;y<h-64;y+=32){
   c.fillStyle='#252a39';c.fillRect(edge+12,y,24+(y*13%31),4);
  }
- // Wild plants growing through paving on the way to Rain.
- for(const [x,y] of [[654,336],[682,345],[721,330],[750,355],[779,335]]){
-  c.beginPath();c.moveTo(x-7,y);c.lineTo(x-2,y-12);c.lineTo(x,y-2);c.lineTo(x+5,y-15);c.lineTo(x+4,y-2);c.lineTo(x+12,y-8);c.lineTo(x+6,y+1);
-  c.strokeStyle='#768c65';c.lineWidth=1.6;c.stroke();
+ // Dandelions are shown only here, beside Rain, growing through cracks in the old pavement.
+ for(const [x,y,k] of [[654,336,.89],[682,345,1.02],[721,330,1.12],[750,355,.90],[779,335,.78]]){
+  c.save();c.translate(x,y);c.scale(k,k);
+  // Asphalt fissure, base shadow and toothed rosette.
+  c.strokeStyle='#303940';c.lineWidth=1.1;c.beginPath();c.moveTo(-18,6);c.lineTo(-7,2);c.lineTo(0,3);c.lineTo(10,0);c.lineTo(19,5);c.stroke();
+  c.fillStyle='#142b2359';c.beginPath();c.ellipse(0,2,15,5,0,0,Math.PI*2);c.fill();
+  for(let j=0;j<7;j++){
+   const angle=j*2*Math.PI/7+.17,L=j%2?13:16;
+   c.save();c.rotate(angle);
+   c.beginPath();c.moveTo(0,0);c.lineTo(3,-4);c.lineTo(6,-5);c.lineTo(3,-8);c.lineTo(5,-10);c.lineTo(1,-11);c.lineTo(0,-L);c.lineTo(-3,-11);c.lineTo(-5,-10);c.lineTo(-3,-7);c.lineTo(-6,-5);c.lineTo(-2,-4);c.closePath();
+   c.fillStyle=j%2?'#668d49':'#3e713b';c.fill();c.strokeStyle='#254f31';c.lineWidth=.55;c.stroke();
+   c.strokeStyle='#a1b46b';c.lineWidth=.55;c.beginPath();c.moveTo(0,0);c.lineTo(0,-L+2);c.stroke();c.restore();
+  }
+  // Upright green stem and a layered golden composite flower.
+  c.lineCap='round';c.strokeStyle='#274d35';c.lineWidth=2.6;c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(-1,-11,3,-23);c.stroke();
+  c.strokeStyle='#86a55a';c.lineWidth=1.1;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-1,-11,3,-22);c.stroke();
+  c.save();c.translate(3,-23);
+  c.fillStyle='#80591b';c.beginPath();c.ellipse(0,1,9,7,0,0,Math.PI*2);c.fill();
+  for(let j=0;j<16;j++){const q=j*Math.PI/8;c.strokeStyle=j%2?'#ffc23d':'#e6a724';c.lineWidth=2.4;c.beginPath();c.moveTo(Math.cos(q)*2,Math.sin(q)*1.6);c.lineTo(Math.cos(q)*8.8,Math.sin(q)*6.8);c.stroke();}
+  for(let j=0;j<12;j++){const q=(j+.5)*Math.PI/6;c.strokeStyle=j%2?'#fff17c':'#ffd447';c.lineWidth=1.8;c.beginPath();c.moveTo(Math.cos(q),Math.sin(q));c.lineTo(Math.cos(q)*5.8,Math.sin(q)*4.5);c.stroke();}
+  c.fillStyle='#f5c935';c.beginPath();c.ellipse(0,0,2.5,2,0,0,Math.PI*2);c.fill();c.restore();c.restore();
  }
  c.restore();
 }
