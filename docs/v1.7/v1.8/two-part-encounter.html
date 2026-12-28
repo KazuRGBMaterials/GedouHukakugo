@@ -6234,6 +6234,15 @@ function prepareInterruptAI(battle,stage="defense"){
    const actor=battle[side],current=activeAction(actor,tick);
    if(current?.interrupt||current?.commandId==="guard"||current?.commandId==="dodge"&&current.impact===tick)continue;
    const incoming=interruptThreats(battle,side,tick);
+   // A confirmed, in-range superior technique is already the defense. Do not erase its
+   // displayed ★ in order to guard against the very attack it will cancel.
+   if(tachibanaDuel&&side==="enemy"&&incoming.length){
+     const booked=attackAt(current,tick);
+     if(booked?.tachibanaMastery){
+       const targets=attackTargets(plannedImpactBattle(battle,current),side,current);
+       if(incoming.every(h=>targets.includes(h.id)&&winsClash(booked,h.action.spec||COMMANDS[h.action.commandId])))continue;
+     }
+   }
    const damage=incoming.reduce((n,h)=>n+h.damage,0);
    const cunning=actorName(side)==="ヘルオル"&&battle.grid.enemyTactics==="optimal";
    const counter=interruptOption(battle,side,"counter");
