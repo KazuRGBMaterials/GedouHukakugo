@@ -19,6 +19,14 @@
  });
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
+ const nanashiDownPack={file:'nanashi-memory-farewell.png',cols:4,rows:1};
+ function warmNanashiDown(){return [imageFor(nanashiDownPack)];}
+ function drawNanashiDown(ctx,cx,feet,width,height){
+  const im=imageFor(nanashiDownPack);if(im.naturalWidth!==W*4||im.naturalHeight!==H)return false;
+  const k=Math.min(width/186,height/190),x=Math.min(400-96*k,Math.max(96*k,cx));
+  ctx.save();ctx.fillStyle='#05081066';ctx.beginPath();ctx.ellipse(x,feet-1,81*k,5*k,0,0,Math.PI*2);ctx.fill();
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(im,2*W,0,W,H,x-96*k,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
+ }
  const nayutaUnadorned={file:'dialogue-nayuta-no-kanzashi.webp',cols:1,rows:1};
  const support={file:'dialogue-cast-support-1655.webp',cols:2,rows:2};
  const angeApproved={file:'dialogue-cast-reference-study.webp',cols:4,rows:2};
@@ -366,5 +374,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainBunFieldPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNanashiDown,warmNanashiDown,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();

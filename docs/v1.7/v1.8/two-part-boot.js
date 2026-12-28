@@ -4788,7 +4788,7 @@ function startRescueCut(kind,advance,replay,onFinish=null){
  const epoch=directionEpoch,valid=()=>mode==='dialogue'&&directionEpoch===epoch&&advance.isConnected;
  advance.disabled=true;replay.disabled=true;delete art.dataset.pictureError;art.dataset.cutAssetPending='true';
  const cast=window.GedouDedicatedDialogueCast;
- const requested=kind==='barrier'?[warmHellorCinematic()]:kind==='dog'?[...warmDogAttack(),...['koro','mage'].map(dogAtlas),...(cast?.prepare('ロザ')||[])]:kind==='rain-shot'?[dogAtlas('rain')]:kind==='nanashi-stomp'?['ナナシ','ヘルオル'].flatMap(name=>cast?.prepare(name)||[]):[];
+ const requested=kind==='barrier'?[warmHellorCinematic()]:kind==='dog'?[...warmDogAttack(),...['koro','mage'].map(dogAtlas),...(cast?.prepare('ロザ')||[])]:kind==='rain-shot'?[dogAtlas('rain')]:kind==='nanashi-stomp'?[...['ナナシ','ヘルオル'].flatMap(name=>cast?.prepare(name)||[]),...(cast?.warmNanashiDown?.()||[])]:[];
  Promise.all(requested.map(waitStoryImage)).then(()=>{
   if(!valid())return;delete art.dataset.cutAssetPending;
   const c={kind,start:performance.now(),duration:kind==='nanashi-stomp'?3.20:kind==='dog'?DOG_APPROACH_SECONDS+3.1:kind==='rain-shot'?1.24:3.75,sounds:new Set()};rescueCut=c;if(kind==='dog')dogChallenge(c);
@@ -4800,6 +4800,8 @@ function warmRescue(){warmHellorCinematic();warmGeoDiscovery();warmRehabHand();f
 
 // Chapter 6 authored defeat beat: grounded actor, stomp, hissing sparks and mechanical burst.
 const nanashiStompRow='通路｜ヘルオルは倒れたナナシを足で踏み躙った。';
+const nanashiBattleAt=data[6].events.findIndex(e=>e.startsWith('!ナナシ｜')),nanashiExitAt=data[6].events.indexOf('時系列｜アジトを脱出した後');
+const nanashiDownAfterBattle=(chapter,i)=>chapter===6&&nanashiBattleAt>=0&&i>nanashiBattleAt&&(nanashiExitAt<0||i<nanashiExitAt);
 const nanashiStompLeadRows=new Set(['ナナシ｜ヘルオル……様……','ヘルオル｜ナナシ……お前弱かったんだなァ！','ヘルオル｜ご苦労！安らかに眠れ！']);
 let roundTableBoomVisit=null;
 function playRoundTableBoom(row){
@@ -4831,9 +4833,12 @@ function paintNanashiStomp(now,c=null){
  for(let j=0;j<5;j++)cutLine(200+(j-2)*92,166,200+(j-2)*162,204,'#3c4655',.8);
  // Nanashi is already fully horizontal, not a standing silhouette. Floor shadow anchors the rotated sprite.
  if(t<boom){
+  // Reuse the authored prone frame, rather than rotating a standing body.
+  if(!window.GedouDedicatedDialogueCast?.drawNanashiDown?.(ctx,251,164,145,140)){
   ctx.save();ctx.fillStyle='#05081080';ctx.beginPath();ctx.ellipse(251,161,70,5,0,0,Math.PI*2);ctx.fill();
   ctx.translate(181,139);ctx.rotate(Math.PI/2);
   nanashiStompActor('ナナシ',0,0,117,now);ctx.restore();
+  }
  }
  const approach=c?smooth(t/.40):0;
  const raise=c&&t< hit?smooth((t-.34)/.22)*(1-smooth((t-.59)/.18)):0;
@@ -5141,6 +5146,11 @@ function cast(t){
   const x=(streetLayout?streetCenters[n]-streetPan-w/2:rozaDogTogether?(n==='ロザ'?175:221)-w/2:rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(streetLayout?29:rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
   if((rozaDogTogether||jessicaComedy)&&n==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h-17,42,{direction:'W'})){ctx.save();ctx.fillStyle='#d8e0e8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('コロ',x+w/2,y+h-5);ctx.restore();return;}
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
+  if(n==='ナナシ'&&mode==='dialogue'&&nanashiDownAfterBattle(c,state.i)){
+   const cx=x+w/2,feet=y+h-17;
+   window.GedouDedicatedDialogueCast?.drawNanashiDown?.(ctx,cx,feet,Math.min(145,w*1.12),h-17);
+   ctx.save();ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(storyMemoryText(n),cx,y+h-5,w-4);ctx.restore();return;
+  }
   if(afterNayutaFight){
    const cx=x+w/2,feet=y+h-17,age=Math.max(0,t-puppetStart);
    const beat=state.i-nayutaBattleAt-1;
@@ -5677,6 +5687,7 @@ function show(){
  if(rainRoute&&state.c===11&&state.i>=startGround()&&state.i<data[11].events.length&&!rainMusicStarted)startRainMusic();
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
+ if(state.c===6&&nanashiBattleAt>=0&&state.i>=Math.max(0,nanashiBattleAt-3)&&(nanashiExitAt<0||state.i<nanashiExitAt))window.GedouDedicatedDialogueCast?.warmNanashiDown?.();
  if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1)window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();
  if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){artworkImage(angeSeriousFace);for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
  if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。')){window.GedouDedicatedDialogueCast?.warmStreet?.();const neutral=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(neutral)artworkImage(neutral);}
