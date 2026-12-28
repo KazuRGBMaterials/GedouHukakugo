@@ -5840,7 +5840,13 @@ function show(){
   state.choice[choiceKey]=params[k];
   name.textContent=params[k];say.textContent=params[k+1];if(params[k+1].includes('\n'))say.style.whiteSpace='pre-wrap';
   if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
-  nav.replaceChildren(...(state.c===2&&params[0]==='何を尋ねる？'?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
+  const afterAnswer=()=>nav.replaceChildren(...(azure?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
+  if(azure&&params[k]==='ワームとは？'){
+   nav.replaceChildren(btn('次へ　›',()=>{
+    speaker='レイン';line='父の遺跡探索に同行した時に見つけたの。';
+    name.textContent='レイン';say.textContent=line;faceOf('レイン');afterAnswer();
+   },true));
+  }else afterAnswer();
  }))
  }
  }else if(kind==='+'){
