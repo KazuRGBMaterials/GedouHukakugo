@@ -6176,12 +6176,13 @@ function nayutaTrainingComplete(chapters,progress){
  return returned>=0&&!!progress&&(progress.c>11||(progress.c===11&&progress.i>returned));
 }
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
-let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null;
+let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null,badEndingRainChairImage=null;
+function warmBadEndingRainChair(retry=false){if(!badEndingRainChairImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.8/story-assets/algenon-bad-ending-rain-chair-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingRainChairImage=im;}return badEndingRainChairImage;}
 function warmBadEndingClothedBones(retry=false){if(!badEndingClothedBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.8/story-assets/algenon-bad-ending-clothed-bones-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingClothedBonesImage=im;}return badEndingClothedBonesImage;}
 function warmBadEndingMage(retry=false){if(!badEndingMageImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.8/story-assets/algenon-bad-ending-mage-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingMageImage=im;}return badEndingMageImage;}
 function warmBadEndingBones(retry=false){
  if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.8/story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
- warmBadEndingClothedBones(retry);warmBadEndingMage(retry);
+ warmBadEndingClothedBones(retry);warmBadEndingMage(retry);warmBadEndingRainChair(retry);
  return badEndingBonesImage;
 }
 const badEndingBonesReady=im=>im?.naturalWidth===1152&&im?.naturalHeight===384;
@@ -6199,24 +6200,26 @@ function showAlgenonOfferEnding(){
  const endLabel=document.createElement('strong');endLabel.className='offer-ending-end';endLabel.textContent='END';endLabel.hidden=true;
  ending.append(screen,message,endLabel,next);document.body.append(ending);
  const ctx=picture.getContext('2d'),W=960,H=540,reduced=puppetMotion.matches;
- let bonesAtlas=warmBadEndingBones(),clothedBonesAtlas=warmBadEndingClothedBones(),mageAtlas=warmBadEndingMage();
+ let bonesAtlas=warmBadEndingBones(),clothedBonesAtlas=warmBadEndingClothedBones(),mageAtlas=warmBadEndingMage(),rainChairArt=warmBadEndingRainChair();
  const beats=[
   {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
   {scene:'extinction',narration:true,line:'彼らが生きた歴史は、はじめから無かったかのように消えた。\nもう一つの世界だけが、その先に続いた。',alt:'仲間たちが消えた世界'},
   {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
   {scene:'court',ms:2300,alt:'血に染まったメイジがアルゲノンに跪き、敵のヘルメットと機械の頭部を捧げる'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
+  {scene:'mansion',who:'メイジ',line:'ただいま。',alt:'血に染まったメイジが屋敷へ戻る'},
   {scene:'mansion',who:'メイジ',line:'レイン……',alt:'メイジの屋敷。レイン、ロザ、那由多、パッツェがいる'},
   {scene:'mansion',who:'レイン',line:'メイジ様、どうかなさいましたか',alt:'メイジに従うレインの複製'},
   {scene:'mansion',who:'メイジ',line:'……なんでもない、なんでもないんだ',alt:'屋敷の仲間たちとメイジ'},
-  {scene:'duplicates',ms:2600,alt:'同じ姿のレインが三人、ロザが二人。手前には倒れた二人と、新旧の衣服を着た白骨が混じる大量の白骨'},
+  {scene:'duplicates',ms:2600,alt:'同じ姿のレインが三人、ロザが二人。メイジの隣の椅子には力なく傾いたレインの複製。手前に倒れた二人と衣服を着た白骨が混じる大量の白骨'},
   {scene:'duplicates',who:'メイジ',line:'また壊れてしまった……アルゲノン様に複製してもらわないとな……',alt:'レインとロザの複製が倒れ、白骨が散らばっている'},
   {scene:'iris',who:'メイジ',line:'……私は幸せだ。そうだろう？',slow:true,alt:'暗い部屋、丸く残った光に照らされたメイジ'},
   {scene:'end',alt:'END'}
  ];
  let index=0,t0=performance.now(),timer=0,raf=0,closed=false,faceToken=0,irisClosingAt=null;
  const mageBadArtReady=im=>im?.naturalWidth===640&&im?.naturalHeight===340;
- const requiredBadArt=beat=>{let list=[];if(['chair','court','nameless','mansion','duplicates','iris'].includes(beat.scene))list.push({im:mageAtlas,ready:mageBadArtReady});if(beat.scene==='duplicates')list.push({im:bonesAtlas,ready:badEndingBonesReady},{im:clothedBonesAtlas,ready:badEndingBonesReady});return list;};
+ const rainChairReady=im=>im?.naturalWidth===320&&im?.naturalHeight===340;
+ const requiredBadArt=beat=>{let list=[];if(['chair','court','nameless','mansion','duplicates','iris'].includes(beat.scene))list.push({im:mageAtlas,ready:mageBadArtReady});if(beat.scene==='duplicates')list.push({im:bonesAtlas,ready:badEndingBonesReady},{im:clothedBonesAtlas,ready:badEndingBonesReady},{im:rainChairArt,ready:rainChairReady});return list;};
  const assetNames=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','タチバナ','アンジェ','アルゲノン','ネームレス'];
  const actorArt=new Map(),fallback=new Map();const off=document.createElement('canvas');off.width=320;off.height=340;const octx=off.getContext('2d');
  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -6285,12 +6288,13 @@ function showAlgenonOfferEnding(){
   }
   const vignette=ctx.createRadialGradient(480,260,120,480,260,560);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#03030baa');fill(0,0,W,H,vignette);
  }
- function chair(x,feet,h){
+ function chair(x,feet,h,occupant='メイジ'){
   const left=x-100,y=feet-h-27;
   fill(left+18,y+12,164,h-20,grad(left,y,left+200,y,[[0,'#23191c'],[.45,'#704d45'],[1,'#271c26']]));
   ctx.beginPath();ctx.moveTo(left+12,feet-72);ctx.lineTo(left+12,y+65);ctx.quadraticCurveTo(x,y-20,left+188,y+65);ctx.lineTo(left+188,feet-72);ctx.closePath();ctx.fillStyle='#32252d';ctx.fill();ctx.strokeStyle='#94775c';ctx.lineWidth=7;ctx.stroke();
   fill(left+6,feet-78,188,24,'#76534a');fill(left+17,feet-54,22,50,'#33212a');fill(left+161,feet-54,22,50,'#33212a');
-  figure('メイジ',x,feet-12,h,{sit:true,shadow:false});
+  if(occupant==='rain-kept'){if(rainChairReady(rainChairArt)){const k=h/285;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(rainChairArt,x-160*k,feet-12-319*k,320*k,340*k);ctx.restore();}}
+  else figure('メイジ',x,feet-12,h,{sit:true,shadow:false});
   fill(left+3,feet-89,40,13,'#88644c');fill(left+157,feet-89,40,13,'#88644c');fill(left+22,feet-76,13,40,'#4b3230');fill(left+165,feet-76,13,40,'#4b3230');
  }
  // Six hand-painted realistic remains; draw at floor depth instead of stick-figure symbols.
@@ -6343,9 +6347,10 @@ function showAlgenonOfferEnding(){
   }else if(beat.scene==='duplicates'){
    palace('mansion');fill(0,0,W,H,'#07081338');
    // Exactly three standing Rain replicas and two standing Roza replicas.
-   [100,232,364].forEach(x=>figure('レイン',x,355,165,{alpha:.93}));
-   [620,756].forEach(x=>figure('ロザ',x,355,165,{alpha:.93}));
-   figure('メイジ',480,391,230);
+   [65,144,223].forEach(x=>figure('レイン',x,355,152,{alpha:.93}));
+   [776,865].forEach(x=>figure('ロザ',x,355,156,{alpha:.93}));
+   // The treasured dead replica sits in a matching chair beside Mage, not among the discarded remains.
+   chair(380,397,240);chair(600,397,240,'rain-kept');
    // Floor reveal: duplicates remain in the background while broken ones lie in front.
    const a=reduced?1:clamp((t-120)/850),floorAlpha=beat.who?1:a;
    ctx.save();ctx.globalAlpha=floorAlpha;
@@ -6378,7 +6383,7 @@ function showAlgenonOfferEnding(){
   if(missing.length){
    message.hidden=true;next.disabled=true;
    const pending=missing.filter(a=>!a.im.complete);
-   if(!pending.length){next.disabled=false;next.textContent='画像を再読み込み';next.onclick=()=>{bonesAtlas=warmBadEndingBones(true);clothedBonesAtlas=warmBadEndingClothedBones();mageAtlas=warmBadEndingMage();actorArt.delete('メイジ');update();};}
+   if(!pending.length){next.disabled=false;next.textContent='画像を再読み込み';next.onclick=()=>{bonesAtlas=warmBadEndingBones(true);clothedBonesAtlas=warmBadEndingClothedBones();mageAtlas=warmBadEndingMage();rainChairArt=warmBadEndingRainChair();actorArt.delete('メイジ');update();};}
    else{const resume=()=>{if(!closed&&token===faceToken)update();};for(const a of pending){a.im.addEventListener('load',resume,{once:true});a.im.addEventListener('error',resume,{once:true});}}
    return;
   }
