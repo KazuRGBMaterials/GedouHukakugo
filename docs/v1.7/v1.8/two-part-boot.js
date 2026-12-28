@@ -4035,7 +4035,7 @@ const nayutaFarewellRows=[
 {
  const c=data[14],at=c.events.indexOf(nayutaFarewellExit)+1;
  if(at<=0||c.events[at]!=='時系列｜それから、何年もメイジを待ち続けた')throw Error('ヘルオルの独白位置が見つかりません');
- const rows=['時系列｜その頃　／　ヘルオル','ヘルオル｜生き残ったのは俺だけか。','ヘルオル｜アルゲノンが戻ってこないのはそういうことか……。','ヘルオル｜ロザもレインも、もうおもちゃにもならねえな。別のおもちゃを探すかねェ。'];
+ const rows=['時系列｜その頃　／　ヘルオル','ヘルオル｜生き残ったのは俺だけか。','ヘルオル｜アルゲノンが戻ってこないのはそういうことか……。','ヘルオル｜ロザもレインも、もうおもちゃにもならねえな。\n別のおもちゃを探すかねェ。'];
  const remap=i=>i>=at?i+rows.length:i;
  c.rev63Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:62},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
