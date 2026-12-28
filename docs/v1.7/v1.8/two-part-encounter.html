@@ -1783,8 +1783,8 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
- if(tachibanaDuel&&name==='タチバナ'&&side==='enemy'&&d.damage>0)d={...d,damage:Math.ceil(d.damage*4),level:d.level+2};
- if(tachibanaDuel&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.max(1,Math.round(d.damage*.35))};
+ // The duel demonstrates technique, not fourfold raw damage or an artificial penalty on Mage.
+ if(tachibanaDuel&&name==='タチバナ'&&side==='enemy'&&d.damage>0)d={...d,level:Math.max(5,(d.level??0)+4),tachibanaMastery:true};
  if(rainFinalFight&&side==="enemy"&&d.damage>0)d={...d,damage:Math.round(d.damage*RAIN_LAST_BOSS_ATTACK)};
  if(rainFinalFight&&side==="enemy"&&id==="heavy")return {...d,id,name:"集中砲撃",range:6};
  if(modifiedJessicaFight&&side==="enemy"&&id==="fire")return {...d,id,name:"魔改造ミサイル",pattern:"modifiedJessicaMissiles"};
@@ -2918,7 +2918,7 @@ function newBattle() {
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
   }
   if(tachibanaDuel){
-    state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=500;
+    state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=135;
     state.events.unshift("タチバナとの一対一の手合わせ。");
   }
   if(chapterTen==='secondWave'){
@@ -4586,7 +4586,7 @@ function makeTrack(actor, tick, side) {
     const text = (first ? actionTitle(battle,side,action).slice(0,2) : "") + (impact ? "★" : "");
     const strikeClass = impact ? i === 0 ? " strike imminent" : " strike" : "";
     const node = slot(`beat ${COMMANDS[action.commandId].color ?? ""}${strikeClass}`, text || "–");
-    node.title = `${time}枠目 ${actionTitle(battle,side,action)}${impact ? " インパクト" : ""}`;
+    node.title = `${time}枠目 ${actionTitle(battle,side,action)}${impact ? " インパクト" : ""}${action.spec?.tachibanaMastery?" · Lv"+action.spec.level:""}`;
     return node;
   });
   if(side==="enemy"&&battle.phase!=="finished"){
@@ -4651,7 +4651,7 @@ function renderFighter(side) {
     pose.dataset.color = command?.color ?? "";
   }
   cue.className = `cue ${command?.color ?? ""}`;
-  cue.textContent = message;
+  cue.textContent = message+(command?.tachibanaMastery?" · Lv"+command.level:"");
 }
 
 function renderImpact(side) {
@@ -4673,7 +4673,7 @@ function renderImpact(side) {
   if (hit.evading) {
     row.append("回避成功");
   } else {
-    const reason = hit.clashWin ? "同時発動で技を潰した" : hit.guardFactor < 1 ? "防御"
+    const reason = hit.clashWin ? (hit.attack.tachibanaMastery?"技量差で技を潰した（Lv"+hit.attack.level+"）":"同時発動で技を潰した") : hit.guardFactor < 1 ? "防御"
       : hit.multiplier > 1 ? "色相性で増加" : hit.multiplier < 1 ? "色相性で軽減" : "等倍";
     const factors = [hit.multiplier, hit.guardFactor].filter(factor => factor !== 1);
     const calculation = factors.length ? `（${hit.attack.damage} × ${factors.join(" × ")}）` : "";
@@ -6276,6 +6276,10 @@ function attackAt(action, tick) {
 }
 
 function winsClash(a, b) {
+  if(!a?.color||!b?.color)return false;
+  // A master of this duel can overcome the ordinary color disadvantage through a clear technique-level gap.
+  if(a.tachibanaMastery&&a.level>=b.level+2)return true;
+  if(b.tachibanaMastery&&b.level>=a.level+2)return false;
   return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && (a.rozaAgile || a.level >= b.level);
 }
 
@@ -6529,6 +6533,33 @@ function mercyOnEachTick(battle,tick,actions){
   }
 }
 
+// Match the player's revealed ★ with a legal technique. Prefer a genuine color counter,
+// otherwise use the master's level advantage. No future input is inspected, no slot resolves early.
+function planTachibanaCounter(battle,side,target){
+ const actor=battle[side],foe=battle[target];
+ const pending=foe.actions.filter(a=>a.status==="pending"&&a.impact>battle.tick&&a.impact<=battle.tick+4
+   &&(a.spec||COMMANDS[a.commandId])?.damage>0).sort((a,b)=>a.impact-b.impact);
+ for(const threat of pending){
+   const incoming=threat.spec||COMMANDS[threat.commandId],projected=plannedImpactBattle(battle,threat);
+   if(!attackTargets(projected,target,threat).includes(side))continue;
+   const options=["quick","heavy","fire"].map(id=>{
+     const spec=characterCommand("タチバナ",id,COMMANDS[id],side),wait=threat.impact-battle.tick-spec.impact;
+     return {id,spec,wait,score:advantage[spec.color]===incoming.color?100:spec.color===incoming.color?50:10};
+   }).filter(o=>o.wait>=0&&o.wait<=3&&canReserve(battle,side,o.id)&&winsClash(o.spec,incoming)&&
+     attackTargets(projected,side,{commandId:o.id,spec:o.spec,targetSide:target,impact:threat.impact}).includes(target))
+     .sort((a,b)=>b.score-a.score||a.wait-b.wait||a.spec.sc-b.spec.sc);
+   if(!options.length)continue;
+   const chosen=options[0];
+   for(let j=0;j<chosen.wait;j++)if(!reserve(battle,side,"wait"))return false;
+   if(reserve(battle,side,chosen.id,undefined,target)){
+      actor.previousAction=chosen.id;actor.decision=(actor.decision??0)+1;
+      reportGrid(battle,"タチバナが技を合わせる。"+threat.impact+"枠目★（Lv"+chosen.spec.level+"）");
+      return true;
+   }
+   return false;
+ }
+ return false;
+}
 function planGridActor(battle, side) {
   if(battle.grid?.finalBiteReady)return;
   if(battle.grid?.versusMode&&actorName(side)==='テストダミー')return false;
@@ -6541,6 +6572,7 @@ function planGridActor(battle, side) {
   if (!target) return;
   const canChoose = (id, destination) => canReserve(battle, side, id, destination);
   const enemySide = teamOf(side) === "enemy";
+  if(tachibanaDuel&&side==="enemy"&&planTachibanaCounter(battle,side,target))return;
   if(actorName(side)===CENTAUR&&centaurRules){
     const from=grid[side];
     const opponents=opposingSides(battle,side).sort((a,b)=>Number(actorName(a)!=="メイジ")-Number(actorName(b)!=="メイジ")||distance(from,grid[a])-distance(from,grid[b]));
@@ -6786,7 +6818,7 @@ function planGridActor(battle, side) {
         tactic: grid.enemyTactics, side, board: grid, from: grid[side],
         hp: actor.hp, stamina: actor.stamina, turn: actor.decision ?? 0,
         previous: actor.previousAction, nextStart, nowTick: battle.tick,
-        commands: OPTIMAL_COMMANDS, ownActions: actor.actions, opponents,
+        commands: tachibanaDuel&&side==='enemy'?Object.fromEntries(Object.entries(OPTIMAL_COMMANDS).map(([id,spec])=>[id,id==='move'?spec:characterCommand('タチバナ',id,spec,side)])):OPTIMAL_COMMANDS, techniqueDuel:tachibanaDuel&&side==='enemy', ownActions: actor.actions, opponents,
         comrades: gridSides(battle).filter(id => teamOf(id) === "enemy" && battle[id].hp > 0)
           .map(id => ({id,at:grid[id],hp:battle[id].hp,maxHp:battle[id].maxHp,actions:battle[id].actions}))
       }, canChoose)
@@ -6872,7 +6904,7 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   }
   for (const side of stopped) actions[side].status = "stopped";
   for (const [side, targets] of wins) {
-    if (!stopped.has(side)) event(battle, `${fighterName(battle, side)}が${[...targets].map(id => fighterName(battle,id)).join("と")}の技を潰した。`);
+    if (!stopped.has(side)) event(battle, `${fighterName(battle, side)}が${[...targets].map(id => fighterName(battle,id)).join("と")}の技を${tachibanaDuel&&side==="enemy"?"技量差で":""}潰した。`);
   }
   battle.grid.centaurClashes=centaurPairs.filter(p=>!stopped.has(p.side));
   return { stopped, wins };
@@ -8978,6 +9010,8 @@ function damageMultiplier(attack,other){
 }
 function winsClash(a,b){
   if(!a?.color || !b?.color)return false;
+  if(a.tachibanaMastery&&a.level>=b.level+2)return true;
+  if(b.tachibanaMastery&&b.level>=a.level+2)return false;
   return a.color===b.color ? a.level>=b.level+2 : ADV[a.color]===b.color && a.level>=b.level;
 }
 
@@ -8997,7 +9031,7 @@ function damageToTarget(cmd,at,from,target,view){
     if(!possible)return 0;
   }
   const status=actionAt(target,at);
-  const targetCmd=commands[status?.commandId];
+  const targetCmd=view.techniqueDuel?(status?.spec||commands[status?.commandId]):commands[status?.commandId];
   if(status?.commandId==="dodge" && status.impact===at)return 0;
   const clash=ATTACKS.has(status?.commandId)&&status.impact===at&&
     (status.commandId==="fire" || status.targetSide===side) &&
@@ -9031,7 +9065,7 @@ function threatCost(command,at,from,after,view){
       const ourPos=command.id==="move" && step>at ? after : from;
       if(a.commandId!=="fire" && a.targetSide && a.targetSide!==side)continue;
       if(!isInRange(a.commandId,enemyPos,ourPos,board))continue;
-      const aCmd=commands[a.commandId]; if(!aCmd)continue;
+      const aCmd=view.techniqueDuel?(a.spec||commands[a.commandId]):commands[a.commandId]; if(!aCmd)continue;
       if(command.id==="dodge" && at+commands.dodge.impact-1===step)continue;
       const ourImpact=at+commands[command.id]?.impact-1;
       if(ATTACKS.has(command.id) && step===ourImpact &&
