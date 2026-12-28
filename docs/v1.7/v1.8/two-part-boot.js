@@ -3966,6 +3966,24 @@ const azureRoadView="レイン｜向こう側にも何かあるのだけど…�
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,1,null,null);
  rows.forEach((_,j)=>{c.timelineCast[at+j]=cast.slice();if(c.lateSources)c.lateSources[at+j]='author-20261229-riri-ale';});
 }
+// Author 12/29: the day after the ground battle. Only the Rain route sees these rows.
+const groundAfterRozaRows=[
+ '時系列｜翌日　／　地上',
+ 'ロザ｜レイ……姐さん。',
+ 'レイン｜レインでいいわよ。昨日もそう呼んでいたでしょう。',
+ 'ロザ｜あれはとっさに……いや、レイン。\n目は、大丈夫なのか？',
+ 'ロザ｜レインの背中、こんなに小さかったっけ。',
+ 'ロザ｜メイジ……早く帰って来いよ……'
+];
+{
+ const c=data[11],at=c.events.length;
+ if(c.events.at(-1)!=='敵｜死神を欺きやがった！')throw Error('地上決戦の終端が見つかりません');
+ c.events.push(...groundAfterRozaRows);c.origin.push(...groundAfterRozaRows.map(()=>null));
+ c.directions.push(...groundAfterRozaRows.map((row,j)=>window.GedouDirection.normalize({expression:j===2?'smile':'neutral',...(j===2?{facePortrait:'rain-bun-smile'}:j>0?{facePortrait:'roza-base-1'}:{})})));
+ if(Array.isArray(c.battleRules))c.battleRules.push(...groundAfterRozaRows.map(()=>null));
+ groundAfterRozaRows.forEach((_,j)=>{c.timelineCast[at+j]=j?['ロザ','レイン']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-ground-aftermath';});
+ routeRanges.rain[11].at(-1)[1]=c.events.length-1;
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
