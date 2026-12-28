@@ -5860,9 +5860,23 @@ function show(){
   }
   const azure=state.c===2&&params[0]===azureQuestions;
   state.choice[choiceKey]=params[k];
+  const afterAnswer=()=>nav.replaceChildren(...(azure?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
+  if(azure&&params[k]==='青い髪'){
+   const pages=[
+    ['メイジ','その髪は染めているのか？私のデータベースによると、自然界に青い髪の人間はいないということだが……'],
+    ['レイン','元々この色よ。母譲りなの。遺伝子を改良したしるし。'],
+    ['レイン','妹には、この色は遺伝しなかったみたい。珍しいようね。'],
+    ['レイン','昔は嫌いだったのよ、この色。……今は、好き。']
+   ];
+   const present=i=>{
+    [speaker,line]=pages[i];name.textContent=speaker;say.textContent=line;faceOf(speaker);
+    if(i+1<pages.length)nav.replaceChildren(btn('次へ　›',()=>present(i+1),true));
+    else afterAnswer();
+   };
+   present(0);return;
+  }
   name.textContent=params[k];say.textContent=params[k+1];if(params[k+1].includes('\n'))say.style.whiteSpace='pre-wrap';
   if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
-  const afterAnswer=()=>nav.replaceChildren(...(azure?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
   const azureFollowup=azure?({'ワームとは？':'父の遺跡探索に同行した時に見つけたの。','足もとの草':'これはタンポポ。少し苦味があるけど、食べることも出来るの。'}[params[k]]||''):'';
   if(azureFollowup){
    nav.replaceChildren(btn('次へ　›',()=>{
