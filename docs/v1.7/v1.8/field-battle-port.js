@@ -138,7 +138,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.8/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:bridge.hundredMusicOwner?'hundredmusic1227':payload.tutorial?'jessicajanken1229':'fieldLogNotice1220'});
+  const url=new URL('../v1.8/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:bridge.hundredMusicOwner?'hundredmusic1227':payload.tutorial?'stanceanytap1229':'fieldLogNotice1220'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
