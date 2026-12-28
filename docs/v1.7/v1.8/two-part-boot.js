@@ -3199,7 +3199,7 @@ const ririOpening=reordered;
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
-  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)?[[ch,i]]:[]));
+  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)&&!skipBlueFollowup(ch,i)?[[ch,i]]:[]));
   return {number:Math.max(1,rows.findIndex(([ch,j])=>ch===c&&j===i)+1),total:rows.length};
  }
  if (data[11].events.at(-1)!=='敵｜死神を欺きやがった！'||data[14].events.length!==39||startGround()!==83||!data[14].events[25].includes('時空の狭間からの帰還'))throw Error('二部構成の境界が変更されています。');
@@ -3704,8 +3704,12 @@ const rozaDogDiscovery='メイジ｜……犬を庇ったのか……',rainKoroC
  c.timelineCast[at]=c.timelineCast[at+1]=['メイジ','レイン','ロザ','コロ'];
  c.directions[at+2]=window.GedouDirection.normalize({...c.directions[at+2],expression:'neutral',facePortrait:'roza-natural-2'});
 }
+// All three choices already contain Rain's answer. Resume shared dialogue only at the author's common anchor.
+function azureCommonIndex(){return data[2].events.indexOf('メイジ｜レイン。何を探しているんだ？');}
 function skipBlueFollowup(c,i){
- return c===2&&state?.c===2&&state.choice?.['2-'+blueQuestionIndex]==='青い髪'&&blueFollowupRows.has(data[2].events[i]);
+ if(c!==2)return false;
+ const start=data[2].events.findIndex(row=>row.startsWith('?'+azureQuestions+'｜')),end=azureCommonIndex();
+ return start>=0&&end>start&&i>start&&i<end&&blueFollowupRows.has(data[2].events[i]);
 }
 const hellorBarrierCutRow='円卓の間｜ヘルオルが那由多に向けて発砲した。';
 const hellorBarrierNarrationRow='円卓の間｜那由多の視界。迫った銃弾が、眼前に開いたバリアに弾かれた。先に潜入していたレインが、那由多を守っていた。';
@@ -5717,6 +5721,8 @@ function showKowloonLastStrike(shown,rp){
  else{kowloonLastStrikeImage.addEventListener('load',display,{once:true});kowloonLastStrikeImage.addEventListener('error',display,{once:true});directionTimer=setTimeout(display,1200);}
 }
 function show(){
+ // Old saves or direct trial entries inside the retired duplicate answer continue at the common conversation.
+ while(skipBlueFollowup(state.c,state.i)){state.i++;state.point=0;}
  // Old saves and direct trial/editor entry on the retired row resume at the actual reply.
  if(skipHellorBarrierNarration(state.c,state.i)){state.i++;state.point=0;}
   if(fullRun||rainRoute||trialMode){
@@ -5831,8 +5837,7 @@ function show(){
    nav.replaceChildren(second);second.focus();return;
   }
   const azure=state.c===2&&params[0]===azureQuestions;
-  // Remember that blue hair was answered even if another question was selected afterwards.
-  if(!azure||state.choice[choiceKey]!=='青い髪'||params[k]==='青い髪')state.choice[choiceKey]=params[k];
+  state.choice[choiceKey]=params[k];
   name.textContent=params[k];say.textContent=params[k+1];if(params[k+1].includes('\n'))say.style.whiteSpace='pre-wrap';
   if(azure||params[k]==='ワームとは？'){speaker='レイン';line=params[k+1];name.textContent='レイン';faceOf('レイン');}
   nav.replaceChildren(...(state.c===2&&params[0]==='何を尋ねる？'?[btn('他の質問をする',show)]:[]),btn('次へ　›',forward,true));
