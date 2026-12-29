@@ -11,6 +11,7 @@ const DIRECTIONS=['down','right','up','left'];
 const GLYPH={down:'↓',right:'→',up:'↑',left:'←'};
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック'};
 const KEY='gedou.battle-touch-groups.v1';
+const installed=new WeakMap();
 function classify(dx,dy){
  const x=Math.abs(dx),y=Math.abs(dy),d=Math.max(x,y);
  if(d<28)return null;
@@ -149,8 +150,11 @@ function install({commands,buttons,header,tutorial=false,win=window}){
    }
   }
   commands.dataset.gestureLayout=count?'true':'false';
+  const compact=doc.body.classList.contains('battle-compact');
+  const visible=[...commands.children].filter(b=>b.tagName==='BUTTON'&&!b.hidden&&b.dataset.gestureMember!=='true'&&(!compact||b.dataset.backCommand!=='true')).length;
+  commands.dataset.gestureRows=String(Math.max(1,Math.min(2,Math.ceil(visible/3))));
   toggle.hidden=!possible;
-  toggle.textContent=enabled?'一覧':'フリック';
+  toggle.textContent=enabled?'操作：通常一覧へ':'操作：フリックへ';
   toggle.title=enabled?'すべての技を個別ボタンで表示':'類似する技をまとめてフリック操作';
   toggle.setAttribute('aria-pressed',String(enabled));
  }
@@ -159,23 +163,42 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  const observer=new win.MutationObserver(requestSync);
  for(const b of buttons.values())observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','aria-label','class','title'],subtree:true,childList:true,characterData:true});
  sync();
- return {sync,toggle,groups};
+ const api={sync,toggle,groups,buttons,tutorial,header,commands};installed.set(doc,api);return api;
 }
 function organizeSecondaryControls(doc){
- const main=doc.getElementById('battle-main'),sheet=doc.querySelector('#battle-compact-sheet .battle-compact-sheet-body');
+ const main=doc.getElementById('battle-main'),sheet=doc.querySelector('#battle-compact-sheet .battle-compact-sheet-body'),ui=installed.get(doc);
  if(!main||!sheet||sheet.querySelector('.touch-secondary-proxy'))return;
  const section=doc.createElement('section');section.className='touch-secondary-proxy';
- const title=doc.createElement('b');title.textContent='予約調整・再戦';section.append(title);
+ const title=doc.createElement('b');title.textContent='裏コマンド';section.append(title);
  const pairs=[];
- for(const id of ['shift','reset']){
-  const original=doc.getElementById(id);if(!original)continue;
-  const p=doc.createElement('button');p.type='button';p.textContent=original.textContent;
-  p.addEventListener('click',()=>{if(!original.disabled&&!original.hidden){if(id==='reset'){const parent=sheet.closest('dialog');if(parent?.open)parent.close();}original.click();}});
-  pairs.push([original,p]);section.append(p);
+ const candidates=[
+  ['wait',ui?.tutorial?null:ui?.buttons.get('wait')],
+  ['stance',ui?.tutorial?null:doc.getElementById('mage-stance-open')],
+  ['shift',doc.getElementById('shift')],
+  ['reset',doc.getElementById('reset')]
+ ];
+ const label=(id,b)=>id==='wait'?'待機（ST回復）':id==='stance'?(b.firstElementChild?.textContent?.trim()||'構え'):(b.textContent.trim()||id);
+ for(const [id,original] of candidates){
+  if(!original)continue;
+  const p=doc.createElement('button');p.type='button';p.textContent=label(id,original);
+  p.addEventListener('click',()=>{if(!original.disabled&&!original.hidden){const parent=sheet.closest('dialog');if(parent?.open)parent.close();original.click();}});
+  pairs.push([original,p,id]);original.dataset.backCommand='true';section.append(p);
  }
- const sync=()=>{for(const [b,p] of pairs){p.hidden=b.hidden;p.disabled=b.disabled;p.title=b.title||'';}section.hidden=pairs.every(([b])=>b.hidden);};
- const observer=new doc.defaultView.MutationObserver(sync);for(const [b] of pairs)observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','title']});
- sheet.append(section);sync();main.dataset.touchSecondaryReady='true';
+ const openMenu=main.querySelector('.battle-compact-tools button[aria-controls="battle-compact-sheet"]:not([aria-label="割り込み行動"])');
+ if(openMenu){openMenu.textContent='メニュー';openMenu.setAttribute('aria-label','戦闘メニュー');}
+ const heading=doc.getElementById('battle-compact-title');if(heading)heading.textContent='戦闘メニュー';
+ if(ui?.toggle)ui.toggle.addEventListener('click',()=>{const parent=sheet.closest('dialog');if(parent?.open)parent.close();});
+ const sync=()=>{
+   for(const [b,p,id] of pairs){p.hidden=b.hidden;p.disabled=b.disabled;p.title=b.title||'';const text=label(id,b);if(p.textContent!==text)p.textContent=text;}
+   const compact=doc.body.classList.contains('battle-compact');
+   if(ui?.toggle){const parent=compact?section:ui.header;if(ui.toggle.parentNode!==parent)parent.append(ui.toggle);}
+   section.hidden=pairs.every(([b])=>b.hidden)&&(!ui?.toggle||ui.toggle.hidden);
+   ui?.sync();
+ };
+ const observer=new doc.defaultView.MutationObserver(sync);
+ for(const [b] of pairs)observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','title','aria-label'],subtree:true,childList:true,characterData:true});
+ observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
+ sheet.prepend(section);main.dataset.touchSecondaryReady='true';sync();
 }
 return Object.freeze({DEFINITIONS,classify,gestureKind,routesFor,available,install,organizeSecondaryControls});
 });

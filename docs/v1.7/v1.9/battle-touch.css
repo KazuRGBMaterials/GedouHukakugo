@@ -224,3 +224,20 @@ body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.ba
 body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group>.gesture-group-heading{
  display:block;overflow:visible;-webkit-line-clamp:unset;
 }
+
+/* Rare commands live behind the existing battle detail menu, without removing
+   their original handlers or changing availability. */
+body.battle-compact #battle-main[data-touch-secondary-ready] button[data-back-command="true"]{display:none!important}
+body.battle-compact #battle-main[data-touch-secondary-ready]>.page-header .battle-compact-tools button[aria-label="割り込み行動"]{display:none!important}
+body.battle-compact #battle-main[data-touch-secondary-ready]>.page-header .battle-compact-tools button[aria-label="戦闘メニュー"]{min-width:52px;padding-inline:4px;}
+body.battle-compact #battle-main[data-touch-secondary-ready] .touch-secondary-proxy:not([hidden]){
+ display:grid!important;order:-2;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px;
+ border:1px solid #607e91;border-radius:7px;background:#1b2e3b;
+}
+body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-sheet-body>#interrupt-panel{order:-1;}
+#battle-main .touch-secondary-proxy .battle-gesture-toggle{grid-column:1/-1;min-height:44px;text-align:center;}
+@media(max-width:559px) and (min-height:336px){
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"][data-gesture-rows="1"]{
+  grid-template-rows:76px;height:76px;max-height:76px;
+ }
+}
