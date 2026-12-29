@@ -375,7 +375,60 @@
    return true;
   }finally{ctx.restore();}
  }
+ // An eight-cell animation sheet assembled once from the approved Roza art:
+ // same head, boots, coat and metallic details; no generic miniatures or new downloads.
+ let rozaPebbleSheet=null;
+ function warmRozaPebble(){return [imageFor(primary),imageFor(nanashiDownPack)];}
+ function buildRozaPebbleSheet(im){
+  const atlas=document.createElement('canvas');atlas.width=W*8;atlas.height=H;
+  const c=atlas.getContext('2d');c.imageSmoothingEnabled=false;
+  const idle=[2*W,0],raised=[2*W,H];
+  const arm=[[76,100],[80,109],[72,121],[66,130],[55,132],[52,122],[52,109],[60,103],[67,104]];
+  const poses=[
+   {lean:0,squash:1,bob:0},
+   {lean:.10,squash:.97,bob:0,step:-1},
+   {lean:.06,squash:.99,bob:-2,step:1},
+   {lean:.12,squash:.96,bob:0,step:0},
+   {lean:-.07,squash:.98,bob:0,arm:.58},
+   {lean:.12,squash:1,bob:-1,arm:-.72,extend:1.43},
+   {lean:.17,squash:.97,bob:0,arm:-1.28,extend:1.1},
+   {lean:0,squash:1,bob:0}
+  ];
+  const legs=[[[72,151],[96,151],[96,180],[92,207],[53,207],[53,187],[62,166]],[[100,151],[121,151],[132,181],[133,208],[96,208],[95,181]]];
+  for(let i=0;i<poses.length;i++){
+   const p=poses[i],throwing=p.arm!==undefined,sy=throwing?raised[1]:idle[1];
+   c.save();c.translate(i*W,0);c.beginPath();c.rect(0,0,W,H);c.clip();
+   // Roza's canonical art looks left. Flip the entire composition, including limbs.
+   c.translate(W,0);c.scale(-1,1);c.translate(96,SOLE+p.bob);c.rotate(-p.lean);c.scale(1,p.squash);c.translate(-96,-SOLE);
+   c.save();c.beginPath();c.rect(0,0,W,H);
+   if(throwing)trace(c,arm);else if(p.step)legs.forEach(poly=>trace(c,poly));
+   c.clip('evenodd');c.drawImage(im,2*W,sy,W,H,0,0,W,H);c.restore();
+   if(p.step&&!throwing){
+    for(let leg=0;leg<2;leg++){
+     c.save();c.translate(leg===0?80:108,153);c.rotate(p.step*(leg===0?.12:-.12));c.translate(-(leg===0?80:108),-153);
+     c.beginPath();trace(c,legs[leg]);c.clip();c.drawImage(im,2*W,0,W,H,0,0,W,H);c.restore();
+    }
+   }
+   if(throwing){
+    // Preserve the normal closed-mouth face and animate the raised gloved arm from the actual retort artwork.
+    c.drawImage(im,2*W,0,W,101,0,0,W,101);
+    c.save();c.translate(77,111);c.rotate(p.arm);c.scale(p.extend||1,1);c.translate(-77,-111);
+    c.beginPath();trace(c,arm);c.clip();c.drawImage(im,2*W,H,W,H,0,0,W,H);c.restore();
+   }
+   c.restore();
+  }
+  return atlas;
+ }
+ function drawRozaPebble(ctx,cx,feet,width,height,{beat,age=0,reduced=false}={}){
+  const im=imageFor(primary);if(im.naturalWidth!==W*3||im.naturalHeight!==H*2)return false;
+  if(!rozaPebbleSheet)rozaPebbleSheet=buildRozaPebbleSheet(im);
+  let index=0;
+  if(beat==='sneak')index=reduced||age>=1050?3:[1,2,3,2,1,2,3][Math.min(6,Math.floor(age/150))];
+  if(beat==='throw')index=reduced?7:age<140?3:age<350?4:age<465?5:age<650?6:7;
+  const k=Math.min(width/146,height/190);
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaPebbleSheet,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
+ }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNanashiDown,warmNanashiDown,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
