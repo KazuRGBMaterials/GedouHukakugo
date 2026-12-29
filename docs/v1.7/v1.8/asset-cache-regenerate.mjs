@@ -35,7 +35,7 @@ function packFor(path){
   }
   if(/^rain-bun\/(?:final-|blood|core|recall-|analyzer)/.test(path))return 'finale';
   if(/^rain-bun\/(?:hellor-barrier|geo-remains)/.test(path))return /hellor-barrier-cinematic-left-no-kanzashi\.webp$/.test(path)||/geo-remains\.webp$/.test(path)?'story':null;
-  if(/^story-assets\/(?:hellor-glasses|rain-hellor|nayuta-aftermath|nayuta-rehab|roza-nayuta-shoulder)/.test(path)){
+  if(/^story-assets\/(?:hellor-glasses|rain-hellor|nayuta-aftermath|nayuta-rehab|roza-nayuta-shoulder|roza-captive-chair)/.test(path)){
    if(/roza-nayuta-shoulder(?:-walk)?\.webp$/.test(path))return null;
    if(/nayuta-aftermath-atlas\.webp$/.test(path))return null;
    return 'story';

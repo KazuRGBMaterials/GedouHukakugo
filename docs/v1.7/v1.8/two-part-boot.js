@@ -4102,6 +4102,25 @@ const nanashiCheckStart='ロザ｜やったか……！？',nanashiCheckSneak='�
  if(at<0||c.events[at+1]!=='収容区｜扉の向こうに、傷ついたロザの姿があった。')throw Error('収容区のロザ発見場面が見つかりません');
  c.timelineCast[at]=['メイジ','レイン','那由多'];
 }
+// Author 12/29: the rescued prisoner remains restrained until he is lifted up.
+{
+ const c=data[8],find=e=>{const at=c.events.indexOf(e);if(at<0)throw Error('収容区の台詞が見つかりません: '+e);return at;};
+ const arrival=find('収容区｜扉の向こうに、傷ついたロザの姿があった。');
+ const beforeRelease=find('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。');
+ for(let i=arrival;i<beforeRelease;i++)c.timelineCast[i]=['メイジ','レイン','那由多','ロザ'];
+ const protest=find('那由多｜下がれるわけないでしょ！ぶん殴ってやるんだから！');
+ c.directions[protest]=window.GedouDirection.normalize({...c.directions[protest],facePortrait:'nayuta-scene-7'});
+ c.events[find('収容区｜那由多は黙り込んだ。メイジもまた、静かに怒っていた。')]='収容区｜那由多は黙り込んだ。';
+ const emotion=find('メイジ｜……感情の昂りを覚えた。');
+ c.events[emotion]='収容区｜メイジはこれまでにない感情の昂りを覚えた。';
+ c.timelineCast[emotion]=['メイジ','レイン','那由多','ロザ'];
+}
+const rozaCaptiveFace={src:new URL('./story-assets/roza-captive-chair-1229.webp',location.href).href,width:280,height:499,x:15,y:4,w:230,h:230,transparent:true};
+function rozaCaptivityScene(ch,i){
+ if(ch!==8)return '';
+ const e=data[8].events,interrogation=e.indexOf('収容区｜別の場所。閉ざされた部屋で、問い詰める声が響いた。'),search=e.indexOf('時系列｜捜索の末　／　収容区への到着'),rescue=e.indexOf('収容区｜扉の向こうに、傷ついたロザの姿があった。'),release=e.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。');
+ return interrogation>=0&&i>=interrogation&&i<search?'interrogation':rescue>=0&&i>=rescue&&i<release?'rescue':'';
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
@@ -4605,8 +4624,10 @@ function faceOf(who){
  const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
- const assigned=(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
- const standard=executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const prisonerFace=identity==='ロザ'&&rozaCaptivityScene(state.c,state.i)?rozaCaptiveFace:null;
+ const rescueNayutaFace=identity==='那由多'&&state.c===8&&line.startsWith('下がれるわけないでしょ！')?window.GedouPortraitStudio?.spec('nayuta-scene-7',identity):null;
+ const assigned=prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const standard=prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
  const mobFace=mobKind?{src:new URL("../v1.6.54/mob-assets/"+mobKind+".webp",location.href).href,width:768,height:576,x:54,y:0,w:84,h:84,transparent:true}:null;
@@ -5463,6 +5484,11 @@ function cast(t){
   const x=(streetLayout?streetCenters[n]-streetPan-w/2:rozaDogTogether?(n==='ロザ'?175:221)-w/2:rainProtectFormation?protectCenters[n]-w/2:standardX)+swapOffset,y=(streetLayout?29:rainProtectFormation&&n==='那由多'?14:rows===1?17:10+row*(h+10))+swapLift,active=n===speaker;
   if((rozaDogTogether||jessicaComedy)&&n==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h-17,42,{direction:'W'})){ctx.save();ctx.fillStyle='#d8e0e8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('コロ',x+w/2,y+h-5);ctx.restore();return;}
   if(riding&&n==='那由多'){riderStart={x:x+w/2,y:y+h-17};return;}
+  if(n==='ロザ'&&mode==='dialogue'&&rozaCaptivityScene(c,state.i)){
+   const cx=x+w/2,feet=y+h-17;
+   window.GedouDedicatedDialogueCast?.drawCaptiveRoza?.(ctx,cx,feet,w,h-17);
+   ctx.save();ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(storyMemoryText(n),cx,y+h-5,w-4);ctx.restore();return;
+  }
   if(n==='ナナシ'&&mode==='dialogue'&&nanashiDownAfterBattle(c,state.i)){
    const cx=x+w/2,feet=y+h-17;
    window.GedouDedicatedDialogueCast?.drawNanashiDown?.(ctx,cx,feet,Math.min(145,w*1.12),h-17);
@@ -5537,7 +5563,7 @@ function cast(t){
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   // In Awakening and two-person Azure Seeker dialogue, Mage faces Rain with his entire current body, including after the scarf is equipped.
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
-  const turnAway=awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  const turnAway=(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
@@ -6010,6 +6036,7 @@ function show(){
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
  if(state.c===6&&nanashiBattleAt>=0&&state.i>=Math.max(0,nanashiBattleAt-3)&&(nanashiExitAt<0||state.i<nanashiExitAt))window.GedouDedicatedDialogueCast?.warmNanashiDown?.();
+ if(state.c===8&&state.i<=c.events.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。'))window.GedouDedicatedDialogueCast?.warmCaptiveRoza?.();
  if(state.c===6&&state.i>=nanashiBattleAt&&state.i<=c.events.indexOf(nanashiCheckLast))window.GedouDedicatedDialogueCast?.warmRozaPebble?.();
  if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1)window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();
  if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){artworkImage(angeSeriousFace);for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}

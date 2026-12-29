@@ -20,6 +20,13 @@
  const primary={file:'dialogue-cast-1655.webp',cols:3,rows:2};
  const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
  const nanashiDownPack={file:'nanashi-memory-farewell.png',cols:4,rows:1};
+ const captiveRozaPack={file:'roza-captive-chair-1229.webp'};
+ function warmCaptiveRoza(){return [imageFor(captiveRozaPack)];}
+ function drawCaptiveRoza(ctx,cx,feet,width,height){
+  const im=imageFor(captiveRozaPack);if(im.naturalWidth!==280||im.naturalHeight!==499)return false;
+  const k=Math.min(width*.94/280,height*.95/499);
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,cx-140*k,feet-499*k,280*k,499*k);ctx.restore();return true;
+ }
  function warmNanashiDown(){return [imageFor(nanashiDownPack)];}
  function drawNanashiDown(ctx,cx,feet,width,height){
   const im=imageFor(nanashiDownPack);if(im.naturalWidth!==W*4||im.naturalHeight!==H)return false;
@@ -430,5 +437,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
