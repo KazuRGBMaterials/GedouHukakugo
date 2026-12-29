@@ -4297,9 +4297,40 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
   if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:streetJoinLine()?STREET_JOIN_MS:820);
  }
 }
-function draw(t){requestAnimationFrame(draw);if(art.hidden)return;const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();try{ctx.imageSmoothingEnabled=true;const roadScene=azureRoadSkyActive(),pan=streetPanAt(t),sky=roadScene?azureRoadSky():cinematicSky(!!night);if(roadScene&&(!sky.complete||!sky.naturalWidth)){trackStoryImage(sky);return;}ctx.drawImage(sky,-pan,0,400,204);if(pan>0){ctx.save();ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);ctx.restore();}let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
-  sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
- }if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);}finally{finishStoryFrame(module?.endFrame()||[]);}}
+// Reset the canvas state when a scene changes or a draw fails (including a late image decode).
+function resetStoryCanvas(){ctx.canvas.width=ctx.canvas.width;ctx.setTransform(3,0,0,3,0,0);}
+let storyFrameErrorKey='';
+function draw(t){
+ requestAnimationFrame(draw);if(art.hidden)return;
+ const module=window.GedouDedicatedDialogueCast;frameStoryImages.clear();module?.beginFrame();
+ const transform=ctx.getTransform?.();
+ if(transform&&(transform.a!==3||transform.b!==0||transform.c!==0||transform.d!==3||transform.e!==0||transform.f!==0))resetStoryCanvas();
+ ctx.setTransform(3,0,0,3,0,0);
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;ctx.shadowColor='transparent';
+ ctx.clearRect(0,0,400,204);
+ ctx.save();
+ let failed=false;
+ try{
+  ctx.imageSmoothingEnabled=true;const roadScene=azureRoadSkyActive(),pan=streetPanAt(t),sky=roadScene?azureRoadSky():cinematicSky(!!night);
+  if(roadScene&&(!sky.complete||!sky.naturalWidth)){trackStoryImage(sky);return;}
+  ctx.drawImage(sky,-pan,0,400,204);
+  if(pan>0){ctx.save();try{ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);}finally{ctx.restore();}}
+  let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;
+  if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
+   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
+  }
+  if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);
+ }catch(e){
+  failed=true;resetStoryCanvas();const key=String(state?.c)+'.'+String(state?.i)+'|'+String(e);
+  if(storyFrameErrorKey!==key){storyFrameErrorKey=key;console.warn('Story canvas frame recovered:',e);}
+ }finally{
+  if(!failed)ctx.restore();
+  finishStoryFrame(module?.endFrame()||[]);
+  if(failed)art.setAttribute('data-asset-loading','');
+ }
+}
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54'+(selectedScenario&&!draftMode?'.project.'+(authorBundle?.id||'installed'):'');
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
@@ -4590,6 +4621,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ resetStoryCanvas();
  if(m!=='bad-ending')badEndingWindEnabled=false;
  document.getElementById('final-defeat-abandon')?.remove();
  if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
