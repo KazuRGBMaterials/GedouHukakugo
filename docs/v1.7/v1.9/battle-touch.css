@@ -246,7 +246,7 @@ body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-she
 /* v1.9 map-first cockpit: one row of real 44px touch targets; the full radial
    legend is drawn only while the finger is down and takes no layout space. */
 #battle-main .battle-round-icon{display:none}
-@media (max-width:700px),(pointer:coarse),(max-height:530px){
+@media (min-width:0px){
  body.battle-compact #battle-main #commands[data-round-mode="true"]{
   --round-size:44px;
  }
@@ -320,7 +320,7 @@ body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-she
  }
 }
 
-@media(max-width:700px),(pointer:coarse),(max-height:530px){
+@media(min-width:0px){
  body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="two"]{
   color:#f0e1a1;border-color:#c8b572;background:radial-gradient(circle at 40% 30%,#58503a,#29271d 76%);
  }

@@ -55,19 +55,19 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
  let preference=null;
  try{const value=win.localStorage.getItem(KEY);if(['group','list','two'].includes(value))preference=value;else if(win.localStorage.getItem('gedou.battle-touch-groups.v2')==='list'||(!win.localStorage.getItem('gedou.battle-touch-groups.v2')&&win.localStorage.getItem('gedou.battle-touch-groups.v1')==='list'))preference='list';}catch{}
- const currentMode=()=>preference||(media.matches&&!tutorial?'group':'list');
+ const currentMode=()=>preference||'group';
  const activeMode=()=>currentMode()!=='list';
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');
  header.append(toggle);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
- function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.height>0)commands.style.setProperty('--floating-bottom',Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64)))+'px');}
+ function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0)commands.style.setProperty('--floating-bottom',Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop)))+'px');}
  function floatCommands(enabled){if(!main)return;const compact=doc.body.classList.contains('battle-compact');const snug=main.classList.contains('battle-snug'),sheet=doc.getElementById('battle-skill-sheet');const use=compact&&enabled;
  if(use){main.dataset.floatingCommands='true';if(commands.parentNode!==main){if(sheet?.open)sheet.close();main.append(commands);}positionFloat();}
  else{delete main.dataset.floatingCommands;if(snug&&sheet&&commands.parentNode!==sheet)sheet.append(commands);commands.style.removeProperty('--floating-bottom');}
  }
- if(main&&win.ResizeObserver){const ro=new win.ResizeObserver(positionFloat);ro.observe(main);if(viewport)ro.observe(viewport);}
+ if(main&&win.ResizeObserver){const ro=new win.ResizeObserver(positionFloat);ro.observe(main);if(viewport)ro.observe(viewport);const lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;if(lesson)ro.observe(lesson);}
  win.addEventListener('resize',positionFloat);
  // Add inert icons without replacing the original captions, costs, or handlers.
  for(const [id,b] of buttons){if(!ICONS[id]||b.dataset.roundIcon)continue;b.dataset.roundIcon=id;const icon=makeIcon(doc,id);icon.classList.add('battle-round-icon');b.append(icon);}

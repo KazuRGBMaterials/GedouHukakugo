@@ -9,7 +9,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
 /* The live belts belong before the field in short portrait tutorial panes,
    so even browser controls covering the bottom cannot hide them. */
 @media (max-width:600px) and (orientation:portrait) and (min-height:336px){
- html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug){
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug):not([data-floating-commands]){
   grid-template-columns:minmax(64px,20%) minmax(0,1fr);
   grid-template-rows:24px 30px 54px auto minmax(0,1fr);
   grid-template-areas:"header header" "status control" "command command" "belt belt" "field field";
@@ -32,7 +32,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
   height:26px;min-height:0;max-height:26px;margin:0;align-self:center;
   font-size:9px;line-height:11px;overflow-wrap:anywhere;
  }
- html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.commands{
+ html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug):not([data-floating-commands])>.commands{
   --fit-command-target:26px; height:54px; margin:0;
  }
  html[data-tutorial-fit] body.battle-compact #battle-main:not(.battle-snug)>.battle-compact-belt{
@@ -47,7 +47,7 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
 }`;
   style.textContent+=`
 @media (max-width:559px) and (orientation:portrait) and (min-height:201px){
- html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug{
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug:not([data-floating-commands]){
   grid-template-rows:24px 30px 22px auto minmax(0,1fr);
   grid-template-areas:"header header" "status control" "vitals vitals" "belt belt" "field field";
  }
@@ -60,11 +60,11 @@ export function createFieldBattlePort({doc=document,win=window,onFinish=()=>{},o
 }`;
   style.textContent+=`
 @media (orientation:landscape) and (min-width:560px) and (min-height:201px) and (max-height:335px) {
- html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug>.battle-snug-tray:not([hidden]){
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug:not([data-floating-commands])>.battle-snug-tray:not([hidden]){
   grid-template-rows:30px 11px auto minmax(0,1fr);
  }
- html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-belt{grid-row:3/4;align-self:start}
- html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug .battle-snug-tray>.battle-compact-vitals{grid-row:4}
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug:not([data-floating-commands]) .battle-snug-tray>.battle-compact-belt{grid-row:3/4;align-self:start}
+ html[data-tutorial-fit] body.battle-compact #battle-main.battle-snug:not([data-floating-commands]) .battle-snug-tray>.battle-compact-vitals{grid-row:4}
 }`;
   style.textContent+=`
 /* Put move confirmations in the one-line log, not over the portrait or board. */
@@ -138,7 +138,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.9/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:bridge.hundredMusicOwner?'hundredmusic1227':payload.tutorial?'jessicaautoguide1229':'fieldLogNotice1220'});
+  const url=new URL('../v1.9/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'allbattle1230'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
