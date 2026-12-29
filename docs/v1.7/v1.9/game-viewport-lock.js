@@ -49,6 +49,24 @@ vv?.addEventListener('resize',schedule,{passive:true});
 vv?.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('pageshow',schedule,{passive:true});
 document.addEventListener('contextmenu',e=>{if(e.target?.closest?.('button,#field-controls,#duel-canvas,.grid-board,.stick,.action-panel'))e.preventDefault()},{capture:true});
+// The story and playable prologue use rapid taps as input, not browser zoom.
+ // iOS webviews sometimes ignore the CSS touch-action hint. Cancel only a
+ // stationary second tap, and keep a second tap on a native game button usable.
+ if(['yard','story'].includes(root.dataset.gameLock)){
+  let lastTap=null;
+  document.addEventListener('touchend',e=>{
+   if(!start||e.touches.length||e.changedTouches.length!==1||nativeInput(start.target)){lastTap=null;return;}
+   const t=e.changedTouches[0];if(t.identifier!==start.id||Math.hypot(t.clientX-start.x,t.clientY-start.y)>10||start.axis){lastTap=null;return;}
+   const now=Date.now(),target=start.target,prior=lastTap;
+   lastTap={time:now,x:t.clientX,y:t.clientY};
+   if(!prior||now-prior.time>350||Math.hypot(t.clientX-prior.x,t.clientY-prior.y)>28||!e.cancelable)return;
+   e.preventDefault();
+   const control=target instanceof Element?target.closest('button,a[href]'):null;
+   if(control&&!control.disabled&&control.getAttribute('aria-disabled')!=='true'&&control.isConnected)control.click();
+  },{capture:true,passive:false});
+  document.addEventListener('touchcancel',()=>{lastTap=null;},{passive:true});
+  document.addEventListener('dblclick',e=>{if(!nativeInput(e.target)&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
+ }
 const end=e=>{if(!start||!e.touches?.length||![...e.touches].some(t=>t.identifier===start.id))start=null};
 document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 size();
