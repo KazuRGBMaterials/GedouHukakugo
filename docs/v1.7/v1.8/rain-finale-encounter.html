@@ -1697,9 +1697,9 @@ function originalCharacterCommand(name,id,base){
  // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
  if(name==='ロザ'&&command.color&&(launchParams.get('rozaFast')??'1')==='1'){
   // Lunar slash is the deliberate, heavier exception to Roza's fast ground attacks.
-  if(id==='jumpSlash')return {...command,id,tc:2,impact:2,sc:2,damage:16,rozaAgile:true};
+  if(id==='jumpSlash')return {...command,id,tc:2,impact:2,sc:2,damage:16,level:Math.max(3,command.level??0),rozaAgile:true};
   const damage={quick:6,heavy:8,fire:9}[id];
-  if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,rozaAgile:true};
+  if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,level:Math.max(id==='quick'?2:3,command.level??0),rozaAgile:true};
  }
  if(name==='パッツェ'){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
@@ -1774,7 +1774,8 @@ function characterCommand(name,id,base,side){
  if(cyborgLesson&&side==="enemy"&&name==="サイボーグ"&&id==="heavy"){
    return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
  }
- return damage===undefined?d:{...d,damage};
+ const spec=damage===undefined?d:{...d,damage};
+ return rozaGroundMastery&&name==='ロザ'&&authorPartySides.has(side)&&spec.damage>0&&spec.color?{...spec,level:Math.max(ROZA_GROUND_TECH_LEVEL,spec.level??0)}:spec;
 }
 const moveNames={
  メイジ:{fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
@@ -1856,6 +1857,8 @@ function atlas(who){
  return {mode:'layered',width:40,height:56,columns:4,rows:2,order:['cast'],layers:{cast:'data:image/svg+xml,'+encodeURIComponent(svg)}}
 }
 const freeVersus=parent.shakudo.freeVersus===true;
+const rozaGroundMastery=!!parent.shakudo.rainFinale&&parent.shakudo.c===11&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit&&!parent.shakudo.networkVersus&&!parent.shakudo.networkView;
+const ROZA_GROUND_TECH_LEVEL=5;
 const localVersus=freeVersus&&parent.shakudo.localVersus===true;
 const versusMode=freeVersus?(parent.shakudo.versusMode||'duel'):null;
 const versusRoster=freeVersus?(parent.shakudo.versusRoster||{player:roster[0],enemy:parent.shakudo.event[0]}):{};
@@ -3350,7 +3353,8 @@ function render(processed) {
     caption.classList.toggle("has-charge-mark",hasChargeMark);
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
-      button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
+      if(!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
+      button.title=`見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
     }
     if(id==="analyzer"){
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
@@ -3375,7 +3379,7 @@ function render(processed) {
       button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
-    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
+    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     button.children[2].textContent=id==="wait"?"1枠 · ST+2":`${c.tc}枠 ★${c.impact} SC${c.sc}`;
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -4434,7 +4438,7 @@ function attackAt(action, tick) {
 }
 
 function winsClash(a, b) {
-  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && (a.rozaAgile || a.level >= b.level);
+  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && a.level >= b.level;
 }
 
 function colorMultiplier(attack, targetCommand) {
@@ -4887,6 +4891,14 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   // Mark the losing reservation before producing hits, landings, embers, or
   // other attack-release effects; no target (including allies) receives them.
   for(const side of stopped)actions[side].status="stopped";
+  for(const [side,a] of attacks){
+    if(stopped.has(side)||actorName(side)!=="ロザ"||actions[side]?.interrupt)continue;
+    for(const target of a.targets){
+      const foe=attacks.get(target);
+      if(!foe||stopped.has(target)||advantage[a.command.color]!==foe.command.color||!(a.command.level<foe.command.level))continue;
+      event(battle,`${fighterName(battle,side)}は技量差で${fighterName(battle,target)}の技を潰せなかった（Lv${a.command.level} 対 Lv${foe.command.level}）。`);
+    }
+  }
   for(const [side,targets] of wins){
     const protectedIds=new Set();
     for(const loser of targets)for(const target of attacks.get(loser)?.targets??[])if(target!==side)protectedIds.add(target);

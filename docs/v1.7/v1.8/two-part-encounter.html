@@ -1789,9 +1789,9 @@ function originalCharacterCommand(name,id,base){
  // Roza: one-slot colored attacks, low stamina cost and lower per-hit damage.
  if(name==='ロザ'&&command.color&&(launchParams.get('rozaFast')??'1')==='1'){
   // Lunar slash is the deliberate, heavier exception to Roza's fast ground attacks.
-  if(id==='jumpSlash')return {...command,id,tc:2,impact:2,sc:2,damage:16,rozaAgile:true};
+  if(id==='jumpSlash')return {...command,id,tc:2,impact:2,sc:2,damage:16,level:Math.max(3,command.level??0),rozaAgile:true};
   const damage={quick:6,heavy:8,fire:9}[id];
-  if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,rozaAgile:true};
+  if(damage!==undefined)return {...command,id,tc:1,impact:1,sc:1,damage,level:Math.max(id==='quick'?2:3,command.level??0),rozaAgile:true};
  }
  if(name==='パッツェ'){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
@@ -1873,6 +1873,7 @@ function characterCommand(name,id,base,side){
  }
  if(authorPartySides.has(side))d=window.GedouSkillMotion?.apply(d,window.GedouSkillMotion.binding(authorTechniques,name,id))||d;
  d=damage===undefined?d:{...d,damage};
+ if(rozaGroundMastery&&name==='ロザ'&&authorPartySides.has(side)&&d.damage>0&&d.color)d={...d,level:Math.max(ROZA_GROUND_TECH_LEVEL,d.level??0)};
  // Chapter 10's single physical-function sacrifice is not the later memory system.
  if(chapterTen==='secondWave'&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
  return d;
@@ -2078,6 +2079,8 @@ const hellorPattern=authoredLateBattle&&(hellorFirst||hellorRematch);
 const giantPattern=authoredLateBattle&&parent.shakudo.c===11&&parent.shakudo.event[0]==="巨大魔法機械";
 // Story ground finale only; the other giant machines and practice battles keep their original values.
 const RAIN_LAST_BOSS_HP=920,RAIN_LAST_BOSS_ST=12,RAIN_LAST_DEFENSE=40,RAIN_LAST_BOSS_ATTACK=2.2,RAIN_CHAIN_MULTIPLIER=3;
+const rozaGroundMastery=!!parent.shakudo.rainFinale&&parent.shakudo.c===11&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit&&!parent.shakudo.networkVersus&&!parent.shakudo.networkView;
+const ROZA_GROUND_TECH_LEVEL=5;
 const rainFinalFight=!!parent.shakudo.rainFinale&&parent.shakudo.c===11&&parent.shakudo.event?.[0]==="巨大魔法機械"&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit&&!parent.shakudo.networkVersus&&!parent.shakudo.networkView;
 function initializeRainFinalBattle(b){
  if(!rainFinalFight||!b.grid||!b.enemy)return b;
@@ -5303,7 +5306,8 @@ function render(processed) {
     if(tightName)caption.style.setProperty("--command-name-glyphs",String([...commandName].length+.4));else caption.style.removeProperty("--command-name-glyphs");
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+Math.round(c.damage*(battle[controlled].finalBurnPower||1)):""}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
-      button.title=`見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
+      if(!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
+      button.title=`見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
     }
     if(id==="finalFight"){button.children[1].textContent="3枠 ★3 · 最後の攻防";button.title="残された力を振り絞って戦う。";}
     if(id==="finalBite"){button.children[1].textContent="3枠 ★3 · 最後の一撃";button.title=forgottenCombatText(battle,"残された力でアルゲノンに食らいつく。");}
@@ -5330,7 +5334,7 @@ function render(processed) {
       button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
-    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色を当てて敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
+    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`;
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -6618,7 +6622,7 @@ function winsClash(a, b) {
   // A master of this duel can overcome the ordinary color disadvantage through a clear technique-level gap.
   if(a.tachibanaMastery&&a.level>=b.level+2)return true;
   if(b.tachibanaMastery&&b.level>=a.level+2)return false;
-  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && (a.rozaAgile || a.level >= b.level);
+  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && a.level >= b.level;
 }
 
 function colorMultiplier(attack, targetCommand) {
@@ -7282,6 +7286,14 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   // Mark the losing reservation before producing hits, landings, embers, or
   // other attack-release effects; no target (including allies) receives them.
   for(const side of stopped)actions[side].status="stopped";
+  for(const [side,a] of attacks){
+    if(stopped.has(side)||actorName(side)!=="ロザ"||actions[side]?.interrupt)continue;
+    for(const target of a.targets){
+      const foe=attacks.get(target);
+      if(!foe||stopped.has(target)||advantage[a.command.color]!==foe.command.color||!(a.command.level<foe.command.level))continue;
+      event(battle,`${fighterName(battle,side)}は技量差で${fighterName(battle,target)}の技を潰せなかった（Lv${a.command.level} 対 Lv${foe.command.level}）。`);
+    }
+  }
   for(const [side,targets] of wins){
     const protectedIds=new Set();
     for(const loser of targets)for(const target of attacks.get(loser)?.targets??[])if(target!==side)protectedIds.add(target);
