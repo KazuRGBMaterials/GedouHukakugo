@@ -75,7 +75,8 @@ export function createForgottenHero(scene,chapter,hero,preview,revisiting){
   enemiesAwake(player,enemies){if(recruited||scene.anchorSwarm&&player.y<spawn.y-115||!scene.anchorSwarm&&enemies.some(e=>e.id?.startsWith('forgotten-guard-')&&distance(e,player)<120))unlocked=true;return unlocked;},
   resetForRetry(){Object.assign(actor,{x:start.x,y:start.y,facing:'S',moving:false,route:null});unlocked=recruited;departed=false;farewell=false;attackLeft=0;cooldown=0;coverCooldown=0;covered=0;cycle=0;lastAction='';fx=null;barrierLeft=0;barrierClock=7.5;barrierFlash=0;barrierCasts=0;barrierBlocks=0;casts.sword=casts.thunder=casts.heal=0;},
   anchorBlocked(enemies){if(!scene.anchorSwarm)return false;const goal=scene.targets[0];return (enemies?.enemies||[]).some(e=>e.hp>0&&!e.dormant&&!e.noiseForm&&!e.nonAttacking&&distance(e,goal)<165);},
-  beginFarewell(player){if(!recruited||departed)return false;farewell=true;actor.moving=false;attackLeft=0;barrierLeft=0;fx=null;object.x=player.x-16;object.y=player.y-16;return true;},
+  beginFarewell(player){if(!recruited||departed)return false;farewell=true;actor.moving=false;attackLeft=0;barrierLeft=0;fx=null;if(distance(actor,player)>100){const p=[{x:player.x-48,y:player.y},{x:player.x+48,y:player.y},{x:player.x,y:player.y+48}].find(p=>canStand(p.x,p.y,12,world)&&clearRoute(player.x,player.y,p.x,p.y,5,world));if(p){actor.x=p.x;actor.y=p.y;}}object.x=player.x-16;object.y=player.y-16;return true;},
+  stare(){if(!farewell||departed)return false;actor.facing='S';actor.moving=false;attackLeft=0;fx=null;return true;},
   depart(){if(!farewell)return false;recruited=false;departed=true;farewell=false;return true;},
   coverAttack(enemy,player,play){
    if(!scene.anchorSwarm||!recruited||farewell||departed||!enemy||!player||player.downed||coverCooldown>0||distance(actor,player)>180||!clearRoute(actor.x,actor.y,player.x,player.y,5,world))return false;
