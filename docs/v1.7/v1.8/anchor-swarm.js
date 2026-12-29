@@ -32,7 +32,7 @@ export function anchorEnemySpawns(scene){
  if(!scene.anchorSwarm)return [];
  const {world,spawn}=scene,target=scene.targets[0],out=[],used=[];
  const stand=p=>canStand(p.x,p.y,17,world)&&dist(p,spawn)>=156&&dist(p,target)>=70&&used.every(a=>dist(a,p)>=48);
- const add=(p,def)=>{if(!stand(p))return false;used.push(p);out.push({...p,anchorSwarm:true,assistDamage:72,...def});return true;};
+ const add=(p,def)=>{if(!stand(p))return false;used.push(p);out.push({...p,anchorSwarm:true,assistDamage:18,...def});return true;};
  const bands=[4,5,7,9,10,11],columns=[3,5,7,9,11,13,15,17,19,20];
  for(let row=0;row<bands.length;row++){
   let count=0;for(let k=0;k<columns.length&&count<6;k++){
@@ -60,7 +60,7 @@ export function anchorEnemySpawns(scene){
   const [label,visualName,col,row,trigger,hp,bossPattern]=bosses[i];
   const spots=[center(col,row),center(col-1,row),center(col+1,row),center(col,row+1),center(col,row-1),center(i%2?19:4,row)];
   let p=spots.find(stand);if(!p){for(let y=3;y<12&&!p;y++)for(let x=3;x<21&&!p;x++){const q=center(x,y);if(stand(q))p=q;}}
-  if(p)add(p,{id:'anchor-parallel-'+i,type:'boss',label,visualName,parallelBoss:true,dormant:true,spawnTriggerY:trigger,hp,assistDamage:155,halfSize:23,speed:178,renderSize:1.65,xp:6,ink:'#de9df5',bossPattern});
+  if(p)add(p,{id:'anchor-parallel-'+i,type:'boss',label,visualName,parallelBoss:true,dormant:true,spawnTriggerY:trigger,hp,assistDamage:32,halfSize:23,speed:178,renderSize:1.65,xp:6,ink:'#de9df5',bossPattern});
  }
  return out;
 }

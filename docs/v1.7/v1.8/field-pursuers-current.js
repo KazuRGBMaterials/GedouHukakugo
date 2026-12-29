@@ -1,5 +1,5 @@
 /** Local FIELD enemies. No DOM, database, or renderer dependencies in the AI. */
-import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat-current.js?v=1";
+import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat-current.js?v=heroassist1229";
 import {canStand,clearRoute,nextWaypoint,patrolPoint,pursuitRadius} from "../v1.6.40/pursuit-routes.js?v=2";
 import {actorPathClear,settleActor} from "../v1.6.54/field-actor-collision.js?v=1";
 const postBody=b=>b.dash?{...b,airborne:true}:b;

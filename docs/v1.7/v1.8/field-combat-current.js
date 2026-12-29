@@ -31,7 +31,7 @@ function distanceToLine(px,py,x,y,dx,dy,len){
  return Math.hypot(px-x-t*dx,py-y-t*dy);
 }
 export class FieldCombat{
- constructor(onHp=()=>{},maxHp=100,{regenerate=false,onHit=()=>{},invulnerable=false,damagePerAttack=0,damageSource=null}={}){this.invulnerable=invulnerable;this.damagePerAttack=damagePerAttack;this.damageSource=damageSource;this.onHp=onHp;this.onHit=onHit;this.regenerate=regenerate;this.regenTimer=0;this.maxHp=Math.max(1,Number(maxHp)||100);this.hp=this.maxHp;this.enabled=false;this.effects=[];this.peerHp={};this.flash=0;this.peerHits=new Map();this.impacts=[];this.knockback=null;this.fieldBarrier=createBarrier();}
+ constructor(onHp=()=>{},maxHp=100,{regenerate=false,onHit=()=>{},invulnerable=false,damagePerAttack=0,damageSource=null,blockDamage=null}={}){this.blockDamage=typeof blockDamage==='function'?blockDamage:null;this.invulnerable=invulnerable;this.damagePerAttack=damagePerAttack;this.damageSource=damageSource;this.onHp=onHp;this.onHit=onHit;this.regenerate=regenerate;this.regenTimer=0;this.maxHp=Math.max(1,Number(maxHp)||100);this.hp=this.maxHp;this.enabled=false;this.effects=[];this.peerHp={};this.flash=0;this.peerHits=new Map();this.impacts=[];this.knockback=null;this.fieldBarrier=createBarrier();}
  enable(){if(!this.enabled){this.enabled=true;this.reset();}}
  disable(){this.enabled=false;this.effects=[];this.peerHp={};this.peerHits.clear();this.impacts=[];this.reset();}
  reset(){this.fieldBarrier=createBarrier();this.regenTimer=0;this.hp=this.maxHp;this.flash=0;this.knockback=null;this.effects=[];this.impacts=[];this.onHp(this.hp);}
@@ -52,6 +52,7 @@ export class FieldCombat{
   const special=this.damagePerAttack>0&&(this.damageSource===null||e.source===this.damageSource);
   if(e.visualOnly||(e.hit&&(e.index!==2||special))||!this.hp||e.kind==="dive")return;
   e.hit=true;
+  if(this.blockDamage?.(e,player))return;
   if(this.invulnerable){this.flash=.25;this.onHit({index:e.index,source:e.source||"",seq:e.seq||0,x:e.x,y:e.y,damage:0});return;}
   const amount=special?this.damagePerAttack:e.index===0?fireDamage(e.radius):FIELD_DAMAGE[e.index],damage=Math.min(this.hp,absorbBarrier(this.fieldBarrier,amount));
   this.hp-=damage;this.regenTimer=0;this.flash=.45;this.impacts.push({x:player.x,y:player.y,life:.25,damage});this.onHp(this.hp);
