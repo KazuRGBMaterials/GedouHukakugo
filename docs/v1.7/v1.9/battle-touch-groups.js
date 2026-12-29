@@ -175,7 +175,7 @@ function organizeSecondaryControls(doc){
  }
  const sync=()=>{for(const [b,p] of pairs){p.hidden=b.hidden;p.disabled=b.disabled;p.title=b.title||'';}section.hidden=pairs.every(([b])=>b.hidden);};
  const observer=new doc.defaultView.MutationObserver(sync);for(const [b] of pairs)observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','title']});
- sheet.append(section);sync();
+ sheet.append(section);sync();main.dataset.touchSecondaryReady='true';
 }
 return Object.freeze({DEFINITIONS,classify,gestureKind,routesFor,available,install,organizeSecondaryControls});
 });

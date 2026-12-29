@@ -208,9 +208,19 @@
 
 /* Keep only frequently used actions in the main compact controls.
    The reset is reachable under 詳細; fire shift appears only when it can act. */
-body.battle-compact #battle-main:not(.battle-snug)>.controls>#reset,
-body.battle-compact #battle-main:not(.battle-snug)>.controls>#shift:disabled{display:none!important;}
+body.battle-compact #battle-main[data-touch-secondary-ready]:not(.battle-snug)>.controls>#reset,
+body.battle-compact #battle-main[data-touch-secondary-ready]:not(.battle-snug)>.controls>#shift:disabled{display:none!important;}
 #battle-main .touch-secondary-proxy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0;}
 #battle-main .touch-secondary-proxy>b{grid-column:1/-1;font-size:12px;}
 #battle-main .touch-secondary-proxy>button{min-height:44px;touch-action:manipulation;}
 #battle-main.battle-snug .touch-secondary-proxy,#battle-main .touch-secondary-proxy[hidden]{display:none!important;}
+
+/* The older compact cockpit clamps direct button spans to two lines. Compass
+   containers are not captions; explicitly restore their grid formatting. */
+body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group>.gesture-group-options{
+ display:grid;overflow:visible;-webkit-line-clamp:unset;min-width:0;
+ grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+}
+body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group>.gesture-group-heading{
+ display:block;overflow:visible;-webkit-line-clamp:unset;
+}
