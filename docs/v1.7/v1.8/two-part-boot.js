@@ -4110,6 +4110,8 @@ const nanashiCheckStart='ロザ｜やったか……！？',nanashiCheckSneak='�
  for(let i=arrival;i<beforeRelease;i++)c.timelineCast[i]=['メイジ','レイン','那由多','ロザ'];
  const protest=find('那由多｜下がれるわけないでしょ！ぶん殴ってやるんだから！');
  const discovery=find('那由多｜ロザ……？');
+ const hears=find('ロザ｜ん？なんか言った？');
+ c.directions[hears]=window.GedouDirection.normalize({...c.directions[hears],expression:'neutral',facePortrait:'roza-base-1'});
  c.directions[discovery]=window.GedouDirection.normalize({...c.directions[discovery],facePortrait:'nayuta-more-3'});
  c.directions[protest]=window.GedouDirection.normalize({...c.directions[protest],facePortrait:'nayuta-scene-6'});
  c.events[find('収容区｜那由多は黙り込んだ。メイジもまた、静かに怒っていた。')]='収容区｜那由多は黙り込んだ。';
@@ -4616,7 +4618,7 @@ function faceOf(who){
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const requestedPortrait=currentDirection().facePortrait;
  const safeRozaPortrait=identity==='ロザ'&&rozaRetortLine()?'roza-comic-1':identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
- const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?(window.GedouPortraitStudio?.spec('roza-base-1',identity)??gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line))):null;
+ const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===8&&line==='ん？なんか言った？')||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?(window.GedouPortraitStudio?.spec('roza-base-1',identity)??gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line))):null;
  // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
  const preGiftNayuta=identity==='那由多'&&!nayutaHasKanzashi(data,state);
  const bareheadedNayutaIds=new Set(['nayuta-base-1','nayuta-early-1','nayuta-early-2','nayuta-early-3','nayuta-more-1','nayuta-more-2','nayuta-more-3','nayuta-more-4','nayuta-anger-1','nayuta-anger-2','nayuta-anger-3','nayuta-anger-4','nayuta-comic-1','nayuta-comic-2','nayuta-comic-3','nayuta-comic-4']);
@@ -6039,6 +6041,7 @@ function show(){
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
  if(state.c===6&&nanashiBattleAt>=0&&state.i>=Math.max(0,nanashiBattleAt-3)&&(nanashiExitAt<0||state.i<nanashiExitAt))window.GedouDedicatedDialogueCast?.warmNanashiDown?.();
+ if(state.c===8&&Math.abs(state.i-c.events.indexOf('ロザ｜ん？なんか言った？'))<=3){const f=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(f)artworkImage(f);}
  if(state.c===8&&state.i<=c.events.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。'))window.GedouDedicatedDialogueCast?.warmCaptiveRoza?.();
  if(state.c===6&&state.i>=nanashiBattleAt&&state.i<=c.events.indexOf(nanashiCheckLast))window.GedouDedicatedDialogueCast?.warmRozaPebble?.();
  if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1)window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();
