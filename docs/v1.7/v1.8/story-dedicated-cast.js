@@ -21,6 +21,32 @@
  const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
  const nanashiDownPack={file:'nanashi-memory-farewell.png',cols:4,rows:1};
  const captiveRozaPack={file:'roza-captive-chair-1229.webp'};
+ const lecturerPack={file:'art-lecturers-1229.webp'},lecturerSlots={'音楽講師':0,'俳諧講師':1,'身体表現の講師':2,'画家':3};
+ function warmLecturers(){return [imageFor(lecturerPack)];}
+ function drawLecturer(ctx,name,cx,feet,width,height){
+  const i=lecturerSlots[name],im=imageFor(lecturerPack);if(i===undefined||im.naturalWidth!==1408||im.naturalHeight!==704)return false;
+  const k=Math.min(width/300,height/328);ctx.save();ctx.imageSmoothingEnabled=true;if(name==='音楽講師'){ctx.translate(cx*2,0);ctx.scale(-1,1);}ctx.drawImage(im,i*352,0,352,352,cx-176*k,feet-341*k,352*k,352*k);ctx.restore();return true;
+ }
+ const patzeFarewellBattle={file:'patze-farewell-battle-1229.webp'},patzeDownParty={file:'patze-exhausted-party-1229.webp'};
+ const patzeEnemyPacks={giant:{file:'../../v1.6.54/sprite-art/recast-giant-arcane-machine.webp'},nameless:{file:'../../v1.6.54/sprite-art/nameless-redrawn-stand.webp'}};
+ function warmPatzeFinale(){return [imageFor(patzeFarewellBattle),imageFor(patzeDownParty),...Object.values(patzeEnemyPacks).map(imageFor)];}
+ function drawPatzeFarewell(ctx,cx,feet,height,frame){
+  const im=imageFor(patzeFarewellBattle);if(im.naturalWidth!==1024||im.naturalHeight!==256)return false;
+  const k=height/190;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,Math.max(0,Math.min(3,frame))*256,0,256,256,cx-128*k,feet-236*k,256*k,256*k);ctx.restore();return true;
+ }
+ function drawPatzeDown(ctx,name,cx,feet,width,flip=false){
+  const names=['メイジ','レイン','ロザ','那由多'],i=names.indexOf(name),im=imageFor(patzeDownParty);
+  if(i<0||im.naturalWidth!==640||im.naturalHeight!==400)return false;
+  const k=width/320;ctx.save();ctx.imageSmoothingEnabled=true;if(flip){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+  ctx.drawImage(im,i%2*320,Math.floor(i/2)*200,320,200,cx-160*k,feet-194*k,320*k,200*k);ctx.restore();return true;
+ }
+ function drawPatzeEnemy(ctx,kind,cx,feet,height,down=false){
+  const pack=patzeEnemyPacks[kind];if(!pack)return false;
+  const im=imageFor(pack);if(im.naturalWidth!==512||im.naturalHeight!==288)return false;
+  const k=height/110;ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(cx,feet);
+  if(down){ctx.filter='brightness(.55) saturate(.5)';ctx.translate(0,-13);ctx.rotate(-1.35);ctx.translate(0,40*k);}else ctx.filter='brightness(.8) saturate(.8)';
+  ctx.drawImage(im,0,0,128,144,-64*k,-120*k,128*k,144*k);ctx.restore();return true;
+ }
  const childhoodSheets={'レイン':{file:'../courtyard-sprites/rain.webp'},'ジオ':{file:'../courtyard-sprites/geo.webp'}};
  function warmChildhoodPlant(){return Object.values(childhoodSheets).map(imageFor);}
  function drawChildhoodPlant(ctx,name,cx,feet){
@@ -91,8 +117,8 @@
   if(!pack.image){pack.image=new Image();pack.image.decoding='async';pack.image.src=new URL(pack.file,base).href;}
   if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
- function hasCanonical(name){return childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
- function prepare(name){if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
+ function hasCanonical(name){return Object.hasOwn(lecturerSlots,name)||childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
+ function prepare(name){if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
  const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
@@ -176,6 +202,7 @@
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(i%4)*256,Math.floor(i/4)*256,256,256,cx-w/2,feet-232*k,w,w);ctx.restore();return true;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing='',angeSerious=false}={}){
+  if(Object.hasOwn(lecturerSlots,name))return drawLecturer(ctx,name,cx,feet,width,height);
   if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
    // Keep the exact dialogue body, size and clothes when turning toward the pursuer.
    const im=imageFor(rainBunBodyPack);
@@ -448,5 +475,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
