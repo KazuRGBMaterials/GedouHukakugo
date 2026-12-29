@@ -4178,7 +4178,7 @@ const lecturerSlots=Object.freeze({'音楽講師':0,'俳諧講師':1,'身体表�
  const painter=c.events.findIndex(e=>e.startsWith('画家｜偉そうな事は言えないが'));
  if(painter>=2&&c.events[painter-2].startsWith('回想｜帰り路で売れない画家の絵を見て'))for(let i=painter-2;i<=painter+2;i++)c.timelineCast[i]=['ロザ','メイジ','画家'];
 }
-const lecturerFaceURL=new URL('./story-assets/art-lecturers-1229.webp',location.href).href;
+const lecturerFaceURL=new URL('./story-assets/art-lecturers-1229b.webp',location.href).href;
 function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lecturerFaceURL,width:1408,height:704,x:lecturerSlots[name]*352,y:352,w:352,h:352,transparent:true}:null;}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){

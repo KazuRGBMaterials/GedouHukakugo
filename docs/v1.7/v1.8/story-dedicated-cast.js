@@ -21,7 +21,7 @@
  const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
  const nanashiDownPack={file:'nanashi-memory-farewell.png',cols:4,rows:1};
  const captiveRozaPack={file:'roza-captive-chair-1229.webp'};
- const lecturerPack={file:'art-lecturers-1229.webp'},lecturerSlots={'音楽講師':0,'俳諧講師':1,'身体表現の講師':2,'画家':3};
+ const lecturerPack={file:'art-lecturers-1229b.webp'},lecturerSlots={'音楽講師':0,'俳諧講師':1,'身体表現の講師':2,'画家':3};
  function warmLecturers(){return [imageFor(lecturerPack)];}
  function drawLecturer(ctx,name,cx,feet,width,height){
   const i=lecturerSlots[name],im=imageFor(lecturerPack);if(i===undefined||im.naturalWidth!==1408||im.naturalHeight!==704)return false;
