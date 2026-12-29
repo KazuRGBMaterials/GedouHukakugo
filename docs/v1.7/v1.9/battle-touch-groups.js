@@ -10,7 +10,7 @@ const DEFINITIONS=Object.freeze([
 const DIRECTIONS=['down','right','up','left'];
 const GLYPH={down:'↓',right:'→',up:'↑',left:'←'};
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック'};
-const KEY='gedou.battle-touch-groups.v2';
+const KEY='gedou.battle-touch-groups.v3';
 const CATEGORY_ROUTE={left:'attack',right:'defense',up:'motion',down:'magnet'};
 const installed=new WeakMap();
 function classify(dx,dy){
@@ -54,8 +54,8 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  commands.dataset.gestureInstalled='true';
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
  let preference=null;
- try{const value=win.localStorage.getItem(KEY);if(['group','list','two'].includes(value))preference=value;else if(win.localStorage.getItem('gedou.battle-touch-groups.v1')==='list')preference='list';}catch{}
- const currentMode=()=>preference||(media.matches&&!tutorial?'two':'list');
+ try{const value=win.localStorage.getItem(KEY);if(['group','list','two'].includes(value))preference=value;else if(win.localStorage.getItem('gedou.battle-touch-groups.v2')==='list'||(!win.localStorage.getItem('gedou.battle-touch-groups.v2')&&win.localStorage.getItem('gedou.battle-touch-groups.v1')==='list'))preference='list';}catch{}
+ const currentMode=()=>preference||(media.matches&&!tutorial?'group':'list');
  const activeMode=()=>currentMode()!=='list';
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');

@@ -8,7 +8,7 @@ const PORTRAITS={
  '那由多':['story-assets/portrait-studio/portraits-06.webp',3,2,2,0],
  'レイン':['rain-bun/neutral.webp',1,1,0,0]
 };
-const states=new WeakMap(),key='gedou.face-belt.v1';
+const states=new WeakMap(),key='gedou.face-belt.v2';
 function kind(node){return ['red','blue','yellow','movement-slot','interrupt-slot'].find(c=>node.classList.contains(c))||'neutral';}
 function markers(cells){
  const out=[];let i=0;
@@ -52,7 +52,7 @@ function render(belt,axis,actors,detail){
   const rail=doc.createElement('div');rail.className='face-belt-rail';
   const list=doc.createElement('div');list.className='face-belt-detail';
   const toggle=doc.createElement('button');toggle.type='button';toggle.className='face-belt-toggle';
-  let mode='faces';try{if(doc.defaultView.localStorage.getItem(key)==='detail')mode='detail';}catch{}
+  let mode='detail';try{if(doc.defaultView.localStorage.getItem(key)==='faces')mode='faces';}catch{}
   state={rail,list,toggle,mode,previous:new Map(),pop:null};states.set(belt,state);
   toggle.addEventListener('click',()=>{state.mode=state.mode==='faces'?'detail':'faces';try{doc.defaultView.localStorage.setItem(key,state.mode)}catch{}setMode();state.pop?.remove();state.pop=null;});
   function setMode(){belt.dataset.faceBeltMode=state.mode;toggle.textContent=state.mode==='faces'?'詳細':'顔';toggle.title=state.mode==='faces'?'全員の行動ベルトを表示':'顔アイコンの共通ベルトを表示';}

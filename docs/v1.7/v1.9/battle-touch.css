@@ -412,3 +412,13 @@ body.battle-compact #battle-main .battle-compact-belt[data-face-belt-mode]{
 @media(max-width:360px){.face-belt-avatar{width:20px;height:20px;flex-basis:20px}.face-belt-avatar+.face-belt-avatar{margin-left:-12px}}
 
 .face-belt-marker{position:absolute;right:0;bottom:0;font:700 8px/9px system-ui;color:#fff6c9;background:#13212cdd;text-shadow:0 1px 1px #000;z-index:3}
+
+/* Round icons stay compact but show a two-character category caption. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"]>button.battle-gesture-group>.gesture-group-heading{
+ display:block!important;position:absolute;inset:auto 0 3px;transform:none;
+ width:100%;text-align:center;color:currentColor;font:700 9px/10px system-ui;
+ pointer-events:none;white-space:nowrap;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"]>button.battle-gesture-group>.battle-round-icon{
+ width:21px;height:21px;transform:translateY(-4px);
+}
