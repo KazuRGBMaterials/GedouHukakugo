@@ -3848,7 +3848,7 @@ const oilRozaThanks='ロザ｜姐さん！',oilRainHalf='レイン｜半分は�
  jessicaComedyRows.push(jessicaRozaSurprise);
  c.timelineCast[at]=[...cast];if(c.corpusSources)c.corpusSources[at]='author-20261228-jessica-reaction';
 }
-// Author: First encounter — Nayuta floats up and introduces herself before the battle.
+// Author: First encounter — Nayuta introduces herself on the ground; she rises as Roza starts speaking.
 const nayutaIntroName='那由多｜私は因果なき災厄　四天王が一人！\n茜色の　ナユタ！';
 const nayutaIntroRoza='ロザ｜すまんが最近のアニメはわからねーんだ。\n遊ぶなら友達と……浮いてる！';
 const nayutaIntroDemand='那由多｜レインとメイジ、二人とも動かないで。';
@@ -3869,8 +3869,9 @@ const nayutaIntroSurprise='那由多｜あれ？一人多い。　？？？';
 }
 function nayutaEntranceLift(row,age,reduced){
  const p=Math.max(0,Math.min(1,age/650));
- if(row===nayutaIntroName)return reduced?22:22*p*p*(3-2*p);
- if(row===nayutaIntroDemand||row===nayutaIntroSurprise||row===nayutaIntroRoza||row===nayutaIntroExtra)return reduced?22:22+1.5*Math.sin(age/180);
+ if(row===nayutaIntroName)return 0;
+ if(row===nayutaIntroRoza)return reduced?22:22*p*p*(3-2*p);
+ if(row===nayutaIntroDemand||row===nayutaIntroSurprise||row===nayutaIntroExtra)return reduced?22:22+1.5*Math.sin(age/180);
  if(row.startsWith('荒野｜那由多が炎を放とうとした瞬間'))return reduced?0:22*Math.max(0,1-age/380);
  return 0;
 }
@@ -5841,11 +5842,11 @@ function cast(t){
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
   if(farewellFlame&&n==='那由多')paintFarewellFoxFire(ctx,x+w/2,y+h-17,Math.min(w,112),Math.max(0,t-puppetStart),puppetMotion.matches);
-  const floating=nayutaEntrance&&n==='那由多',lift=floating?nayutaEntranceLift(entranceRow,Math.max(0,t-puppetStart),puppetMotion.matches):0;
+  const floating=nayutaEntrance&&entranceRow!==nayutaIntroName&&n==='那由多',lift=floating?nayutaEntranceLift(entranceRow,Math.max(0,t-puppetStart),puppetMotion.matches):0;
   if(floating){
    const fx=x+w/2,fy=y+h-17;
    ctx.save();ctx.fillStyle='rgba(10,5,10,.28)';ctx.beginPath();ctx.ellipse(fx,fy+1,18-lift/4,3,0,0,Math.PI*2);ctx.fill();
-   const entranceAge=Math.max(0,t-puppetStart),entranceBeat=entranceRow===nayutaIntroName?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroRoza||entranceRow===nayutaIntroExtra)?'hover':'fall';
+   const entranceAge=Math.max(0,t-puppetStart),entranceBeat=entranceRow===nayutaIntroRoza?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroExtra)?'hover':'fall';
    const entranceDrawn=window.GedouDedicatedDialogueCast?.drawNayutaEntrance?.(ctx,fx,fy-lift,w*dialogueWidth(n),(h-17)*dialogueHeight(n),{beat:entranceBeat,age:entranceAge,reduced:puppetMotion.matches});
    if(entranceDrawn){ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(storyMemoryText(n),fx,y+h-5,w-4);ctx.restore();ctx.restore();return;}
    if(lift>1){const phase=puppetMotion.matches?0:t/210,g=ctx.createRadialGradient(fx,fy-lift-8,1,fx,fy-lift-8,25);g.addColorStop(0,'rgba(248,128,48,.22)');g.addColorStop(1,'rgba(255,81,18,0)');ctx.fillStyle=g;ctx.fillRect(fx-25,fy-lift-33,50,50);
