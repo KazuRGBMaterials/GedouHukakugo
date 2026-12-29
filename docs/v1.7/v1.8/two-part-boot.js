@@ -3372,14 +3372,14 @@ const blueFollowupRows=new Set([
 {
  const c=data[8],anchor='ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……',at=c.events.indexOf(anchor)+1;
  if(at<1||c.events[at]!=='ジェシカ｜那由多、アリガトナ')throw Error('那由多の食卓イベント位置が見つかりません');
- const rows=['食卓｜ロザはレインのそばに座り直し、そっと水の入ったコップを置いた。','那由多｜……ロザ。レインのそばにいてあげて。','ロザ｜……ああ。','食卓｜那由多はそっとかんざしに触れ、台所へ戻った。'];
+ const rows=['食卓｜ロザはレインのそばに座り直し、そっと水の入ったコップを置いた。','那由多｜……ロザ。レインのそばにいてあげて。','ロザ｜……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。','食卓｜那由多はそっとかんざしに触れ、台所へ戻った。'];
  const remap=i=>i>=at?i+rows.length:i;
  c.rev30Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:29},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
  c.events.splice(at,0,...rows);
  c.origin.splice(at,0,...rows.map(()=>null));
- c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
+ c.directions.splice(at,0,...rows.map((_,j)=>window.GedouDirection.normalize(j===2?{expression:'neutral',facePortrait:'roza-base-1',visualOnly:false}:{expression:'neutral'})));
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
  rows.forEach((_,j)=>{c.timelineCast[at+j]=['レイン','ロザ','那由多','メイジ'];if(c.lateSources)c.lateSources[at+j]='author-20261227-D53';});
 }
@@ -4715,7 +4715,8 @@ function faceOf(who){
  const rescueNayutaId=identity==='那由多'&&state.c===8?(line==='ロザ……？'?'nayuta-more-3':line.startsWith('下がれるわけないでしょ！')?'nayuta-scene-6':''):'';
  const rescueNayutaFace=rescueNayutaId?window.GedouPortraitStudio?.spec(rescueNayutaId,identity):null;
  const wornMagePortrait=identity==='メイジ'&&finalMageWearStage(state.c,state.i)===2?finaleMageFace:null;
- const assigned=wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
+ const assigned=rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
