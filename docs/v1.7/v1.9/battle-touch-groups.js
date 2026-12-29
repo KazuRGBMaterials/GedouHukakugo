@@ -345,7 +345,9 @@ function organizeSecondaryControls(doc){
   if(!original)continue;
   const p=doc.createElement('button');p.type='button';p.textContent=label(id,original);
   p.addEventListener('click',()=>{if(!original.disabled&&!original.hidden){const parent=sheet.closest('dialog');if(parent?.open)parent.close();original.click();}});
-  pairs.push([original,p,id]);original.dataset.backCommand='true';section.append(p);
+  // Stance is a learned combat skill. Keep its primary control visible;
+  // the menu proxy is an additional way to reach the same gauge.
+  pairs.push([original,p,id]);if(id==='stance')delete original.dataset.backCommand;else original.dataset.backCommand='true';section.append(p);
  }
  const openMenu=main.querySelector('.battle-compact-tools button[aria-controls="battle-compact-sheet"]:not([aria-label="割り込み行動"])');
  if(openMenu){openMenu.textContent='メニュー';openMenu.setAttribute('aria-label','戦闘メニュー');}

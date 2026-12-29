@@ -1660,7 +1660,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=spread1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=stanceprimary1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -3071,12 +3071,24 @@ for (const [id, command] of Object.entries(COMMANDS)) {
 
 
 // One real-time gauge: only the three marked positions accept a stance change.
-const mageGaugeButton=document.createElement("button");mageGaugeButton.type="button";mageGaugeButton.id="mage-stance-open";mageGaugeButton.hidden=true;
+const mageGaugeButton=document.createElement("button");mageGaugeButton.type="button";mageGaugeButton.id="mage-stance-open";mageGaugeButton.dataset.roundIcon="stance";mageGaugeButton.hidden=true;
 const mageGaugeTitle=document.createElement("span");mageGaugeTitle.className="command-name";
 const mageGaugeMeta=document.createElement("small");
 mageGaugeButton.append(mageGaugeTitle,mageGaugeMeta);el("commands").append(mageGaugeButton);
 const mageGaugeStyle=document.createElement("style");mageGaugeStyle.textContent=`
 #mage-stance-open{border-color:#b7a88c;background:linear-gradient(150deg,#47372b,#233442);color:#fff0d0}
+/* The learned stance is a primary combat command, not only a menu command.
+   Preserve the 44px floating touch target and show the actual/queued stance. */
+body.battle-compact #battle-main #commands[data-round-mode="true"]>#mage-stance-open{
+ flex-direction:column;gap:1px;border-color:#c2aa77;color:#fff0c5;
+ background:rgba(48,38,25,.55);
+}
+body.battle-compact #battle-main #commands[data-round-mode="true"]>#mage-stance-open::before{
+ content:"構え";font:700 10px/1.05 system-ui,sans-serif;
+}
+body.battle-compact #battle-main #commands[data-round-mode="true"]>#mage-stance-open::after{
+ content:attr(data-stance-current);font:900 13px/1.05 system-ui,sans-serif;
+}
 #mage-stance-tap-layer{position:fixed;inset:0;z-index:5000;touch-action:none;background:#050a1233;overscroll-behavior:contain}
 #mage-stance-gauge{position:fixed;z-index:1;left:50%;top:45%;transform:translate(-50%,-50%);width:min(90vw,450px);padding:14px;background:#101928f5;border:2px solid #c8b898;border-radius:10px;box-shadow:0 8px 40px #000c;color:white;text-align:center;touch-action:manipulation}
 #mage-stance-gauge .stance-track{position:relative;height:40px;margin:20px 6px 10px;border:1px solid #bbb;background:#172130;border-radius:5px}
@@ -3097,13 +3109,15 @@ function closeMageGauge(resume=true){
 function refreshMageGauge(manual){
  const actor=battle[controlled],enabled=mageStanceEnabled(actorName(controlled),battle,controlled)&&!!actor?.hp&&!battle.grid?.finalBiteReady&&!openingTorrentLocked(battle)&&battle.phase!=="finished";
  mageGaugeButton.hidden=!enabled;mageGaugeButton.disabled=!enabled||!manual||!Object.keys(MAGE_STANCE_IDS).some(id=>canReserve(battle,controlled,id));
- const now=actor?.mageStance??0,planned=plannedMageStance(battle,controlled);mageGaugeTitle.textContent="構え："+mageStanceNames[now]+(planned!==now?" → "+mageStanceNames[planned]:"");
+ const now=actor?.mageStance??0,planned=plannedMageStance(battle,controlled),stanceLabel=mageStanceNames[now]+(planned!==now?"→"+mageStanceNames[planned]:"");
+ mageGaugeButton.dataset.stanceCurrent=stanceLabel;mageGaugeTitle.textContent="構え："+stanceLabel;
+ mageGaugeButton.setAttribute("aria-label",mageGaugeTitle.textContent+" 出力配分");
  mageGaugeMeta.textContent="目押し · 1枠 / ST1～2";
  mageGaugeButton.title="守：与・被ダメージ0.6倍／中：等倍／攻：1.5倍";
  if(mageGaugeSession&&(!enabled||!manual||cutinActive||mageGaugeSession.battle!==battle||mageGaugeSession.side!==controlled))closeMageGauge();
 }
 function openMageGauge(){
- if(mageGaugeSession||mageGaugeButton.disabled||cutinActive)return;
+ if(mageGaugeSession||mageGaugeButton.hidden||mageGaugeButton.disabled||cutinActive)return;
  const panel=document.createElement("section");panel.id="mage-stance-gauge";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","出力配分の目押し");
  const title=document.createElement("strong");title.textContent="出力配分";
  const track=document.createElement("div");track.className="stance-track";
