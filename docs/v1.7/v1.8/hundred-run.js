@@ -28,11 +28,11 @@ export function paintHundredTile(c,w=384,h=HUNDRED.height){
  for(let x=0;x<w;x+=96){c.strokeStyle='#291e3075';c.beginPath();c.moveTo(x,48);c.lineTo(x+15,100);c.lineTo(x-10,140);c.stroke();}
 }
 export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
- const r=HUNDRED,ghosts=[],sparks=[];let speed=0,heldLast=false,hits=0,kills=0,impactSound=0,windSound=0,finish=-1,flash=0;
+ const r=HUNDRED,ghosts=[],sparks=[];let speed=0,heldLast=false,hits=0,kills=0,impactSound=0,finish=-1,flash=0,shakeLeft=0,shakePower=0,shakeAge=0;
  const hitCooldown=new Map();
- function reset(){speed=0;heldLast=false;hits=0;kills=0;impactSound=0;windSound=0;finish=-1;flash=0;ghosts.length=0;sparks.length=0;hitCooldown.clear();}
+ function reset(){speed=0;heldLast=false;hits=0;kills=0;impactSound=0;finish=-1;flash=0;shakeLeft=0;shakePower=0;shakeAge=0;ghosts.length=0;sparks.length=0;hitCooldown.clear();}
  function effects(dt){
-  flash=Math.max(0,flash-dt);impactSound=Math.max(0,impactSound-dt);windSound=Math.max(0,windSound-dt);
+  flash=Math.max(0,flash-dt);impactSound=Math.max(0,impactSound-dt);shakeLeft=Math.max(0,shakeLeft-dt);shakeAge+=dt;if(!shakeLeft)shakePower=0;
   for(const e of ghosts){e.age+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.53,dt);e.vy*=Math.pow(.48,dt);}
   for(let i=ghosts.length-1;i>=0;i--)if(ghosts[i].age>=ghosts[i].duration)ghosts.splice(i,1);
   for(const p of sparks){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
@@ -41,10 +41,14 @@ export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
  }
  function step(player,dir,dt,held,enemies,combat,cursor){
   dt=clamp(dt,0,.05);effects(dt);
-  if(finish>=0){finish+=dt;player.moving=false;player.runwayGlideSpeed=0;if(finish>=1.15){finish=-2;onDone();}return true;}
+  if(finish>=0){finish+=dt;
+   // Do not stop at the goal line. Momentum is proportional to arrival speed, and the camera stays clamped to the map.
+   const distance=speed*dt;speed=Math.max(0,speed-650*dt);player.x=Math.min(r.width+180,player.x+distance);player.facing='E';
+   if(player.x>=r.width+180)speed=0;player.moving=speed>1;player.runwayGlideSpeed=speed;heldLast=player.moving;
+   if(finish>=1.15){finish=-2;speed=0;heldLast=false;player.moving=false;player.runwayGlideSpeed=0;onDone();}return true;}
   if(finish===-2)return true;
   if(!held){speed=0;heldLast=false;player.runwayGlideSpeed=0;return false;}
-  const was=heldLast;heldLast=true;if(!was)windSound=0;
+  heldLast=true;
   speed=Math.min(r.maxSpeed,speed+r.accel*dt);
   const ratio=speed/r.maxSpeed,old={x:player.x,y:player.y};
   player.x=Math.min(r.width-20,player.x+speed*dt);player.y=clamp(player.y+(Math.abs(dir.y)>.15?dir.y*245:0)*dt,64,r.height-64);
@@ -66,10 +70,11 @@ export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
    for(let j=0;j<8;j++){const a=(j-3.5)*.37,life=.18+(j%4)*.07;sparks.push({x:xx+15,y:yy-16,vx:Math.cos(a)*(220+ratio*1100),vy:Math.sin(a)*(160+ratio*400),life,total:life,color:j%3?'#ffaf4e':'#fff4c4'});}
    if(sparks.length>250)sparks.splice(0,sparks.length-250);
    flash=Math.max(flash,.075);
+   // Only an actual collision starts a damped kick, independent from movement/collision transforms.
+   shakeLeft=.18;shakeAge=0;shakePower=Math.max(shakePower,2.0+ratio*6.5);
    if(impactSound<=0){play(hits%3===0?'impact':hits%3===1?'hitSlash':'hitCharge');impactSound=.082;}
   }
   enemies.enemies=enemies.enemies.filter(e=>e.hp>0);
-  if(windSound<=0&&ratio>.12){play(ratio>.8?'hitCharge':'hitSlash');windSound=ratio>.8?.78:1.1;}
   for(let i=cursor;i<scene.route.length&&player.x>=scene.route[i][0];i++){
    onCheckpoint(i);if(i===scene.route.length-1){finish=0;play('impact');break;}
   }
@@ -99,5 +104,6 @@ export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
    if(flash>0){c.globalAlpha=flash/.075*.10;c.fillStyle='#fff5cc';c.fillRect(0,0,w,h);}c.restore();
   }
  }
- return {step,checkWalk,collect,draw,reset,defeat,snapshot:()=>({speed,hits,kills,ghosts:ghosts.length,finish,held:heldLast}),get speed(){return speed;}};
+ function screenShake(reduced=false){if(shakeLeft<=0||reduced)return {x:0,y:0};const a=shakePower*Math.pow(shakeLeft/.18,1.15);return {x:Math.cos(shakeAge*91)*a,y:Math.sin(shakeAge*117+.8)*a*.46};}
+ return {step,checkWalk,collect,draw,reset,defeat,screenShake,snapshot:()=>({speed,hits,kills,ghosts:ghosts.length,finish,held:heldLast,shake:shakeLeft}),get speed(){return speed;}};
 }
