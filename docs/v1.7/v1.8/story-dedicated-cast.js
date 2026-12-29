@@ -389,9 +389,9 @@
    {lean:.10,squash:.97,bob:0,step:-1},
    {lean:.06,squash:.99,bob:-2,step:1},
    {lean:.12,squash:.96,bob:0,step:0},
-   {lean:-.07,squash:.98,bob:0,arm:.58},
-   {lean:.12,squash:1,bob:-1,arm:-.72,extend:1.43},
-   {lean:.17,squash:.97,bob:0,arm:-1.28,extend:1.1},
+   {lean:-.07,squash:.98,bob:0,arm:-1.0},
+   {lean:.12,squash:1,bob:-1,arm:.7,extend:1.7},
+   {lean:.17,squash:.97,bob:0,arm:1.35,extend:1.12},
    {lean:0,squash:1,bob:0}
   ];
   const legs=[[[72,151],[96,151],[96,180],[92,207],[53,207],[53,187],[62,166]],[[100,151],[121,151],[132,181],[133,208],[96,208],[95,181]]];

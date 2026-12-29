@@ -5161,7 +5161,7 @@ function paintNanashiPebble(now){
   const elapsed=beat==='after'||reduced?NANA_THROW_MS:age;
   if(elapsed>=350){
    const q=Math.min(1,(elapsed-350)/390),bounce=Math.max(0,Math.min(1,(elapsed-740)/300));
-   const sx=q<1?rx+29+(nx-15-rx-29)*q:nx-15+13*bounce;
+   const sx=q<1?rx+34+(nx-15-rx-34)*q:nx-15+13*bounce;
    const sy=q<1?foot-69+53*q-31*Math.sin(Math.PI*q):foot-16+15*bounce-8*Math.sin(Math.PI*bounce);
    ctx.save();ctx.translate(sx,sy);ctx.rotate(q*4+bounce*3);ctx.fillStyle='#292b34';ctx.strokeStyle='#c3b9a5';ctx.lineWidth=.65;
    ctx.beginPath();ctx.moveTo(-2.7,-1);ctx.lineTo(-.7,-2.6);ctx.lineTo(2.6,-1.2);ctx.lineTo(2,1.8);ctx.lineTo(-1.4,2.5);ctx.closePath();ctx.fill();ctx.stroke();
