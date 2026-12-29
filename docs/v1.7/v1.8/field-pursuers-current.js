@@ -1,5 +1,5 @@
 /** Local FIELD enemies. No DOM, database, or renderer dependencies in the AI. */
-import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat-current.js?v=heroassist1229";
+import {FieldCombat,attackPacket,stepEnemyFire} from "./field-combat-current.js?v=hundreddash1229";
 import {canStand,clearRoute,nextWaypoint,patrolPoint,pursuitRadius} from "../v1.6.40/pursuit-routes.js?v=2";
 import {actorPathClear,settleActor} from "../v1.6.54/field-actor-collision.js?v=1";
 const postBody=b=>b.dash?{...b,airborne:true}:b;
@@ -26,14 +26,14 @@ function move(e,dx,dy,speed,dt,w,stopAtTarget=false,bodies=null){
  e.moving=Math.hypot(e.x-x,e.y-y)>.001;if(e.role&&e.moving)e.facing=facing(e.x-x,e.y-y);return e.moving;
 }
 export class FieldEnemies{
- constructor({sendAttack=()=>{},onDefeat=()=>{},onHit=()=>{},spawns=ENEMY_SPAWNS}={}){
-  this.sendAttack=sendAttack;this.onDefeat=onDefeat;this.onHit=onHit;this.spawns=spawns;this.active=true;this.reset();
+ constructor({sendAttack=()=>{},onDefeat=()=>{},onHit=()=>{},spawns=ENEMY_SPAWNS,bounds=null}={}){
+  this.bounds=bounds;this.sendAttack=sendAttack;this.onDefeat=onDefeat;this.onHit=onHit;this.spawns=spawns;this.active=true;this.reset();
  }
  reset(){
   this.fires=[];
   this.enemies=this.spawns.map(s=>{
    const e={...s,homeX:s.x,homeY:s.y,facing:"W",moving:false,aggro:false,cooldown:.35,windup:null,combo:0,nextSkill:0,dash:null,pose:null,noiseForm:!!s.dormant,phaseTimer:5+(s.x%4)*.5};
-   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;if(!e.rewarded){e.rewarded=true;this.onDefeat(e);}}},s.hp,{invulnerable:!!s.invulnerable,damagePerAttack:Number(s.assistDamage)||0,damageSource:'forgotten-hero',onHit:hit=>this.onHit({...hit,target:e.id})});
+   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;if(!e.rewarded){e.rewarded=true;this.onDefeat(e);}}},s.hp,{bounds:this.bounds,invulnerable:!!s.invulnerable,damagePerAttack:Number(s.assistDamage)||0,damageSource:'forgotten-hero',onHit:hit=>this.onHit({...hit,target:e.id})});
    e.combat.enable();return e;
   });
  }
@@ -54,7 +54,7 @@ export class FieldEnemies{
  }
  setActive(value){this.active=!!value;if(!this.active)this.fires=[];if(!this.active)for(const e of this.enemies){e.windup=null;e.dash=null;e.combat.effects=[];}}
  receive(detail,{source='',seq=0}={}){
-  const a=attackPacket(detail);if(!this.active||!a)return false;
+  const a=attackPacket(detail,this.bounds);if(!this.active||!a)return false;
   if(a.index===0){
    if(this.fires.length>=120)this.fires.shift();
    this.fires.push({...a,x:a.x+a.dx*24,y:a.y+a.dy*24,life:1.25,source,seq,hit:false});

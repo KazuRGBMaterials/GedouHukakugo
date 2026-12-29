@@ -11,10 +11,10 @@ export function fireDamage(radius=8){
  const r=Math.max(4.5,Math.min(22,Number(radius)||8));
  return Math.round(r<=8?6+(r-4.5)*4/3.5:10+(r-8)*20/14);
 }
-export function attackPacket(detail){
+export function attackPacket(detail,bounds=null){
  const index=detail?.index;
  if(!Number.isInteger(index)||index<0||index>3||!Number.isFinite(detail.x)||!Number.isFinite(detail.y))return null;
- if(detail.x<0||detail.x>1600||detail.y<0||detail.y>1000)return null;
+ if(detail.x<0||detail.x>(bounds?.width??1600)||detail.y<0||detail.y>(bounds?.height??1000))return null;
  const fallback=dirs[detail.facing]||dirs.S;
  let dx=Number.isFinite(detail.dx)?detail.dx:fallback[0],dy=Number.isFinite(detail.dy)?detail.dy:fallback[1];
  const length=Math.hypot(dx,dy);if(length<.01)return null;dx=Math.max(-1,Math.min(1,dx/length));dy=Math.max(-1,Math.min(1,dy/length));
@@ -31,7 +31,7 @@ function distanceToLine(px,py,x,y,dx,dy,len){
  return Math.hypot(px-x-t*dx,py-y-t*dy);
 }
 export class FieldCombat{
- constructor(onHp=()=>{},maxHp=100,{regenerate=false,onHit=()=>{},invulnerable=false,damagePerAttack=0,damageSource=null,blockDamage=null}={}){this.blockDamage=typeof blockDamage==='function'?blockDamage:null;this.invulnerable=invulnerable;this.damagePerAttack=damagePerAttack;this.damageSource=damageSource;this.onHp=onHp;this.onHit=onHit;this.regenerate=regenerate;this.regenTimer=0;this.maxHp=Math.max(1,Number(maxHp)||100);this.hp=this.maxHp;this.enabled=false;this.effects=[];this.peerHp={};this.flash=0;this.peerHits=new Map();this.impacts=[];this.knockback=null;this.fieldBarrier=createBarrier();}
+ constructor(onHp=()=>{},maxHp=100,{regenerate=false,onHit=()=>{},invulnerable=false,damagePerAttack=0,damageSource=null,blockDamage=null,bounds=null}={}){this.bounds=bounds;this.blockDamage=typeof blockDamage==='function'?blockDamage:null;this.invulnerable=invulnerable;this.damagePerAttack=damagePerAttack;this.damageSource=damageSource;this.onHp=onHp;this.onHit=onHit;this.regenerate=regenerate;this.regenTimer=0;this.maxHp=Math.max(1,Number(maxHp)||100);this.hp=this.maxHp;this.enabled=false;this.effects=[];this.peerHp={};this.flash=0;this.peerHits=new Map();this.impacts=[];this.knockback=null;this.fieldBarrier=createBarrier();}
  enable(){if(!this.enabled){this.enabled=true;this.reset();}}
  disable(){this.enabled=false;this.effects=[];this.peerHp={};this.peerHits.clear();this.impacts=[];this.reset();}
  reset(){this.fieldBarrier=createBarrier();this.regenTimer=0;this.hp=this.maxHp;this.flash=0;this.knockback=null;this.effects=[];this.impacts=[];this.onHp(this.hp);}
@@ -41,7 +41,7 @@ export class FieldCombat{
  }
  receive(detail,{visualOnly=false,source='',seq=0}={}){
   if(!this.enabled)return false;
-  const a=attackPacket(detail);if(!a)return false;
+  const a=attackPacket(detail,this.bounds);if(!a)return false;
   if(this.effects.length>=120)this.effects.shift();
   const x=a.x+(a.kind==="cast"&&a.index!==3?a.dx*24:0),y=a.y+(a.kind==="cast"&&a.index!==3?a.dy*24:0);
   const life=a.kind==="dive"?.185:a.kind==="land"?.30:[1.25,.42,LASER_DURATION,.44][a.index];
