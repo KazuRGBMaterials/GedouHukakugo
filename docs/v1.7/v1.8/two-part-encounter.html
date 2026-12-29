@@ -8203,6 +8203,19 @@ function bindBattleGrid({
   const playfield = document.getElementById("grid-playfield");
   const viewport = document.getElementById("grid-viewport");
   const cells = [];
+  let selectionPulse=null;
+  function showSelectionPulse(cell,kind){
+    if(!cell||!currentColumns||!currentRows)return;
+    selectionPulse?.remove();
+    const mark=document.createElement('span');
+    mark.className='grid-selection-pulse '+kind;mark.setAttribute('aria-hidden','true');
+    mark.style.left=((cell.position.x+.5)*100/currentColumns)+'%';
+    mark.style.top=((cell.position.y+.5)*100/currentRows)+'%';
+    mark.style.setProperty('--pulse-size',Math.max(20,Math.min(cell.button.offsetWidth,cell.button.offsetHeight)*.79)+'px');
+    playfield.append(mark);selectionPulse=mark;
+    const clear=()=>{mark.remove();if(selectionPulse===mark)selectionPulse=null;};
+    mark.addEventListener('animationend',clear,{once:true});setTimeout(clear,650);
+  }
   const feedback=document.getElementById("battle-input-notice");
   let timer=0,lastFailure="";
   const showMove=(message)=>{
@@ -8248,9 +8261,9 @@ function bindBattleGrid({
       button.replaceChildren(embers, coord, content, impactBadge);
       button.addEventListener("click", () => {
         if (cell.crew) onSelect(cell.crew);
-        else if (cell.target) onTarget(cell.target);
-        else if (cell.landing) onLanding(cell.landing);
-        else if(cell.move){if(onMove(cell.position))showMove(`${cell.label}へ${cell.move==="climb"?"跳び乗り":"移動"}を予約`);}
+        else if (cell.target) {showSelectionPulse(cell,'target');onTarget(cell.target);}
+        else if (cell.landing) {showSelectionPulse(cell,'move');onLanding(cell.landing);}
+        else if(cell.move){if(onMove(cell.position)){showSelectionPulse(cell,'move');showMove(`${cell.label}へ${cell.move==="climb"?"跳び乗り":"移動"}を予約`);}}
         else if(cell.blocked)showMove(cell.blocked);
       });
       cells.push(cell);
@@ -10431,4 +10444,14 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 <style>
 #battle-main .grid-layout.field-monitor-active.field-monitor-open-crop>#grid-viewport{border:0!important;border-radius:0!important;overflow:hidden!important;overflow:clip!important;position:relative;align-items:start!important}
 #battle-main .grid-layout.field-monitor-active.field-monitor-open-crop #grid-playfield{position:relative;align-self:start!important;top:calc(-1 * var(--monitor-crop-offset,0px));height:var(--monitor-full-board,100%)!important;max-height:none!important;min-height:var(--monitor-full-board,100%)!important}
+</style>
+
+<style>
+#grid-playfield>.grid-selection-pulse{position:absolute;z-index:20;pointer-events:none;width:var(--pulse-size,34px);height:var(--pulse-size,34px);border:2px solid currentColor;box-sizing:border-box;transform-origin:center;filter:drop-shadow(0 0 4px currentColor);animation:gedou-selection-pulse .46s ease-out both}
+#grid-playfield>.grid-selection-pulse.target{color:#ffcf76;border-radius:50%;box-shadow:0 0 0 2px #251020a6,inset 0 0 0 1px #fff9;--turn:0deg}
+#grid-playfield>.grid-selection-pulse.target::before,#grid-playfield>.grid-selection-pulse.target::after{content:"";position:absolute;inset:-6px;background:linear-gradient(currentColor,currentColor) center top/2px 8px no-repeat,linear-gradient(currentColor,currentColor) center bottom/2px 8px no-repeat}
+#grid-playfield>.grid-selection-pulse.target::after{transform:rotate(90deg)}
+#grid-playfield>.grid-selection-pulse.move{color:#87f4f2;border-radius:4px;--turn:45deg;background:radial-gradient(circle,currentColor 0 9%,transparent 12%);box-shadow:inset 0 0 0 2px #13344c70}
+@keyframes gedou-selection-pulse{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--turn)) scale(1.4)}27%{opacity:1;transform:translate(-50%,-50%) rotate(var(--turn)) scale(.93)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--turn)) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>

@@ -1,5 +1,5 @@
 import {canStand,clearRoute,nextWaypoint} from '../v1.6.40/pursuit-routes.js?v=2';
-import {anchorEnemySpawns} from './anchor-swarm.js?v=1';
+import {anchorEnemySpawns} from './anchor-swarm.js?v=anchormaze1229';
 // D28: optional, transient helper. No identity explanation or durable story flags.
 const NAME='勇者ああああ', QUESTION='私は時に忘れ去られたもの。助けがいるのか？', FAREWELL='私はここからは出られないんだ';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -15,7 +15,7 @@ export function createForgottenHero(scene,chapter,hero,preview,revisiting){
  const actor={...start,halfSize:12,facing:'S',moving:false,route:null};
  const object={id:'forgotten-hero',type:'actor',role:'npc',name:NAME,x:start.x-16,y:start.y-16,w:32,h:32,solid:false,dialogue:QUESTION,optionalTalk:true,forgottenHero:true};
  const enemySpawns=scene.anchorSwarm?anchorEnemySpawns(scene):[{x:224,y:480},{x:736,y:480}].filter(p=>canStand(p.x,p.y,15,world)&&distance(p,spawn)>150&&scene.targets.every(t=>distance(t,p)>150)).map((p,i)=>({...p,id:'forgotten-guard-'+i,type:'slash',label:'次元城の番兵',hp:36,halfSize:15,speed:106,xp:2,ink:'#aeb8d3'}));
- let recruited=false,unlocked=false,departed=false,farewell=false,attackLeft=0,cooldown=0,elapsed=0,seq=0;
+ let recruited=false,unlocked=false,departed=false,farewell=false,attackLeft=0,cooldown=0,coverCooldown=0,elapsed=0,seq=0,covered=0;
  function moveTo(p,dt,stop){
   const wp=nextWaypoint(actor,p,world,dt);actor.moving=false;if(!wp)return;
   const dx=wp.x-actor.x,dy=wp.y-actor.y,d=Math.hypot(dx,dy);if(d<1)return;
@@ -25,18 +25,24 @@ export function createForgottenHero(scene,chapter,hero,preview,revisiting){
  }
  return {
   object,enemySpawns,question:QUESTION,farewellLine:FAREWELL,
+  farewellDialogue:[{speaker:'メイジ',text:'恩に着る。あなたは何者なんだ？'},{speaker:NAME,text:'わからない。忘れてしまった。'},{speaker:NAME,text:FAREWELL}],
   get recruited(){return recruited},get farewell(){return farewell},get departed(){return departed},
   recruit(){if(!departed){recruited=true;unlocked=true}},
   // The side patrols are dormant until deliberately approached, or recruitment.
   // Straight passage up the centre does not wake them if declined or ignored.
   enemiesAwake(player,enemies){if(recruited||scene.anchorSwarm&&player.y<spawn.y-115||!scene.anchorSwarm&&enemies.some(e=>e.id?.startsWith('forgotten-guard-')&&distance(e,player)<120))unlocked=true;return unlocked;},
-  resetForRetry(){Object.assign(actor,{x:start.x,y:start.y,facing:'S',moving:false,route:null});unlocked=recruited;departed=false;farewell=false;attackLeft=0;cooldown=0;},
+  resetForRetry(){Object.assign(actor,{x:start.x,y:start.y,facing:'S',moving:false,route:null});unlocked=recruited;departed=false;farewell=false;attackLeft=0;cooldown=0;coverCooldown=0;covered=0;},
   anchorBlocked(enemies){if(!scene.anchorSwarm)return false;const goal=scene.targets[0];return (enemies?.enemies||[]).some(e=>e.hp>0&&!e.dormant&&!e.noiseForm&&!e.nonAttacking&&distance(e,goal)<165);},
   beginFarewell(player){if(!recruited||departed)return false;farewell=true;actor.moving=false;attackLeft=0;object.x=player.x-16;object.y=player.y-16;return true;},
   depart(){if(!farewell)return false;recruited=false;departed=true;farewell=false;return true;},
+  coverAttack(enemy,player,play){
+   if(!scene.anchorSwarm||!recruited||farewell||departed||!enemy||!player||player.downed||coverCooldown>0||distance(actor,player)>180||!clearRoute(actor.x,actor.y,player.x,player.y,5,world))return false;
+   // A nearby companion visibly intercepts a cast; walls still separate him from the player.
+   coverCooldown=.40;covered++;actor.facing=direction(enemy.x-actor.x,enemy.y-actor.y);attackLeft=Math.max(attackLeft,.14);play?.('hitSlash');return true;
+  },
   tick(dt,player,enemies,play){
    if(!recruited||farewell||departed||player.downed)return;
-   elapsed+=dt;attackLeft=Math.max(0,attackLeft-dt);cooldown=Math.max(0,cooldown-dt);
+   elapsed+=dt;attackLeft=Math.max(0,attackLeft-dt);cooldown=Math.max(0,cooldown-dt);coverCooldown=Math.max(0,coverCooldown-dt);
    const candidates=(enemies?.active?enemies.enemies:[]).filter(e=>e.hp>0&&!e.dormant&&!e.noiseForm&&distance(e,player)<(scene.anchorSwarm?340:200)&&distance(e,actor)<(scene.anchorSwarm?380:210)&&clearRoute(actor.x,actor.y,e.x,e.y,5,world)).sort((a,b)=>Number(!!a.nonAttacking)-Number(!!b.nonAttacking)||distance(actor,a)-distance(actor,b));
    const target=candidates[0];actor.moving=false;if(attackLeft>0)return;
    if(target&&distance(actor,player)<(scene.anchorSwarm?330:220)){
@@ -77,6 +83,6 @@ export function createForgottenHero(scene,chapter,hero,preview,revisiting){
    c.restore();
    if(attackLeft>0){const [dx,dy]=dirs[a.facing]||dirs.E;c.save();c.translate(a.x,a.y-18);c.rotate(Math.atan2(dy,dx));c.strokeStyle='#f9e5ac';c.lineWidth=5;c.beginPath();c.arc(7,0,scene.anchorSwarm?122:34,-.85,.85);c.stroke();c.restore();}
   },
-  snapshot(){return {recruited,departed,farewell,x:actor.x,y:actor.y,attackCount:seq,unlocked};}
+  snapshot(){return {recruited,departed,farewell,x:actor.x,y:actor.y,attackCount:seq,covered,unlocked};}
  };
 }

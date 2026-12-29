@@ -1,6 +1,20 @@
 import {canStand,clearRoute} from '../v1.6.40/pursuit-routes.js?v=2';
 const T=64,center=(x,y)=>({x:(x+.5)*T,y:(y+.5)*T}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rectangle=(type,x,y,w,h,solid=true)=>({type,x:x*T,y:y*T,w:w*T,h:h*T,solid});
+// Lay the partitions on tile boundaries. All existing actor centers remain intact.
+const partitionH=(y,x1,x2)=>({type:'wall',x:x1*T,y:y*T-12,w:(x2-x1)*T,h:24,solid:true});
+const partitionV=(x,y1,y2)=>({type:'wall',x:x*T-12,y:y1*T,w:24,h:(y2-y1)*T,solid:true});
+const anchorMazeWalls=()=>[
+ partitionH(12,2,8),partitionH(12,11,22),
+ partitionH(10,2,15),partitionH(10,18,22),
+ partitionH(8,2,5),partitionH(8,8,22),
+ partitionH(6,2,14),partitionH(6,17,22),
+ partitionH(4,2,10),partitionH(4,14,22),
+ partitionV(13,10,11),partitionV(11,8,9),
+ partitionV(9,6,7),partitionV(17,4,5),
+ partitionV(6,12,13),partitionV(19,12,13),
+ partitionV(4,10,11),partitionV(20,8,9)
+];
 export function prepareAnchorSwarm(scene){
  if(scene.name!=='次元城・係留区')return scene;
  const width=24*T,height=15*T,spawn=center(12,13),target={...center(12,3),type:'anchor',name:scene.targets[0]?.name||'アンカー基部'};
@@ -10,7 +24,7 @@ export function prepareAnchorSwarm(scene){
  rectangle('column',5,3,1,1),rectangle('column',18,3,1,1),rectangle('column',7,6,1,1),rectangle('column',16,6,1,1),
  rectangle('column',4,10,1,1),rectangle('column',19,10,1,1),
  rectangle('cable',3,5,4,2,false),rectangle('cable',17,5,4,2,false),rectangle('cable',8,9,3,1,false),rectangle('cable',14,9,3,1,false),
- rectangle('beam',3,12,2,1),rectangle('beam',19,12,2,1),rectangle('column',10,4,1,1),rectangle('column',14,4,1,1)
+ rectangle('beam',3,12,2,1),rectangle('beam',19,12,2,1),rectangle('column',10,4,1,1),rectangle('column',14,4,1,1),...anchorMazeWalls()
  ];
  return {...scene,anchorSwarm:true,width,height,spawn,objects,targets:[target],route:[[target.x,target.y]],paths:[{x:9*T,y:3*T,w:7*T,h:11*T},{x:2*T,y:7*T,w:20*T,h:4*T},{x:6*T,y:3*T,w:12*T,h:3*T}],enemies:[],world:{width,height,obstacles:objects.filter(o=>o.solid)}};
 }
