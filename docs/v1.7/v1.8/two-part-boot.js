@@ -3958,7 +3958,7 @@ const azureRoadView="レイン｜向こう側にも何かあるのだけど…�
 {
  const c=data[8],anchor='レイン｜……メイジ。あなたはあなたのままでいいのよ。',at=c.events.indexOf(anchor);
  if(at<0||c.events.lastIndexOf(anchor)!==at||c.events[at-1]!=='メイジ｜(私はレインから彼を奪ったのだな……)')throw Error('吏理の食卓会話位置が見つかりません');
- const rows=['レイン｜……吏理は吏理。メイジはメイジ。今なら、素直にそう思える……。\nあなたはあなたのままでいい。','レイン｜飲みすぎたわ……私、寝るわね……'];
+ const rows=['レイン｜……吏理は吏理。メイジはメイジ。\n今なら、素直にそう思える……。\nあなたはあなたのままでいい。','レイン｜飲みすぎたわ……私、寝るわね……'];
  const remap=i=>i>at?i+1:i;
  c.rev60Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:59},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
