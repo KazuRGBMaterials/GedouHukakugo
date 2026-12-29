@@ -4109,7 +4109,9 @@ const nanashiCheckStart='ロザ｜やったか……！？',nanashiCheckSneak='�
  const beforeRelease=find('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。');
  for(let i=arrival;i<beforeRelease;i++)c.timelineCast[i]=['メイジ','レイン','那由多','ロザ'];
  const protest=find('那由多｜下がれるわけないでしょ！ぶん殴ってやるんだから！');
- c.directions[protest]=window.GedouDirection.normalize({...c.directions[protest],facePortrait:'nayuta-scene-7'});
+ const discovery=find('那由多｜ロザ……？');
+ c.directions[discovery]=window.GedouDirection.normalize({...c.directions[discovery],facePortrait:'nayuta-more-3'});
+ c.directions[protest]=window.GedouDirection.normalize({...c.directions[protest],facePortrait:'nayuta-scene-6'});
  c.events[find('収容区｜那由多は黙り込んだ。メイジもまた、静かに怒っていた。')]='収容区｜那由多は黙り込んだ。';
  const emotion=find('メイジ｜……感情の昂りを覚えた。');
  c.events[emotion]='収容区｜メイジはこれまでにない感情の昂りを覚えた。';
@@ -4625,7 +4627,8 @@ function faceOf(who){
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
  const prisonerFace=identity==='ロザ'&&rozaCaptivityScene(state.c,state.i)?rozaCaptiveFace:null;
- const rescueNayutaFace=identity==='那由多'&&state.c===8&&line.startsWith('下がれるわけないでしょ！')?window.GedouPortraitStudio?.spec('nayuta-scene-7',identity):null;
+ const rescueNayutaId=identity==='那由多'&&state.c===8?(line==='ロザ……？'?'nayuta-more-3':line.startsWith('下がれるわけないでしょ！')?'nayuta-scene-6':''):'';
+ const rescueNayutaFace=rescueNayutaId?window.GedouPortraitStudio?.spec(rescueNayutaId,identity):null;
  const assigned=prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
