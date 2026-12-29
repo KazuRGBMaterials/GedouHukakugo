@@ -4051,7 +4051,7 @@ const nayutaFarewellRows=[
  for(const part of ['mage','rain'])routeRanges[part][14]=routeRanges[part][14].map(([a,b])=>[remap(a),remap(b)]);
 }
 // Author: Rain responds to the child's call before Nayuta introduces herself.
-const nayutaIntroIdentify='那由多｜メイジとレインだよね！',nayutaIntroRainReply='レイン｜レインは私よ。あなたは？\nこの辺り一人じゃ危ないわよ',nayutaIntroExtra='那由多｜おまけの人も、動かないでね。\n命までは取らないから。';
+const nayutaIntroIdentify='那由多｜メイジとレインだよね！',nayutaIntroRainReply='レイン｜レインは私よ。あなたは？\nこの辺り一人じゃ危ないわよ。',nayutaIntroExtra='那由多｜おまけの人も、動かないでね。\n命までは取らないから。';
 {
  const c=data[5],at=c.events.indexOf(nayutaIntroName),cast=['メイジ','ロザ','レイン','那由多'];
  if(at<0||c.events[at+1]!==nayutaIntroRoza||c.events[at+2]!==nayutaIntroDemand||c.events[at+3]!==nayutaIntroSurprise)throw Error('那由多の冒頭会話位置が見つかりません');
