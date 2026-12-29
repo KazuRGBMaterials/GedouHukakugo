@@ -457,3 +457,17 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
 .battle-color-guide{background:rgba(15,28,39,.66);box-shadow:0 1px 4px #0005;}
 .battle-color-guide svg text{paint-order:stroke;stroke:#08131a;stroke-width:.6px;stroke-linejoin:round}
 .battle-color-guide svg text[fill="#172333"]{stroke:none}
+
+/* A real gap around the press point: cards are absolutely positioned by
+   viewport geometry, never by a compact 3x3 grid under the finger. */
+.battle-gesture-wheel[data-spread="true"]{display:block;background:none;border:0;box-shadow:none;padding:0;border-radius:0;overflow:visible;pointer-events:none}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option{position:absolute;box-sizing:border-box;margin:0;min-width:0;min-height:0;max-width:none;max-height:none;pointer-events:none;background:rgba(31,53,67,.35);border:1px solid #91abc6a8}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-center{position:absolute;transform:translate(-50%,-50%);width:88px;min-height:35px;pointer-events:none;white-space:pre-line;font-size:10px}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option .gesture-wheel-icon{font-size:12px;gap:3px}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option .gesture-wheel-icon svg{width:19px;height:19px}
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="up"] [data-direction="up"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="down"] [data-direction="down"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="left"] [data-direction="left"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="right"] [data-direction="right"]{background:rgba(56,88,107,.48)}
+
+@media(hover:hover) and (pointer:fine){#commands>button.battle-gesture-group[data-face-key]::after{content:attr(data-face-key);position:absolute;right:4px;top:2px;font:700 9px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}}
