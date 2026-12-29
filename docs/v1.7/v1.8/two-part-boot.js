@@ -4150,6 +4150,12 @@ const childhoodGeoFace={src:new URL('./opening-assets/12.webp',document.baseURI)
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
  rows.forEach((_,j)=>{c.timelineCast[at+j]=['メイジ','レイン','ロザ','那由多','ジェシカ','パッツェ','ヘルオル'];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-helor-present';});
 }
+// Roza is exasperated here, not blushing.
+{
+ const c=data[10],at=c.events.indexOf('ロザ｜メイジお前やり過ぎだろ……辺り一面火の海じゃねーか！');
+ if(at<0)throw Error('ロザの火の海発言位置が見つかりません');
+ c.directions[at]=window.GedouDirection.normalize({...c.directions[at],expression:'neutral',facePortrait:'roza-anger-1'});
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
@@ -4473,7 +4479,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=roadplantfit1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=rushtall1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.8/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=roadplantfit1229')+'&t='+t+draft}return '../v1.8/two-part-encounter.html?grid=1&rev=rainvictory1229&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.8/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.8/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
