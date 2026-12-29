@@ -166,8 +166,38 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
  two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0){preference='list';try{win.localStorage.setItem(KEY,preference)}catch{}sync();}});
 
+ // The arrows point from the winning color to the color it defeats.
+ let briefChart=null,briefTimer=0;
+ function clearBriefChart(){if(briefTimer)win.clearTimeout(briefTimer);briefTimer=0;briefChart?.remove();briefChart=null;}
+ function showColorChart(wheel=null){
+  clearBriefChart();
+  const chart=doc.createElement('div');chart.className='battle-color-guide';
+  chart.setAttribute('role','img');chart.setAttribute('aria-label','三すくみ：黄は青に、青は赤に、赤は黄に有利');
+  chart.innerHTML='<svg viewBox="0 0 104 82" aria-hidden="true"><g fill="none" stroke="#f1f6fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M64 23L83 47m-10-3 10 3-1-10M70 62H34m7-6-7 6 7 6M23 47L40 23m-1 10 1-10-10 4"/></g><g stroke="#e9eff8" stroke-width="1"><circle cx="52" cy="14" r="12" fill="#f6ce48"/><circle cx="87" cy="62" r="12" fill="#267dcc"/><circle cx="17" cy="62" r="12" fill="#c83845"/></g><g font-family="system-ui,sans-serif" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="central"><text x="52" y="14" fill="#172333">黄</text><text x="87" y="62" fill="#fff">青</text><text x="17" y="62" fill="#fff">赤</text><text x="52" y="42" font-size="8.5" fill="#eff5ff">勝つ方向</text></g></svg>';
+  const dialog=commands.closest('dialog[open]');
+  (wheel||dialog||doc.body).append(chart);
+  const box=viewport?.getBoundingClientRect(),fallback=dialog?.getBoundingClientRect()||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight};
+  const bounds=box&&box.width>100&&box.height>80&&!dialog?box:fallback;
+  const width=win.innerHeight<400?82:98,height=Math.round(width*82/104);
+  const left=Math.max(4,bounds.left+5),top=Math.max(4,bounds.top+5),right=Math.max(left,Math.min(win.innerWidth-4,bounds.right-5)-width),bottom=Math.max(top,Math.min(win.innerHeight-4,bounds.bottom-5)-height);
+  const corners=[[left,top],[right,top],[left,bottom],[right,bottom]];
+  const obstruction=wheel?.getBoundingClientRect();
+  const lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;
+  const lessonBox=lesson&&!lesson.hidden?lesson.getBoundingClientRect():null;
+  const overlap=(x,y,r)=>r?Math.max(0,Math.min(x+width,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+height,r.bottom)-Math.max(y,r.top)):0;
+  corners.sort((a,b)=>(overlap(...a,obstruction)+2*overlap(...a,lessonBox))-(overlap(...b,obstruction)+2*overlap(...b,lessonBox)));
+  const [x,y]=corners[0];
+  Object.assign(chart.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+  if(!wheel){briefChart=chart;briefTimer=win.setTimeout(clearBriefChart,1600);}
+ }
+ for(const id of ['quick','heavy','fire']){
+  buttons.get(id)?.addEventListener('click',()=>showColorChart(),true);
+ }
+ for(const [id,b] of buttons){if(!['quick','heavy','fire'].includes(id))b.addEventListener('click',clearBriefChart,true);}
+ win.addEventListener('gedou-viewport-reset',clearBriefChart);
+ win.addEventListener('resize',clearBriefChart);
  function showWheel(group,x,y){
-  group.wheel?.remove();const live=routesFor(group.def,buttons);if(!live)return;
+  clearBriefChart();group.wheel?.remove();const live=routesFor(group.def,buttons);if(!live)return;
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const dialog=commands.closest('dialog[open]');const bounds=dialog?.getBoundingClientRect()||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight,width:win.innerWidth,height:win.innerHeight};
   const cw=Math.max(90,Math.min(252,bounds.width-10)),ch=Math.max(70,Math.min(186,bounds.height-10));
@@ -179,7 +209,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
    line.append(row,name);wheel.append(line);
   }
-  const parent=dialog||doc.body;parent.append(wheel);group.wheel=wheel;
+  const parent=dialog||doc.body;parent.append(wheel);group.wheel=wheel;if(group.def.key==='attack')showColorChart(wheel);
  }
  function displayName(b){return b.querySelector('.command-name')?.textContent?.trim()||b.firstElementChild?.textContent?.trim()||b.textContent.trim();}
  function shortName(name,id){const replacements={'通常攻撃':'攻撃','ジャンプ斬り':'跳斬','ジャンプ':'跳躍','力溜め':'溜め','バリア開放':'開放','バリア装置':'開放','緊急回避':'緊急','高域バリア':'高域','磁力引き寄せ':'引寄','磁力排斥':'排斥','コアショット':'コア','コアショット改':'コア','リップルレーザー':'波レーザー'};return replacements[name]||([...name].length>4?[...name].slice(0,3).join('')+'…':name);}

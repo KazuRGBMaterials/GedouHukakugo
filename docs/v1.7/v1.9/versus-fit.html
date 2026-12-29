@@ -133,7 +133,7 @@ function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v1.9/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=allbattle1230&t='+Date.now();
+ $('frame').src='../v1.9/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=triangle1230&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=start;$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -303,7 +303,7 @@ function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v1.9/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=allbattle1230&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v1.9/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=triangle1230&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 function cleanIntent(raw){
