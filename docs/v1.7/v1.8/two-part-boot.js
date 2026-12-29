@@ -4096,6 +4096,12 @@ const nanashiCheckStart='ロザ｜やったか……！？',nanashiCheckSneak='�
  const last=c.events.indexOf(nanashiCheckLast);
  for(let j=start;j<=last;j++){c.timelineCast[j]=['メイジ','ロザ','ナナシ'];if(c.corpusSources)c.corpusSources[j]='author-20261229-nanashi-pebble';}
 }
+// Roza is still held in the inner room; only the rescuers approach it.
+{
+ const c=data[8],at=c.events.indexOf('収容区｜監視兵を退けた一行は奥の部屋へ向かった。');
+ if(at<0||c.events[at+1]!=='収容区｜扉の向こうに、傷ついたロザの姿があった。')throw Error('収容区のロザ発見場面が見つかりません');
+ c.timelineCast[at]=['メイジ','レイン','那由多'];
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
