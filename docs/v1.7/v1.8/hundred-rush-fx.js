@@ -66,4 +66,5 @@ export function createHundredFriction(sound,win=window){
  }
  return {tick,stop,dispose(){stop();disposed=true;for(const a of bank)if(a.url)win.URL.revokeObjectURL(a.url);},snapshot(){return {played,active:active.size,last};}};
 }
+export function frictionWave(name){const s=SPECS.find(x=>x.name===name);if(!s)throw Error('Unknown friction effect');return wav(frictionPCM(s));}
 export const frictionSpecs=SPECS;

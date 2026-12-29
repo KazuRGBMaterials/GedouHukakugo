@@ -1,3 +1,4 @@
+import {frictionWave} from './hundred-rush-fx.js?v=hundredinertia1230b';
 import {bossScore,renderBossWave} from '../v1.4/battle-music.js';
 import {scoreNames,scoreFor,scoreURL} from '../v1.4/field-music.js';
 import {createBattleAudio,victoryFanfare} from '../v1.6.54/battle-audio.js';
@@ -56,6 +57,10 @@ for(const [file,label] of [['dash','ダッシュ'],['jump','ジャンプ'],['lan
 // Use the actual game sound engines (including the special finale cues) without loading their sound at startup.
 function effectButton(group,id,label,action){const b=document.createElement('button');b.textContent=label;b.dataset.effect=id;b.onclick=async()=>{const epoch=fxEpoch;try{await action(epoch);if(epoch===fxEpoch)describe('効果音：'+label)}catch(e){if(epoch===fxEpoch)describe('効果音再生失敗：'+e.message,true)}};$(group).append(b);}
 function fileEffect(path,scale=1){const a=new Audio(new URL(path,location.href));a.volume=seVolume()*scale;active.add(a);a.addEventListener('ended',()=>active.delete(a),{once:true});return a.play().catch(e=>{active.delete(a);throw e});}
+// Preview the same original PCM used by the live rush, respecting the SE volume.
+for(const [id,label] of [['creak','百の影・金属の軋み'],['rattle','百の影・ガガガッ'],['drill','百の影・ドリル状の摩擦'],['grind','百の影・重い摩擦'],['gigi','百の影・ギギッ']]){
+ effectButton('field-effects','hundred-friction-'+id,label,()=>{const key='hundred-friction-'+id;let url=generated.get(key);if(!url){url=wav(frictionWave(id));generated.set(key,url);}return fileEffect(url,.75);});
+}
 function preloadFinale(){if(window.GedouBattleDeps)return Promise.resolve(window.GedouBattleDeps);if(!finaleLoad)finaleLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./battle-deps.js?v=kanzashi1227';script.onload=()=>resolve(window.GedouBattleDeps);script.onerror=()=>{finaleLoad=null;reject(Error('決戦効果音を読み込めません'))};document.head.append(script)});return finaleLoad;}
 async function special(id,epoch){const dep=await preloadFinale();if(epoch!==fxEpoch)return;if(!finaleSe){finaleSe=dep.createFinaleAudio(new Audio(),{victoryEffect:victoryFanfare,nativeMusic:true});finaleSe.setVolume(seVolume());}await finaleSe.unlock();if(epoch===fxEpoch)finaleSe.play(id);}
 for(const [id,label] of [['finalStance','構える（ザッ）'],['burnReject','火に焚べる・拒否ブザー'],['burnCommit','火に焚べる・決定'],['sensoryStatic','聴覚喪失ノイズ']])effectButton('special-effects',id,label,epoch=>special(id,epoch));
