@@ -119,10 +119,17 @@ export function createAnchorAnomalies(scene){
    }
    else noise(c,a.x,a.y,t,true);
   }
-  c.save();c.font='11px sans-serif';c.textAlign='center';c.fillStyle='#e4ccff';c.shadowColor='#080010';c.shadowBlur=3;c.fillText(a.name,a.x,a.y-68);
+  c.save();c.font='11px sans-serif';c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle='#e4ccff';c.shadowColor='#080010';c.shadowBlur=3;
+  const nameY=a.y-68, nameTop=nameY-(c.measureText(a.name).actualBoundingBoxAscent||11);
+  c.fillText(a.name,a.x,nameY);
   if(a.name==='リトルシスター'&&player&&dist(a,player)<205){
-   const line=LITTLE_LINES[Math.floor(t/1.15)%LITTLE_LINES.length];c.font='13px sans-serif';const w=c.measureText(line).width+15;
-   c.fillStyle='rgba(22,16,39,.86)';c.fillRect(a.x-w/2,a.y-91,w,19);c.fillStyle='#f7e5ff';c.fillText(line,a.x,a.y-77);
+   // The spoken line may have non-Latin glyphs with different ascents and
+   // descenders. Measure it, and keep an actual gap above the name tag.
+   const line=LITTLE_LINES[Math.floor(t/1.15)%LITTLE_LINES.length];c.font='13px sans-serif';
+   const m=c.measureText(line),w=m.width+15,ascent=m.actualBoundingBoxAscent||13,descent=m.actualBoundingBoxDescent||4;
+   const bottom=nameTop-8, speechY=bottom-3-descent, height=ascent+descent+6;
+   c.fillStyle='rgba(22,16,39,.86)';c.fillRect(a.x-w/2,bottom-height,w,height);
+   c.fillStyle='#f7e5ff';c.fillText(line,a.x,speechY);
   }c.restore();
  }
  return {objects,collect(actorsOut,c,t,player){for(const a of actors)actorsOut.push({y:a.y,draw:()=>draw(c,a,t,player)});},snapshot(){return actors.map(a=>({name:a.name,x:a.x,y:a.y,hostile:false}));}};
