@@ -3194,12 +3194,13 @@ const ririOpening=reordered;
  // Only the four exact cinematic duplicates are hidden after the real cut plays.
  // The intervening memory-loss row remains visible, and old save indices stay intact.
  const skipFinalBiteNarration=(c,i)=>c===13&&state?.c===13&&state.finalBitePresented===true&&finalBiteMovedRows.has(data[c].events[i]);
- const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)))i++;return i;};
- const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)))i--;return i;};
+ const skipNayutaPreBattleNarration=(c,i)=>c===5&&data[c]?.events[i]==='荒野｜那由多が炎を放とうとした瞬間、レインの銃撃が出鼻をくじいた。レインはメイジとロザに目配せした。'&&data[c]?.events[i+1]?.startsWith('!那由多｜');
+ const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)))i++;return i;};
+ const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
-  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)&&!skipBlueFollowup(ch,i)?[[ch,i]]:[]));
+  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)&&!skipBlueFollowup(ch,i)&&!skipNayutaPreBattleNarration(ch,i)?[[ch,i]]:[]));
   return {number:Math.max(1,rows.findIndex(([ch,j])=>ch===c&&j===i)+1),total:rows.length};
  }
  if (data[11].events.at(-1)!=='敵｜死神を欺きやがった！'||data[14].events.length!==39||startGround()!==83||!data[14].events[25].includes('時空の狭間からの帰還'))throw Error('二部構成の境界が変更されています。');
@@ -5571,7 +5572,7 @@ function trialPick(g){
  $('trial-pick-nav').append(btn('章の冒頭から',()=>trialStart(g.part,startC,startI),true),btn('章選択へ',trialMenu));
  for(const c of g.chapters){
   data[c].events.forEach((l,i)=>{
-   if(!finaleVisible(g.part,c,i))return;
+   if(!finaleVisible(g.part,c,i)||skipNayutaPreBattleNarration(c,i))return;
    const image=scenes[c+'.'+i],previous=scenes[c+'.'+(i-1)];
    const kind={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]];
    if(!kind&&(!image||image===previous)&&i%5!==0)return;
@@ -5923,7 +5924,7 @@ function show(){
  // Old saves or direct trial entries inside the retired duplicate answer continue at the common conversation.
  while(skipBlueFollowup(state.c,state.i)){state.i++;state.point=0;}
  // Old saves and direct trial/editor entry on the retired row resume at the actual reply.
- if(skipHellorBarrierNarration(state.c,state.i)){state.i++;state.point=0;}
+ if(skipHellorBarrierNarration(state.c,state.i)||skipNayutaPreBattleNarration(state.c,state.i)){state.i++;state.point=0;}
   if(fullRun||rainRoute||trialMode){
  const part=routePart(),next=routeNext(part,state.c,state.i);
  if(next!==state.i){state.i=next;state.point=0;}
