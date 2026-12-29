@@ -379,3 +379,9 @@ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .bat
  }
  body.battle-compact #battle-main .battle-compact-belt:not([hidden]){max-height:29dvh}
 }
+
+/* Keep enough travel on both sides of the floating control for two consecutive
+   flicks, including a rightward second choice on a physical phone edge. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"][data-gesture-rows]{
+ right:clamp(42px,14vw,64px);max-width:calc(100% - clamp(52px,16vw,74px));
+}

@@ -62,7 +62,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  header.append(toggle);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
- function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.height>0)commands.style.setProperty('--floating-bottom',Math.max(48,Math.round(r.bottom-m.top-4))+'px');}
+ function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.height>0)commands.style.setProperty('--floating-bottom',Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64)))+'px');}
  function floatCommands(enabled){if(!main)return;const compact=doc.body.classList.contains('battle-compact');const snug=main.classList.contains('battle-snug'),sheet=doc.getElementById('battle-skill-sheet');const use=compact&&enabled;
  if(use){main.dataset.floatingCommands='true';if(commands.parentNode!==main){if(sheet?.open)sheet.close();main.append(commands);}positionFloat();}
  else{delete main.dataset.floatingCommands;if(snug&&sheet&&commands.parentNode!==sheet)sheet.append(commands);commands.style.removeProperty('--floating-bottom');}
