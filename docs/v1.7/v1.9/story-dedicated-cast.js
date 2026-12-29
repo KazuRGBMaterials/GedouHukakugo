@@ -28,8 +28,41 @@
   const k=Math.min(width/300,height/328);ctx.save();ctx.imageSmoothingEnabled=true;if(name==='音楽講師'){ctx.translate(cx*2,0);ctx.scale(-1,1);}ctx.drawImage(im,i*352,0,352,352,cx-176*k,feet-341*k,352*k,352*k);ctx.restore();return true;
  }
  const patzeFarewellBattle={file:'patze-farewell-battle-1229.webp'},patzeDownParty={file:'patze-exhausted-party-1229.webp'};
+ const patzeOutrage={file:'patze-mage-outrage-1230.png',cols:4,rows:2},patzeNina={file:'patze-nina-collection-1230.png',cols:4,rows:3},patzeManipulator={file:'patze-giant-manipulator-1230.png',cols:4,rows:1,whiteKey:true};
  const patzeEnemyPacks={giant:{file:'../../v1.6.54/sprite-art/recast-giant-arcane-machine.webp'},nameless:{file:'../../v1.6.54/sprite-art/nameless-redrawn-stand.webp'}};
- function warmPatzeFinale(){return [imageFor(patzeFarewellBattle),imageFor(patzeDownParty),...Object.values(patzeEnemyPacks).map(imageFor)];}
+ function warmPatzeFinale(){return [imageFor(patzeFarewellBattle),imageFor(patzeDownParty),imageFor(patzeOutrage),imageFor(patzeNina),imageFor(patzeManipulator),...Object.values(patzeEnemyPacks).map(imageFor)];}
+ // Center-based atlas playback with alpha-calibrated bounds. Each pose keeps the same relative scale.
+ function drawPatzeMotion(ctx,pack,index,cx,cy,size,flip=false,alpha=1){
+  const im=imageFor(pack),iw=im.naturalWidth,ih=im.naturalHeight;
+  if(iw<pack.cols*100||ih<pack.rows*100)return false;
+  if(!pack.motionBounds){
+   const canvas=document.createElement('canvas');canvas.width=iw;canvas.height=ih;
+   const p=canvas.getContext('2d',{willReadFrequently:true});p.drawImage(im,0,0);
+   const pixels=p.getImageData(0,0,iw,ih),rgba=pixels.data;
+   if(pack.whiteKey){
+    // Technical alpha key for this source atlas; do not erase the orange core or armor highlights.
+    for(let n=0;n<rgba.length;n+=4){
+     const min=Math.min(rgba[n],rgba[n+1],rgba[n+2]),max=Math.max(rgba[n],rgba[n+1],rgba[n+2]);
+     if(min>205&&max-min<22)rgba[n+3]=Math.round(rgba[n+3]*Math.max(0,Math.min(1,(234-min)/29)));
+    }
+    p.putImageData(pixels,0,0);pack.keyedCanvas=canvas;
+   }
+   pack.motionBounds=Array.from({length:pack.cols*pack.rows},(_,n)=>{
+    const x0=Math.round(n%pack.cols*iw/pack.cols),x1=Math.round((n%pack.cols+1)*iw/pack.cols);
+    const y0=Math.round(Math.floor(n/pack.cols)*ih/pack.rows),y1=Math.round((Math.floor(n/pack.cols)+1)*ih/pack.rows);
+    let l=x1,r=x0,t=y1,b=y0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(rgba[(y*iw+x)*4+3]>60){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    return l>r||t>b?{x:x0,y:y0,w:x1-x0,h:y1-y0}:{x:l,y:t,w:r-l+1,h:b-t+1};
+   });
+  }
+  const q=pack.motionBounds[index];if(!q)return false;
+  const poses=pack===patzeNina?pack.motionBounds.slice(8):pack.motionBounds;
+  const k=size/Math.max(...poses.map(p=>Math.max(p.w,p.h)));
+  ctx.save();ctx.translate(cx,cy);ctx.globalAlpha*=alpha;ctx.imageSmoothingEnabled=true;if(flip)ctx.scale(-1,1);
+  ctx.drawImage(pack.keyedCanvas||im,q.x,q.y,q.w,q.h,-q.w*k/2,-q.h*k/2,q.w*k,q.h*k);ctx.restore();return true;
+ }
+ function drawPatzeOutrage(ctx,index,cx,cy,size,flip=false,alpha=1){return drawPatzeMotion(ctx,index<8?patzeOutrage:patzeNina,index,cx,cy,size,flip,alpha);}
+ function drawPatzeManipulator(ctx,index,cx,cy,size){return drawPatzeMotion(ctx,patzeManipulator,index,cx,cy,size);}
  function drawPatzeFarewell(ctx,cx,feet,height,frame){
   const im=imageFor(patzeFarewellBattle);if(im.naturalWidth!==1024||im.naturalHeight!==256)return false;
   const k=height/190;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,Math.max(0,Math.min(3,frame))*256,0,256,256,cx-128*k,feet-236*k,256*k,256*k);ctx.restore();return true;
@@ -475,5 +508,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,drawPatzeOutrage,drawPatzeManipulator,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();

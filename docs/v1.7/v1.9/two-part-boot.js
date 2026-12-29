@@ -4169,7 +4169,17 @@ const patzeEndRows=Object.freeze({
  '戦場｜誰もすぐには言葉を発さなかった。メイジは小さなコアを掌に収めた。':'core'
 });
 function patzeEndBeat(ch,i){return ch===10?(patzeEndRows[data[ch]?.events[i]]||''):'';}
-const PATZE_SMILE_MS=1500,PATZE_LIGHT_MS=2700;
+const PATZE_SMILE_MS=1500,PATZE_LIGHT_MS=2700,PATZE_OUTRAGE_MS=15100;
+const PATZE_ANIM_MS=Object.freeze({smile:PATZE_SMILE_MS,light:PATZE_LIGHT_MS,exhausted:PATZE_OUTRAGE_MS});
+const patzeImpactTimes=[920,1400,1820,2400,2890,3380,3770,4210,4670];
+let patzeImpactVisit=null;
+function patzeOutrageCue(age){
+ if(!patzeImpactVisit||patzeImpactVisit.start!==puppetStart)patzeImpactVisit={start:puppetStart,played:new Set()};
+ if(!audible||document.hidden||ac?.state!=='running')return;
+ patzeImpactTimes.forEach((at,i)=>{
+  if(age>=at&&!patzeImpactVisit.played.has(i)){patzeImpactVisit.played.add(i);if(age-at<160)window.GedouStoryEffects.stomp(ac,ac.destination,i===6||i===7||i===8,i%4);}
+ });
+}
 // Four artist/teacher encounters in the liberal-arts recollection use distinct authored characters.
 const lecturerSlots=Object.freeze({'音楽講師':0,'俳諧講師':1,'身体表現の講師':2,'画家':3});
 {
@@ -4477,9 +4487,16 @@ function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
  const finale=active?patzeEndBeat(state.c,state.i):'';
- if(finale==='smile'||finale==='light'){
+ if(finale==='exhausted'){
+  const age=performance.now()-puppetStart,reduced=puppetMotion.matches,name=$('name'),say=$('say');
+  const threat=reduced||age>=6300&&age<9600;
+  const label=threat?'巨大な敵':'戦場',body=threat?'こいつ、不死身か？\nええい、粉微塵にしてやる！':age>=9600?'……':data[state.c].events[state.i].split('｜')[1];
+  if(name&&name.textContent!==label)name.textContent=label;
+  if(say&&say.textContent!==body){say.textContent=body;say.style.whiteSpace='pre-wrap';}
+ }
+ if(Object.hasOwn(PATZE_ANIM_MS,finale)){
   const advance=$('nav')?.querySelector('button:last-child');
-  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-puppetStart<(finale==='smile'?PATZE_SMILE_MS:PATZE_LIGHT_MS);
+  if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-puppetStart<PATZE_ANIM_MS[finale];
  }
  if(active&&state.c===13&&data[13].events[state.i]===kowloonLastStrikeLine){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<KOWLOON_STRIKE_MS;}
  const collapse=active?returnedMageBeat():'';
@@ -5537,11 +5554,37 @@ function paintFarewellFoxFire(ctx,cx,feet,width,age,reduced){
  for(let j=0;j<13;j++){const a=j*2.399+phase*.45,dy=(j*13+phase*11)%87,px=Math.sin(a)*(38+dy/5),py=-17-dy;ctx.fillStyle=j%3===0?'#fff2ad':'#ff9a43';ctx.beginPath();ctx.arc(px,py,j%3===0?1.6:1,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
+function patzeMageMotion(age){
+ const kf=[
+ [0,81,125,0],[480,145,119,0],[920,184,102,1],[1400,182,58,2],[1820,148,55,3],
+ [2110,201,78,1],[2400,157,112,4],[2630,198,75,1],[2890,155,55,3],[3100,201,76,2],
+ [3380,188,121,5],[3770,126,151,6],[3990,90,117,4],[4210,72,151,6],
+ [4400,55,132,6],[4670,58,147,7],[5100,63,146,7],[5450,66,134,6],[5850,86,112,0],[6300,164,108,0],[7900,164,110,0],[8420,143,132,6],[9050,100,142,6],[9500,63,146,7]];
+ let i=kf.findIndex(v=>v[0]>age);if(i<0)i=kf.length-1;if(i===0)i=1;
+ const a=kf[i-1],b=kf[i],q=Math.max(0,Math.min(1,(age-a[0])/(b[0]-a[0])));
+ // On contact change poses sharply, while the flight trajectory carries physical momentum.
+ return {x:a[1]+(b[1]-a[1])*q,y:a[2]+(b[2]-a[2])*q,frame:q<.42?a[3]:b[3]};
+}
+function paintPatzeDebris(age){
+ const hit=patzeImpactTimes.findLastIndex(at=>age>=at),elapsed=age-patzeImpactTimes[hit];
+ if(hit<0||elapsed>220)return;
+ const pose=patzeMageMotion(patzeImpactTimes[hit]),a=1-elapsed/220;
+ ctx.save();ctx.globalAlpha=a*.78;
+ for(let k=0;k<7;k++){
+  const theta=k*Math.PI*2/7+hit*.7,d=5+elapsed*.10;
+  ctx.strokeStyle=k%2?'#ffbb86':'#f7dda1';ctx.lineWidth=k%3===0?2:1;
+  ctx.beginPath();ctx.moveTo(pose.x+Math.cos(theta)*d,pose.y+Math.sin(theta)*d);
+  ctx.lineTo(pose.x+Math.cos(theta)*(d+8),pose.y+Math.sin(theta)*(d+8));ctx.stroke();
+ }
+ if(hit>=6){ctx.fillStyle='#c7b2a588';for(let k=0;k<9;k++){const dx=(k-4)*8*a;ctx.beginPath();ctx.ellipse(pose.x+dx,153-(k%3)*2,8+elapsed*.026,3+elapsed*.013,0,0,Math.PI*2);ctx.fill();}}
+ ctx.restore();
+}
 function paintPatzeFinale(t){
  if(mode!=='dialogue')return false;
  const beat=patzeEndBeat(state?.c,state?.i);if(!beat)return false;
  const cast=window.GedouDedicatedDialogueCast;if(!cast)return false;
- const age=Math.max(0,t-puppetStart),reduced=puppetMotion.matches,light=beat==='light',gone=['after','still','core'].includes(beat)||light&&(reduced||age>=2100);
+ const age=Math.max(0,t-puppetStart),reduced=puppetMotion.matches,light=beat==='light',outrage=beat==='exhausted',gone=['after','still','core'].includes(beat)||light&&(reduced||age>=2100);
+ if(outrage)cast.warmPatzeFinale?.();
  const lerp=(a,b,q)=>a+(b-a)*q,clamp01=x=>Math.max(0,Math.min(1,x));
  ctx.save();try{
   // Through smoky dusk the battlefield is nearly dark; the authentic enemy sprites occupy the far side.
@@ -5550,10 +5593,14 @@ function paintPatzeFinale(t){
   const ember=ctx.createRadialGradient(200,100,3,200,100,170);ember.addColorStop(0,'#bc3b2428');ember.addColorStop(1,'#08101c00');ctx.fillStyle=ember;ctx.fillRect(0,0,400,204);
   ctx.fillStyle='#24212a';ctx.beginPath();ctx.moveTo(0,124);ctx.lineTo(400,112);ctx.lineTo(400,204);ctx.lineTo(0,204);ctx.closePath();ctx.fill();
   for(let j=0;j<18;j++){const x=(j*71+7)%400,y=125+(j*31)%78;ctx.fillStyle=j%3===0?'#685454':'#38343c';ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x-1,y-3);ctx.lineTo(x+9,y-2);ctx.lineTo(x+11,y+1);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();}
-  cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,gone);
+  if(outrage&&!reduced&&age<4700){
+   const robotFrame=age<920?0:age<1400?1:age<1820?2:age<2110?1:age<2400?2:age<2630?1:age<2890?2:age<3380?1:3;
+   if(!cast.drawPatzeManipulator?.(ctx,robotFrame,202,70,162))cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,false);
+  }else cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,gone);
   for(const [x,y,k] of [[112,112,57],[288,108,56],[337,120,50]])cast.drawPatzeEnemy?.(ctx,'nameless',x,y,k,gone);
   if(!gone){
    let x=192,feet=151,frame=0;
+   if(outrage){x=151;feet=151;}
    if(beat==='smile'){
     frame=reduced?1:age<300?0:1; // finish facing the people she loves
    }else if(light){
@@ -5567,7 +5614,31 @@ function paintPatzeFinale(t){
    }
   }
   // None of the four allies can stand. Their own authored damaged bodies are anchored to the ground.
-  cast.drawPatzeDown?.(ctx,'メイジ',63,158,104,true);
+  if(outrage&&!reduced&&age<9500){
+   const p=patzeMageMotion(age);
+   if(cast.drawPatzeOutrage?.(ctx,p.frame,p.x,p.y,91)){patzeOutrageCue(age);paintPatzeDebris(age);}
+   else cast.drawPatzeDown?.(ctx,'メイジ',63,158,104,true);
+  }else cast.drawPatzeDown?.(ctx,'メイジ',63,158,104,true);
+  // The battered Mage comes back to shield Patze. The enemy charges its fictional energy ray,
+  // but the waiting shot is interrupted by Patze's next scene, not fired here.
+  if(outrage&&(reduced||age>=6300)){
+   const pulse=reduced?.7:.55+.16*Math.sin(age/100),charge=ctx.createRadialGradient(239,61,1,239,61,31);
+   charge.addColorStop(0,'rgba(255,255,222,.95)');charge.addColorStop(.22,'rgba(255,180,80,.75)');charge.addColorStop(1,'rgba(255,49,30,0)');
+   ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle=charge;ctx.fillRect(208,30,62,62);
+   ctx.strokeStyle='rgba(255,190,88,.57)';ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(239,61);ctx.lineTo(164,108);ctx.stroke();ctx.restore();
+  }
+  // Nina takes advantage of the confusion. Only the player sees the quiet action.
+  if(outrage&&(reduced||age>=9700)&&age<14500){
+   const n=reduced?7950:age-4100;
+   let nx=104,ny=128,frame=8,flip=false,opacity=1;
+   if(n<6800){nx=lerp(215,104,clamp01((n-5600)/1200));opacity=clamp01((n-5600)/250);}
+   else if(n<7700){frame=9;}
+   else if(n<8750){frame=10;}
+   else if(n<9450){frame=11;}
+   else {frame=8;flip=true;nx=lerp(104,215,clamp01((n-9450)/950));opacity=1-clamp01((n-10000)/400);}
+   cast.drawPatzeOutrage?.(ctx,frame,nx,ny,74,flip,opacity);
+  }
   cast.drawPatzeDown?.(ctx,'レイン',319,164,118,false);
   cast.drawPatzeDown?.(ctx,'ロザ',65,196,116,true);
   cast.drawPatzeDown?.(ctx,'那由多',321,197,108,false);
@@ -6569,7 +6640,7 @@ function show(){
   nav.insertBefore(skipPan,advance);
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
- if(state.c===10&&['smile','light'].includes(patzeEndBeat(state.c,state.i))&&!puppetMotion.matches)advance.disabled=true;
+ if(state.c===10&&Object.hasOwn(PATZE_ANIM_MS,patzeEndBeat(state.c,state.i))&&!puppetMotion.matches)advance.disabled=true;
  if(state.c===6&&[nanashiCheckSneak,nanashiCheckThrow].includes(l)&&!puppetMotion.matches)advance.disabled=true;
  if(state.c===4&&evacBeats.has(l)&&['threat','fright','shield','retreat','leave'].includes(evacBeats.get(l))&&!puppetMotion.matches){advance.disabled=true;setTimeout(()=>{if(advance.isConnected)advance.disabled=false},970);}
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }
