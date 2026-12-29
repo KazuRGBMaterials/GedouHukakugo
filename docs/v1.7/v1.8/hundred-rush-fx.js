@@ -68,3 +68,59 @@ export function createHundredFriction(sound,win=window){
 }
 export function frictionWave(name){const s=SPECS.find(x=>x.name===name);if(!s)throw Error('Unknown friction effect');return wav(frictionPCM(s));}
 export const frictionSpecs=SPECS;
+
+// Short, blunt "basu" collision: low body hit with a dry air snap, no long ringing.
+const IMPACTS=[
+ {name:'basu1',duration:.124,base:122,seed:781},
+ {name:'basu2',duration:.106,base:142,seed:1907},
+ {name:'basu3',duration:.142,base:102,seed:3461}
+];
+export function hundredImpactPCM(spec){
+ const out=new Float32Array(Math.round(RATE*spec.duration));let seed=spec.seed,low=0,mid=0,high=0,phase=0,peak=0;
+ for(let i=0;i<out.length;i++){
+  const t=i/RATE,u=t/spec.duration;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=seed/2147483648-1;
+  low+=.045*(n-low);mid+=.23*(n-mid);high+=.61*(n-high);
+  const hz=spec.base*(.48+.52*Math.exp(-t*33));phase+=TAU*hz/RATE;
+  const attack=Math.min(1,t/.0016),end=Math.min(1,(spec.duration-t)/.017);
+  const body=(Math.sin(phase)*.56+Math.sin(phase*2.08)*.18+low*.24)*Math.exp(-t*35);
+  const smack=(mid-low)*.85*Math.exp(-t*64)+(high-mid)*.46*Math.exp(-t*100);
+  const air=(n-mid)*.42*Math.exp(-Math.max(0,t-.011)*57)*Math.min(1,t/.012);
+  const sample=Math.tanh((body+smack+air)*1.65)*attack*end;
+  out[i]=sample;peak=Math.max(peak,Math.abs(sample));
+ }
+ for(let i=0;i<out.length;i++)out[i]*=.89/Math.max(.01,peak);
+ return out;
+}
+export function hundredImpactWave(name){const s=IMPACTS.find(x=>x.name===name);if(!s)throw Error('Unknown collision effect');return wav(hundredImpactPCM(s));}
+export function createHundredImpact(sound,win=window){
+ const bank=IMPACTS.map(spec=>({pcm:hundredImpactPCM(spec),ctx:null,buffer:null,url:null,media:null}));
+ const active=new Set(),timers=new Set();let count=0,next=0,nextMedia=0,disposed=false,lastContext=null;
+ function stop(){
+  for(const t of timers)win.clearTimeout(t);timers.clear();
+  for(const a of active)a.stop();active.clear();next=nextMedia=0;
+ }
+ function hit(ratio){
+  if(disposed||!sound.enabled||sound.sfxVolume<=0||win.document?.hidden)return;
+  const a=bank[count++%bank.length],power=clip(Number(ratio)||0,0,1),volume=.56+.28*power,rate=.93+.10*power+((count%3)-1)*.025;
+  try{
+   if(sound.ctx?.state==='running'&&sound.fxBus){
+    const ctx=sound.ctx;if(lastContext!==ctx){lastContext=ctx;next=0;}if(a.ctx!==ctx){a.buffer=ctx.createBuffer(1,a.pcm.length,RATE);a.buffer.copyToChannel(a.pcm,0);a.ctx=ctx;}
+    const at=Math.max(ctx.currentTime,next);next=at+.055;
+    const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=a.buffer;src.playbackRate.value=rate;gain.gain.value=volume;src.connect(gain);gain.connect(sound.fxBus);
+    const handle={stop:()=>{try{src.stop()}catch{}}};active.add(handle);src.onended=()=>{active.delete(handle);try{src.disconnect();gain.disconnect();}catch{}};src.start(at);return;
+   }
+  }catch(e){win.console?.warn('Hundred contact SE',e);}
+  try{
+   const now=win.performance?.now?.()??Date.now(),at=Math.max(now,nextMedia);nextMedia=at+55;
+   const run=()=>{
+    if(disposed||!sound.enabled||sound.sfxVolume<=0||win.document?.hidden)return;
+    if(!a.media){a.url=win.URL.createObjectURL(new win.Blob([wav(a.pcm)],{type:'audio/wav'}));a.media=new win.Audio(a.url);a.media.preload='auto';a.media.playsInline=true;}
+    const m=a.media.paused?a.media:a.media.cloneNode(true);m.currentTime=0;m.volume=clip(volume*sound.sfxVolume*.82,0,1);m.playbackRate=rate;
+    const handle={stop:()=>m.pause()};active.add(handle);m.addEventListener('ended',()=>active.delete(handle),{once:true});m.play()?.catch(()=>active.delete(handle));
+   };
+   if(at<=now)run();else{const id=win.setTimeout(()=>{timers.delete(id);run();},at-now);timers.add(id);}
+  }catch{}
+ }
+ return {hit,stop,dispose(){stop();disposed=true;for(const a of bank)if(a.url)win.URL.revokeObjectURL(a.url);},snapshot(){return {contacts:count,active:active.size,pending:timers.size};}};
+}
+export const hundredImpactSpecs=IMPACTS;

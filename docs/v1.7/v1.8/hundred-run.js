@@ -27,12 +27,12 @@ export function paintHundredTile(c,w=384,h=HUNDRED.height){
  c.strokeStyle='#ebbd8055';c.setLineDash([22,38]);c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.setLineDash([]);
  for(let x=0;x<w;x+=96){c.strokeStyle='#291e3075';c.beginPath();c.moveTo(x,48);c.lineTo(x+15,100);c.lineTo(x-10,140);c.stroke();}
 }
-export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
- const r=HUNDRED,ghosts=[],sparks=[];let speed=0,heldLast=false,hits=0,kills=0,impactSound=0,finish=-1,flash=0,shakeLeft=0,shakePower=0,shakeAge=0;
+export function createHundredRun(scene,{play,onImpact=()=>{},award,onCheckpoint,onDone}){
+ const r=HUNDRED,ghosts=[],sparks=[];let speed=0,heldLast=false,hits=0,kills=0,finish=-1,flash=0,shakeLeft=0,shakePower=0,shakeAge=0;
  const hitCooldown=new Map();
- function reset(){speed=0;heldLast=false;hits=0;kills=0;impactSound=0;finish=-1;flash=0;shakeLeft=0;shakePower=0;shakeAge=0;ghosts.length=0;sparks.length=0;hitCooldown.clear();}
+ function reset(){speed=0;heldLast=false;hits=0;kills=0;finish=-1;flash=0;shakeLeft=0;shakePower=0;shakeAge=0;ghosts.length=0;sparks.length=0;hitCooldown.clear();}
  function effects(dt){
-  flash=Math.max(0,flash-dt);impactSound=Math.max(0,impactSound-dt);shakeLeft=Math.max(0,shakeLeft-dt);shakeAge+=dt;if(!shakeLeft)shakePower=0;
+  flash=Math.max(0,flash-dt);shakeLeft=Math.max(0,shakeLeft-dt);shakeAge+=dt;if(!shakeLeft)shakePower=0;
   for(const e of ghosts){e.age+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.53,dt);e.vy*=Math.pow(.48,dt);}
   for(let i=ghosts.length-1;i>=0;i--)if(ghosts[i].age>=ghosts[i].duration)ghosts.splice(i,1);
   for(const p of sparks){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
@@ -72,7 +72,7 @@ export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
    flash=Math.max(flash,.075);
    // Only an actual collision starts a damped kick, independent from movement/collision transforms.
    shakeLeft=.18;shakeAge=0;shakePower=Math.max(shakePower,2.0+ratio*6.5);
-   if(impactSound<=0){play(hits%3===0?'impact':hits%3===1?'hitSlash':'hitCharge');impactSound=.082;}
+   onImpact(ratio);
   }
   enemies.enemies=enemies.enemies.filter(e=>e.hp>0);
   for(let i=cursor;i<scene.route.length&&player.x>=scene.route[i][0];i++){

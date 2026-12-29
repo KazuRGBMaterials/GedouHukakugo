@@ -1,4 +1,4 @@
-import {frictionWave} from './hundred-rush-fx.js?v=hundredinertia1230b';
+import {frictionWave,hundredImpactWave} from './hundred-rush-fx.js?v=hundredbasu1230';
 import {bossScore,renderBossWave} from '../v1.4/battle-music.js';
 import {scoreNames,scoreFor,scoreURL} from '../v1.4/field-music.js';
 import {createBattleAudio,victoryFanfare} from '../v1.6.54/battle-audio.js';
@@ -60,6 +60,9 @@ function fileEffect(path,scale=1){const a=new Audio(new URL(path,location.href))
 // Preview the same original PCM used by the live rush, respecting the SE volume.
 for(const [id,label] of [['creak','百の影・金属の軋み'],['rattle','百の影・ガガガッ'],['drill','百の影・ドリル状の摩擦'],['grind','百の影・重い摩擦'],['gigi','百の影・ギギッ']]){
  effectButton('field-effects','hundred-friction-'+id,label,()=>{const key='hundred-friction-'+id;let url=generated.get(key);if(!url){url=wav(frictionWave(id));generated.set(key,url);}return fileEffect(url,.75);});
+}
+for(const [id,label] of [['basu1','百の影・突撃衝突 バスッ①'],['basu2','百の影・突撃衝突 バスッ②'],['basu3','百の影・突撃衝突 バスッ③']]){
+ effectButton('field-effects','hundred-impact-'+id,label,()=>{const key='hundred-impact-'+id;let url=generated.get(key);if(!url){url=wav(hundredImpactWave(id));generated.set(key,url);}return fileEffect(url,.84);});
 }
 function preloadFinale(){if(window.GedouBattleDeps)return Promise.resolve(window.GedouBattleDeps);if(!finaleLoad)finaleLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./battle-deps.js?v=kanzashi1227';script.onload=()=>resolve(window.GedouBattleDeps);script.onerror=()=>{finaleLoad=null;reject(Error('決戦効果音を読み込めません'))};document.head.append(script)});return finaleLoad;}
 async function special(id,epoch){const dep=await preloadFinale();if(epoch!==fxEpoch)return;if(!finaleSe){finaleSe=dep.createFinaleAudio(new Audio(),{victoryEffect:victoryFanfare,nativeMusic:true});finaleSe.setVolume(seVolume());}await finaleSe.unlock();if(epoch===fxEpoch)finaleSe.play(id);}
