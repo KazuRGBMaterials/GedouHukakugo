@@ -1,0 +1,90 @@
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=6';
+import {drawRozaDive} from './roza-field-dive-current.js?v=1';
+import {drawBarrier} from './field-barrier.js?v=1';
+import {sharedSkills} from './versus-story-skills.js?v=5';
+import {createFieldBattleBodies} from '../v1.6.54/field-battle-bodies.js?v=3';
+import {createRainFieldBody} from './rain-bun-field.js?v=2';
+import {createFieldAuthored} from './field-authored-enemy.js?v=1';
+import {createFieldStoryBodies} from './field-story-bodies.js?v=1';
+import {fieldStature} from '../v1.6.54/field-stature.js?v=1';
+import {paintCinematicField} from '../v1.6.39/field-cinematic.js?v=1';
+import {drawCampaignGround} from '../v1.6.9/field-maps.js?v=1';
+const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true}),storyBodies=createFieldStoryBodies(window);
+export function makeFieldView(canvas,self,activeSide,scene=null){
+ const width=scene?.width||WIDTH,height=scene?.height||HEIGHT;canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d',{alpha:false});rain.ensure();authored.ensure();
+ const last={},warm=new Set();
+ let id=0,state=null,ground=null,mirror=null,mirrorField=null,lastEvent=0,lastTick=0;
+ // Replay only still-live recent effects. A late or skipped network snapshot must
+ // not start attacks from seconds ago, and host-confirmed projectile hits stop guest FX.
+ function mirrorFor(f){
+  if(!mirror||f.tick-lastTick>20){mirrorField={...f,p:{}};mirror=sharedSkills(mirrorField,{visualOnly:true});lastEvent=0;lastTick=Math.max(0,f.tick-20);}
+  mirrorField.p=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,{...p}]));
+  const recent=(f.storyEvents||[]).filter(e=>e.id>lastEvent).sort((a,b)=>a.id-b.id);
+  const play=e=>{lastEvent=Math.max(lastEvent,e.id);if(!mirrorField.p[e.side])return;
+    if(e.kind==='fireStop'){mirror.stopFire(e.side,e.castId);return;}
+    const p={...mirrorField.p[e.side],x:e.x,y:e.y};
+    if(e.kind==='land')mirror.land(e.side,e.d,p);else mirror.cast(e.side,e.kind,e.d,p,e.held||0,e.combo||1,e.id);
+  };
+  for(const e of recent.filter(e=>e.tick<=lastTick)){if(f.tick-e.tick<=20)play(e);else lastEvent=Math.max(lastEvent,e.id);}
+  for(let tick=lastTick+1;tick<=f.tick;tick++){
+    const row=recent.filter(e=>e.tick===tick);
+    for(const e of row)if(e.kind!=='fireStop')play(e);
+    mirror.step();
+    for(const e of row)if(e.kind==='fireStop')play(e);
+  }
+  lastTick=f.tick;return mirror;
+ }
+ if(scene){ground=document.createElement('canvas');ground.width=width;ground.height=height;const g=ground.getContext('2d');try{if(!paintCinematicField(g,scene))drawCampaignGround(g,scene)}catch{drawCampaignGround(g,scene)}}
+ function frame(ts){
+  if(!state)return;
+  const {field,roster}=state;const shared=getLocalSkills(field)||(field.storyEvents?mirrorFor(field):null);
+  if(ground)ctx.drawImage(ground,0,0);else{ctx.fillStyle='#16272b';ctx.fillRect(0,0,WIDTH,HEIGHT);
+  ctx.strokeStyle='#203638';ctx.lineWidth=1;
+  for(let x=20;x<WIDTH;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,HEIGHT);ctx.stroke();}
+  for(let y=20;y<HEIGHT;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WIDTH,y);ctx.stroke();}
+  ctx.strokeStyle='#627775';ctx.strokeRect(1,1,WIDTH-2,HEIGHT-2);
+  for(const [x,y,w,h] of (field.walls||WALLS)){ctx.fillStyle='#334950';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#748787';ctx.strokeRect(x+.5,y+.5,w-1,h-1);}}
+  for(const fx of field.effects||[]){
+   const angle=fx.d*Math.PI/4;
+   ctx.save();ctx.strokeStyle=fx.kind==='fan'?'#ff864e':fx.kind==='ring'?'#87e9ff':'#fff0bd';ctx.lineWidth=fx.kind==='beam'?8:3;
+   ctx.globalAlpha=.5+(fx.life/6);ctx.beginPath();
+   if(['beam','rush'].includes(fx.kind)){ctx.moveTo(fx.x,fx.y-10);ctx.lineTo(fx.x+Math.cos(angle)*fx.range,fx.y-10+Math.sin(angle)*fx.range);}
+   else ctx.arc(fx.x,fx.y-7,fx.range*.82,angle-(fx.kind==='ring'||fx.kind==='dive'?Math.PI:.68),angle+(fx.kind==='ring'||fx.kind==='dive'?Math.PI:.68));
+   ctx.stroke();ctx.restore();
+  }
+  for(const q of field.shots||[]){
+   ctx.fillStyle=q.kind==='shot'?'#fff7b0':q.kind==='fox'?'#82eaff':'#ff8946';ctx.beginPath();ctx.arc(q.x,q.y-12,q.kind==='shot'?3:6,0,Math.PI*2);ctx.fill();
+  }
+  shared?.draw(ctx,ts);
+  const chars=Object.entries(field.p).filter(([,p])=>p.hp>0).sort(([,a],[,b])=>a.y-b.y);
+  for(const [side,p] of chars){
+   const a=last[side]??={x:p.x,y:p.y};
+   a.x+=(p.x-a.x)*.28;a.y+=(p.y-a.y)*.28;
+   const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.diveTime?globalThis.GedouFieldProfile.jumpHeight*p.diveTime/globalThis.GedouFieldProfile.rozaDiveDuration:p.air?globalThis.GedouFieldProfile.jumpHeight*Math.sin((p.air/Math.ceil(globalThis.GedouFieldProfile.jumpSeconds/.1))*Math.PI):0;
+   const row=roster[side],own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
+   if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);storyBodies.ensure(p.character);}
+   ctx.save();ctx.fillStyle='#081216aa';ctx.beginPath();ctx.ellipse(x,y,18,6,0,0,Math.PI*2);ctx.fill();
+   if(own){ctx.strokeStyle='#ffe499';ctx.stroke();}
+   ctx.restore();
+   const w=scene?44:32,h=scene?62:45,left=x-w/2,top=y-h-jump;
+   if(!(shared?.drawActor(ctx,side,x,y,h,-jump)||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+        (p.character==='コロ'&&window.GedouKoroArt?.draw(ctx,x,y-jump,h*.62,{direction:p.face}))||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
+        bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
+        authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
+        window.GedouMobArt?.draw(p.character=== 'テストダミー'?'監視兵':p.character,p.face,pose,left,top,w,h,ctx))){
+    ctx.fillStyle=team;ctx.fillRect(x-8,y-30,16,20);ctx.fillRect(x-5,y-37,10,9);
+   }
+   if(p.character==='ロザ'&&p.diveTime>0){const angle=p.dive*Math.PI/4;drawRozaDive(ctx,{x,y},{dx:Math.cos(angle),dy:Math.sin(angle),height:jump,remaining:p.diveTime,duration:globalThis.GedouFieldProfile.rozaDiveDuration});}
+   if(p.character==='レイン')drawBarrier(ctx,x,y-jump,p.barrier);
+   const labelY=y-jump-Math.max(61,fieldStature(p.character)+11);
+   ctx.fillStyle='#081216';ctx.fillRect(x-24,labelY,48,5);
+   ctx.fillStyle=team;ctx.fillRect(x-23,labelY+1,46*p.hp/p.maxHp,3);
+   ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillStyle=own?'#ffe499':'#fff';
+   ctx.fillText(p.character+(p.barrier?.bp?' BP'+Math.ceil(p.barrier.bp):'')+(row.uid?'':' CPU'),x,labelY-4);
+  }
+  id=requestAnimationFrame(frame);
+ }
+ return {display(next){if(state?.round!==next.round){for(const k of Object.keys(last))delete last[k];mirror=null;mirrorField=null;lastEvent=0;}state=next;if(!id)id=requestAnimationFrame(frame);},
+ clear(){cancelAnimationFrame(id);id=0;state=null;}};
+}

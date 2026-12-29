@@ -1,0 +1,94 @@
+
+/* v1.9: actual CSS touch targets, no synthetic or widened hit-test events.
+   Keep the board and timeline layout; only the control region grows or scrolls. */
+@media (max-width:600px), (pointer:coarse), (max-height:530px) {
+ body.battle-compact #battle-main { --fit-command-target:46px; --touch-primary:46px; }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands,
+ body.battle-compact #battle-main .battle-skill-sheet #commands {
+   gap:4px;grid-auto-rows:var(--fit-command-target);
+   overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+   -webkit-overflow-scrolling:touch;align-content:start;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands>button,
+ body.battle-compact #battle-main .battle-skill-sheet #commands>button {
+   min-height:var(--fit-command-target);height:var(--fit-command-target);
+   box-sizing:border-box;padding:3px 2px;gap:2px;font-size:12px;line-height:1.12;
+   border-radius:5px;touch-action:manipulation;
+ }
+ body.battle-compact #battle-main #commands>button>.command-cost-compact {
+   font-size:9px;line-height:10px;
+ }
+ body.battle-compact #battle-main #commands>button>.command-name.has-charge-mark {
+   font-size:11px;line-height:1.15;
+ }
+ body.battle-compact #battle-main #commands>button[data-tight-command-name]>.command-name {
+   font-size:clamp(8px,2.6vw,12px);
+ }
+ @supports(font-size:1cqi){
+   body.battle-compact #battle-main #commands>button[data-tight-command-name]>.command-name{
+     font-size:min(12px,calc(100cqi / var(--command-name-glyphs,8.4)));
+   }
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+   height:auto;min-height:var(--touch-primary);gap:4px;align-items:stretch;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls>button,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>button{
+   min-height:var(--touch-primary);height:var(--touch-primary);min-width:44px;
+   padding:3px 5px;font-size:12px;line-height:1.15;touch-action:manipulation;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls>#start,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>#start{
+   font-size:14px;font-weight:750;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>.battle-skill-menu{
+   inline-size:auto;max-width:none;align-self:stretch;font-size:13px;
+ }
+ body.battle-compact #battle-main .battle-compact-sheet[open]{
+   overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands{
+   grid-template-columns:repeat(auto-fit,minmax(90px,1fr));height:auto;
+ }
+ body.battle-compact #battle-main .battle-compact-sheet>header button,
+ body.battle-compact #battle-main #interrupt-actions>button,
+ body.battle-compact #battle-main #interrupt-move>button{
+   min-height:44px;min-width:44px;touch-action:manipulation;
+ }
+ #battle-main :is(#commands,.controls,#interrupt-actions,#interrupt-move) button:active:not(:disabled){
+   filter:brightness(1.35);box-shadow:inset 0 0 0 2px #fff7;
+ }
+ @media (max-width:559px) and (min-height:336px) {
+   body.battle-compact #battle-main:not(.battle-snug)>#commands{
+     grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,var(--fit-command-target));
+     height:calc(2 * var(--fit-command-target) + 4px);max-height:calc(2 * var(--fit-command-target) + 4px);
+   }
+ }
+ @media(max-width:559px) and (min-height:201px) {
+   body.battle-compact #battle-main.battle-snug{
+     grid-template-rows:28px var(--touch-primary) 22px minmax(0,1fr) auto;
+   }
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     min-width:0;max-width:100%;height:var(--touch-primary);
+   }
+ }
+ @media (orientation:landscape) and (min-width:560px){
+   body.battle-compact #battle-main:not(.battle-snug)>#commands{
+     min-height:0;max-height:100%;overflow-y:auto;align-self:stretch;
+     grid-auto-rows:var(--fit-command-target);
+   }
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+     align-self:stretch;
+   }
+ }
+ /* Unusually short embedded panes retain reachable controls rather than
+    sacrificing the entire board. The skill sheet still uses 46px targets. */
+ @media (max-height:200px){
+   body.battle-compact #battle-main{--touch-primary:36px;}
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+   }
+ }
+}
