@@ -166,19 +166,19 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
  two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0){preference='list';try{win.localStorage.setItem(KEY,preference)}catch{}sync();}});
 
- // The arrows point from the winning color to the color it defeats.
+ // Each row reads from the color that wins this matchup to the color it defeats.
  let briefChart=null,briefTimer=0;
  function clearBriefChart(){if(briefTimer)win.clearTimeout(briefTimer);briefTimer=0;briefChart?.remove();briefChart=null;}
  function showColorChart(wheel=null){
   clearBriefChart();
   const chart=doc.createElement('div');chart.className='battle-color-guide';
   chart.setAttribute('role','img');chart.setAttribute('aria-label','三すくみ：黄は青に、青は赤に、赤は黄に有利');
-  chart.innerHTML='<svg viewBox="0 0 104 82" aria-hidden="true"><g fill="none" stroke="#f1f6fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M64 23L83 47m-10-3 10 3-1-10M70 62H34m7-6-7 6 7 6M23 47L40 23m-1 10 1-10-10 4"/></g><g stroke="#e9eff8" stroke-width="1"><circle cx="52" cy="14" r="12" fill="#f6ce48"/><circle cx="87" cy="62" r="12" fill="#267dcc"/><circle cx="17" cy="62" r="12" fill="#c83845"/></g><g font-family="system-ui,sans-serif" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="central"><text x="52" y="14" fill="#172333">黄</text><text x="87" y="62" fill="#fff">青</text><text x="17" y="62" fill="#fff">赤</text><text x="52" y="42" font-size="8.5" fill="#eff5ff">勝つ方向</text></g></svg>';
+  chart.innerHTML='<svg viewBox="0 0 116 100" aria-hidden="true"><g font-family="system-ui,sans-serif" font-weight="bold" text-anchor="middle" dominant-baseline="central"><text x="58" y="8" fill="#f4f7fc" font-size="10">技の相性</text><text x="31" y="21" fill="#f4f7fc" font-size="10">勝ち</text><text x="85" y="21" fill="#f4f7fc" font-size="10">負け</text><g stroke="#e9eff8" stroke-width="1"><rect x="15" y="28" width="32" height="20" rx="8" fill="#f6ce48"/><rect x="69" y="28" width="32" height="20" rx="8" fill="#267dcc"/><rect x="15" y="52" width="32" height="20" rx="8" fill="#267dcc"/><rect x="69" y="52" width="32" height="20" rx="8" fill="#c83845"/><rect x="15" y="76" width="32" height="20" rx="8" fill="#c83845"/><rect x="69" y="76" width="32" height="20" rx="8" fill="#f6ce48"/></g><g font-size="15"><text x="31" y="38" fill="#172333">黄</text><text x="85" y="38" fill="#fff">青</text><text x="31" y="62" fill="#fff">青</text><text x="85" y="62" fill="#fff">赤</text><text x="31" y="86" fill="#fff">赤</text><text x="85" y="86" fill="#172333">黄</text></g><g font-size="19" fill="#fff"><text x="58" y="38">›</text><text x="58" y="62">›</text><text x="58" y="86">›</text></g></g></svg>';
   const dialog=commands.closest('dialog[open]');
   (wheel||dialog||doc.body).append(chart);
   const box=viewport?.getBoundingClientRect(),fallback=dialog?.getBoundingClientRect()||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight};
   const bounds=box&&box.width>100&&box.height>80&&!dialog?box:fallback;
-  const width=win.innerHeight<400?82:98,height=Math.round(width*82/104);
+  const width=win.innerHeight<400?92:112,height=Math.round(width*100/116);
   const left=Math.max(4,bounds.left+5),top=Math.max(4,bounds.top+5),right=Math.max(left,Math.min(win.innerWidth-4,bounds.right-5)-width),bottom=Math.max(top,Math.min(win.innerHeight-4,bounds.bottom-5)-height);
   const corners=[[left,top],[right,top],[left,bottom],[right,bottom]];
   const obstruction=wheel?.getBoundingClientRect();

@@ -426,3 +426,34 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-r
 /* Contextual, non-interactive color matchup reminder; no layout row is added. */
 .battle-color-guide{position:fixed;z-index:2147483645;display:block;box-sizing:border-box;padding:2px;border:1px solid #a5b7c4aa;background:#14232ddd;border-radius:9px;pointer-events:none;user-select:none;box-shadow:0 2px 8px #0006}
 .battle-color-guide svg{width:100%;height:100%;display:block;pointer-events:none}
+
+/* Keep the art visible through every floating combat command and opened wheel.
+   The background, not the text/icon opacity, is what changes. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button,
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button:is(.battle-gesture-group,[data-round-icon]){
+ background:rgba(20,36,48,.36);box-shadow:0 1px 3px #0004;
+ border-color:#a8c5d6b3;text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button[data-gesture-pressed="true"]{
+ background:rgba(32,57,75,.48);
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button>.battle-round-icon{
+ filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000);
+}
+.battle-gesture-wheel{
+ background:rgba(20,39,50,.24);border-color:#b7d7eaa0;box-shadow:0 3px 10px #0003;
+}
+.gesture-wheel-option{background:rgba(31,53,67,.34);border-color:#8ba9bb88;}
+.gesture-wheel-name,.gesture-wheel-center,.gesture-wheel-icon{
+ text-shadow:0 1px 2px #000,0 0 3px #000,0 0 4px #000;
+}
+.gesture-wheel-icon svg{filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000)}
+.battle-gesture-wheel[data-gesture-preview="up"] [data-direction="up"],
+.battle-gesture-wheel[data-gesture-preview="down"] [data-direction="down"],
+.battle-gesture-wheel[data-gesture-preview="left"] [data-direction="left"],
+.battle-gesture-wheel[data-gesture-preview="right"] [data-direction="right"]{
+ background:rgba(56,88,107,.48);filter:none;
+}
+.battle-color-guide{background:rgba(15,28,39,.66);box-shadow:0 1px 4px #0005;}
+.battle-color-guide svg text{paint-order:stroke;stroke:#08131a;stroke-width:.6px;stroke-linejoin:round}
+.battle-color-guide svg text[fill="#172333"]{stroke:none}
