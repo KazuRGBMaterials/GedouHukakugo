@@ -1,12 +1,12 @@
 // Hundred Shadows: deterministic long-corridor encounter. No extra assets or oversized canvas.
-export const HUNDRED=Object.freeze({width:30000,height:352,center:176,maxSpeed:1800,accel:640,count:100});
+export const HUNDRED=Object.freeze({width:60000,height:352,center:176,maxSpeed:1800,accel:640,count:300});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function prepareHundred(scene,goals){
- const r=HUNDRED,route=[8000,15500,23200,29550].map(x=>[x,r.center]);
+ const r=HUNDRED,route=[15500,30500,45500,59550].map(x=>[x,r.center]);
  const obstacles=[];const spawns=[];
- // 25 closely spaced formations (4 enemies each); exact 100 unique physical enemies.
- for(let wave=0;wave<25;wave++)for(let lane=0;lane<4;lane++){
-  const n=wave*4+lane,x=1800+wave*1080+(lane%2)*76,y=r.center+[-78,-26,26,78][lane]+((wave%3)-1)*6;
+ // 75 closely spaced formations (4 enemies each); exact 300 physical enemies.
+ for(let wave=0;wave<75;wave++)for(let lane=0;lane<4;lane++){
+  const n=wave*4+lane,x=1400+wave*770+(lane%2)*76,y=r.center+[-66,-20,20,66][lane]+((wave%3)-1)*6;
   const type=(wave+lane)%4===0?'fire':'slash';
   spawns.push({id:'hundred-'+n,type,label:'災厄部隊',visualName:'ネームレス',x,y,hp:48+(n%4)*8,halfSize:15,speed:105+(n%3)*18,renderSize:1.05,hundredShadow:true,xp:2});
  }
@@ -39,14 +39,16 @@ export function createHundredRun(scene,{play,award,onCheckpoint,onDone}){
   const was=heldLast;heldLast=true;if(!was)windSound=0;
   speed=Math.min(r.maxSpeed,speed+r.accel*dt);
   const ratio=speed/r.maxSpeed,old={x:player.x,y:player.y};
-  player.x=Math.min(r.width-20,player.x+speed*dt);player.y=clamp(player.y+(Math.abs(dir.y)>.15?dir.y*150:0)*dt,64,r.height-64);
+  player.x=Math.min(r.width-20,player.x+speed*dt);player.y=clamp(player.y+(Math.abs(dir.y)>.15?dir.y*245:0)*dt,64,r.height-64);
   player.facing='E';player.moving=player.x>old.x;player.runwayGlideSpeed=speed;
   // Swept segment: at 1800px/s a low frame rate still cannot tunnel through a target.
-  const radius=35+ratio*110;
+  const vx0=player.x-old.x,vy0=player.y-old.y,length2=vx0*vx0+vy0*vy0;
   for(const e of enemies.enemies){
-   if(e.hp<=0||hitCooldown.has(e.id)||e.x<old.x-radius||e.x>player.x+radius)continue;
-   const f=clamp((e.x-old.x)/Math.max(1,player.x-old.x),0,1),xx=old.x+(player.x-old.x)*f,yy=old.y+(player.y-old.y)*f;
-   if(Math.hypot(e.x-xx,e.y-yy)>radius+(e.halfSize||15))continue;
+   // Speed affects damage/knockback, never the hitbox. Actual body contact only.
+   const contact=(player.halfSize||15)+(e.halfSize||15);
+   if(e.hp<=0||hitCooldown.has(e.id)||e.x<old.x-contact||e.x>player.x+contact)continue;
+   const f=length2>0?clamp(((e.x-old.x)*vx0+(e.y-old.y)*vy0)/length2,0,1):0,xx=old.x+vx0*f,yy=old.y+vy0*f;
+   if(Math.hypot(e.x-xx,e.y-yy)>contact)continue;
    const damage=Math.min(e.hp,Math.max(1,Math.round(170*ratio)));hits++;hitCooldown.set(e.id,.35);
    e.hundredChargeHit=true;e.combat.hp=Math.max(0,e.hp-damage);e.combat.regenTimer=0;e.combat.flash=.24;e.combat.onHp(e.combat.hp);e.hundredChargeHit=false;
    const sign=e.y>=player.y?1:-1,vy=sign*(90+ratio*310),vx=300+ratio*1700;
