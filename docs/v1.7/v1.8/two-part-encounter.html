@@ -7217,7 +7217,11 @@ function finishAction(actor, action, tick) {
 
 function resolveGridClashes(battle, sides, attacks, actions) {
   const stopped = new Set();
-  const wins = new Map(),centaurPairs=[];
+  const wins = new Map(), candidates=new Map(),centaurPairs=[];
+  const recordWin=(side,other)=>{
+    if(!candidates.has(side))candidates.set(side,new Set());
+    candidates.get(side).add(other);
+  };
   if(centaurRules)for(const side of sides){
     const a=attacks.get(side);
     if(actorName(side)!=="メイジ"||a?.command?.area!=="mageRush")continue;
@@ -7228,33 +7232,63 @@ function resolveGridClashes(battle, sides, attacks, actions) {
       const start=battle.grid[other],end=jumpLanding(battle,other,targetFor(battle,other,actions[other].targetSide,start,!!actions[other].targetWasFallen),start,actions[other].landing,actions[other].manualLanding);
       if(!centaurRules.collision(from,to,start,end,mageRushPath(from,to),mageRushPath(start,end)))continue;
       if(!a.targets.includes(other))a.targets.push(other);
-      stopped.add(other);wins.set(side,wins.get(side)??new Set());wins.get(side).add(other);
+      recordWin(side,other);
       centaurPairs.push({side,other,tick:battle.tick});
     }
   }
+  // A combatant striking an opponent at the same impact slot contests the
+  // opponent's *entire* technique, even when it is aimed at another teammate.
+  // The winner must actually reach that opponent; same-time off-range attacks
+  // and commands with no winning colour/level relation never cancel anything.
   for (const [index, side] of sides.entries()) {
-    const a = attacks.get(side);
-    if (!a) continue;
-    for (const other of sides.slice(index + 1)) {
-      const b = attacks.get(other);
-      if (centaurPairs.some(p=>p.side===side&&p.other===other||p.side===other&&p.other===side))continue;
-      if (!a.targets.includes(other) || !b?.targets.includes(side)) continue;
-      if (winsClash(a.command, b.command)) {
-        stopped.add(other);
-        wins.set(side, wins.get(side) ?? new Set());
-        wins.get(side).add(other);
-      } else if (winsClash(b.command, a.command)) {
-        stopped.add(side);
-        wins.set(other, wins.get(other) ?? new Set());
-        wins.get(other).add(side);
-      }
+    const a=attacks.get(side);
+    if(!a)continue;
+    for(const other of sides.slice(index+1)){
+      const b=attacks.get(other);
+      if(!b||!opposingSides(battle,side).includes(other))continue;
+      if(centaurPairs.some(p=>p.side===side&&p.other===other||p.side===other&&p.other===side))continue;
+      if(a.targets.includes(other)&&winsClash(a.command,b.command))recordWin(side,other);
+      else if(b.targets.includes(side)&&winsClash(b.command,a.command))recordWin(other,side);
     }
   }
-  for (const side of stopped) actions[side].status = "stopped";
-  for (const [side, targets] of wins) {
-    if (!stopped.has(side)) event(battle, `${fighterName(battle, side)}が${[...targets].map(id => fighterName(battle,id)).join("と")}の技を${tachibanaDuel&&side==="enemy"?"技量差で":""}潰した。`);
+  // A stopped attack never cancels a third attack. Resolve uncontested winners
+  // first, independently of combatant iteration order. A true closed cycle
+  // (three simultaneous mutually winning techniques) is a simultaneous failure.
+  const live=new Set(attacks.keys());
+  while(live.size){
+    const incoming=new Set();
+    for(const [from,tos] of candidates)if(live.has(from))for(const to of tos)if(live.has(to))incoming.add(to);
+    const roots=[...live].filter(id=>!incoming.has(id));
+    if(roots.length){
+      for(const from of roots){
+        const defeated=[...(candidates.get(from)??[])].filter(to=>live.has(to));
+        if(defeated.length)wins.set(from,new Set(defeated));
+        for(const to of defeated)stopped.add(to);
+      }
+      for(const from of roots)live.delete(from);
+      for(const to of stopped)live.delete(to);
+      continue;
+    }
+    const reaches=(from,target,seen=new Set())=>{
+      if(seen.has(from))return false;seen.add(from);
+      for(const next of candidates.get(from)??[])if(live.has(next)&&(next===target||reaches(next,target,seen)))return true;
+      return false;
+    };
+    const cycle=[...live].filter(id=>reaches(id,id));
+    if(!cycle.length)break;
+    for(const id of cycle){stopped.add(id);live.delete(id);}
+    event(battle,"技が同時にかち合い、互いに発動できなかった。");
   }
-  battle.grid.centaurClashes=centaurPairs.filter(p=>!stopped.has(p.side));
+  // Mark the losing reservation before producing hits, landings, embers, or
+  // other attack-release effects; no target (including allies) receives them.
+  for(const side of stopped)actions[side].status="stopped";
+  for(const [side,targets] of wins){
+    const protectedIds=new Set();
+    for(const loser of targets)for(const target of attacks.get(loser)?.targets??[])if(target!==side)protectedIds.add(target);
+    const protection=protectedIds.size?"（"+[...protectedIds].map(id=>fighterName(battle,id)).join("・")+"への攻撃も不発）":"（発動失敗）";
+    event(battle,`${fighterName(battle,side)}が${[...targets].map(id=>fighterName(battle,id)).join("と")}の技を${typeof tachibanaDuel!=="undefined"&&tachibanaDuel&&side==="enemy"?"技量差で":""}潰した。${protection}`);
+  }
+  battle.grid.centaurClashes=centaurPairs.filter(p=>wins.get(p.side)?.has(p.other));
   return { stopped, wins };
 }
 
