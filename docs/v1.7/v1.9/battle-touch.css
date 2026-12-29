@@ -385,3 +385,30 @@ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .bat
 body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"][data-gesture-rows]{
  right:clamp(42px,14vw,64px);max-width:calc(100% - clamp(52px,16vw,74px));
 }
+
+/* A single shared time axis: faces mark actions and move left as time passes.
+   The original full per-person rail remains one tap away. */
+body.battle-compact #battle-main .battle-compact-belt[data-face-belt-mode]{
+ position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) 27px!important;
+ align-items:center;gap:2px;overflow:visible!important;padding:1px 2px;
+}
+.face-belt-rail{display:grid;grid-template-columns:repeat(var(--face-belt-columns,12),minmax(0,1fr));width:100%;gap:0;min-width:0;}
+.face-belt-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:0;gap:0;border:0;border-right:1px solid #5c78803f;border-radius:0;background:transparent;color:#d4e6ed;height:35px;min-height:35px;touch-action:manipulation;}
+.face-belt-slot[data-next="true"]{border-left:1px solid #ffce83;background:#cc9e5522;}
+.face-belt-tick{font:700 9px/10px system-ui;color:#a9c3d5;white-space:nowrap;}
+.face-belt-avatars{width:100%;height:24px;display:flex;align-items:center;justify-content:center;position:relative;overflow:visible;}
+.face-belt-avatar{position:relative;display:grid;place-content:center;box-sizing:border-box;width:23px;height:23px;min-width:0;flex:0 0 23px;overflow:hidden;border:2px solid #90c6d5;border-radius:50%;background:#273b4b;color:white;font:700 10px/1 system-ui;box-shadow:0 1px 3px #000a;}
+.face-belt-avatar+.face-belt-avatar{margin-left:-13px}
+.face-belt-avatar[data-team="enemy"]{box-shadow:0 0 0 1px #ef899a,0 1px 3px #000a;}
+.face-belt-avatar.yellow{border-color:#f4be4e}.face-belt-avatar.red{border-color:#ff634f}.face-belt-avatar.blue,.face-belt-avatar.movement-slot{border-color:#6fbfff}.face-belt-avatar.interrupt-slot{border-color:#e8d6ff}
+.face-belt-sprite{position:absolute;left:50%;top:0;transform-origin:top center;pointer-events:none;background-repeat:no-repeat;}
+.face-belt-sprite>.sprite-part{position:absolute;inset:0;pointer-events:none;}
+.face-belt-count{position:absolute;right:0;bottom:-1px;z-index:2;font:700 8px/9px system-ui;color:#ffe5b6;background:#1b2631;border-radius:3px;border:1px solid #f3c080;}
+.face-belt-toggle{width:26px;padding:1px 0;min-height:26px;line-height:1.1;font-size:9px;touch-action:manipulation;}
+.face-belt-detail{width:100%;min-width:0;max-height:30dvh;overflow-y:auto;touch-action:pan-y;}
+[data-face-belt-mode="faces"]>.face-belt-detail,[data-face-belt-mode="detail"]>.face-belt-rail{display:none!important}
+.face-belt-popup{position:absolute;bottom:calc(100% + 4px);left:0;right:0;z-index:80;padding:6px;border:1px solid #8faabb;border-radius:5px;background:#102230f2;color:#edf4f7;font:11px/1.35 system-ui;max-height:35dvh;overflow:auto;}
+.face-belt-popup button{float:right;min-height:28px;font-size:11px;}
+@media(max-width:360px){.face-belt-avatar{width:20px;height:20px;flex-basis:20px}.face-belt-avatar+.face-belt-avatar{margin-left:-12px}}
+
+.face-belt-marker{position:absolute;right:0;bottom:0;font:700 8px/9px system-ui;color:#fff6c9;background:#13212cdd;text-shadow:0 1px 1px #000;z-index:3}
