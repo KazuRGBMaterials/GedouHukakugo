@@ -32,8 +32,8 @@ export class FieldEnemies{
  reset(){
   this.fires=[];
   this.enemies=this.spawns.map(s=>{
-   const e={...s,homeX:s.x,homeY:s.y,facing:"W",moving:false,aggro:false,cooldown:.35,windup:null,combo:0,nextSkill:0,dash:null,pose:null};
-   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;if(!e.rewarded){e.rewarded=true;this.onDefeat(e);}}},s.hp,{invulnerable:!!s.invulnerable,onHit:hit=>this.onHit({...hit,target:e.id})});
+   const e={...s,homeX:s.x,homeY:s.y,facing:"W",moving:false,aggro:false,cooldown:.35,windup:null,combo:0,nextSkill:0,dash:null,pose:null,noiseForm:!!s.dormant,phaseTimer:5+(s.x%4)*.5};
+   e.combat=new FieldCombat((hp)=>{e.hp=hp;if(hp===0){e.windup=null;e.dash=null;e.moving=false;if(!e.rewarded){e.rewarded=true;this.onDefeat(e);}}},s.hp,{invulnerable:!!s.invulnerable,damagePerAttack:Number(s.assistDamage)||0,damageSource:'forgotten-hero',onHit:hit=>this.onHit({...hit,target:e.id})});
    e.combat.enable();return e;
   });
  }
@@ -58,7 +58,7 @@ export class FieldEnemies{
   if(a.index===0){
    if(this.fires.length>=120)this.fires.shift();
    this.fires.push({...a,x:a.x+a.dx*24,y:a.y+a.dy*24,life:1.25,source,seq,hit:false});
-  }else for(const e of this.enemies)if(e.hp>0)e.combat.receive(detail,{source,seq});
+  }else for(const e of this.enemies)if(e.hp>0&&!e.dormant&&!e.noiseForm)e.combat.receive(detail,{source,seq});
   return true;
  }
  cast(e,index,aim,combo=1){
@@ -78,14 +78,23 @@ export class FieldEnemies{
   if(!this.active)return;
   const alive=party.filter(p=>p.hp>0&&Number.isFinite(p.x)&&Number.isFinite(p.y));
   dt=Math.max(0,Math.min(.05,Number(dt)||0));
-  for(const fire of this.fires){if(fire.life<=0)continue;const hit=stepEnemyFire(fire,dt,world,this.enemies);if(hit)hit.combat.damage(fire,hit);}
+  for(const fire of this.fires){if(fire.life<=0)continue;const hit=stepEnemyFire(fire,dt,world,this.enemies.filter(e=>!e.dormant&&!e.noiseForm));if(hit)hit.combat.damage(fire,hit);}
   this.fires=this.fires.filter(e=>e.life>0);
   for(const e of this.enemies){
    if(e.hp<=0)continue;
+   if(e.dormant){
+    if(!alive.some(p=>p.y<=e.spawnTriggerY))continue;
+    e.dormant=false;e.noiseForm=false;e.phaseTimer=5+(e.y%5)*.45;e.aggro=true;e.cooldown=.65;e.combat.flash=.18;
+   }
+   if((e.shifting||e.parallelBoss)&&e.aggro){
+    e.phaseTimer-=dt;
+    if(e.phaseTimer<=0){e.noiseForm=!e.noiseForm;e.phaseTimer=e.noiseForm?2.1+(e.x%7)*.24:5.8+(e.y%5)*.7;e.windup=null;e.dash=null;e.pose=null;e.moving=false;e.combat.effects=[];e.combat.knockback=null;e.route=null;if(!e.noiseForm){e.cooldown=.55;e.combat.flash=.18;}}
+    if(e.noiseForm)continue;
+   }
    e.combat.tick(dt,world,e);
    if(e.hp<=0)continue;
    if(e.pose){e.pose.life-=dt;if(e.pose.life<=0)e.pose=null;}
-   const bodies=[...sceneBodies,...alive,...this.enemies.filter(b=>b!==e).map(postBody)];
+   const bodies=[...sceneBodies,...alive,...this.enemies.filter(b=>b!==e&&!b.dormant&&!b.noiseForm).map(postBody)];
    const former={x:e.x,y:e.y};
    if(e.combat.applyKnockback(dt,world,e)){
     if(!actorPathClear(e,former.x,former.y,e.x,e.y,bodies))Object.assign(e,former);
@@ -112,6 +121,14 @@ export class FieldEnemies{
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy),boss=e.type==="boss";
    const aggro=boss?520:e.role?300:340;
    if(e.relentless||d<aggro)e.aggro=true;
+   if(e.nonAttacking){
+    // Tokinootoshigo approaches and orbits the player, but never plans or casts a damaging action.
+    e.windup=null;e.dash=null;if(!e.aggro)continue;
+    const angle=Math.atan2(e.y-player.y,e.x-player.x)+dt*1.8*(e.id.charCodeAt(e.id.length-1)%2?1:-1),r=47;
+    const goal=d>82?player:{x:player.x+Math.cos(angle)*r,y:player.y+Math.sin(angle)*r};
+    const wp=nextWaypoint(e,goal,world,dt);if(wp)walk(wp.x-e.x,wp.y-e.y,e.speed);
+    continue;
+   }
    // Once alerted, pursue across the connected walkable field, not a radius from spawn.
    if(!e.aggro&&e.role){
     if(!e.patrol||Math.hypot(e.x-e.patrol.x,e.y-e.patrol.y)<9){e.patrolIndex=(e.patrolIndex||0)+1;e.patrol=patrolPoint(e,world);}
@@ -142,7 +159,7 @@ export class FieldEnemies{
     if(e.type==="fire"&&d<=410){this.plan(e,0,player);continue;}
     if(boss){
      // Cycle all four skills; move into range when necessary rather than firing through walls.
-     const cycle=[1,0,2,3],index=cycle[e.nextSkill%cycle.length],range=[560,near,620,390][index];
+     const cycle=e.bossPattern||[1,0,2,3],index=cycle[e.nextSkill%cycle.length],range=[560,near,620,390][index];
      if(d<=range){if(index!==1)e.nextSkill++;this.plan(e,index,player);continue;}
      if(index===1&&d>near+130&&d<=560){this.plan(e,0,player);continue;}
     }
@@ -180,6 +197,7 @@ export function drawFieldEnemies(ctx,system,drawSprite,elapsed=0){
  if(!system.active||!ctx)return;
  for(const e of system.enemies){
   if(e.hp<=0)continue;
+  if(e.dormant||e.noiseForm){drawSprite(ctx,e,1,elapsed);continue;}
   const boss=e.type==="boss",size=e.renderSize??(boss?3.2:1.05),hit=e.combat.flash>0;
   ctx.save();ctx.fillStyle="#09071388";ctx.beginPath();ctx.ellipse(e.x,e.y+10,15*size,5*size,0,0,Math.PI*2);ctx.fill();
   if(!drawSprite(ctx,e,size,elapsed)){
@@ -187,9 +205,10 @@ export function drawFieldEnemies(ctx,system,drawSprite,elapsed=0){
    ctx.fillStyle="#ff725c";ctx.fillRect(e.x-5*size,e.y-20*size,10*size,4*size);
   }
   if(hit){ctx.strokeStyle="#ff806e";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,20*size,0,Math.PI*2);ctx.stroke();}
-  const width=boss?126:44,y=e.y-40*size;
-  ctx.fillStyle="#34232e";ctx.fillRect(e.x-width/2,y,width,6);ctx.fillStyle=e.ink||(boss?"#e34a5b":"#e4a056");ctx.fillRect(e.x-width/2,y,width*e.hp/e.combat.maxHp,6);
-  ctx.font=boss?"bold 17px system-ui":"11px system-ui";ctx.textAlign="center";ctx.fillStyle=e.ink||"#fff0dc";ctx.lineWidth=2.3;ctx.strokeStyle="#101525";if(e.role)ctx.strokeText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);ctx.fillText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);
+  const width=boss?(e.anchorSwarm?100:126):44,y=e.y-40*size;
+  const showStatus=!e.anchorSwarm||e.parallelBoss||e.nonAttacking||hit||e.windup;
+  if(showStatus){ctx.fillStyle="#34232e";ctx.fillRect(e.x-width/2,y,width,6);ctx.fillStyle=e.ink||(boss?"#e34a5b":"#e4a056");ctx.fillRect(e.x-width/2,y,width*e.hp/e.combat.maxHp,6);
+  ctx.font=boss?"bold 17px system-ui":"11px system-ui";ctx.textAlign="center";ctx.fillStyle=e.ink||"#fff0dc";ctx.lineWidth=2.3;ctx.strokeStyle="#101525";if(e.role)ctx.strokeText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);ctx.fillText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);}
   if(e.windup){const w=e.windup,p=Math.min(1,w.elapsed/w.duration),dx=w.aim.x-e.x,dy=w.aim.y-e.y,angle=Math.atan2(dy,dx),x=e.x+Math.cos(angle)*(e.halfSize+13),yy=e.y-14+Math.sin(angle)*(e.halfSize+13);
    ctx.strokeStyle=w.index===0?"#ffbc55":w.index===1?"#f9dcde":"#d4a3ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,yy,8+18*p,0,Math.PI*2);ctx.stroke();
    ctx.fillStyle="#fff5df";ctx.beginPath();ctx.arc(x,yy,3+5*p,0,Math.PI*2);ctx.fill();
