@@ -4169,16 +4169,33 @@ const patzeEndRows=Object.freeze({
  '戦場｜誰もすぐには言葉を発さなかった。メイジは小さなコアを掌に収めた。':'core'
 });
 function patzeEndBeat(ch,i){return ch===10?(patzeEndRows[data[ch]?.events[i]]||''):'';}
-const PATZE_SMILE_MS=1500,PATZE_LIGHT_MS=2700,PATZE_OUTRAGE_MS=15100;
+const PATZE_SMILE_MS=1500,PATZE_LIGHT_MS=2700,PATZE_OUTRAGE_MS=18700;
 const PATZE_ANIM_MS=Object.freeze({smile:PATZE_SMILE_MS,light:PATZE_LIGHT_MS,exhausted:PATZE_OUTRAGE_MS});
-const patzeImpactTimes=[920,1400,1820,2400,2890,3380,3770,4210,4670];
-let patzeImpactVisit=null;
+const patzeImpactTimes=[920,1400,1820,2400,2890,3380,3770,4210,4670,6800,7700,8400,9260];
+const patzeCreakTimes=[7770,8360];
+function patzeCreak(index){
+ if(!audible||ac?.state!=='running'||document.hidden)return;
+ try{
+  const t=ac.currentTime,d=.62,rate=ac.sampleRate,b=ac.createBuffer(1,Math.floor(rate*d),rate),s=b.getChannelData(0);
+  let seed=38011+index*521,phase=0;
+  for(let j=0;j<s.length;j++){
+   const x=j/rate;seed=Math.imul(seed,1664525)+1013904223>>>0;
+   const f=71+index*17+38*Math.sin(x*23)+26*x/d;phase+=2*Math.PI*f/rate;
+   const gate=.45+.55*Math.pow(Math.abs(Math.sin(x*(41+index*12))),2);
+   const env=Math.min(1,x/.045)*Math.exp(-x*2.6)*Math.min(1,(d-x)/.09);
+   s[j]=(.38*Math.sin(phase)+.18*Math.sin(phase*2.09)+.14*Math.sin(phase*4.1)+.3*(seed/2147483648-1))*gate*env;
+  }
+  const src=ac.createBufferSource(),band=ac.createBiquadFilter(),gain=ac.createGain();src.buffer=b;band.type='lowpass';band.frequency.value=890+index*140;gain.gain.value=.28;src.connect(band).connect(gain).connect(ac.destination);src.start(t);
+ }catch{}
+}
+let patzeImpactVisit=null,patzeHummingStarted=false,patzeHummingCut=false;
 function patzeOutrageCue(age){
  if(!patzeImpactVisit||patzeImpactVisit.start!==puppetStart)patzeImpactVisit={start:puppetStart,played:new Set()};
  if(!audible||document.hidden||ac?.state!=='running')return;
  patzeImpactTimes.forEach((at,i)=>{
-  if(age>=at&&!patzeImpactVisit.played.has(i)){patzeImpactVisit.played.add(i);if(age-at<160)window.GedouStoryEffects.stomp(ac,ac.destination,i===6||i===7||i===8,i%4);}
+  if(age>=at&&!patzeImpactVisit.played.has(i)){patzeImpactVisit.played.add(i);if(age-at<160)window.GedouStoryEffects.stomp(ac,ac.destination,i>=6,i%4);}
  });
+ patzeCreakTimes.forEach((at,i)=>{const k='creak'+i;if(age>=at&&!patzeImpactVisit.played.has(k)){patzeImpactVisit.played.add(k);if(age-at<180)patzeCreak(i);}});
 }
 // Four artist/teacher encounters in the liberal-arts recollection use distinct authored characters.
 const lecturerSlots=Object.freeze({'音楽講師':0,'俳諧講師':1,'身体表現の講師':2,'画家':3});
@@ -4487,10 +4504,12 @@ function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
  const finale=active?patzeEndBeat(state.c,state.i):'';
+ if(!pending&&finale==='exhausted'&&!patzeHummingStarted&&(puppetMotion.matches||performance.now()-puppetStart>=7400)){patzeHummingStarted=true;syncStoryAudio();}
+ if(!pending&&finale==='light'&&!patzeHummingCut&&!puppetMotion.matches&&performance.now()-puppetStart>=1350){patzeHummingCut=true;syncStoryAudio();}
  if(finale==='exhausted'){
   const age=performance.now()-puppetStart,reduced=puppetMotion.matches,name=$('name'),say=$('say');
-  const threat=reduced||age>=6300&&age<9600;
-  const label=threat?'巨大な敵':'戦場',body=threat?'こいつ、不死身か？\nええい、粉微塵にしてやる！':age>=9600?'……':data[state.c].events[state.i].split('｜')[1];
+  const threat=reduced||age>=9600&&age<13200;
+  const label=threat?'巨大な敵':'戦場',body=threat?'こいつ、不死身か？\nええい、粉微塵にしてやる！':age>=13200?'……':data[state.c].events[state.i].split('｜')[1];
   if(name&&name.textContent!==label)name.textContent=label;
   if(say&&say.textContent!==body){say.textContent=body;say.style.whiteSpace='pre-wrap';}
  }
@@ -4563,7 +4582,12 @@ function horizonWindActive(){if(!['dialogue','play'].includes(mode)||state?.c!==
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
+function patzeApproachField(){return mode==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜');}
 function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};
+ // Use the author's own humming melody, not a quotation from any other song.
+ if(patzeApproachField()||mode==='dialogue'&&state?.c===10&&['smile','light'].includes(patzeEndBeat(10,state.i))||mode==='dialogue'&&state?.c===10&&patzeEndBeat(10,state.i)==='exhausted'&&patzeHummingStarted){
+  const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'||patzeHummingCut?null:'humming',volume:d.volume/100};
+ }
  // The morning after the ground battle: warmth, not the battle's victory cue.
  if(rainRoute&&mode==='dialogue'&&state?.c===11){
   const rows=data[11].events,first=rows.indexOf(groundAfterRozaRows[0]),last=rows.indexOf(groundAfterRozaRows.at(-1));
@@ -4588,7 +4612,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.9/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=depth1230')+'&t='+t+draft}return '../v1.9/two-part-encounter.html?grid=1&rev=anchorhistory1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v1.9/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=depth1230')+'&t='+t+draft}return '../v1.9/two-part-encounter.html?grid=1&rev=anchorhistory1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.9/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.9/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4864,6 +4888,7 @@ function illustration(){
 
 function clear(m,{keepStage=false}={}){
  resetStoryCanvas();
+ if(m==='dialogue'||m==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜')){patzeHummingStarted=false;patzeHummingCut=false;}
  if(m!=='bad-ending'){defeatMovieCleanup?.();badEndingWindEnabled=false;}
  document.getElementById('final-defeat-abandon')?.remove();
  if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
@@ -5561,10 +5586,12 @@ function paintFarewellFoxFire(ctx,cx,feet,width,age,reduced){
 }
 function patzeMageMotion(age){
  const kf=[
- [0,81,125,0],[480,145,119,0],[920,184,102,1],[1400,182,58,2],[1820,148,55,3],
- [2110,201,78,1],[2400,157,112,4],[2630,198,75,1],[2890,155,55,3],[3100,201,76,2],
- [3380,188,121,5],[3770,126,151,6],[3990,90,117,4],[4210,72,151,6],
- [4400,55,132,6],[4670,58,147,7],[5100,63,146,7],[5450,66,134,6],[5850,86,112,0],[6300,164,108,0],[7900,164,110,0],[8420,143,132,6],[9050,100,142,6],[9500,63,146,7]];
+ [0,81,125,0],[480,145,119,0],[920,184,102,1],[1400,182,50,2],[1580,91,64,4],[1820,55,123,3],
+ [2110,196,78,1],[2400,145,101,4],[2500,42,92,4],[2630,198,75,1],[2890,155,55,3],[3100,201,70,2],
+ [3380,188,121,5],[3770,126,151,6],[3990,64,108,4],[4210,40,150,6],
+ [4400,55,124,6],[4670,58,147,7],[5100,63,146,7],[5450,66,134,6],[5850,86,112,0],[6300,164,108,0],
+ [6800,145,127,4],[7030,132,142,6],[7350,129,147,7],[7700,134,151,7],[8400,131,153,7],[8900,133,152,7],
+ [9260,95,125,4],[9450,63,145,7],[9600,63,146,7]];
  let i=kf.findIndex(v=>v[0]>age);if(i<0)i=kf.length-1;if(i===0)i=1;
  const a=kf[i-1],b=kf[i],q=Math.max(0,Math.min(1,(age-a[0])/(b[0]-a[0])));
  // On contact change poses sharply, while the flight trajectory carries physical momentum.
@@ -5598,10 +5625,11 @@ function paintPatzeFinale(t){
   const ember=ctx.createRadialGradient(200,100,3,200,100,170);ember.addColorStop(0,'#bc3b2428');ember.addColorStop(1,'#08101c00');ctx.fillStyle=ember;ctx.fillRect(0,0,400,204);
   ctx.fillStyle='#24212a';ctx.beginPath();ctx.moveTo(0,124);ctx.lineTo(400,112);ctx.lineTo(400,204);ctx.lineTo(0,204);ctx.closePath();ctx.fill();
   for(let j=0;j<18;j++){const x=(j*71+7)%400,y=125+(j*31)%78;ctx.fillStyle=j%3===0?'#685454':'#38343c';ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x-1,y-3);ctx.lineTo(x+9,y-2);ctx.lineTo(x+11,y+1);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();}
-  if(outrage&&!reduced&&age<4700){
+  if(outrage&&!reduced&&age<6900){
    const robotFrame=age<920?0:age<1400?1:age<1820?2:age<2110?1:age<2400?2:age<2630?1:age<2890?2:age<3380?1:3;
    if(!cast.drawPatzeManipulator?.(ctx,robotFrame,202,70,162))cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,false);
-  }else cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,gone);
+  }else if(!outrage)cast.drawPatzeEnemy?.(ctx,'giant',235,113,110,gone);
+  // Stomp/core poses are drawn later so the raised foot actually occludes Mage.
   for(const [x,y,k] of [[112,112,57],[288,108,56],[337,120,50]])cast.drawPatzeEnemy?.(ctx,'nameless',x,y,k,gone);
   if(!gone){
    let x=192,feet=151,frame=0;
@@ -5612,30 +5640,42 @@ function paintPatzeFinale(t){
     frame=age<320?1:age<650?0:age<1300?2:3;
     const p=clamp01((age-650)/800);x=lerp(192,216,p);feet=lerp(151,133,p);
    }
-   cast.drawPatzeFarewell?.(ctx,x,feet,87,frame);
+   if(!outrage||age<7400&&!reduced)cast.drawPatzeFarewell?.(ctx,x,feet,87,frame);
    if(light&&age>=650){
     const q=clamp01((age-650)/1000),radius=12+q*34,glow=ctx.createRadialGradient(x,feet-54,1,x,feet-54,radius);
     glow.addColorStop(0,'rgba(255,255,244,.94)');glow.addColorStop(.25,'rgba(255,240,190,.5)');glow.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=glow;ctx.fillRect(x-radius,feet-54-radius,radius*2,radius*2);
    }
   }
   // None of the four allies can stand. Their own authored damaged bodies are anchored to the ground.
-  if(outrage&&!reduced&&age<9500){
-   const p=patzeMageMotion(age);
-   if(cast.drawPatzeOutrage?.(ctx,p.frame,p.x,p.y,91)){patzeOutrageCue(age);paintPatzeDebris(age);}
+  if(outrage&&!reduced&&age<9600){
+   const p=patzeMageMotion(age),pinned=age>=7650&&age<9000,jitter=pinned?Math.sin(age/24)*1.35:0;
+   if(cast.drawPatzeOutrage?.(ctx,p.frame,p.x+jitter,p.y,91)){patzeOutrageCue(age);paintPatzeDebris(age);}
    else cast.drawPatzeDown?.(ctx,'メイジ',63,158,104,true);
   }else cast.drawPatzeDown?.(ctx,'メイジ',63,158,104,true);
+  if(outrage){
+   if(!reduced&&age>=6900){
+    const robot=age<7650?0:age<9000?1:age<9600?2:3;
+    const press=age>=7650&&age<9000?Math.sin(age/27)*1.35:0;
+    if(!cast.drawPatzeCoreMachine?.(ctx,robot,195,83+press,163))cast.drawPatzeEnemy?.(ctx,'giant',230,148,132,false);
+   }else if(reduced)cast.drawPatzeCoreMachine?.(ctx,3,195,83,163);
+   if(reduced||age>=7400){
+    const q=reduced?1:clamp01((age-7400)/4650),walkX=lerp(151,211,q),walkY=lerp(106,83,q);
+    const step=reduced||q===1?3:[0,1,2,1][Math.floor((age-7400)/250)%4];
+    cast.drawPatzeWalk?.(ctx,step,walkX,walkY,79);
+   }
+  }
   // The battered Mage comes back to shield Patze. The enemy charges its fictional energy ray,
   // but the waiting shot is interrupted by Patze's next scene, not fired here.
-  if(outrage&&(reduced||age>=6300)){
-   const pulse=reduced?.7:.55+.16*Math.sin(age/100),charge=ctx.createRadialGradient(239,61,1,239,61,31);
+  if(outrage&&(reduced||age>=9600)){
+   const pulse=reduced?.7:.55+.16*Math.sin(age/100),charge=ctx.createRadialGradient(202,78,1,202,78,31);
    charge.addColorStop(0,'rgba(255,255,222,.95)');charge.addColorStop(.22,'rgba(255,180,80,.75)');charge.addColorStop(1,'rgba(255,49,30,0)');
-   ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle=charge;ctx.fillRect(208,30,62,62);
+   ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle=charge;ctx.fillRect(171,47,62,62);
    ctx.strokeStyle='rgba(255,190,88,.57)';ctx.lineWidth=1;
-   ctx.beginPath();ctx.moveTo(239,61);ctx.lineTo(164,108);ctx.stroke();ctx.restore();
+   ctx.beginPath();ctx.moveTo(202,78);ctx.lineTo(63,145);ctx.stroke();ctx.restore();
   }
   // Nina takes advantage of the confusion. Only the player sees the quiet action.
-  if(outrage&&(reduced||age>=9700)&&age<14500){
-   const n=reduced?7950:age-4100;
+  if(outrage&&(reduced||age>=13200)&&age<18200){
+   const n=reduced?7950:age-7600;
    let nx=104,ny=128,frame=8,flip=false,opacity=1;
    if(n<6800){nx=lerp(215,104,clamp01((n-5600)/1200));opacity=clamp01((n-5600)/250);}
    else if(n<7700){frame=9;}
@@ -7126,7 +7166,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const normalRules=authorDone?(authorLocalRules?{version:1,...authorLocalRules}:null):(data[state.c].battleRules?.[state.i]??null);
  const aLocal=authorDone?authorLocalRules:authorRuntime?.edit(state.c,state.i)?.rules;
  const combined=authorRuntime?{version:1,...authorRuntime.data.rules,...(normalRules||{}),...(aLocal||{})}:null;
- const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},rozaMusicOwner:!field&&!authorDone&&!linkedMap&&rozaJoinBattleActive(),rozaMusicLive:()=>{if(rozaJoinBattleActive()){syncStoryAudio();if(audible&&!rozaJoinThemePaused)storyMusic?.retry(true);}},rozaMusicPause:value=>{if(!rozaJoinBattleActive())return;rozaJoinThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},hundredMusicOwner:!authorDone&&!linkedMap&&hundredThemeActive(),hundredMusicLive:()=>{if(hundredThemeActive()){syncStoryAudio();if(audible&&!hundredThemePaused)storyMusic?.retry(true);}},hundredMusicPause:value=>{if(!hundredThemeActive())return;hundredThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},groundMusicPrepared:async(retry=false)=>{prepareRainTrack();if(retry){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);rainBytes=fetch(new URL("./rain-finale-theme-v4-leadin.mp3",location.href),{cache:"force-cache",signal:controller.signal}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));}let timer;try{const bytes=await Promise.race([rainBytes,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),45000)})]);return !!bytes?.byteLength;}finally{clearTimeout(timer);}},groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),mageStanceLearned:mageStanceLearned(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
+ const bridge={fail,event,finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,patzeMusicOwner:field&&!authorDone&&!linkedMap&&patzeApproachField(),patzeMusicLive:()=>{if(patzeApproachField()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},rozaMusicOwner:!field&&!authorDone&&!linkedMap&&rozaJoinBattleActive(),rozaMusicLive:()=>{if(rozaJoinBattleActive()){syncStoryAudio();if(audible&&!rozaJoinThemePaused)storyMusic?.retry(true);}},rozaMusicPause:value=>{if(!rozaJoinBattleActive())return;rozaJoinThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},hundredMusicOwner:!authorDone&&!linkedMap&&hundredThemeActive(),hundredMusicLive:()=>{if(hundredThemeActive()){syncStoryAudio();if(audible&&!hundredThemePaused)storyMusic?.retry(true);}},hundredMusicPause:value=>{if(!hundredThemeActive())return;hundredThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},groundMusicPrepared:async(retry=false)=>{prepareRainTrack();if(retry){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);rainBytes=fetch(new URL("./rain-finale-theme-v4-leadin.mp3",location.href),{cache:"force-cache",signal:controller.signal}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));}let timer;try{const bytes=await Promise.race([rainBytes,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),45000)})]);return !!bytes?.byteLength;}finally{clearTimeout(timer);}},groundMusicLive:()=>{audible=readAudioPreference();if(rainRoute&&state.c===11){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),mageStanceLearned:mageStanceLearned(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
   return objectDialogue(name);
