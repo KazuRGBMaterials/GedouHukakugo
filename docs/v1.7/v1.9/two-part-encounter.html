@@ -3592,6 +3592,7 @@ function cropMageWear(im,level,key){
  c.dataset.mageWearLevel=String(level);c.setAttribute("role","img");c.setAttribute("aria-label","メイジ "+key+" 損傷段階 "+level);return c;
 }
 async function mageCutinAsset(name,key){
+ if(name==="那由多"&&key==="standing"&&bridge.nayutaKanzashi===false){const art=await loadDetailedSpec(detailedCutinSpec(name),name);if(art)return art;throw Error("那由多・かんざし前の立ち絵を読み込めません");}
  const level=finalDuel&&name==="メイジ"?mageWearLevel(battle.grid?.finalWear?.score):0;
  if(level&&["standing","charge","rush","fire"].includes(key)){
   try{return cropMageWear(await loadMageWearSheet(key),level,key);}catch(e){console.warn(e);}
@@ -3800,7 +3801,7 @@ function detailedCutinSpec(name,jump=false){
   "メイジ":"../v1.6.52/cutin-assets/mage/standing.jpg",
   "レイン":"./rain-bun/standing.webp",
   "ロザ":"../v1.6.52/cutin-assets/roza/standing.jpg",
-  "那由多":"../v1.6.52/cutin-assets/nayuta/standing.webp",
+  "那由多":bridge.nayutaKanzashi===false?"./story-assets/nayuta-standing-no-kanzashi-1230.webp":"../v1.6.52/cutin-assets/nayuta/standing.webp",
   "パッツェ":"../v1.3/art/patze.webp",
   "タチバナ":"../v1.5/art/tachibana.webp"
  };
