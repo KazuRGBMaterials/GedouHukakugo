@@ -4553,7 +4553,7 @@ function draw(t){
 requestAnimationFrame(draw)
 const key='gedou.shakudo.story.1.7.v1.6.54'+(selectedScenario&&!draftMode?'.project.'+(authorBundle?.id||'installed'):'');
 let state,preview=false,line='',speaker='',memoryOnly=false,drawGunStart=0;
-let badEndingWindEnabled=false,hundredThemePaused=false,rozaJoinThemePaused=false;
+let badEndingWindEnabled=false,hundredThemePaused=false,rozaJoinThemePaused=false,defeatMovieCleanup=null;
 function rozaJoinBattleActive(){return mode==='play'&&state?.c===4&&/^!追手｜[^｜]+｜メイジ,ロザ｜/.test(data[4]?.events[state.i]||'');}
 // One parent-owned playback across the hundred-shadow field, nearby battle and six-executive encounter. Keep the intervening memory and anchor exploration cues; restart when survival becomes impossible.
 function hundredThemeActive(){if(rainRoute||!state||!(['dialogue','play'].includes(mode)||mode==='end'&&state.c===12&&!trialMode))return false;const rows=data[state.c]?.events||[],row=rows[state.i]||'';if(state.c===12){const cut=rows.findIndex(x=>/^任務｜(?:生還|生存)不可能。?$/.test(x));return cut>=0&&state.i>=cut;}if(state.c===13){const six=rows.findIndex(x=>x.startsWith('!六幹部｜')&&x.endsWith('｜six'));return six>=0&&state.i<=six;}return false;}
@@ -4563,7 +4563,12 @@ function horizonWindActive(){if(!['dialogue','play'].includes(mode)||state?.c!==
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
-function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};if(horizonWindActive())return {cue:'horizonWind',volume:.75};if(rozaJoinBattleActive())return {cue:'rozaHero',volume:resolvedMedia('bgm').volume/100};if(hundredThemeActive()&&(mode==='play'||mode==='end'||resolvedMedia('bgm').bgm==='auto'))return {cue:'hundredShadows',volume:.72};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
+function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};
+ // The morning after the ground battle: warmth, not the battle's victory cue.
+ if(rainRoute&&mode==='dialogue'&&state?.c===11){
+  const rows=data[11].events,first=rows.indexOf(groundAfterRozaRows[0]),last=rows.indexOf(groundAfterRozaRows.at(-1));
+  if(first>=0&&last>=first&&state.i>=first&&state.i<=last){const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'?null:'warmth',volume:d.volume/100};}
+ }if(horizonWindActive())return {cue:'horizonWind',volume:.75};if(rozaJoinBattleActive())return {cue:'rozaHero',volume:resolvedMedia('bgm').volume/100};if(hundredThemeActive()&&(mode==='play'||mode==='end'||resolvedMedia('bgm').bgm==='auto'))return {cue:'hundredShadows',volume:.72};if(rainRoute&&state?.c===11&&state.i>=startGround())return {cue:null,volume:0};if(mode==='opening-montage')return {cue:null,volume:0};const d=resolvedMedia('bgm'), chapter=state?.c??0;
  const authorCue=d.bgm==='authorLab'||d.bgm==='authorFast';
  const defaultCue=d.bgm==='auto'||(mode==='dialogue'&&chapter===1&&authorCue);
  // Character themes are confined to exact authored dialogue windows. Overrides/mute still take priority.
@@ -4583,7 +4588,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.9/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=depth1230')+'&t='+t+draft}return '../v1.9/two-part-encounter.html?grid=1&rev=spread1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v1.9/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':'rev=depth1230')+'&t='+t+draft}return '../v1.9/two-part-encounter.html?grid=1&rev=anchorhistory1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v1.9/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v1.9/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4859,7 +4864,7 @@ function illustration(){
 
 function clear(m,{keepStage=false}={}){
  resetStoryCanvas();
- if(m!=='bad-ending')badEndingWindEnabled=false;
+ if(m!=='bad-ending'){defeatMovieCleanup?.();badEndingWindEnabled=false;}
  document.getElementById('final-defeat-abandon')?.remove();
  if(m!=='dialogue'){stopFestivalFirework();festivalFireworkSeen=false;}
  else if(state?.c!==7||data[7].events[state.i]!==festivalFireworkLine)festivalFireworkSeen=false;
@@ -7017,7 +7022,39 @@ function showAlgenonOfferEnding(){
 
 // D41: voluntary surrender is an alternate ending, never a normal clear.
 // No save mutation; the last valid checkpoint (including final-burn retry state) remains intact.
-function showFinalDefeatEnding(route){
+// This movie belongs exclusively to the Mage route's post-defeat abandon action.
+// The normal battle defeat, Algenon's opening offer and Rain's defeat are untouched.
+function showMageExtinctionMovie(){
+ badEndingWindEnabled=false;clear('bad-ending');finishRainMusic();
+ defeatMovieCleanup?.();
+ const main=document.querySelector('main');main.inert=true;
+ const overlay=document.createElement('section');overlay.id='mage-extinction-movie';
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','滅び巡り');
+ overlay.style.cssText='position:fixed;inset:0;z-index:3000;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:stretch;gap:8px;padding:8px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));box-sizing:border-box;background:#050506;color:#eee';
+ const view=document.createElement('div');view.style.cssText='position:relative;min-height:0;display:grid;place-items:center;overflow:hidden';
+ const video=document.createElement('video');video.id='mage-extinction-video';video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.setAttribute('disableRemotePlayback','');video.disablePictureInPicture=true;
+ video.preload='auto';video.muted=!audible;video.defaultMuted=!audible;video.style.cssText='display:block;width:100%;height:100%;object-fit:contain;background:#050506';
+ const status=document.createElement('span');status.setAttribute('role','status');status.textContent='映像を読み込み中…';status.style.cssText='position:absolute;inset:auto 0 12px;text-align:center;color:#e6e6e6;text-shadow:0 2px 5px #000;pointer-events:none';
+ const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:12px;align-items:center';
+ const replay=document.createElement('button');replay.type='button';replay.textContent='映像を再生';replay.style.minHeight='44px';replay.hidden=true;
+ const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.minHeight='44px';
+ const path=new URL('./story-assets/algenon-surrender-extinction-1230.mp4',location.href).href;
+ let done=false,watchdog=0,lastTime=0;
+ const cleanup=()=>{if(done)return;done=true;clearTimeout(watchdog);video.pause();video.removeAttribute('src');video.load();overlay.remove();window.removeEventListener('pagehide',cleanup);if(defeatMovieCleanup===cleanup)defeatMovieCleanup=null;};
+ const finish=()=>{if(done)return;cleanup();showFinalDefeatEnding('mage',true);};
+ defeatMovieCleanup=cleanup;window.addEventListener('pagehide',cleanup,{once:true});
+ const waiting=text=>{if(done)return;status.textContent=text;replay.hidden=false;};
+ function arm(){clearTimeout(watchdog);watchdog=setTimeout(()=>{if(!done&&!video.ended)waiting('映像の読み込みが止まりました。再生・再読み込みをお試しください。');},12000);}
+ const play=()=>{if(done)return;replay.hidden=true;status.textContent='映像を読み込み中…';if(video.error||!video.getAttribute('src')){video.src=path;video.load();}arm();try{Promise.resolve(video.play()).catch(()=>waiting('タップして映像を再生できます。'));}catch{waiting('タップして映像を再生できます。');}};
+ video.addEventListener('playing',()=>{if(!done){status.textContent='';replay.hidden=true;arm();}});
+ video.addEventListener('timeupdate',()=>{if(!done&&video.currentTime>lastTime+.15){lastTime=video.currentTime;status.textContent='';replay.hidden=true;arm();}});
+ video.addEventListener('ended',finish);video.addEventListener('error',()=>waiting('映像を読み込めませんでした。もう一度お試しください。'));
+ replay.addEventListener('click',play);skip.addEventListener('click',finish);
+ view.append(video,status);nav.append(replay,skip);overlay.append(view,nav);document.body.append(overlay);skip.focus({preventScroll:true});
+ video.src=path;play();
+}
+function showFinalDefeatEnding(route,afterMovie=false){
+ if(route==='mage'&&!afterMovie){showMageExtinctionMovie();return;}
  badEndingWindEnabled=route==='mage';clear('bad-ending');finishRainMusic();
  const main=document.querySelector('main');main.inert=true;
  const ending=document.createElement('section');

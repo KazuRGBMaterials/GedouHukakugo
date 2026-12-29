@@ -2472,6 +2472,14 @@ const timelineMontage=Object.freeze([
  ...[['home','残された日々',1600],['leave','季節が流れる',1450],['embrace','遠い未来',1200],['work','年月',1050],['graves','墓標',1050],['dust','風化',900]].map(([file,alt,ms])=>({path:(['home','leave','embrace','work'].includes(file)?'finale-art-v2/':'../v1.6.38/finale-art/')+file+'.webp',alt,ms,phase:'future'}))
 ]);
 const timelineImages=new Map();
+const FUTURE_MONITOR_CLIP='./story-assets/algenon-future-history-1230.mp4';
+let futureMonitorVideo=null,futureMonitorCleanup=null;
+function warmFutureMonitor(){
+ if(!finalDuel)return null;
+ if(futureMonitorVideo&&!futureMonitorVideo.error)return futureMonitorVideo;
+ const v=document.createElement('video');v.preload='auto';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('disableRemotePlayback','');v.disablePictureInPicture=true;v.src=new URL(FUTURE_MONITOR_CLIP,location.href).href;
+ futureMonitorVideo=v;return v;
+}
 // Final-battle presentation assets are retained until the battle ends.
 const finaleLoadJobs=new Map();let finalePreparationStarted=false;
 const notifyFinaleLoad=()=>queueMicrotask(()=>syncBattleArtNotice());
@@ -2502,6 +2510,7 @@ function timelinePending(){return [...timelineImages.values()].filter(im=>!im.co
 function warmTimelineMontage(retry=false){
  if(!finalDuel)return;
  for(const frame of timelineMontage)timelineImages.set(frame.path,finaleImage(frame.path,retry));
+ warmFutureMonitor();
 }
 const burnFight=finalDuel||executiveWaves;
 const burningArtPreload=burnFight?window.GedouMemoryCollection?.preload?.(()=>syncBattleArtNotice()):null;
@@ -4028,6 +4037,7 @@ function fitFieldMonitor(){
  if(crop){layout.style.setProperty('--monitor-full-board',cell*rows+'px');layout.style.setProperty('--monitor-crop-offset',cell+'px');}
 }
 function hideFieldMonitor(){
+ futureMonitorCleanup?.();futureMonitorCleanup=null;
  fieldTorrentStop?.();fieldTorrentStop=null;
  fieldMonitorResize?.disconnect();fieldMonitorResize=null;
  fieldMonitor.hidden=true;setFieldMonitorFocus(false);
@@ -4616,13 +4626,44 @@ function presentBattleTick(processed,done){
     const picture=document.createElement('div');picture.className='time-monitor-picture';picture.style.cssText='position:relative;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:#050508';
     const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.cssText='justify-self:end;min-height:22px;font-size:10px;padding:2px 6px';
     stage.append(status,picture,skip);
-    let frame=0,left=false;const priorFocus=document.activeElement;
+    let frame=0,left=false,futureTried=false;const priorFocus=document.activeElement;
     const shotTime=shot=>entry.openingTorrent?Math.max(280,Math.round(shot.ms*(shot.phase==='future'?.72:.54))):shot.ms;
     const duration=timelineMontage.reduce((sum,shot)=>sum+shotTime(shot),0);
-    const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);fieldTorrentStop?.();fieldTorrentStop=null;cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===skip)priorFocus?.focus?.({preventScroll:true});return show();};
+    const leave=()=>{if(left)return Promise.resolve();left=true;clearTimeout(cutinTimer);futureMonitorCleanup?.();futureMonitorCleanup=null;fieldTorrentStop?.();fieldTorrentStop=null;cutinOverlay.setAttribute('aria-hidden','true');if(document.activeElement===skip)priorFocus?.focus?.({preventScroll:true});return show();};
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    const showFuture=()=>{
+      futureTried=true;stage.dataset.timePhase='future';picture.classList.add('future-video-active');
+      const video=warmFutureMonitor();
+      if(!video){picture.classList.remove('future-video-active');later(next,0);return;}
+      video.id='algenon-future-video';video.style.cssText='display:block;width:100%;height:100%;min-height:0;object-fit:contain';video.setAttribute('aria-label','時の錨が断たれた世界の未来');
+      const prompt=document.createElement('div');prompt.style.cssText='position:absolute;inset:auto 4px 3px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;z-index:4;background:#08080ddd;padding:3px;color:#ffe8ce;font-size:clamp(9px,2vw,13px)';
+      const status=document.createElement('span');status.setAttribute('role','status');status.textContent='未来映像を読み込み中…';
+      const retry=document.createElement('button');retry.type='button';retry.textContent='再生';retry.hidden=true;retry.style.minHeight='24px';
+      const fallback=document.createElement('button');fallback.type='button';fallback.textContent='旧映像で続ける';fallback.hidden=true;fallback.style.minHeight='24px';
+      prompt.append(status,retry,fallback);picture.replaceChildren(video,prompt);
+      let stopped=false,watchdog=0,lastTime=0;
+      const events=[];
+      const on=(event,fn)=>{video.addEventListener(event,fn);events.push([event,fn]);};
+      const clean=()=>{if(stopped)return;stopped=true;clearTimeout(watchdog);for(const [type,fn] of events)video.removeEventListener(type,fn);video.pause();picture.classList.remove('future-video-active');if(video.isConnected)video.remove();video.removeAttribute('src');video.load();if(futureMonitorVideo===video)futureMonitorVideo=null;if(futureMonitorCleanup===clean)futureMonitorCleanup=null;};
+      futureMonitorCleanup=clean;
+      const failVideo=text=>{if(stopped||!valid())return;prompt.hidden=false;status.textContent=text;retry.hidden=false;fallback.hidden=false;};
+      const arm=()=>{clearTimeout(watchdog);watchdog=setTimeout(()=>failVideo('未来映像が停止しました。'),12000);};
+      const play=()=>{if(stopped||!valid())return;prompt.hidden=false;status.textContent='未来映像を読み込み中…';retry.hidden=true;fallback.hidden=true;if(video.error||!video.getAttribute('src')){video.src=new URL(FUTURE_MONITOR_CLIP,location.href).href;video.load();lastTime=0;}arm();try{Promise.resolve(video.play()).catch(()=>failVideo('タップして未来映像を再生できます。'));}catch{failVideo('タップして未来映像を再生できます。');}};
+      on('playing',()=>{if(stopped||!valid()){clean();return;}prompt.hidden=true;arm();});
+      on('timeupdate',()=>{if(stopped||!valid()){clean();return;}if(video.currentTime>lastTime+.15){lastTime=video.currentTime;prompt.hidden=true;arm();}
+       // The authored movie's final scene is clear. Remove the meteor overlay
+       // before the last restored image, even if buffering slowed playback.
+       if(video.duration>0&&video.currentTime>=video.duration-1.4){fieldTorrentStop?.();fieldTorrentStop=null;}
+      });
+      on('ended',()=>{if(!stopped&&valid()){clean();frame=timelineMontage.length;leave().catch(fail);}});
+      on('error',()=>failVideo('未来映像を読み込めませんでした。'));
+      retry.addEventListener('click',play);
+      fallback.addEventListener('click',()=>{if(!stopped&&valid()){clean();later(next,0);}});
+      try{video.currentTime=0;}catch{};play();
+    };
     const next=()=>{
       if(frame>=timelineMontage.length)return leave();
+      if(timelineMontage[frame].phase==='future'&&!futureTried){showFuture();return;}
       const shot=timelineMontage[frame++],im=timelineImages.get(shot.path);
       stage.dataset.timePhase=shot.phase;
       const img=im?.cloneNode?.(false)||document.createElement('img');
@@ -10492,6 +10533,7 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 
 <style>
 .time-monitor-picture::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0005 0 1px,transparent 1px 4px);opacity:.36;z-index:1}
+.time-monitor-picture.future-video-active::after{display:none}
 [data-opening-torrent="true"] .time-monitor-static{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:2;opacity:0}
 </style>
 
