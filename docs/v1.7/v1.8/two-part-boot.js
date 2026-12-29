@@ -3356,7 +3356,7 @@ const blueFollowupRows=new Set([
 {
  const c=data[8],anchor='レイン｜ん？……私の初恋の人。素敵な人だったんだから。でも、もういいの。',at=c.events.indexOf(anchor);
  if(at<0||c.events.lastIndexOf(anchor)!==at)throw Error('吏理の回想位置が見つかりません');
- const rows=['メイジ｜四谷吏理は、どんな人間だったんだ？','レイン｜……リリ？　優しい人だったわ。小さい頃、よく一緒に遊んでくれたの。','レイン｜あの日も、私をかばってくれた。……大切な人だったわ。','メイジ｜(私はレインから彼を奪ったのだな……)','レイン｜……メイジ。あなたはあなたのままでいいのよ。'];
+ const rows=['メイジ｜四谷吏理は、どんな人間だったんだ？','レイン｜……リリ？　優しい人だったわ。\n小さい頃、よく一緒に遊んでくれたの。','レイン｜あの日も、私をかばってくれた。\n……大切な人だったわ。','メイジ｜(私はレインから彼を奪ったのだな……)','レイン｜……メイジ。あなたはあなたのままでいいのよ。'];
  const remap=i=>i>at?i+rows.length-1:i;
  c.rev29Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:28},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
@@ -4447,6 +4447,7 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
  const collapse=active?returnedMageBeat():'';
  if(collapse){const next=$('nav')?.querySelector('button:last-child'),elapsed=performance.now()-puppetStart;if(collapse==='fall'){if(next&&!puppetMotion.matches)next.disabled=pending||elapsed<MAGE_COLLAPSE_MS;}else{const chars=Array.from(MAGE_LAST_TEXT),n=pending?0:Math.min(chars.length,Math.max(0,Math.floor((elapsed-MAGE_LAST_DELAY)/MAGE_LAST_CHAR_MS)+1)),say=$('say'),text=chars.slice(0,n).join('');if(say&&say.textContent!==text)say.textContent=text;if(next)next.disabled=pending||n<chars.length;}}
  if(active&&rainRoute&&state.c===11&&data[11].events[state.i]?.includes('エンジン音が割り込んだ')){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<ROZA_BIKE_MS;}
+ if(active&&activeRozaShoulderPat()){const next=$('nav')?.querySelector('button:last-child');if(next)next.disabled=pending||(!puppetMotion.matches&&performance.now()-puppetStart<ROZA_PAT_MS);}
  if(active&&activeKuren()){const age=performance.now()-puppetStart,next=$('nav')?.querySelector('button:last-child');if(!pending&&age>=1750&&!kurenAction.goodbye){kurenAction.goodbye=true;speaker='那由多';line='さようなら、ヘルオル……';const say=$('say');if(say)say.textContent=line;faceOf(speaker);}if(next)next.disabled=pending||age<KUREN_MS;}
  if(active&&tamerRescueBeat()==='lift'){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<TAMER_RESCUE_MS;}
  const pebble=active?nanashiPebbleBeat():'';
@@ -4648,7 +4649,7 @@ function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.s
 const dialogueHeight=n=>n==='那由多'?.8:n==='メイジ'?1.06:1;
 const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
- if(!maskFace&&(drawFinalWearSprite(n,x,y,Math.min(155,scale*116))||drawNayutaNineTail(n,x,y,Math.min(155,scale*116))))return;
+ if(!maskFace&&(drawDrinkSprite(n,x,y,Math.min(155,scale*116)*dialogueHeight(n))||drawFinalWearSprite(n,x,y,Math.min(155,scale*116))||drawNayutaNineTail(n,x,y,Math.min(155,scale*116))))return;
  if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
  if(n==='ロザ'&&!maskFace&&state?.c!==14&&window.GedouDedicatedDialogueCast?.hasCanonical(n)){window.GedouDedicatedDialogueCast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,chapter:state?.c??0,facing:flip<0?'W':'E'});return;}
@@ -5546,7 +5547,7 @@ function paintPatzeFinale(t){
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
- if(paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
+ if(paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
  if(mode==='dialogue'&&childhoodPlantRecall(c,state.i)){
@@ -5717,7 +5718,7 @@ function cast(t){
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
   const turnAway=(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
-  const dedicated=paired||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
+  const dedicated=paired||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
    angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
@@ -5963,7 +5964,8 @@ function startWordlessOpening(){
  function laterMemory(next){
   accidentPlayed=true;clear('story-memory');let card=0;
   const cards=[
-   ['riri-shields-rain','リリがレインをかばう','レイン','……私をかばって、リリは倒れたの。'],
+   ['riri-shields-rain','リリがレインをかばう','レイン','……私をかばって、'],
+   ['16-rain-outfit-continuity','倒れたリリに駆け寄るレイン','レイン','リリは倒れたの。'],
    ['17a','リリの生命維持装置','レイン','父と一緒に、この人を眠らせた。目を覚ます日が来ると思ってた。']
   ];
   const paint=()=>{
@@ -5976,7 +5978,9 @@ function startWordlessOpening(){
    pic.onload=reveal;pic.src=altAsset(id);if(pic.complete)reveal();
    panel('<label>回想</label><h2 id="memory-name"></h2><article id="memory-line"></article><div class="row" id="nav"></div>');
    $('memory-name').textContent=who;$('memory-line').textContent=copy;
-   $('nav').append(btn(card?'戻る':'スキップ',next),btn('次へ',()=>{if(card)next();else{card++;paint();}},true));
+   const current=card,readyAt=performance.now()+400;
+   let acted=false;const forwardCard=()=>{if(acted||current!==card||performance.now()<readyAt||!pic.complete||!pic.naturalWidth)return;acted=true;if(card===cards.length-1)next();else{card++;paint();}};
+   $('nav').append(btn(card?'戻る':'スキップ',()=>{if(acted||current!==card)return;acted=true;if(card){card--;paint();}else next();}),btn('次へ',forwardCard,true));
   };
   paint();
  }
@@ -6027,7 +6031,7 @@ function forward(afterConnectedMap=false,afterGallery=false,afterAuthorEvents=fa
   const next=()=>{state.i++;state.point=0;show();};
   if(state.c===2&&!shortOPPlayed&&line.startsWith('遺跡｜二人は外縁を離れ')){shortOP(next);return;}
   // The two Riri memory cards belong to the ale conversation, not the later lab research scene.
-  if(state.c===8&&!accidentPlayed&&line==='レイン｜あの日も、私をかばってくれた。……大切な人だったわ。'){laterMemory(next);return;}
+  if(state.c===8&&!accidentPlayed&&line==='レイン｜あの日も、私をかばってくれた。\n……大切な人だったわ。'){laterMemory(next);return;}
  }
  if(stageCfg&&!afterConnectedMap){
   const link=stageApi.find(stageCfg,state.c,state.i,data[state.c]?.events[state.i]);
@@ -6166,6 +6170,41 @@ const TAMER_RESCUE_MS=3400;
 const rozaBikeAtlas=new Image();rozaBikeAtlas.decoding='async';rozaBikeAtlas.src=new URL('./story-assets/roza-motorcycle-arrival-1229.webp',location.href).href;
 const ROZA_BIKE_MS=2150;
 const KUREN_MS=2800;let kurenAction=null;
+const ROZA_SHOULDER_ROW='ロザ｜……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。';
+const ROZA_PAT_MS=1350;let rozaShoulderPat=null;
+const tableDrinksAtlas=new Image();tableDrinksAtlas.decoding='async';tableDrinksAtlas.src=new URL('./story-assets/table-drinks-1229.webp',location.href).href;
+function drawDrinkSprite(n,cx,feet,height){
+ if(mode!=='dialogue'||state?.c!==8)return false;
+ const rows=data[8].events,first=rows.indexOf('食卓｜普段は飲まないエールに、レインは少し酔っていた。'),last=rows.indexOf('レイン｜飲みすぎたわ……私、寝るわね……'),idx=['メイジ','レイン','ロザ','那由多'].indexOf(n);
+ if(first<0||last<first||state.i<first||state.i>last||idx<0)return false;
+ trackStoryImage(tableDrinksAtlas);
+ if(!tableDrinksAtlas.complete||tableDrinksAtlas.naturalWidth!==1280)return true;
+ const k=height/(idx===3?192:218);
+ ctx.drawImage(tableDrinksAtlas,idx*320,0,320,256,cx-160*k,feet-244*k,320*k,256*k);
+ return true;
+}
+const rozaShoulderAtlas=new Image();rozaShoulderAtlas.decoding='async';rozaShoulderAtlas.src=new URL('./story-assets/roza-mage-shoulder-1229.webp',location.href).href;
+const rainBackAtlas=new Image();rainBackAtlas.decoding='async';rainBackAtlas.src=new URL('./rain-bun/field.webp',location.href).href;
+function activeRozaShoulderPat(){return !!(rozaShoulderPat&&mode==='dialogue'&&state?.c===8&&data[8].events[state.i]===ROZA_SHOULDER_ROW&&rozaShoulderPat.epoch===directionEpoch);}
+function beginRozaShoulderPat(nav,name,say){
+ rozaShoulderPat={epoch:directionEpoch,sounded:false};puppetStart=performance.now();speaker='';line='';name.textContent='';name.hidden=true;say.textContent='';faceOf('');
+ nav.replaceChildren(btn('前の台詞',()=>{rozaShoulderPat=null;show()}),btn('次へ　›',forward,true));nav.lastElementChild.disabled=true;
+}
+function paintRozaShoulderPat(t){
+ if(!activeRozaShoulderPat())return false;
+ trackStoryImage(rozaShoulderAtlas);trackStoryImage(rainBackAtlas);
+ if(!rozaShoulderAtlas.complete||rozaShoulderAtlas.naturalWidth!==768||!rainBackAtlas.complete||!rainBackAtlas.naturalWidth)return true;
+ const age=puppetMotion.matches?ROZA_PAT_MS:Math.max(0,t-puppetStart),frame=age<520?0:1,k=148/220,cx=279,feet=170;
+ ctx.save();try{
+  // The blue-haired woman is turned completely away; this is a quiet private gesture.
+  const cw=rainBackAtlas.naturalWidth/8,ch=rainBackAtlas.naturalHeight/5,rr=119/108;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(rainBackAtlas,4*cw,0,cw,ch,58-cw*rr/2,feet-120*rr,cw*rr,ch*rr);
+  sceneSprite('那由多',123,171,.89,1,t);
+  ctx.drawImage(rozaShoulderAtlas,frame*384,0,384,256,cx-192*k,feet-244*k,384*k,256*k);
+  if(!puppetMotion.matches&&age>=520&&age<730){let q=1-(age-520)/210;ctx.globalAlpha=q;ctx.strokeStyle='#f5dfab';ctx.lineWidth=1.4;for(let j=0;j<3;j++){const a=-.8+j*.6;ctx.beginPath();ctx.moveTo(294+Math.cos(a)*6,87+Math.sin(a)*6);ctx.lineTo(294+Math.cos(a)*13,87+Math.sin(a)*13);ctx.stroke();}ctx.globalAlpha=1;}
+  if(age>=520&&!rozaShoulderPat.sounded){rozaShoulderPat.sounded=true;note(170,.045);}
+ }finally{ctx.restore();}return true;
+}
 function activeKuren(){return !!(kurenAction&&mode==='dialogue'&&state?.c===11&&data[11].events[state.i]?.startsWith('+九煉宝燈｜')&&kurenAction.epoch===directionEpoch);}
 function beginKurenAttack(nav,name,say){
  if(activeKuren())return;
@@ -6479,7 +6518,7 @@ function show(){
  const prevIndex=routePrev(routePart(),state.c,replayBarrierIndex>=0?replayBarrierIndex-1:state.i-1);
  if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{state.i=prevIndex;show()}))
  if(state.c===8&&l==='時系列｜ある日の中庭　／　パッツェと絵を描く')nav.append(archiveEntry());
- let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',state.c===5&&l===oilRainHalf?()=>showOilIris(()=>forward()):forward,true);nav.append(advance);
+ let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',state.c===5&&l===oilRainHalf?()=>showOilIris(()=>forward()):state.c===8&&l===ROZA_SHOULDER_ROW?()=>beginRozaShoulderPat(nav,name,say):forward,true);nav.append(advance);
  if(shelterOpening&&!puppetMotion.matches){
   advance.disabled=true;
   const finish=(skip=false)=>{
