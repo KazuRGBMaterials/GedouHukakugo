@@ -3751,7 +3751,7 @@ if(studioPreview==='1'){
  for(const key of ['priorIndex',...Array.from({length:45},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
  c.events.splice(at,1,...rows);c.origin.splice(at+1,0,...rows.slice(1).map(()=>null));
- c.directions.splice(at+1,0,...rows.slice(1).map((_,i)=>window.GedouDirection.normalize({expression:i<2?d?.expression??'auto':'auto'})));
+ c.directions.splice(at+1,0,...rows.slice(1).map((_,i)=>window.GedouDirection.normalize(i===3?{expression:'neutral',facePortrait:'roza-natural-2'}:{expression:i<2?d?.expression??'auto':'auto'})));
  if(Array.isArray(c.battleRules))c.battleRules.splice(at+1,0,...rows.slice(1).map(()=>null));
  for(const i of rows.slice(1).map((_,i)=>at+i+1)){c.timelineCast[i]=[...cast];if(c.corpusSources)c.corpusSources[i]='author-20261228-samurai';}
 }
