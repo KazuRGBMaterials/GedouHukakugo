@@ -4127,6 +4127,14 @@ function rozaCaptivityScene(ch,i){
  const e=data[8].events,interrogation=e.indexOf('収容区｜別の場所。閉ざされた部屋で、問い詰める声が響いた。'),search=e.indexOf('時系列｜捜索の末　／　収容区への到着'),rescue=e.indexOf('収容区｜扉の向こうに、傷ついたロザの姿があった。'),release=e.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。');
  return interrogation>=0&&i>=interrogation&&i<search?'interrogation':rescue>=0&&i>=rescue&&i<release?'rescue':'';
 }
+// Childhood memory: use the original prologue child and younger Geo, not the adult dialogue cast.
+function childhoodPlantRecall(ch,i){
+ if(ch!==8)return false;
+ const rows=data[8].events,start=rows.indexOf('回想｜幼いレインとジオ。父は、足もとの植物を一緒に見に行った。'),end=rows.indexOf('時系列｜中庭　／　現在');
+ return start>=0&&end>start&&i>=start&&i<end;
+}
+const childhoodRainFace={src:new URL('./opening-assets/12a.webp',document.baseURI).href,width:1440,height:720,x:895,y:80,w:300,h:300,transparent:false};
+const childhoodGeoFace={src:new URL('./opening-assets/12.webp',document.baseURI).href,width:1600,height:800,x:1018,y:0,w:295,h:295,transparent:false};
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
@@ -4630,11 +4638,12 @@ function faceOf(who){
  const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;
+ const childhoodFace=childhoodPlantRecall(state.c,state.i)?identity==='レイン'?childhoodRainFace:identity==='ジオ'?childhoodGeoFace:null:null;
  const prisonerFace=identity==='ロザ'&&rozaCaptivityScene(state.c,state.i)?rozaCaptiveFace:null;
  const rescueNayutaId=identity==='那由多'&&state.c===8?(line==='ロザ……？'?'nayuta-more-3':line.startsWith('下がれるわけないでしょ！')?'nayuta-scene-6':''):'';
  const rescueNayutaFace=rescueNayutaId?window.GedouPortraitStudio?.spec(rescueNayutaId,identity):null;
- const assigned=prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
- const standard=prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const assigned=childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const standard=childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
  const mobFace=mobKind?{src:new URL("../v1.6.54/mob-assets/"+mobKind+".webp",location.href).href,width:768,height:576,x:54,y:0,w:84,h:84,transparent:true}:null;
@@ -4681,11 +4690,11 @@ function illustration(){
  const manual=d.picture!=='auto';
  const alt=altIllustrations.get(state.c+'.'+state.i);
  const spec=alt?[alt[0],alt[1]]:d.picture==='hide'?null:manual?[d.picture,window.GedouDirection.catalog.pictures[d.picture]]:scenes[state.c+'.'+state.i];
- if(!spec){if(state.c===8&&speaker==='回想')art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
+ if(!spec){if(state.c===8&&speaker==='回想'||childhoodPlantRecall(state.c,state.i))art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
  const [file,caption]=spec,captionAlt=awakeningCaption(data[state.c],state.i,caption),src=alt?altAsset(file):gameDirector.dialogue.picture(file);
- if(!src){if(state.c===8&&speaker==='回想')art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
+ if(!src){if(state.c===8&&speaker==='回想'||childhoodPlantRecall(state.c,state.i))art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
  // 回想用エフェクト: apply to explicitly retrospective illustrations; add other approved rows here.
- const memoryEffect=speaker==='回想';
+ const memoryEffect=speaker==='回想'||childhoodPlantRecall(state.c,state.i);
  const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize,memoryEffect]);
  if(stage.firstElementChild?.dataset.illustrationKey===key)return;
  art.dataset.picturePending='true';stage.replaceChildren();
@@ -5412,6 +5421,14 @@ function cast(t){
  if(paintRefusalStance(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
+ if(mode==='dialogue'&&childhoodPlantRecall(c,state.i)){
+  const cast=window.GedouDedicatedDialogueCast;
+  cast?.drawChildhoodPlant?.(ctx,'レイン',125,158);
+  cast?.drawChildhoodPlant?.(ctx,'ジオ',275,158);
+  ctx.save();ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.textAlign='center';
+  for(const [n,x] of [['レイン',125],['ジオ',275]]){ctx.font=(speaker===n?'bold ':'')+'11px sans-serif';ctx.fillStyle=speaker===n?'#ffe9c0':'#d8e0e8';ctx.fillText(n,x,170);}
+  ctx.restore();return;
+ }
  if(c===1&&state?.i===0&&mode==='dialogue'&&window.GedouWasteland){
   const still=shelterPanSkipped||puppetMotion.matches;
   window.GedouWasteland.draw(ctx,still?window.GedouWasteland.duration:Math.max(0,t-puppetStart),still);
@@ -5823,7 +5840,12 @@ function startWordlessOpening(){
   ];
   const paint=()=>{
    stage.replaceChildren();const [id,alt,who,copy]=cards[card];
-   const pic=document.createElement('img');pic.className='scene';pic.style.objectFit='contain';pic.src=altAsset(id);pic.alt=alt;stage.append(pic);
+   const shot=document.createElement('div');shot.className='scene';shot.dataset.memoryEffect='true';
+   const frame=document.createElement('div');frame.className='memory-illustration-frame';
+   const pic=document.createElement('img');pic.style.objectFit='contain';pic.alt=alt;
+   frame.append(pic);shot.append(frame);stage.append(shot);
+   const reveal=()=>{if(pic.naturalWidth&&pic.naturalHeight)shot.style.setProperty('--memory-aspect',String(pic.naturalWidth/pic.naturalHeight));};
+   pic.onload=reveal;pic.src=altAsset(id);if(pic.complete)reveal();
    panel('<label>回想</label><h2 id="memory-name"></h2><article id="memory-line"></article><div class="row" id="nav"></div>');
    $('memory-name').textContent=who;$('memory-line').textContent=copy;
    $('nav').append(btn(card?'戻る':'スキップ',next),btn('次へ',()=>{if(card)next();else{card++;paint();}},true));
@@ -5876,7 +5898,8 @@ function forward(afterConnectedMap=false,afterGallery=false,afterAuthorEvents=fa
   const line=data[state.c]?.events[state.i]??'';
   const next=()=>{state.i++;state.point=0;show();};
   if(state.c===2&&!shortOPPlayed&&line.startsWith('遺跡｜二人は外縁を離れ')){shortOP(next);return;}
-  if(state.c===8&&!accidentPlayed&&line.startsWith('ラボ｜しばらく探索を休んでいたレインが、作業台の上から顔を上げた。')){laterMemory(next);return;}
+  // The two Riri memory cards belong to the ale conversation, not the later lab research scene.
+  if(state.c===8&&!accidentPlayed&&line==='レイン｜あの日も、私をかばってくれた。……大切な人だったわ。'){laterMemory(next);return;}
  }
  if(stageCfg&&!afterConnectedMap){
   const link=stageApi.find(stageCfg,state.c,state.i,data[state.c]?.events[state.i]);
@@ -6043,6 +6066,7 @@ function show(){
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
  if(state.c===6&&nanashiBattleAt>=0&&state.i>=Math.max(0,nanashiBattleAt-3)&&(nanashiExitAt<0||state.i<nanashiExitAt))window.GedouDedicatedDialogueCast?.warmNanashiDown?.();
+ if(state.c===8&&state.i>=c.events.indexOf('回想｜幼いレインとジオ。父は、足もとの植物を一緒に見に行った。')-2&&state.i<c.events.indexOf('時系列｜中庭　／　現在')){window.GedouDedicatedDialogueCast?.warmChildhoodPlant?.();artworkImage(childhoodRainFace);artworkImage(childhoodGeoFace);}
  if(state.c===8&&Math.abs(state.i-c.events.indexOf('ロザ｜ん？なんか言った？'))<=3){const f=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(f)artworkImage(f);}
  if(state.c===8&&state.i<=c.events.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。'))window.GedouDedicatedDialogueCast?.warmCaptiveRoza?.();
  if(state.c===6&&state.i>=nanashiBattleAt&&state.i<=c.events.indexOf(nanashiCheckLast))window.GedouDedicatedDialogueCast?.warmRozaPebble?.();

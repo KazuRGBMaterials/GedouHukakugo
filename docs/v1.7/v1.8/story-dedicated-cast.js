@@ -21,6 +21,17 @@
  const patzeCanon={file:'patze-memory-farewell.png',cols:4,rows:1};
  const nanashiDownPack={file:'nanashi-memory-farewell.png',cols:4,rows:1};
  const captiveRozaPack={file:'roza-captive-chair-1229.webp'};
+ const childhoodSheets={'レイン':{file:'../courtyard-sprites/rain.webp'},'ジオ':{file:'../courtyard-sprites/geo.webp'}};
+ function warmChildhoodPlant(){return Object.values(childhoodSheets).map(imageFor);}
+ function drawChildhoodPlant(ctx,name,cx,feet){
+  const pack=childhoodSheets[name];if(!pack)return false;
+  const im=imageFor(pack);if(im.naturalWidth!==336||im.naturalHeight!==432)return false;
+  const k=name==='レイン'?.83:1.26,side=1;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  if(name==='ジオ'){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+  ctx.drawImage(im,0,side*144,112,144,cx-56*k,feet-142*k,112*k,144*k);
+  ctx.restore();return true;
+ }
  function warmCaptiveRoza(){return [imageFor(captiveRozaPack)];}
  function drawCaptiveRoza(ctx,cx,feet,width,height){
   const im=imageFor(captiveRozaPack);if(im.naturalWidth!==280||im.naturalHeight!==499)return false;
@@ -437,5 +448,5 @@
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
