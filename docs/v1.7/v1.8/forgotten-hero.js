@@ -25,7 +25,7 @@ export function createForgottenHero(scene,chapter,hero,preview,revisiting){
  }
  return {
   object,enemySpawns,question:QUESTION,farewellLine:FAREWELL,
-  farewellDialogue:[{speaker:'メイジ',text:'恩に着る。あなたは何者なんだ？'},{speaker:NAME,text:'わからない。忘れてしまった。'},{speaker:NAME,text:FAREWELL}],
+  farewellDialogue:[{speaker:'メイジ',text:'恩に着る。あなたは何者なんだ？'},{speaker:NAME,text:'わからない。忘れてしまった。'},{speaker:NAME,text:FAREWELL},{speaker:NAME,text:'こ　こは　　次げん　城です。'}],
   get recruited(){return recruited},get farewell(){return farewell},get departed(){return departed},
   recruit(){if(!departed){recruited=true;unlocked=true}},
   // The side patrols are dormant until deliberately approached, or recruitment.
