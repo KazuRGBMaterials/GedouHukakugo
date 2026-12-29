@@ -7,8 +7,16 @@ export function prepareHundred(scene,goals){
  // 75 closely spaced formations (4 enemies each); exact 300 physical enemies.
  for(let wave=0;wave<75;wave++)for(let lane=0;lane<4;lane++){
   const n=wave*4+lane,x=1400+wave*770+(lane%2)*76,y=r.center+[-66,-20,20,66][lane]+((wave%3)-1)*6;
-  const type=(wave+lane)%4===0?'fire':'slash';
-  spawns.push({id:'hundred-'+n,type,label:'災厄部隊',visualName:'ネームレス',x,y,hp:48+(n%4)*8,halfSize:15,speed:105+(n%3)*18,renderSize:1.05,hundredShadow:true,xp:2});
+  const roster=[
+   {label:'ネームレス',visualName:'ネームレス',type:'slash',role:'runner',hp:60,speed:135,renderSize:1.05,ink:'#aeb8d3',xp:2},
+   {label:'監視兵',visualName:'監視兵',type:'fire',role:'shooter',hp:48,speed:110,renderSize:1.04,ink:'#adc2a8',xp:2},
+   {label:'サイボーグ',visualName:'サイボーグ',type:'slash',role:'heavy',hp:85,speed:105,renderSize:1.35,ink:'#eaa985',xp:3},
+   {label:'ヘルハウンド',type:'slash',role:'runner',hp:42,speed:175,renderSize:1.1,ink:'#da8397',xp:2},
+   {label:'ナレノハテ',type:'slash',role:'heavy',hp:74,speed:95,renderSize:1.15,ink:'#bb9c84',xp:3},
+   {label:'追手',visualName:'追手',type:'fire',role:'shooter',hp:55,speed:145,renderSize:1.0,ink:'#b5acd5',xp:2}
+  ];
+  const variant=roster[(n+Math.floor(wave/6))%roster.length];
+  spawns.push({id:'hundred-'+n,...variant,x,y,halfSize:15,hundredShadow:true});
  }
  return {...scene,hundredRun:true,width:r.width,height:r.height,spawn:{x:160,y:r.center},route,targets:route.map(([x,y],i)=>({x,y,name:goals[i],type:'object'})),objects:[],paths:[],enemies:[],hundredSpawns:spawns,world:{...scene.world,width:r.width,height:r.height,obstacles}};
 }
