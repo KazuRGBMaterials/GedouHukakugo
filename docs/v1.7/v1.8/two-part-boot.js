@@ -4641,15 +4641,15 @@ function faceOf(who){
  if(pic.complete&&pic.naturalWidth)showFace();
 }
 function illustration(){
- const generation=++illustrationGeneration;delete art.dataset.picturePending;delete art.dataset.pictureError;
+ const generation=++illustrationGeneration;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.memoryCanvas;
  if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
  const alt=altIllustrations.get(state.c+'.'+state.i);
  const spec=alt?[alt[0],alt[1]]:d.picture==='hide'?null:manual?[d.picture,window.GedouDirection.catalog.pictures[d.picture]]:scenes[state.c+'.'+state.i];
- if(!spec){stage.replaceChildren();return;}
+ if(!spec){if(state.c===8&&speaker==='回想')art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
  const [file,caption]=spec,captionAlt=awakeningCaption(data[state.c],state.i,caption),src=alt?altAsset(file):gameDirector.dialogue.picture(file);
- if(!src){stage.replaceChildren();return;}
+ if(!src){if(state.c===8&&speaker==='回想')art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
  // 回想用エフェクト: apply to explicitly retrospective illustrations; add other approved rows here.
  const memoryEffect=speaker==='回想';
  const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize,memoryEffect]);
@@ -4690,7 +4690,7 @@ function clear(m,{keepStage=false}={}){
  document.querySelector('main').classList.toggle('world-navigation',['world-map','trial-list','trial-pick','travel'].includes(m));
  $('travel-field').textContent='ワールドマップ';
  document.getElementById('archive-field-entry')?.remove();
- clearTimeout(directionTimer);directionEpoch++;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.cutAssetPending;delete art.dataset.assetLoading;delete art.dataset.assetError;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
+ clearTimeout(directionTimer);directionEpoch++;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.memoryCanvas;delete art.dataset.cutAssetPending;delete art.dataset.assetLoading;delete art.dataset.assetError;delete art.dataset.camera;delete art.dataset.effect;art.style.removeProperty('--effect-ms');
  art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
