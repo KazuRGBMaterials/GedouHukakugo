@@ -1,7 +1,7 @@
 import {canStand,clearRoute,nextWaypoint} from '../v1.6.40/pursuit-routes.js?v=2';
 import {anchorEnemySpawns} from './anchor-swarm.js?v=anchormaze1229';
 // D28: optional, transient helper. No identity explanation or durable story flags.
-const NAME='勇者ああああ', QUESTION='私は時に忘れ去られたもの。助けがいるのか？', FAREWELL='私はここからは出られないんだ';
+const NAME='勇者ああああ', QUESTION='私は時に忘れ去られたもの。助けがいるのか？', FAREWELL='私はここからは出られないんだ。';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const dirs={N:[0,-1],NE:[.707,-.707],E:[1,0],SE:[.707,.707],S:[0,1],SW:[-.707,.707],W:[-1,0],NW:[-.707,-.707]};
 const direction=(x,y)=>['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];
