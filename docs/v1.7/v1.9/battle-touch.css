@@ -241,3 +241,141 @@ body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-she
   grid-template-rows:76px;height:76px;max-height:76px;
  }
 }
+
+
+/* v1.9 map-first cockpit: one row of real 44px touch targets; the full radial
+   legend is drawn only while the finger is down and takes no layout space. */
+#battle-main .battle-round-icon{display:none}
+@media (max-width:700px),(pointer:coarse),(max-height:530px){
+ body.battle-compact #battle-main #commands[data-round-mode="true"]{
+  --round-size:44px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"],
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-round-mode="true"]{
+  display:flex;flex-wrap:nowrap;justify-content:safe center;align-items:center;
+  grid-template-columns:none;grid-template-rows:none;grid-auto-rows:auto;
+  gap:4px;padding:0 2px;margin:0;min-height:0;
+  box-sizing:border-box;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"]{
+  height:var(--round-size);max-height:var(--round-size);
+ }
+ /* Higher specificity also overrides the previous one/two-row gesture sizing. */
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"][data-gesture-rows]{
+  height:var(--round-size);max-height:var(--round-size);
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-round-mode="true"]{
+  flex-wrap:wrap;height:auto;max-height:none;overflow:visible;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is(.battle-gesture-group,[data-round-icon]){
+  position:relative;display:flex;flex:0 0 var(--round-size);align-items:center;justify-content:center;
+  box-sizing:border-box;min-width:var(--round-size);max-width:var(--round-size);width:var(--round-size);
+  min-height:var(--round-size);max-height:var(--round-size);height:var(--round-size);
+  padding:0;gap:0;border:1px solid #91b3c5;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 40% 30%,#304859,#182630 76%);
+  color:#e4f4ff;box-shadow:inset 0 0 0 2px #101c2955;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is(.battle-gesture-group,[data-round-icon])>span,
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon]>small{
+  display:none!important;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button>.battle-round-icon{
+  display:block;width:25px;height:25px;flex:none;pointer-events:none;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="attack"]{
+  color:#ffd49d;border-color:#db9955;background:radial-gradient(circle at 40% 30%,#684936,#30221e 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="defense"]{
+  color:#a8dcff;border-color:#75b4e5;background:radial-gradient(circle at 40% 30%,#335774,#192635 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="motion"]{
+  color:#a7edcc;border-color:#80bea6;background:radial-gradient(circle at 40% 30%,#34594f,#1d302c 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="magnet"]{
+  color:#dec1ff;border-color:#a589cb;background:radial-gradient(circle at 40% 30%,#51416d,#292136 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].yellow{color:#ffe298;border-color:#ddad50}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].blue{color:#b6dbff;border-color:#76b8eb}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].red{color:#ffb8ad;border-color:#d67667}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:disabled{opacity:.38}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:not(.battle-gesture-group):not([data-round-icon]){
+  flex:0 0 auto;width:auto;min-width:68px;height:var(--round-size);min-height:var(--round-size);max-height:var(--round-size);
+  padding:2px 5px;font-size:11px;line-height:1.1;
+ }
+ /* Start and undo are still plainly labelled; do not reserve an empty row. */
+ body.battle-compact #battle-main:has(#commands[data-round-mode="true"]){--touch-primary:36px;}
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations{
+  grid-template-rows:36px;min-height:36px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations>#start,
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations>#undo-reservation{
+  height:36px;min-height:36px;
+ }
+ @media (orientation:landscape) and (min-width:560px){
+  body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"][data-gesture-rows]{
+   flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;
+   height:auto;max-height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+  }
+ }
+}
+
+@media(max-width:700px),(pointer:coarse),(max-height:530px){
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="two"]{
+  color:#f0e1a1;border-color:#c8b572;background:radial-gradient(circle at 40% 30%,#58503a,#29271d 76%);
+ }
+}
+
+
+/* Map-first floating dock and a continuous full-width time belt. */
+body.battle-compact #battle-main .battle-compact-belt:not([hidden]){
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;
+ min-height:0!important;height:auto!important;max-height:34dvh;overflow-y:auto!important;
+ align-self:stretch;touch-action:pan-y;overscroll-behavior:contain;
+}
+body.battle-compact #battle-main .compact-belt-row[data-repeat="true"]{display:none!important}
+body.battle-compact #battle-main .compact-belt-row{grid-template-columns:43px minmax(0,1fr)!important}
+body.battle-compact #battle-main[data-floating-commands="true"]{position:relative;--touch-primary:36px;}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"][data-gesture-rows]{
+ position:absolute;z-index:45;grid-area:auto!important;inset:auto 5px auto auto;
+ top:var(--floating-bottom,75%);transform:translateY(-100%);
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+ width:max-content;max-width:calc(100% - 10px);height:auto;max-height:none;min-height:0;
+ padding:0;margin:0;gap:4px;overflow:visible;pointer-events:none;
+ background:none;border:0;box-shadow:none;touch-action:none;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button{
+ pointer-events:auto;touch-action:none;background-color:#152838b8;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button:is(.battle-gesture-group,[data-round-icon]){
+ background:rgba(24,43,56,.75);box-shadow:0 2px 6px #0007,inset 0 0 0 2px #15273855;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button[data-gesture-pressed="true"]{background:#20394b;}
+body.battle-compact #battle-main[data-floating-commands="true"] .battle-skill-menu{display:none!important}
+body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:29px 36px 22px minmax(0,1fr) auto;
+ grid-template-areas:"header" "control" "status" "field" "belt";
+}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ grid-template-rows:28px 36px auto minmax(0,1fr) auto;
+ grid-template-areas:"header header" "status control" "vitals vitals" "field field" "belt belt";
+}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug>.battle-snug-tray:not([hidden]){display:contents}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-status{grid-area:status}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-compact-vitals{grid-area:vitals}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{grid-area:control}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-compact-belt{grid-area:belt}
+@media(orientation:landscape) and (min-width:560px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:29px 36px minmax(0,1fr) auto;
+  grid-template-areas:"header header" "status control" "field field" "belt belt";
+ }
+}
+@media(max-height:335px){
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+  grid-template-rows:25px 30px auto minmax(0,1fr) auto;
+ }
+ body.battle-compact #battle-main .battle-compact-belt:not([hidden]){max-height:29dvh}
+}

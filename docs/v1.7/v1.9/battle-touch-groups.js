@@ -10,7 +10,8 @@ const DEFINITIONS=Object.freeze([
 const DIRECTIONS=['down','right','up','left'];
 const GLYPH={down:'↓',right:'→',up:'↑',left:'←'};
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック'};
-const KEY='gedou.battle-touch-groups.v1';
+const KEY='gedou.battle-touch-groups.v2';
+const CATEGORY_ROUTE={left:'attack',right:'defense',up:'motion',down:'magnet'};
 const installed=new WeakMap();
 function classify(dx,dy){
  const x=Math.abs(dx),y=Math.abs(dy),d=Math.max(x,y);
@@ -28,6 +29,9 @@ function routesFor(def,buttons){
 function gestureKind(def,dx,dy){const k=classify(dx,dy);return def[k]==='emergency'&&Math.abs(dy)<42?null:k;}
 function available(routes,kind){const b=routes?.[kind];return b&&!b.hidden&&!b.disabled?b:null;}
 const ICONS={
+ two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
+ analyzer:'M3 3h18v18H3zM6 15l4-5 3 3 5-6M15 7h3v3',
+ wait:'M5 4h14M5 20h14M7 4v4l5 4 5-4V4M7 20v-4l5-4 5 4v4',
  quick:'M5 19l3-3m0 0 2 2m-2-2 9-10 2-1-1 3-10 10',
  heavy:'M3 16l7-7m-2-3 7-3 5 5-3 7-4-4m-6 8 4-4',
  fire:'M12 21c-5 0-8-3-8-7 0-3 2-5 4-7 0 3 2 4 2 4 3-5 3-8 3-8 5 4 7 7 7 11 0 4-3 7-8 7z',
@@ -50,15 +54,26 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  commands.dataset.gestureInstalled='true';
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
  let preference=null;
- try{const value=win.localStorage.getItem(KEY);if(value==='group'||value==='list')preference=value;}catch{}
- const activeMode=()=>preference?preference==='group':media.matches&&!tutorial;
+ try{const value=win.localStorage.getItem(KEY);if(['group','list','two'].includes(value))preference=value;else if(win.localStorage.getItem('gedou.battle-touch-groups.v1')==='list')preference='list';}catch{}
+ const currentMode=()=>preference||(media.matches&&!tutorial?'two':'list');
+ const activeMode=()=>currentMode()!=='list';
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');
  header.append(toggle);
  const groups=[];let scheduled=0;
+ const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
+ function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.height>0)commands.style.setProperty('--floating-bottom',Math.max(48,Math.round(r.bottom-m.top-4))+'px');}
+ function floatCommands(enabled){if(!main)return;const compact=doc.body.classList.contains('battle-compact');const snug=main.classList.contains('battle-snug'),sheet=doc.getElementById('battle-skill-sheet');const use=compact&&enabled;
+ if(use){main.dataset.floatingCommands='true';if(commands.parentNode!==main){if(sheet?.open)sheet.close();main.append(commands);}positionFloat();}
+ else{delete main.dataset.floatingCommands;if(snug&&sheet&&commands.parentNode!==sheet)sheet.append(commands);commands.style.removeProperty('--floating-bottom');}
+ }
+ if(main&&win.ResizeObserver){const ro=new win.ResizeObserver(positionFloat);ro.observe(main);if(viewport)ro.observe(viewport);}
+ win.addEventListener('resize',positionFloat);
+ // Add inert icons without replacing the original captions, costs, or handlers.
+ for(const [id,b] of buttons){if(!ICONS[id]||b.dataset.roundIcon)continue;b.dataset.roundIcon=id;const icon=makeIcon(doc,id);icon.classList.add('battle-round-icon');b.append(icon);}
  function requestSync(){if(!scheduled)scheduled=win.requestAnimationFrame(()=>{scheduled=0;sync();});}
  function activate(group,kind,actor){
-  if(!kind||!activeMode()||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
+  if(!kind||currentMode()!=='group'||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
   const live=routesFor(group.def,buttons),b=available(live,kind);
   if(!b||!group.card.getClientRects().length)return false;
   b.click();return true;
@@ -68,7 +83,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
   const card=doc.createElement('button');card.type='button';card.className='battle-gesture-group';card.hidden=true;
   card.dataset.gestureGroup=def.key;
   const cap=doc.createElement('span');cap.className='gesture-group-heading';cap.textContent=def.label;
-  const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);
+  const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);const icon=makeIcon(doc,def.down);icon.classList.add('battle-round-icon');card.append(icon);
   const group={def,card,body,routes:null,key:'',gesture:null,ignoreClickUntil:0};
   groups.push(group);
   const anchor=buttons.get(def.down);commands.insertBefore(card,anchor);
@@ -102,6 +117,55 @@ function install({commands,buttons,header,tutorial=false,win=window}){
   });
   win.addEventListener('gedou-viewport-reset',cancel);
  }
+
+ // Optional two-stage gesture: the first displacement picks a category,
+ // the second is measured from that pivot. Releasing before stage two cancels.
+ const two=doc.createElement('button');two.type='button';two.className='battle-gesture-group battle-two-stage';two.hidden=true;
+ two.dataset.gestureGroup='two';two.setAttribute('aria-label','技：二段フリック');two.title='一段目：系統、二段目：技。指を離さず操作。';
+ const twoIcon=makeIcon(doc,'two');twoIcon.classList.add('battle-round-icon');two.append(twoIcon);
+ const twoLabel=doc.createElement('span');twoLabel.className='gesture-group-heading';twoLabel.textContent='技';two.append(twoLabel);
+ commands.insertBefore(two,commands.firstChild);
+ let session=null,ignoreTwoUntil=0;
+ function categories(){const list={};for(const k of DIRECTIONS){const g=groups.find(g=>g.def.key===CATEGORY_ROUTE[k]);if(g&&routesFor(g.def,buttons))list[k]=g;}return list;}
+ function closeTwo(){if(session){ignoreTwoUntil=Date.now()+600;session.wheel?.remove();session=null;}delete two.dataset.gesturePressed;}
+ function categoryWheel(x,y){
+  const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
+  const dialog=commands.closest('dialog[open]');const bounds=dialog?.getBoundingClientRect()||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight,width:win.innerWidth,height:win.innerHeight};
+  const cw=Math.max(90,Math.min(252,bounds.width-10)),ch=Math.max(70,Math.min(186,bounds.height-10));
+  const cx=Math.max(bounds.left+cw/2+5,Math.min(bounds.right-cw/2-5,x)),cy=Math.max(bounds.top+ch/2+5,Math.min(bounds.bottom-ch/2-5,y));
+  Object.assign(wheel.style,{width:cw+'px',height:ch+'px',left:(cx-cw/2)+'px',top:(cy-ch/2)+'px'});
+  const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent='① 系統を選ぶ\n指は離さない';wheel.append(center);
+  for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled));
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k];row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
+  (dialog||doc.body).append(wheel);return wheel;
+ }
+ two.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary||two.disabled||two.hidden||currentMode()!=='two')return;
+  closeTwo();session={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label'),group:null,wheel:categoryWheel(e.clientX,e.clientY)};
+  try{two.setPointerCapture(e.pointerId)}catch{}e.preventDefault();two.dataset.gesturePressed='true';
+ });
+ two.addEventListener('pointermove',e=>{
+  const s=session;if(!s||s.id!==e.pointerId)return;
+  if(!s.group){
+   const k=classify(e.clientX-s.x,e.clientY-s.y),g=categories()[k];
+   if(!g||!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled))return;
+   s.wheel.remove();s.group={def:g.def,wheel:null};s.x=e.clientX;s.y=e.clientY;
+   showWheel(s.group,s.x,s.y);s.wheel=s.group.wheel;
+   const center=s.wheel?.querySelector('.gesture-wheel-center');if(center)center.textContent='② '+g.def.label+'の技\nフリックして離す';
+   return; // selection and execution can never occur on the same move
+  }
+  const k=gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y);
+  if(s.wheel){if(k)s.wheel.dataset.gesturePreview=k;else delete s.wheel.dataset.gesturePreview;}
+ });
+ two.addEventListener('pointerup',e=>{
+  const s=session;if(!s||s.id!==e.pointerId)return;
+  const k=s.group&&gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y),b=s.group&&available(routesFor(s.group.def,buttons),k);
+  const valid=b&&currentMode()==='two'&&!two.hidden&&!two.disabled&&two.isConnected&&two.getClientRects().length&&s.actor===commands.getAttribute('aria-label');
+  closeTwo();e.preventDefault();if(valid)b.click();
+ });
+ two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
+ two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0){preference='list';try{win.localStorage.setItem(KEY,preference)}catch{}sync();}});
+
  function showWheel(group,x,y){
   group.wheel?.remove();const live=routesFor(group.def,buttons);if(!live)return;
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
@@ -121,19 +185,20 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  function shortName(name,id){const replacements={'通常攻撃':'攻撃','ジャンプ斬り':'跳斬','ジャンプ':'跳躍','力溜め':'溜め','バリア開放':'開放','バリア装置':'開放','緊急回避':'緊急','高域バリア':'高域','磁力引き寄せ':'引寄','磁力排斥':'排斥','コアショット':'コア','コアショット改':'コア','リップルレーザー':'波レーザー'};return replacements[name]||([...name].length>4?[...name].slice(0,3).join('')+'…':name);}
 
  function sync(){
-  const enabled=activeMode();let count=0,possible=0;
+  const mode=currentMode(),enabled=activeMode();let count=0,possible=0;
   for(const g of groups){
    const live=routesFor(g.def,buttons);if(live)possible++;
    const use=!!live&&enabled;
    g.routes=use?live:null;
    for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&live[k]===b)b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
-   g.card.hidden=!use;
+   g.card.hidden=!use||mode==='two';
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
     const b=live[k];return {k,id:g.def[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:b.disabled,detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
    });
    const key=JSON.stringify(state);
    g.card.disabled=!state.some(v=>!v.disabled);
+   g.card.dataset.roundGroup=g.def.key;
    if(g.gesture&&(g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;}
    if(key!==g.key){
     g.key=key;g.body.replaceChildren();
@@ -149,18 +214,24 @@ function install({commands,buttons,header,tutorial=false,win=window}){
     g.card.title=state.map(v=>WORD[v.k]+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
    }
   }
+  two.hidden=mode!=='two'||!count;
+  two.disabled=!Object.values(categories()).some(g=>Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled));
+  if(session&&(two.hidden||two.disabled||session.actor!==commands.getAttribute('aria-label')))closeTwo();
   commands.dataset.gestureLayout=count?'true':'false';
+  commands.dataset.roundMode=enabled?'true':'false';
+  floatCommands(enabled);
   const compact=doc.body.classList.contains('battle-compact');
   const visible=[...commands.children].filter(b=>b.tagName==='BUTTON'&&!b.hidden&&b.dataset.gestureMember!=='true'&&(!compact||b.dataset.backCommand!=='true')).length;
   commands.dataset.gestureRows=String(Math.max(1,Math.min(2,Math.ceil(visible/3))));
   toggle.hidden=!possible;
-  toggle.textContent=enabled?'操作：通常一覧へ':'操作：フリックへ';
-  toggle.title=enabled?'すべての技を個別ボタンで表示':'類似する技をまとめてフリック操作';
+  toggle.textContent=mode==='two'?'操作：二段フリック → 一段へ':mode==='group'?'操作：一段フリック → 一覧へ':'操作：通常一覧 → 二段へ';
+  toggle.title='二段フリック／一段フリック／通常一覧を切り替え';
   toggle.setAttribute('aria-pressed',String(enabled));
  }
- toggle.addEventListener('click',()=>{preference=activeMode()?'list':'group';try{win.localStorage.setItem(KEY,preference)}catch{}sync();});
+ toggle.addEventListener('click',()=>{preference=currentMode()==='two'?'group':currentMode()==='group'?'list':'two';try{win.localStorage.setItem(KEY,preference)}catch{}sync();});
  media.addEventListener?.('change',requestSync);
  const observer=new win.MutationObserver(requestSync);
+ if(main)observer.observe(main,{attributes:true,attributeFilter:['class']});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
  for(const b of buttons.values())observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','aria-label','class','title'],subtree:true,childList:true,characterData:true});
  sync();
  const api={sync,toggle,groups,buttons,tutorial,header,commands};installed.set(doc,api);return api;
