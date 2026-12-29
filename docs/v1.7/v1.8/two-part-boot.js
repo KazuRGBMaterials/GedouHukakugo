@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=65;
+const TIMELINE_REV=66;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1951,7 +1951,7 @@ function applyTimeline(data){
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
  const c=data[s.c];
- const mapping=ch=>legacyMapping(ch)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=57&&s.timelineRev<=64?data[ch]?.rev64Index:null)||(ch===14&&s.timelineRev===63?data[ch]?.rev63Index:null)||(ch===14&&s.timelineRev===62?data[ch]?.rev62Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>legacyMapping(ch)||(ch===5&&s.timelineRev===65?data[ch]?.rev65Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=57&&s.timelineRev<=64?data[ch]?.rev64Index:null)||(ch===14&&s.timelineRev===63?data[ch]?.rev63Index:null)||(ch===14&&s.timelineRev===62?data[ch]?.rev62Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
@@ -3846,7 +3846,7 @@ const oilRozaThanks='ロザ｜姐さん！',oilRainHalf='レイン｜半分は�
  c.timelineCast[at]=[...cast];if(c.corpusSources)c.corpusSources[at]='author-20261228-jessica-reaction';
 }
 // Author: First encounter — Nayuta floats up and introduces herself before the battle.
-const nayutaIntroName='那由多｜因果なき災厄　四天王が一人！\n茜色の　ナユタ！';
+const nayutaIntroName='那由多｜私は因果なき災厄　四天王が一人！\n茜色の　ナユタ！';
 const nayutaIntroRoza='ロザ｜すまんが最近のアニメはわからねーんだ。\n遊ぶなら友達と……浮いてる！';
 const nayutaIntroDemand='那由多｜レインとメイジ、二人とも動かないで。';
 const nayutaIntroSurprise='那由多｜あれ？一人多い。　？？？';
@@ -3867,7 +3867,7 @@ const nayutaIntroSurprise='那由多｜あれ？一人多い。　？？？';
 function nayutaEntranceLift(row,age,reduced){
  const p=Math.max(0,Math.min(1,age/650));
  if(row===nayutaIntroName)return reduced?22:22*p*p*(3-2*p);
- if(row===nayutaIntroDemand||row===nayutaIntroRoza)return reduced?22:22+1.5*Math.sin(age/180);
+ if(row===nayutaIntroDemand||row===nayutaIntroSurprise||row===nayutaIntroRoza||row===nayutaIntroExtra)return reduced?22:22+1.5*Math.sin(age/180);
  if(row.startsWith('荒野｜那由多が炎を放とうとした瞬間'))return reduced?0:22*Math.max(0,1-age/380);
  return 0;
 }
@@ -4046,21 +4046,24 @@ const nayutaFarewellRows=[
  rows.forEach((_,j)=>{c.timelineCast[at+j]=j?['ヘルオル']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-helor-epilogue';});
  for(const part of ['mage','rain'])routeRanges[part][14]=routeRanges[part][14].map(([a,b])=>[remap(a),remap(b)]);
 }
-// Author: identify the two targets first; Roza's interruption exposes the extra person.
-const nayutaIntroIdentify='那由多｜メイジとレインだよね！',nayutaIntroRozaReply='ロザ｜いや、俺は……';
+// Author: Rain responds to the child's call before Nayuta introduces herself.
+const nayutaIntroIdentify='那由多｜メイジとレインだよね！',nayutaIntroRainReply='レイン｜レインは私よ。あなたは？この辺り一人じゃ危ないわよ',nayutaIntroExtra='那由多｜おまけの人も、動かないでね。\n命までは取らないから。';
 {
  const c=data[5],at=c.events.indexOf(nayutaIntroName),cast=['メイジ','ロザ','レイン','那由多'];
  if(at<0||c.events[at+1]!==nayutaIntroRoza||c.events[at+2]!==nayutaIntroDemand||c.events[at+3]!==nayutaIntroSurprise)throw Error('那由多の冒頭会話位置が見つかりません');
- const remap=i=>i<at?i:i===at?at+3:i===at+1?at+4:i===at+2?at+5:i===at+3?at+2:i+2;
+ const remap=i=>i<at?i:i===at+2?at+5:i===at+3?at+4:i<at+4?i+2:i+3;
  c.rev64Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
+ const from65=i=>i===at+2?at+4:i===at+3||i===at+4?i-1:i>=at+6?i+1:i;
+ c.rev65Index=Object.fromEntries(Array.from({length:c.events.length+3},(_,i)=>[i,from65(i)]));
  for(const key of ['priorIndex',...Array.from({length:63},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
- const reorder=array=>{const v=array.slice(at,at+4);array.splice(at,4,null,null,v[3],v[0],v[1],v[2]);};
- c.events.splice(at,4,nayutaIntroIdentify,nayutaIntroRozaReply,nayutaIntroSurprise,nayutaIntroName,nayutaIntroRoza,nayutaIntroDemand);
+ const reorder=array=>{const v=array.slice(at,at+4);array.splice(at,4,null,null,v[0],v[1],v[3],v[2],null);};
+ c.events.splice(at,4,nayutaIntroIdentify,nayutaIntroRainReply,nayutaIntroName,nayutaIntroRoza,nayutaIntroSurprise,nayutaIntroDemand,nayutaIntroExtra);
  reorder(c.origin);reorder(c.directions);if(Array.isArray(c.battleRules))reorder(c.battleRules);
  c.directions[at]=window.GedouDirection.normalize({expression:'smile',facePortrait:'nayuta-early-3'});
- c.directions[at+1]=window.GedouDirection.normalize({expression:'neutral',facePortrait:'roza-natural-2'});
- for(let i=at;i<at+2;i++){c.timelineCast[i]=[...cast];if(c.corpusSources)c.corpusSources[i]='author-20261229-nayuta-identifies';}
+ c.directions[at+1]=window.GedouDirection.normalize({expression:'neutral',facePortrait:'rain-bun-neutral'});
+ c.directions[at+6]=window.GedouDirection.normalize({expression:'neutral',facePortrait:'nayuta-base-1'});
+ for(const i of [at,at+1,at+6]){c.timelineCast[i]=[...cast];if(c.corpusSources)c.corpusSources[i]='author-20261229-nayuta-identifies';}
 }
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
@@ -5357,8 +5360,10 @@ function cast(t){
  const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
  const streetShrug=streetAftermath&&state.i===streetGagEnd;
  const rozaDogTogether=mode==='dialogue'&&c===4&&(data[c].events[state.i]?.startsWith('勝手口｜天井裏で見つけたコロを抱き')||data[c].events[state.i]==='ロザ｜お前が臆病でよかったよ。');
- const entranceRow=mode==='dialogue'&&c===5?data[c].events[state.i]??'':'',nayutaEntrance=[nayutaIntroName,nayutaIntroRoza,nayutaIntroDemand].includes(entranceRow)||entranceRow.startsWith('荒野｜那由多が炎を放とうとした瞬間');
- const names=(nayutaEntrance?['メイジ','ロザ','レイン','那由多']:rozaDogTogether?['ロザ','コロ']:streetConfrontation?(streetBeforeArrival?['ロザ','メイジ','レイン']:['ロザ','メイジ','レイン','追手']):streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['那由多','ロザ','メイジ','レイン']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
+ const entranceRow=mode==='dialogue'&&c===5?data[c].events[state.i]??'':'',nayutaEntrance=[nayutaIntroName,nayutaIntroRoza,nayutaIntroDemand,nayutaIntroSurprise,nayutaIntroExtra].includes(entranceRow)||entranceRow.startsWith('荒野｜那由多が炎を放とうとした瞬間');
+ const nayutaMeeting=mode==='dialogue'&&c===5&&(entranceRow===nayutaIntroIdentify||entranceRow===nayutaIntroRainReply||nayutaEntrance);
+ const nayutaTurnReady=nayutaMeeting&&(entranceRow!==nayutaIntroIdentify||puppetMotion.matches||Math.max(0,t-puppetStart)>=90);
+ const names=(nayutaMeeting?['メイジ','ロザ','レイン','那由多']:rozaDogTogether?['ロザ','コロ']:streetConfrontation?(streetBeforeArrival?['ロザ','メイジ','レイン']:['ロザ','メイジ','レイン','追手']):streetAftermath?['メイジ','ロザ','レイン']:rainProtectFormation?['那由多','レイン','ヘルオル','アルゲノン']:afterNayutaFight?['那由多','ロザ','メイジ','レイン']:castFor(data[c],state?.i||0,speaker,line)).filter(n=>!state?.lost?.includes(n));
  const jessicaComedy=mode==='dialogue'&&c===5&&(data[c].events[state.i]===jessicaWomanLine||jessicaComedyRows.includes(data[c].events[state.i]));
  const snubAt=jessicaComedy?data[c].events.indexOf(jessicaSnubReply):-1,oilAt=jessicaComedy?data[c].events.indexOf(jessicaOilNarration):-1;
  const jessicaSnub=jessicaComedy&&state.i>=snubAt&&state.i<oilAt&&!jessicaPremiumLines.includes(data[c].events[state.i])&&(state.i>snubAt||puppetMotion.matches||t-puppetStart>=200);
@@ -5430,7 +5435,7 @@ function cast(t){
   if(floating){
    const fx=x+w/2,fy=y+h-17;
    ctx.save();ctx.fillStyle='rgba(10,5,10,.28)';ctx.beginPath();ctx.ellipse(fx,fy+1,18-lift/4,3,0,0,Math.PI*2);ctx.fill();
-   const entranceAge=Math.max(0,t-puppetStart),entranceBeat=entranceRow===nayutaIntroName?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroRoza)?'hover':'fall';
+   const entranceAge=Math.max(0,t-puppetStart),entranceBeat=entranceRow===nayutaIntroName?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroRoza||entranceRow===nayutaIntroExtra)?'hover':'fall';
    const entranceDrawn=window.GedouDedicatedDialogueCast?.drawNayutaEntrance?.(ctx,fx,fy-lift,w*dialogueWidth(n),(h-17)*dialogueHeight(n),{beat:entranceBeat,age:entranceAge,reduced:puppetMotion.matches});
    if(entranceDrawn){ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(storyMemoryText(n),fx,y+h-5,w-4);ctx.restore();ctx.restore();return;}
    if(lift>1){const phase=puppetMotion.matches?0:t/210,g=ctx.createRadialGradient(fx,fy-lift-8,1,fx,fy-lift-8,25);g.addColorStop(0,'rgba(248,128,48,.22)');g.addColorStop(1,'rgba(255,81,18,0)');ctx.fillStyle=g;ctx.fillRect(fx-25,fy-lift-33,50,50);
@@ -5441,7 +5446,7 @@ function cast(t){
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=streetLayout?110/w:dialogueWidth(n),spriteH=streetLayout?streetHeights[n]:(h-17)*dialogueHeight(n);
-  const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&streetEntering?'rain-turn-right':n==='レイン'&&koroRescueBeat()?'rain-look-right':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const cue=rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&(streetEntering||nayutaMeeting&&entranceRow===nayutaIntroIdentify)?'rain-turn-right':n==='レイン'&&nayutaMeeting?'rain-look-right':n==='レイン'&&koroRescueBeat()?'rain-look-right':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-raise-gun'?Math.max(0,t-drawGunStart):cue==='roza-retort'&&!puppetMotion.matches?Math.max(0,swapAge-480):swapAge;
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=false;
@@ -5455,11 +5460,11 @@ function cast(t){
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   // In Awakening and two-person Azure Seeker dialogue, Mage faces Rain with his entire current body, including after the scarf is equipped.
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
-  const turnAway=awakeningMageRight||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  const turnAway=awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
-   facing:nayutaEntrance?(n==='那由多'?'W':'E'):streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
+   facing:nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
    angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);
