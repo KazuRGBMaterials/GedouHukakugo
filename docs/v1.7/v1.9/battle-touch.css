@@ -471,3 +471,81 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
 .battle-gesture-wheel[data-spread="true"][data-gesture-preview="right"] [data-direction="right"]{background:rgba(56,88,107,.48)}
 
 @media(hover:hover) and (pointer:fine){#commands>button.battle-gesture-group[data-face-key]::after{content:attr(data-face-key);position:absolute;right:4px;top:2px;font:700 9px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}}
+
+
+/* Landscape cockpit: put the two top strips on one row, keep the whole action
+   belt below the field, and size the painted fighters independently of short tiles. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:530px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+  grid-template-columns:minmax(0,1.25fr) minmax(190px,.75fr);
+  grid-template-rows:32px minmax(0,auto) minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status status" "field field" "belt belt";
+  gap:2px 4px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+  grid-template-columns:minmax(0,1.25fr) minmax(190px,.75fr);
+  grid-template-rows:32px minmax(0,auto) auto minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status status" "vitals vitals" "field field" "belt belt";
+  gap:2px 4px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header{
+  height:32px;min-height:32px;max-height:32px;min-width:0;overflow:hidden;gap:3px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header h1{font-size:11px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ body.battle-compact #battle-main[data-floating-commands="true"] :is(.page-header button,.battle-compact-tools button){min-height:29px;height:29px;padding:1px 5px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{
+  grid-area:control;display:flex!important;justify-content:flex-end;align-items:center;
+  width:100%;height:32px;min-height:32px;max-height:32px;gap:4px;padding:0;margin:0;overflow:visible;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .controls :is(#start,#undo-reservation){
+  flex:0 1 clamp(78px,15vw,116px);width:auto;min-width:64px;height:30px;min-height:30px;max-height:30px;
+  padding:2px 6px;font-size:11px;line-height:1.1;white-space:nowrap;grid-area:auto;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.battle-status,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-status{
+  grid-area:status;min-height:0;height:auto;max-height:24px;margin:0;padding:0 2px;
+  line-height:12px;font-size:10px;overflow:auto;white-space:normal;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel{gap:1px;padding:2px;--fit-warning:13px;--fit-log:22px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel #grid-threat{max-height:13px;height:13px;flex-basis:13px;line-height:12px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel #grid-threat:empty{display:none;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals{min-height:0;gap:2px;margin:0;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals .compact-vitals-team{
+  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals .compact-vitals-card{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:1px;height:13px;min-height:13px;max-height:13px;
+  padding:0 2px;font-size:9px;line-height:11px;overflow:hidden;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .compact-vitals-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .compact-vitals-hp{flex:none;font-size:8px;white-space:nowrap;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel .battle-log-bar{height:22px;min-height:22px;flex-basis:22px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] #battle-log-open{height:22px;min-height:22px;min-width:52px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel .battle-compact-inline-feedback:empty{display:none!important;}
+ /* A little picture headroom above the top row, not an enlarged hitbox.
+    Keep the final duel's bespoke monitor/crop and its camera math intact. */
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{
+  box-sizing:border-box;padding-top:16px;overflow:hidden;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit{
+  --compact-actor-scale:.70;z-index:var(--landscape-unit-depth,2);overflow:visible;pointer-events:none;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit:not([data-span="2"]):not([data-span="3"]){
+  --grid-foot-y:78%;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit:is([data-grid-cell="A1"],[data-grid-cell="B1"],[data-grid-cell="C1"],[data-grid-cell="D1"],[data-grid-cell="E1"],[data-grid-cell="F1"],[data-grid-cell="G1"],[data-grid-cell="H1"],[data-grid-cell="I1"],[data-grid-cell="J1"],[data-grid-cell="K1"],[data-grid-cell="L1"],[data-grid-cell="M1"],[data-grid-cell="N1"],[data-grid-cell="O1"]):not([data-span="2"]):not([data-span="3"]){
+  --compact-actor-scale:.52;
+ }
+ /* Keep existing 44px circular flick buttons, wheel and targeting in place. */
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:300px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){grid-template-rows:28px minmax(0,auto) minmax(0,1fr) auto;}
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{grid-template-rows:28px minmax(0,auto) auto minmax(0,1fr) auto;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header,
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{height:28px;min-height:28px;max-height:28px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .controls :is(#start,#undo-reservation){height:27px;min-height:27px;max-height:27px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{padding-top:10px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit{--compact-actor-scale:.58;}
+}
