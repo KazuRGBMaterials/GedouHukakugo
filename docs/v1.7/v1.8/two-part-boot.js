@@ -1727,7 +1727,7 @@ function restoreFestivalAndReturn(c){
   old.forEach((e,i)=>existing(i));
   lines(['時系列｜別の日の夜　／　山上のラボ'],[],'provisional-placement');
   lines(['ラボ｜食事を終えた九人は、庭に出ていた。','ラボ｜メイジ、レイン、パッツェ。少し離れてロザと那由多。食卓のそばにはジェシカ、メイ、アンジェ。タチバナもそこにいた。','ラボ｜丘の向こうから音が響き、夜空に花火が開いた。','ラボ｜九つの花火が夜空を彩る。光が広がるたび、庭にいるみんなの顔がよく見えた。'],all,'author-setting-011-fireworks');
-  lines(['遠景｜タチバナは丘の方へ目を向けた。花火の逆光の中に、狐耳の人影が立っていた。'],['タチバナ'],'author-setting-011-fireworks');
+  lines(['遠景｜タチバナは丘の方へ目を向けた。花火の逆光の中に、どこかで見たことのある人影が立っていた。'],['タチバナ'],'author-setting-011-fireworks');
   lines(['ラボ｜庭のみんなは、夜空を見上げていた。'],all,'provisional');
  }else{
   const escape=at('拘束室｜レインは隠していたスタングレネードを放ち、脱出した。');
