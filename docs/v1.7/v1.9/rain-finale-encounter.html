@@ -970,7 +970,7 @@ document.addEventListener('dblclick',function(e){
 body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込み行動"]{display:none}
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
-<style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style></head>
+<style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><script defer src="../../v1.9/device-input.js?v=multidevice1230"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -1608,7 +1608,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=spread1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=multidevice1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2734,7 +2734,7 @@ function clearBattleCutin(){
 document.addEventListener('keydown',e=>{if(cutinActive){
  const skip=cutinOverlay.querySelector('[data-finale-monitor] button, [data-cutin-continue]');
  if(skip&&e.key==='Escape'){e.preventDefault();skip.click();return;}
- if(skip&&e.target===skip&&['Tab','Enter',' '].includes(e.key))return;
+ if(skip&&['Tab','Enter',' '].includes(e.key)){if(e.key==='Tab'){e.preventDefault();skip.focus();return;}if(e.target!==skip){e.preventDefault();skip.click();return;}return;}
  e.preventDefault();e.stopImmediatePropagation();
 }},true);
 // Author-assigned cut-ins always take precedence, including practice and versus.

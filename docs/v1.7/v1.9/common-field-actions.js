@@ -27,6 +27,8 @@ export class ActionButtons {
         this.bindPress('btn-l', () => this.switchSkill('Y'));
         this.bindPress('btn-r', () => this.switchSkill('X'));
         this.listen(ui.menuClose, 'click', () => this.toggleMenu(false));
+        // Shift + arrows while holding a skill select its aimed direction without changing ordinary movement.
+        this.listen(doc,'keydown',e=>{const v={ArrowUp:[0,-28],ArrowDown:[0,28],ArrowLeft:[-28,0],ArrowRight:[28,0]}[e.code];if(!e.shiftKey||!v||e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;const id=['key-a','key-s'].find(k=>this.gestures.has(k));if(!id)return;const g=this.gestures.get(id);g.keyAim=v;this.moveGesture(id,...v);if(g.fire&&this.skills.fireCharge&&this.skills.fireCharge.elapsed<.20){this.skills.fireCharge.angle=Math.atan2(v[1],v[0]);this.skills.fireCharge.facing=this.direction(...v,this.getPlayer().facing);}e.preventDefault();e.stopPropagation();});
         const keyActions={z:()=>this.jump(),x:()=>this.confirm(),q:()=>this.switchSkill('Y'),w:()=>this.switchSkill('X'),m:()=>this.toggleMenu()};
         this.listen(win,'keydown',e=>{
             if(e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
@@ -38,8 +40,8 @@ export class ActionButtons {
             if(key==='a'||key==='s'){e.preventDefault();if(!e.repeat)this.beginGesture('key-'+key,key==='a'?'Y':'X',0,0);if(e.shiftKey&&this.gestures.get('key-'+key)?.melee)this.gestures.get('key-'+key).sweep=true;return;}
             if(!e.repeat&&keyActions[key]){e.preventDefault();keyActions[key]();}
         });
-        this.listen(win,'keyup',e=>{const key=e.key.toLowerCase();if(key!=='a'&&key!=='s')return;if(!this.gestures.has('key-'+key))return;if(e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true]')){this.cancelGesture('key-'+key);return;}e.preventDefault();this.endGesture('key-'+key,0,0);});
-        this.listen(win,'blur',()=>this.cancelGestures());this.listen(win,'orientationchange',()=>this.cancelGestures());this.listen(win,'gedou-viewport-reset',()=>this.cancelGestures());
+        this.listen(win,'keyup',e=>{const key=e.key.toLowerCase();if(key!=='a'&&key!=='s')return;if(!this.gestures.has('key-'+key))return;if(e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true]')){this.cancelGesture('key-'+key);return;}e.preventDefault();this.endGesture('key-'+key,...(this.gestures.get('key-'+key)?.keyAim||[0,0]));});
+        this.listen(win,'blur',()=>this.cancelGestures());this.listen(win,'gedou-input-cancel',()=>this.cancelGestures());this.listen(win,'orientationchange',()=>this.cancelGestures());this.listen(win,'gedou-viewport-reset',()=>this.cancelGestures());
         this.updateHud();
     }
     required(id) {

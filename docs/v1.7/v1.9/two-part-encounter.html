@@ -991,7 +991,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 #jessica-lesson-dialog.has-color-diagram #jessica-lesson-line{font-size:clamp(11px,2.8vw,15px);line-height:1.25}
 @media(max-height:360px){#jessica-lesson-dialog.has-color-diagram:not([hidden]){grid-template-columns:30px minmax(0,1fr) 84px auto;gap:3px}#jessica-color-diagram{max-height:100%}}
 @media(max-height:360px){#jessica-lesson-dialog:not([hidden]){grid-template-columns:36px minmax(0,1fr) auto;padding:3px;gap:3px 5px}#jessica-lesson-line{font-size:11px}#jessica-lesson-next{min-height:24px}}
-</style></head>
+</style><script defer src="../../v1.9/device-input.js?v=multidevice1230"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -1663,7 +1663,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=keyboardarrows1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=multidevice1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -4179,7 +4179,7 @@ function clearBattleCutin(){
 document.addEventListener('keydown',e=>{if(cutinActive){
  const skip=(fieldMonitor.hidden?cutinOverlay:fieldMonitor).querySelector('[data-finale-monitor] button, [data-cutin-continue]');
  if(skip&&e.key==='Escape'){e.preventDefault();skip.click();return;}
- if(skip&&e.target===skip&&['Tab','Enter',' '].includes(e.key))return;
+ if(skip&&['Tab','Enter',' '].includes(e.key)){if(e.key==='Tab'){e.preventDefault();skip.focus();return;}if(e.target!==skip){e.preventDefault();skip.click();return;}return;}
  e.preventDefault();e.stopImmediatePropagation();
 }},true);
 // Author-assigned cut-ins always take precedence, including practice and versus.

@@ -121,7 +121,7 @@ export function createVersusPicker(root,groups){
     const b=node('button','vp-seat');b.type='button';b.append(node('small','',r.label),node('strong','',r.select.value));
     b.setAttribute('aria-pressed',String(r.id===active));b.setAttribute('aria-label',r.label+' '+r.select.value+'を表示');
     if(r.select.disabled)b.dataset.readonly='true';
-    b.onclick=()=>{active=r.id;draw()};return b;
+    b.onclick=e=>{active=r.id;draw();if(e.detail===0)seats.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};return b;
    }));
   }
   if(shown!==who){
