@@ -5,20 +5,49 @@ import {createBattleAudio,victoryFanfare} from '../v1.6.54/battle-audio.js';
 const $=id=>document.getElementById(id),player=$('player'),empty=new Audio(),se=createBattleAudio(empty,{victoryEffect:victoryFanfare});
 const wav=bytes=>URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
 const generated=new Map(),active=new Set(),storyOutputs=new Set();let selected=null,current=null,token=0,fxEpoch=0,finaleSe=null,finaleLoad=null,storyContext=null;
+let seekLoaded=false,seekPreview=null,manualLoopTail=false;
 const describe=(s,bad=false)=>{$('now').textContent=s;$('now').classList.toggle('error',bad)};
 const volume=()=>Number($('volume').value)/100,seVolume=()=>Number($('se-volume').value)/100;
 player.volume=volume();player.loop=true;se.setVolume(seVolume());
 const activeLoop=()=>selected&&current===selected.id&&selected.loopRange&&$('loop').checked?selected.loopRange:null;
 function syncLoop(){player.loop=$('loop').checked&&!activeLoop();}
-function loopPosition(){const range=activeLoop();if(!range||player.paused||player.currentTime<range.end)return;try{player.currentTime=range.start+(player.currentTime-range.end)%(range.end-range.start)}catch{}}
+function loopPosition(){const range=activeLoop();if(!range||player.paused||player.seeking||seekPreview!==null||manualLoopTail||player.currentTime<range.end)return;try{player.currentTime=range.start+(player.currentTime-range.end)%(range.end-range.start)}catch{}}
 player.addEventListener('timeupdate',loopPosition);
+const seek=$('seek'),seekCurrent=$('seek-current'),seekTotal=$('seek-total'),seekNote=$('seek-note');
+function seekDuration(){return seekLoaded&&selected&&current===selected.id&&Number.isFinite(player.duration)&&player.duration>0?player.duration:0;}
+function clockText(t){if(!Number.isFinite(t)||t<0)return '--:--';const n=Math.floor(t),h=Math.floor(n/3600),m=Math.floor(n/60)%60,s=String(n%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:Math.floor(n/60)+':'+s;}
+function showSeek(){
+ const duration=seekDuration(),enabled=duration>0;
+ const t=enabled?Math.max(0,Math.min(duration,(seekPreview??player.currentTime)||0)):0;
+ seek.disabled=!enabled;seek.max=String(enabled?duration:1);seek.value=String(t);
+ seekCurrent.value=clockText(t);seekTotal.value=enabled?clockText(duration):'--:--';
+ seek.setAttribute('aria-valuetext',enabled?clockText(t)+' / '+clockText(duration):'再生位置未確定');
+ seekNote.textContent=enabled?'ゲージをタップ・ドラッグして再生位置を変更できます。効果音は対象外です。':selected?'音源の再生時間を取得中、またはシークできない音源です。':'曲を選択すると再生位置を指定できます。効果音は対象外です。';
+}
+function resetSeek(){seekLoaded=false;seekPreview=null;manualLoopTail=false;showSeek()}
+function previewSeek(){const duration=seekDuration();if(!duration)return;seekPreview=Math.max(0,Math.min(duration,Number(seek.value)||0));showSeek()}
+function commitSeek(){
+ const duration=seekDuration();if(!duration){seekPreview=null;showSeek();return}
+ const t=Math.max(0,Math.min(duration,(seekPreview??Number(seek.value))||0)),range=activeLoop();
+ // A deliberate seek outside a custom loop's end should let the listener
+ // hear the remaining tail once, then restore the game's normal loop points.
+ manualLoopTail=!!range&&t>=range.end;
+ seekPreview=null;try{player.currentTime=t}catch(e){describe('再生位置を変更できません：'+e.message,true)}showSeek();
+}
+seek.addEventListener('input',previewSeek);seek.addEventListener('change',commitSeek);
+seek.addEventListener('pointercancel',()=>{seekPreview=null;showSeek()});
+seek.addEventListener('blur',()=>{if(seekPreview!==null)commitSeek()});
+player.addEventListener('loadedmetadata',()=>{seekLoaded=true;showSeek()});
+for(const ev of ['durationchange','timeupdate','seeking','seeked','play','pause','ended'])player.addEventListener(ev,showSeek);
+for(const ev of ['emptied','loadstart','error'])player.addEventListener(ev,resetSeek);
+showSeek();
 function stopEffects(){fxEpoch++;se.stopEffects();finaleSe?.stopEffects();for(const a of active){a.pause();a.removeAttribute('src');}active.clear();for(const g of storyOutputs){try{g.disconnect()}catch{}}storyOutputs.clear()}
-function halt(rewind){token++;player.pause();if(rewind)try{player.currentTime=0}catch{}stopEffects();}
+function halt(rewind){token++;seekPreview=null;player.pause();if(rewind){manualLoopTail=false;try{player.currentTime=0}catch{}}stopEffects();showSeek();}
 async function playTrack(track){
- if(!track)return;selected=track;$('play').disabled=false;
+ if(!track)return;const changed=selected?.id!==track.id;selected=track;if(changed)resetSeek();$('play').disabled=false;
  const owner=++token;player.pause();describe('読込中：'+track.label);try{
   const source=generated.get(track.id)||await track.source();if(owner!==token){if(track.owned&&source.startsWith('blob:')&&!generated.has(track.id))URL.revokeObjectURL(source);return}
-  if(track.owned)generated.set(track.id,source);if(current!==track.id){player.src=source;current=track.id}
+  if(track.owned)generated.set(track.id,source);if(current!==track.id){resetSeek();current=track.id;player.src=source;}else if(player.readyState>=1){seekLoaded=true;showSeek();}
   syncLoop();player.volume=volume();await player.play();if(owner!==token){if(!selected||current!==selected.id)player.pause();return}describe('再生中：'+track.label);
  }catch(e){if(owner===token)describe('再生できません：'+track.label+'（'+e.message+'） 再生ボタンで再試行できます。',true)}
 }
@@ -94,9 +123,9 @@ async function scenarioEffect(id,epoch){const C=window.AudioContext||window.webk
 }
 for(const [id,label] of [['bell','鐘'],['alert','警告音'],['step','足音'],['impact','衝撃（共通）'],['invasion-glass','侵入体登場（ガシャーン）'],['coin-clink','購入（チャリンチャリン）'],['firework','花火'],['engine','ロザのバイク'],['fox-arrival','那由多の帰還'],['boom','爆発（ドガァン）'],['stomp','踏みつけ'],['gun','発砲'],['barrier','バリア展開'],['ricochet','跳弾'],['cut-hit','打撃（会話カット）'],['cut-block','防御（会話カット）'],['rain-shot','レインの射撃']])effectButton('story-effects',id,label,epoch=>scenarioEffect(id,epoch));
 $('play').onclick=()=>playTrack(selected);$('pause').onclick=()=>{halt(false);describe(selected?'一時停止：'+selected.label:'一時停止')};$('stop').onclick=()=>{halt(true);describe('停止')};
-$('loop').onchange=()=>{syncLoop();loopPosition();};
+$('loop').onchange=()=>{manualLoopTail=false;syncLoop();loopPosition();};
 $('volume').oninput=()=>{player.volume=volume();$('volume-label').textContent=$('volume').value+'%'};
 $('se-volume').oninput=()=>{se.setVolume(seVolume());finaleSe?.setVolume(seVolume());for(const g of storyOutputs)g.gain.value=seVolume();for(const a of active)a.volume=seVolume();$('se-label').textContent=$('se-volume').value+'%'};
-player.onended=()=>{const range=activeLoop();if(range){try{player.currentTime=range.start;player.play().catch(e=>describe('ループ再生失敗：'+e.message,true));return}catch{}}describe('再生終了：'+selected?.label);};
+player.onended=()=>{manualLoopTail=false;const range=activeLoop();if(range){try{player.currentTime=range.start;player.play().catch(e=>describe('ループ再生失敗：'+e.message,true));return}catch{}}describe('再生終了：'+selected?.label);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){halt(false);describe('一時停止')}});
 window.addEventListener('pagehide',()=>{halt(true);for(const u of generated.values())URL.revokeObjectURL(u);generated.clear();player.removeAttribute('src');current=null});
