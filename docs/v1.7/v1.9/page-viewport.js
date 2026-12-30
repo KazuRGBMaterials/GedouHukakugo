@@ -169,8 +169,33 @@ document.addEventListener('click',e=>{
   }
   if(e.isTrusted&&!nativeInput(e.target)&&!e.target?.closest?.('a[href]'))restoreNative();
 },true);
+// Keep a single shortcut per document. Dispatch to the active nested scene first,
+// so an iframe and its parent never toggle the same preference twice.
+const audioKey='gedo-field-sound-enabled-v1';
+const audioSelector='#battle-sound,#sound-toggle,#field-audio,#select-audio,#sound';
+function audioPreference(){try{return localStorage.getItem(audioKey)!=='off'}catch{return true}}
+function audioToggle(allowFallback=true){
+  for(const f of Array.from(document.querySelectorAll('iframe')).reverse()){
+    if(!visible(f))continue;
+    try{if(f.contentWindow.GedouPageViewport?.audioToggle?.(false))return true}catch{}
+  }
+  const choices=Array.from(document.querySelectorAll(audioSelector));
+  const control=choices.find(visible)||choices.find(b=>b.id==='battle-sound'||b.id==='sound-toggle');
+  if(control&&!control.disabled){control.click();return true;}
+  if(!allowFallback)return false;
+  const on=!audioPreference();try{localStorage.setItem(audioKey,on?'on':'off')}catch{}
+  root.dataset.gedouSound=on?'on':'off';
+  window.dispatchEvent(new CustomEvent('gedou-audio-preference',{detail:{enabled:on,gesture:true}}));
+  const old=document.getElementById('gedou-sound-toast');old?.remove();
+  const status=document.createElement('span');status.id='gedou-sound-toast';status.setAttribute('role','status');
+  status.textContent=on?'音 ON':'音 OFF';status.style.cssText='position:fixed;z-index:2147483647;top:8px;left:50%;transform:translateX(-50%);padding:6px 14px;border:1px solid #a88b64;border-radius:6px;color:#fff0d6;background:#171e27ef;pointer-events:none;font:14px system-ui';
+  document.body.append(status);setTimeout(()=>status.remove(),1100);return true;
+}
 function key(e){
   if(e.defaultPrevented||nativeInput(e.target))return;
+  if(e.key==='F9'){
+    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)audioToggle();return;
+  }
   if((e.key==='F4'||e.altKey&&e.key==='Enter')&&!e.repeat){
     e.preventDefault();e.stopImmediatePropagation();void toggle();
   }else if(e.key==='Escape'){
@@ -203,7 +228,7 @@ try{window.navigation?.addEventListener('navigate',e=>{if(!e.destination?.sameDo
 window.addEventListener('beforeunload',()=>{leaving=true});
 window.addEventListener('pagehide',()=>{leaving=true});
 window.addEventListener('pageshow',()=>{leaving=false;if(!outer()){intent=read();revive=intent==='native'&&!native();if(native())wasNative=true}sync();schedule();refreshLayout()});
-window.GedouPageViewport={version:2,toggle,sync,state,restoreNative,refreshLayout};
+window.GedouPageViewport={version:2,toggle,sync,state,restoreNative,refreshLayout,audioToggle};
 // A defer script can apply the saved mode before later game boot scripts run.
 // The DOM-ready/iframe-ready passes then catch any legacy class writes.
 if(document.body)sync();

@@ -38,7 +38,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 </script>
 <script src="../../v1.6.19/author-music.js?v=1" data-optional="true"></script>
 
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="stylesheet" href="../../v1.9/page-viewport.css?v=fullscreen1231b"><script defer src="../../v1.9/page-viewport.js?v=aszx1231"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="stylesheet" href="../../v1.9/page-viewport.css?v=fullscreen1231b"><script defer src="../../v1.9/page-viewport.js?v=audioon1231"></script>
   <meta name="theme-color" content="#101924">
   <title>外道不覚悟 | 戦闘 NEXT</title>
   <style>
@@ -993,7 +993,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 #jessica-lesson-dialog.has-color-diagram #jessica-lesson-line{font-size:clamp(11px,2.8vw,15px);line-height:1.25}
 @media(max-height:360px){#jessica-lesson-dialog.has-color-diagram:not([hidden]){grid-template-columns:30px minmax(0,1fr) 84px auto;gap:3px}#jessica-color-diagram{max-height:100%}}
 @media(max-height:360px){#jessica-lesson-dialog:not([hidden]){grid-template-columns:36px minmax(0,1fr) auto;padding:3px;gap:3px 5px}#jessica-lesson-line{font-size:11px}#jessica-lesson-next{min-height:24px}}
-</style><script defer src="../../v1.9/device-input.js?v=aszx1231"></script></head>
+</style><script defer src="../../v1.9/device-input.js?v=aszx1231b"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -5665,17 +5665,38 @@ document.addEventListener('touchend',event=>{finaleCommandGesture(event);audio.u
 document.addEventListener('click',finaleCommandGesture,true);
 const soundButton = el("battle-sound");
 const audioPreference="gedo-field-sound-enabled-v1";
-let initialSound=true;try{initialSound=localStorage.getItem(audioPreference)!=="off"}catch{}
-soundButton.setAttribute("aria-pressed",String(initialSound));el("battle-sound-state").textContent=initialSound?"ON":"OFF";audio.setEnabled(initialSound);
-soundButton.addEventListener("click", () => {
-  const enabled = soundButton.getAttribute("aria-pressed") !== "true";
-  soundButton.setAttribute("aria-pressed", String(enabled));
-  el("battle-sound-state").textContent = enabled ? "ON" : "OFF";
-  try{localStorage.setItem(audioPreference,enabled?"on":"off")}catch{}
-  audio.setEnabled(enabled);if(finalDuel&&enabled)audio.unlock();
-  if (enabled) audio.unlock();
+let currentSound=true;
+const preferredBattleSound=()=>{try{return localStorage.getItem(audioPreference)!=="off"}catch{return currentSound}};
+function syncBattleSound(gesture=false){
+ const enabled=preferredBattleSound(),changed=currentSound!==enabled;
+ currentSound=enabled;
+ soundButton.setAttribute("aria-pressed",String(enabled));soundButton.title="音 ON/OFF (F9)";el("battle-sound-state").textContent=enabled?"ON":"OFF";
+ if(changed||!gesture)audio.setEnabled(enabled);
+ if(enabled&&gesture)audio.unlock();
+}
+syncBattleSound();
+soundButton.addEventListener("click", ()=>{
+ const enabled=!preferredBattleSound();try{localStorage.setItem(audioPreference,enabled?"on":"off")}catch{currentSound=enabled;}
+ syncBattleSound(enabled);
 });
-document.addEventListener("visibilitychange", audio.syncMusic);
+function battleAudioGesture(event){
+ if(!event.isTrusted||event.repeat||event.key==="F9"||event.target?.closest?.("#battle-sound"))return;
+ if(event.type==="pointerdown"&&event.pointerType==="touch")return;
+ syncBattleSound(true);
+}
+for(const type of ["pointerup","click","keydown"])document.addEventListener(type,battleAudioGesture,{capture:true,passive:true});
+window.addEventListener("storage",e=>{if(e.key===audioPreference||e.key===null)syncBattleSound();});
+window.addEventListener("pageshow",()=>syncBattleSound());
+try{
+ const frame=window.frameElement,parentDoc=window.parent.document;
+ if(frame&&parentDoc!==document){
+  const parentGesture=e=>{if(frame.isConnected&&e.isTrusted&&e.target?.closest?.("#sound"))syncBattleSound(true);};
+  const attach=()=>parentDoc.addEventListener("click",parentGesture);
+  const detach=()=>parentDoc.removeEventListener("click",parentGesture);
+  attach();window.addEventListener("pagehide",detach);window.addEventListener("pageshow",attach);
+ }
+}catch{}
+document.addEventListener("visibilitychange",()=>{syncBattleSound();audio.syncMusic();});
 el("undo-reservation").closest(".controls").classList.toggle("local-reservations",!onlineMode);
 el("undo-reservation").addEventListener("click",()=>{
   if(onlineMode||cutinActive||!canControl(controlled))return;

@@ -3220,15 +3220,15 @@ const storyMusic=window.GedouStoryMusic?.createStoryMusic();
 const silentOpening=ririOpening?null:window.GedouOpeningMontage;
 let altTimer=0,altAudio=null,shortOPPlayed=false,accidentPlayed=false;
 function syncStoryAudio(){
- audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));
+ audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').title='音 ON/OFF (F9)';$('sound').setAttribute('aria-pressed',String(audible));
  {const selection=selectedMusic();gameDirector.music.select(selection,audible);}
- if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}
+ if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio){altAudio.muted=!audible;if(audible&&altAudio.paused&&!document.hidden)altAudio.play().catch(()=>{});else if(!audible)altAudio.pause();}}
   updateRainMusic();
  }
 function unlockStoryAudio(){
- if(!audible)return;
- try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state==='suspended')ac.resume().catch(()=>{});}}catch{}
- if(mode==='opening-montage')silentOpening?.sound(true);
+ if(audible!==readAudioPreference())syncStoryAudio();if(!audible||document.hidden)return;
+ try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state!=='running')ac.resume().then(()=>{if(rainMusicStarted)updateRainMusic();}).catch(()=>{});}}catch{}
+ if(mode==='opening-montage'){silentOpening?.sound(true);if(altAudio?.paused){altAudio.muted=false;altAudio.play().catch(()=>{});}}
  else if(rainRoute)updateRainMusic();else storyMusic?.retry(true);
 }
 
@@ -3249,13 +3249,16 @@ function invasionCrash(){
  const o=ac.createOscillator(),gain=ac.createGain(),at=t+delay;o.type='triangle';o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*.57,at+.3);gain.gain.setValueAtTime(amp,at);gain.gain.exponentialRampToValueAtTime(.001,at+.37);o.connect(gain).connect(ac.destination);o.start(at);o.stop(at+.4);}
  }catch(e){console.warn('Crash audio unavailable',e);}
 }
-$('sound').onclick=()=>{audible=!audible;try{localStorage.setItem(audioPreference,audible?'on':'off')}catch{};$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').setAttribute('aria-pressed',String(audible));{const selection=selectedMusic();gameDirector.music.select(selection,audible);}if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio)altAudio.muted=!audible;}else if(audible){unlockStoryAudio();note(440);}updateRainMusic();};
-document.addEventListener('click',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},true);
-document.addEventListener('keydown',event=>{if(event.target===$('sound'))return;unlockStoryAudio();},true);
-document.addEventListener('touchend',event=>{if(event.target.closest?.('#sound'))return;unlockStoryAudio();},{capture:true,passive:true});
+$('sound').onclick=()=>{const next=!readAudioPreference();try{localStorage.setItem(audioPreference,next?'on':'off')}catch{audible=next;}syncStoryAudio();if(audible){unlockStoryAudio();note(440);}};
+function storyAudioGesture(event){
+ if(!event.isTrusted||event.target.closest?.('#sound')||event.key==='F9'||event.repeat)return;
+ if(event.type==='pointerdown'&&event.pointerType==='touch')return;
+ unlockStoryAudio();
+}
+for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,storyAudioGesture,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
 window.addEventListener('pagehide',()=>{gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
- window.addEventListener('storage',e=>{if(e.key===audioPreference&&rainRoute)syncStoryAudio();});
+ window.addEventListener('storage',e=>{if(e.key===audioPreference||e.key===null)syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 const hdSkies=new Map();
@@ -4069,7 +4072,7 @@ function startWordlessOpening(){
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;stopAltPlayback();if(mode==='opening-montage')next();};
   $('nav').append(btn('オープニングをスキップ',finish,true));
-  if(audible){altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.play().catch(()=>{});}
+  altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.muted=!audible;if(audible)altAudio.play().catch(()=>{});
   altTimer=setTimeout(finish,19000);
  }
  function laterMemory(next){
