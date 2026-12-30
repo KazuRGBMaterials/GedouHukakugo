@@ -1677,7 +1677,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=nayutaopening135sec',location.href);
+   const url=new URL('./battle-deps.js?v=rainvictorybounds1231',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -3793,7 +3793,7 @@ const originalImages=new Map(),cutinSheets=new Map();
 let harvestArt=null,harvestMotionArt=null,cyborgRushArt=null;
 function warmCyborgRushArt(){
  if(!cyborgLesson||cyborgRushArt)return;
- cyborgRushArt=new Image();cyborgRushArt.decoding="async";cyborgRushArt.src=new URL("./story-assets/cyborg-armored-rush-1231.webp",document.baseURI).href;
+ cyborgRushArt=new Image();cyborgRushArt.decoding="async";cyborgRushArt.src=new URL("./story-assets/cyborg-armored-rush-1231.webp",location.href).href;
 }
 function warmHarvestArt(){
  if(!nanashiHarvestFight||harvestArt)return;
@@ -4935,7 +4935,8 @@ function presentBattleTick(processed,done){
    count.textContent="0 / "+CYBORG_RUSH_STRIKES+" HIT";stage.append(quote,title,victim,animated,spark,count,point);display(stage);
    if(cyborgRushArt&&!readyImage(cyborgRushArt))await cyborgRushArt.decode().catch(()=>{});
    if(!valid())return;
-   const targetArt=cutinArt(targetName);
+   const targetArt=cutinArt(targetName)||await loadDetailedSpec(detailedCutinSpec(targetName),targetName);
+   if(!valid())return;
    if(targetArt){victim.append(targetArt);if(!right)victim.style.setProperty("--victim-flip","-1");}
    const motion=animated.getContext("2d"),reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
    motion.imageSmoothingEnabled=true;motion.imageSmoothingQuality="high";
