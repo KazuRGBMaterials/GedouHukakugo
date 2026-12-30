@@ -4600,7 +4600,7 @@ function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue
  if(mode==='dialogue'&&defaultCue){
   const rows=data[chapter]?.events||[],span=(a,b,inclusive=true)=>{const x=rows.indexOf(a),y=rows.indexOf(b);return x>=0&&y>=x&&state.i>=x&&(inclusive?state.i<=y:state.i<y);};
   if(chapter===6&&span('円卓の間｜ヘルオルが那由多に向けて発砲した。','ロザ｜煙幕ゥ！',false))return {cue:'rainRescue',volume:d.volume/100};
-  if(chapter===4&&span('ロザ｜こっちだ！　早く逃げろ！','ロザ｜怪我がなくてよかった。さあ、早く行ってくれ。')||chapter===6&&span('ロザ｜煙幕ゥ！','メイジ｜一旦引くぞ。追いつかれたら、私が止める。'))return {cue:'rozaHero',volume:d.volume/100};
+  if(chapter===4&&span('ロザ｜こっちだ！　早く逃げろ！','ロザ｜ほとんどあいつ一人で戦ってたケド……')||chapter===6&&span('ロザ｜煙幕ゥ！','メイジ｜一旦引くぞ。追いつかれたら、私が止める。'))return {cue:'rozaHero',volume:d.volume/100};
  }
  // Chapter 7's festival starts only after the discrimination exchange, then returns
  // to the ordinary chapter music at the next dated scene. Text anchors survive row insertions.
