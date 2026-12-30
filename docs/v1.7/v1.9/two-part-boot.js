@@ -4350,7 +4350,7 @@ if(reordered){
  replaceStory(1,'回想｜年月を経て成長したレイン',storyBeats.findAfter);
  for(const i of [first,first+1])altIllustrations.set('1.'+i,['12','バラード一家が荒野で少年を見つける']);
  const end3=data[3].events.length;data[3].events.push(storyBeats.funeral);data[3].origin.push(null);data[3].directions.push(window.GedouDirection.normalize({effect:'dim'}));
- altIllustrations.set('3.'+end3,['14','リタの葬儀']);
+ altIllustrations.set('3.'+end3,['../../v1.9/story-assets/14-no-riri-1231','リタの葬儀']);
  // The discovery and silent recollection are now independent dialogue rows.
  const rozaEndAt=replaceStory(4,'メイジ｜…………。彼の判断基準については',storyBeats.rozaEnd);
  data[4].directions[rozaEndAt]=window.GedouDirection.normalize({...data[4].directions[rozaEndAt],visualOnly:false,expression:'neutral',facePortrait:'mage-base-1'});
