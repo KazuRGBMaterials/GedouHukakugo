@@ -2021,6 +2021,16 @@ const hellorFirst=parent.shakudo.c===9&&parent.shakudo.event[0]==='ヘルオル'
  const rozaCyborgBoost=parent.shakudo.c===4&&parent.shakudo.event[0]==='サイボーグ';
 const cyborgLesson=rozaCyborgBoost&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
 const CYBORG_SEAM_TURNS=2, CYBORG_SEAM_MULTIPLIER=1.5;
+const CYBORG_RUSH_NAME="装甲連撃",CYBORG_RUSH_QUOTE="ヒャッハァ！ミンチにしてやるぜェ！！！",CYBORG_RUSH_STRIKES=10;
+// Split the authoritative result only after the shared hit, guard, cover and barrier rules.
+function cyborgRushHits(hit){
+ if(!hit.attack?.cyborgRush)return [hit];
+ const weights=[1,1,1,1,1,1,1,1,1,2],sum=weights.reduce((n,w)=>n+w,0);let cumulative=0;
+ return weights.map((w,i)=>{const prev=cumulative;cumulative+=w;
+  const part=total=>Math.floor(total*cumulative/sum)-Math.floor(total*prev/sum);
+  return {...hit,damage:part(hit.damage),absorbed:part(hit.absorbed??0),cyborgRushIndex:i+1};
+ });
+}
 const cyborgSeam=(battle,tick)=>cyborgLesson&&battle.enemy?.hp>0&&
   (battle.grid?.cyborgOpenFrom??Infinity)<=tick&&tick<=(battle.grid?.cyborgOpenThrough??-1);
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
@@ -3748,6 +3758,11 @@ function selectBattleCutins(hits,processed,tick){
  for(const h of clashes)selected.set(h.from+"|centaurClash",{centaurClash:true,side:h.from,damage:h.damage});
  for(const hit of hits||[]){
   if(clashSides.has(hit?.from)&&hit?.attack?.area==="mageRush"||hit?.attack?.centaurRush)continue;
+  if(hit?.tick===tick&&hit.cyborgRushIndex&&hit.from&&!hit.evading&&(hit.damage>0||hit.absorbed>0)){
+   const key=hit.from+"|cyborgRush";
+   if(!selected.has(key))selected.set(key,{cyborgRush:true,side:hit.from});
+   continue;
+  }
   if(!hit||hit.tick!==tick||!(hit.damage>0)||hit.evading||!hit.from||processed?.[hit.from]?.interrupt)continue;
   if(hit.attack?.pattern==="candleEnd")continue;
   if(hit.harvestIndex){
@@ -3775,7 +3790,11 @@ function selectBattleCutins(hits,processed,tick){
  return [...selected.values()].filter(entry=>!(practice?.character?.graphics&&entry.side==='player'));
 }
 const originalImages=new Map(),cutinSheets=new Map();
-let harvestArt=null,harvestMotionArt=null;
+let harvestArt=null,harvestMotionArt=null,cyborgRushArt=null;
+function warmCyborgRushArt(){
+ if(!cyborgLesson||cyborgRushArt)return;
+ cyborgRushArt=new Image();cyborgRushArt.decoding="async";cyborgRushArt.src=new URL("./story-assets/cyborg-armored-rush-1231.webp",document.baseURI).href;
+}
 function warmHarvestArt(){
  if(!nanashiHarvestFight||harvestArt)return;
  harvestArt=new Image();harvestArt.decoding="async";harvestArt.src=new URL("../../v1.6.54/sprite-art/nanashi-redrawn-stand.webp",document.baseURI).href;
@@ -3830,7 +3849,7 @@ function preloadCutinArt(){
  if(mageStanceEnabled("メイジ",battle,"player"))for(const n of [-1,0,1])loadMageStanceArt(n).catch(()=>{});
  if(finalDuel||finalSupplyEnabled){prepareFinaleAssets();return;}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
- warmHarvestArt();warmRainMemory();
+ warmHarvestArt();warmCyborgRushArt();warmRainMemory();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
  if(active.has('パッツェ'))loadPatzeRippleArt().catch(()=>{});
@@ -4898,6 +4917,55 @@ function presentBattleTick(processed,done){
     }
     audio.play('clash');later(next,1450);return;
    }
+  if(entry.cyborgRush){
+   warmCyborgRushArt();
+   const series=(battle.grid?.roundHits??[]).filter(h=>h.from===entry.side&&h.cyborgRushIndex).sort((a,b)=>a.cyborgRushIndex-b.cyborgRushIndex);
+   if(!series.length){later(show,0);return;}
+   const targetSide=series[0].to,targetName=actorName(targetSide);
+   const stage=document.createElement("section");stage.className="cyborg-rush-cutin";
+   const from=battle.grid?.[entry.side],to=battle.grid?.[targetSide];
+   const right=!!from&&!!to&&to.x>from.x,dir=right?1:-1;
+   stage.dataset.facing=right?"right":"left";stage.setAttribute("role","status");
+   const quote=document.createElement("strong");quote.className="cyborg-rush-quote";quote.textContent=CYBORG_RUSH_QUOTE;
+   const title=document.createElement("span");title.className="cyborg-rush-title";title.textContent=CYBORG_RUSH_NAME;
+   const animated=document.createElement("canvas");animated.width=320;animated.height=384;animated.className="cyborg-rush-body";animated.setAttribute("aria-label","サイボーグの連撃アニメ");
+   const victim=document.createElement("div");victim.className="cyborg-rush-victim";
+   const spark=document.createElement("i");spark.className="cyborg-rush-impact";spark.setAttribute("aria-hidden","true");
+   const count=document.createElement("span"),point=document.createElement("b");count.className="cyborg-rush-count";point.className="cyborg-rush-number";
+   count.textContent="0 / "+CYBORG_RUSH_STRIKES+" HIT";stage.append(quote,title,victim,animated,spark,count,point);display(stage);
+   if(cyborgRushArt&&!readyImage(cyborgRushArt))await cyborgRushArt.decode().catch(()=>{});
+   if(!valid())return;
+   const targetArt=cutinArt(targetName);
+   if(targetArt){victim.append(targetArt);if(!right)victim.style.setProperty("--victim-flip","-1");}
+   const motion=animated.getContext("2d"),reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+   motion.imageSmoothingEnabled=true;motion.imageSmoothingQuality="high";
+   const draw=(pose,lean=0)=>{
+     if(!readyImage(cyborgRushArt)||cyborgRushArt.naturalWidth!==1280||cyborgRushArt.naturalHeight!==768)return;
+     motion.clearRect(0,0,320,384);motion.save();if(right){motion.translate(320,0);motion.scale(-1,1);}
+     motion.drawImage(cyborgRushArt,pose%4*320,Math.floor(pose/4)*384,320,384,0,0,320,384);motion.restore();
+     stage.dataset.pose=String(pose);animated.style.setProperty("--rush-lean",`${reduced?0:dir*lean}px`);
+   };
+   const combos=[[1,2,3],[4,5,3],[1,2,0],[4,5,3],[6,7,0],[1,2,3],[4,5,0],[1,2,3],[4,5,0],[6,7,3]];
+   let i=0,total=0;
+   const stroke=()=>{
+     const hit=series[i];
+     if(!hit){stage.dataset.done="true";draw(0);count.textContent=series.length+" HIT";point.textContent="合計 "+total;later(show,440);return;}
+     const final=i===series.length-1,[wind,impact,recoil]=combos[i%combos.length];
+     draw(wind,-5);
+     later(()=>{
+       draw(impact,final?23:14);total+=hit.damage;i++;stage.dataset.hit=String(i);
+       count.textContent=`${i} / ${series.length} HIT`;point.textContent=hit.damage?"−"+hit.damage:hit.absorbed?"吸収":"防御";
+       spark.style.setProperty("--cyb-hit-y",(42+(i%3-1)*9)+"%");
+       if(!reduced){
+         spark.getAnimations?.().forEach(a=>a.cancel());spark.animate?.([{opacity:0,scale:".25"},{opacity:.96,scale:"1",offset:.25},{opacity:0,scale:"1.22"}],{duration:final?270:120,easing:"ease-out"});
+         victim.animate?.([{transform:"translate(-50%,-50%)"},{transform:`translate(calc(-50% + ${dir*(final?28:10)}px),-50%) rotate(${dir*(final?8:3)}deg)`,offset:.25},{transform:"translate(-50%,-50%)"}],{duration:final?300:130});
+       }
+       audio.play((t,{tone,noise})=>{const gain=final?.27:.13+(i%3)*.035;noise(t,final?.24:.10,final?690:900+(i%4)*420,gain);noise(t+.008,.065,2300+(i%3)*410,gain*.4);tone(t,.085,final?135:170+(i%3)*30,48,gain*.65,"triangle");});
+       later(()=>{draw(recoil,2);later(stroke,final?120:36);},final?105:36);
+     },final?92:48);
+   };
+   draw(0);later(stroke,780);return;
+  }
   if(entry.harvest){
    warmHarvestArt();
    const series=(battle.grid?.roundHits??[]).filter(h=>h.from===entry.side&&h.harvestIndex).sort((a,b)=>a.harvestIndex-b.harvestIndex);
@@ -7336,6 +7404,14 @@ function planGridActor(battle, side) {
   if(cyborgLesson&&side==="enemy"&&adjacent8(grid[side],grid[target])){
     const attack=actor.cyborgLastAttack==="heavy"?"quick":"heavy";
     if(canChoose(attack)&&reserve(battle,side,attack,undefined,target)){
+      if(attack==="heavy"){
+        const a=lastAction(actor),count=actor.cyborgHeavyCount??0;
+        actor.cyborgHeavyCount=count+1;
+        if(count%2===0&&a?.spec?.cyborgHeavy){
+          a.spec={...a.spec,name:CYBORG_RUSH_NAME,cyborgRush:true};
+          reportGrid(battle,`${a.impact}枠目★ ${CYBORG_RUSH_NAME}：隣接から離れるか、防御・回避！`);
+        }
+      }
       actor.cyborgLastAttack=attack;actor.previousAction=attack;
       actor.decision=(actor.decision??0)+1;
       return;
@@ -7819,7 +7895,7 @@ function advanceGrid(battle, tick) {
   if(cyborgLesson&&punch?.spec?.cyborgHeavy&&punch.status==="pending"&&punch.impact===tick&&!stopped.has("enemy")){
     battle.grid.cyborgOpenFrom=tick+1;
     battle.grid.cyborgOpenThrough=tick+CYBORG_SEAM_TURNS;
-    reportGrid(battle,`装甲拳の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`);
+    reportGrid(battle,`${punch.spec.cyborgRush?CYBORG_RUSH_NAME:"装甲拳"}の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`);
   }
   // Displacement is already resolved; apply damage through the standard guard/barrier/HP pass.
   const hits = magneticHits.map(({side,target,command})=>({...assessHit(command,actions[target],tick,false),tick,from:side,to:target}));
@@ -8029,6 +8105,9 @@ function advanceGrid(battle, tick) {
   }
   rainFinalDefense(battle,hits,actions,tick);
   advanceFinalWear(battle,wearReleases.filter(r=>!stopped.has(r.side)),hits,tick);
+  if(hits.some(h=>h.attack?.cyborgRush)){
+    const split=hits.flatMap(cyborgRushHits);hits.splice(0,hits.length,...split);
+  }
   const removed=new Set(hits.filter(h=>!h.evading&&h.attack?.damage>0&&fallenAtStart.has(h.to)).map(h=>h.to));
   for(const side of removed){
     battle.grid[side]={...battle.grid[side],retired:true};
@@ -8040,15 +8119,20 @@ function advanceGrid(battle, tick) {
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
     if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage+(hit.absorbed??0) > largest.damage+(largest.absorbed??0) ? hit : largest);
-    for (const { damage, evading, comboBonus, harvestIndex,attack,from } of incoming) {
+    for (const { damage, evading, comboBonus, harvestIndex,cyborgRushIndex,attack,from } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        if(!harvestIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
+        if(!harvestIndex&&!cyborgRushIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
         if (ordinaryHitCancelsLift(action)) {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
         }
-      } else if (evading&&!harvestIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
+      } else if (evading&&!harvestIndex&&!cyborgRushIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
+    }
+    const rush=incoming.filter(h=>h.cyborgRushIndex);
+    if(rush.length){
+      const total=rush.reduce((n,h)=>n+h.damage,0);
+      reportGrid(battle,rush.every(h=>h.evading)?`${fighterName(battle,side)}が${CYBORG_RUSH_NAME}を回避！`:`${CYBORG_RUSH_NAME}：${fighterName(battle,side)}に${rush.length}連撃、合計${total}ダメージ。`);
     }
     const sweep=incoming.filter(h=>h.harvestIndex);
     if(sweep.length){
@@ -8791,7 +8875,7 @@ function bindBattleGrid({
     }
     if(analyzerReady)cueLabels.push("弱点解析中 · 攻撃が通る");
     if(cyborgOpen)cueLabels.push(`継ぎ目露出 · あと${battle.grid.cyborgOpenThrough-battle.tick}枠`);
-    else if(cyborgWindup)cueLabels.push("装甲拳発動後に隙");
+    else if(cyborgWindup)cueLabels.push(`${cyborgWindup.spec.name}発動後に隙`);
     if(cyborgOpen||cyborgWindup)cue.dataset.fireForecast="true";
     const retryId=battle.grid.finalClashRetry;
     const retryCast=retryId&&battle.enemy.actions.find(a=>a.id===retryId&&a.status==="pending"&&a.impact>battle.tick);
@@ -10376,6 +10460,22 @@ use("next/battle/entry.js");
 @supports(font-size:1cqi){#battle-main #commands>button[data-tight-command-name]>.command-name{font-size:min(1em,calc(100cqi / var(--command-name-glyphs,8.4)));}}
 </style>
 </body>
+
+<style>
+#battle-cutin .cyborg-rush-cutin{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 53% 47%,#3b3032,#17171c 54%,#0f1017 87%);color:#f9ede4;font-family:system-ui,sans-serif;--cyb-x:66%;--victim-x:26%;--impact-x:35%}
+#battle-cutin .cyborg-rush-cutin[data-facing="right"]{--cyb-x:34%;--victim-x:74%;--impact-x:65%}
+#battle-cutin .cyborg-rush-cutin::before{content:"";position:absolute;inset:23% -10% 22%;background:repeating-linear-gradient(165deg,transparent 0 36px,#a0845840 37px 39px,transparent 40px 60px);transform:skewY(-5deg);z-index:-1;opacity:.48}
+#battle-cutin .cyborg-rush-quote{position:absolute;top:max(9%,env(safe-area-inset-top));inset-inline:5%;text-align:center;line-height:1.25;font-size:clamp(17px,4.8vw,37px);color:#ffdf9e;text-shadow:0 3px 7px #000,0 0 13px #ff592288;z-index:5}
+#battle-cutin .cyborg-rush-title{position:absolute;top:3%;inset-inline:5%;text-align:center;font-size:clamp(13px,2.8vw,22px);color:#ffc995;letter-spacing:.12em}
+#battle-cutin .cyborg-rush-body{position:absolute;left:var(--cyb-x);top:51%;height:min(61%,68vw);width:auto;transform:translate(calc(-50% + var(--rush-lean,0px)),-50%);image-rendering:auto;z-index:3;filter:drop-shadow(0 8px 12px #0009)}
+#battle-cutin .cyborg-rush-victim{position:absolute;left:var(--victim-x);top:51%;width:min(38%,340px);height:min(50%,61vw);display:grid;place-items:center;transform:translate(-50%,-50%);z-index:2}
+#battle-cutin .cyborg-rush-victim>*{max-width:100%!important;max-height:100%!important;width:auto;height:100%;object-fit:contain;transform:scaleX(var(--victim-flip,1));filter:brightness(.8) drop-shadow(0 7px 8px #000a)}
+#battle-cutin .cyborg-rush-impact{position:absolute;left:var(--impact-x);top:var(--cyb-hit-y,42%);width:min(26vw,180px);aspect-ratio:1;translate:-50% -50%;opacity:0;background:radial-gradient(circle,#ffffcf 0 5%,#ffba58 12%,#ff622a8c 28%,transparent 65%);clip-path:polygon(50% 0%,59% 32%,88% 10%,72% 43%,100% 48%,74% 58%,92% 87%,59% 70%,50% 100%,39% 69%,10% 91%,27% 57%,0% 50%,29% 39%,8% 9%,39% 30%);pointer-events:none;z-index:4}
+#battle-cutin .cyborg-rush-count,#battle-cutin .cyborg-rush-number{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;text-shadow:0 2px 6px #000;z-index:5;font-variant-numeric:tabular-nums}
+#battle-cutin .cyborg-rush-count{bottom:8%;font-size:clamp(14px,3.4vw,20px);color:#ffb66e;font-weight:800}
+#battle-cutin .cyborg-rush-number{bottom:15%;font-size:clamp(22px,6vw,39px);color:#fff3df}
+@media(prefers-reduced-motion:reduce){#battle-cutin .cyborg-rush-cutin[data-hit]:not([data-done]) .cyborg-rush-impact{opacity:.45}}
+</style>
 </html>
 
 <style>
