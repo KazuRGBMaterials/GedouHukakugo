@@ -121,7 +121,10 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
    if(attempt===0){start(session,1);return;}
    close(null,'error',detail);
   }
+  const origin=win.parent?.shakudo;
+  const campaignFieldBattle=!!origin&&origin.c===payload.chapter&&!origin.revisit&&!origin.freeVersus&&!origin.networkVersus&&!origin.practice&&!origin.userMap;
   const bridge={
+   campaignFieldBattle,
    event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
    hundredMusicOwner:!!win.parent?.shakudo?.hundredMusicOwner,hundredMusicLive:()=>win.parent?.shakudo?.hundredMusicLive?.(),hundredMusicPause:value=>win.parent?.shakudo?.hundredMusicPause?.(value),nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
    fieldEncounter:payload.tutorial?null:payload,fieldResult:null,
@@ -138,7 +141,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v1.9/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'spread1230'});
+  const url=new URL('../v1.9/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'azuremelee1230b'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
