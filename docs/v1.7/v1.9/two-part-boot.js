@@ -6988,7 +6988,7 @@ function nayutaTrainingComplete(chapters,progress){
 }
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
 let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null,badEndingRainChairImage=null,badEndingFloorBodiesImage=null,badEndingConfrontationImage=null;
-function warmBadEndingConfrontation(retry=false){if(!badEndingConfrontationImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-henchman-1231.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingConfrontationImage=im;}return badEndingConfrontationImage;}
+function warmBadEndingConfrontation(retry=false){if(!badEndingConfrontationImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-henchman-echo-1231.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingConfrontationImage=im;}return badEndingConfrontationImage;}
 function warmBadEndingFloorBodies(retry=false){if(!badEndingFloorBodiesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-floor-bodies-1230.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingFloorBodiesImage=im;}return badEndingFloorBodiesImage;}
 function warmBadEndingRainChair(retry=false){if(!badEndingRainChairImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-rain-chair-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingRainChairImage=im;}return badEndingRainChairImage;}
 function warmBadEndingClothedBones(retry=false){if(!badEndingClothedBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-clothed-bones-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingClothedBonesImage=im;}return badEndingClothedBonesImage;}
@@ -7019,7 +7019,7 @@ function showAlgenonOfferEnding(){
   {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
   {scene:'extinction',narration:true,line:'彼らが生きた歴史は、はじめから無かったかのように消えた。\nもう一つの世界だけが、その先に続いた。',alt:'仲間たちが消えた世界'},
   {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
-  {scene:'confrontation',who:'住民',line:'うわぁぁッ！　「災厄の懐刀」が来たぞ！！',alt:'廃市街で災厄の懐刀メイジが迫る。銀色の兜の守備兵と機械兵が、逃げる家族たちの前に立ち塞がる。'},
+  {scene:'confrontation',who:'住民',line:'うわぁぁッ！　「災厄の懐刀」が来たぞ！！',alt:'逃げる母子を左に、銀色の兜の守備兵と機械兵が中央に並び、右から迫る災厄の懐刀メイジに立ち塞がる。'},
   {scene:'confrontation',who:'守備兵',line:'子ども達を避難させろ！',continuation:true,alt:'銀色の兜の守備兵と機械兵がメイジを阻み、後方で大人たちが子どもを安全な場所へ誘導する。'},
   {scene:'court',ms:2300,alt:'血に染まったメイジがアルゲノンに跪き、敵のヘルメットと機械の頭部を捧げる'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
