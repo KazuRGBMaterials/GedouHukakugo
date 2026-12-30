@@ -15,3 +15,35 @@ html.gedou-page-expanded body>main:not(#battle-main)>header{margin-top:0}
 dialog:has(>.gedou-full-modal)>:is(h1,h2,h3){padding-inline-end:90px}
 
 #viewer>.gedou-full-modal{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+
+/* Fullscreen fallback on phones: Safari may retain its own toolbar, but the
+   game itself occupies all of the measured available viewport. Reclaim the
+   extra menu/footer rows only while expanded; normal portrait is untouched. */
+@media (orientation:portrait) and (max-width:600px),(orientation:portrait) and (pointer:coarse){
+ html[data-game-lock="yard"].gedou-page-expanded body>main{
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  width:var(--gedou-visible-width,100%);height:var(--gedou-visible-height,100dvh);
+  max-height:var(--gedou-visible-height,100dvh)!important;min-height:0;gap:3px;
+  overflow:hidden!important;padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+ }
+ html[data-game-lock="yard"].gedou-page-expanded body>main>header{grid-row:1;min-width:0;gap:4px;padding:0}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>header>h1{font-size:14px}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>header>small{font-size:11px}
+ html[data-game-lock="yard"].gedou-page-expanded #field{grid-row:2;height:100%!important;min-height:0!important;max-height:none;min-width:0}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>.dialog{grid-row:3;max-height:35dvh;min-height:0;overflow-y:auto;touch-action:pan-y}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>footer,
+ html[data-game-lock="yard"].gedou-page-expanded body>main>.gedou-device-help{display:none!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+ html[data-game-lock="yard"].gedou-page-expanded body>main{
+  display:grid!important;grid-template-columns:minmax(0,62fr) minmax(0,38fr);grid-template-rows:auto minmax(0,1fr);
+  width:var(--gedou-visible-width,100%);height:var(--gedou-visible-height,100dvh);
+  max-height:var(--gedou-visible-height,100dvh)!important;min-height:0;gap:3px;
+  overflow:hidden!important;padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+ }
+ html[data-game-lock="yard"].gedou-page-expanded body>main>header{grid-area:1/1/2/3;min-width:0;gap:4px;padding:0}
+ html[data-game-lock="yard"].gedou-page-expanded #field{grid-area:2/1/3/2;height:100%!important;min-height:0!important;max-height:none;min-width:0}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>.dialog{grid-area:2/2/3/3;min-height:0;min-width:0;overflow:auto;touch-action:pan-y}
+ html[data-game-lock="yard"].gedou-page-expanded body>main>footer,
+ html[data-game-lock="yard"].gedou-page-expanded body>main>.gedou-device-help{display:none!important}
+}

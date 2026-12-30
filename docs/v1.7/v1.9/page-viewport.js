@@ -61,7 +61,7 @@ function sync(){
   for(const b of document.querySelectorAll(controls))label(b,active);
   for(const frame of document.querySelectorAll('iframe'))try{const controller=frame.contentWindow.GedouPageViewport;if(controller?.version===2)controller.sync()}catch{}
 }
-function schedule(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;sync()})}
+function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync()})}
 function canRequest(){return !!(root.requestFullscreen||root.webkitRequestFullscreen)&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)}
 async function enterNative(){
   if(pending||!canRequest()||native())return;
