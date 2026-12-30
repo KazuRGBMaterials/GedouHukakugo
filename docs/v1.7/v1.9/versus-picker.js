@@ -95,7 +95,8 @@ export function createVersusPicker(root,groups){
   const section=node('section','vp-group'),heading=node('h3','',group),grid=node('div','vp-grid');section.append(heading,grid);catalog.append(section);sections.push({section,grid});
   for(const who of names){
    const btn=node('button','vp-card'),face=node('span','vp-face'),caption=node('span','vp-caption',who);btn.type='button';btn.setAttribute('aria-label',who+'を選ぶ');btn.append(face,caption);
-   if(!(baseIds[who]&&studio?.render(face,baseIds[who],who,{lazy:true}))){
+   if(who==='ランダム'){face.textContent='？';face.style.cssText='display:grid;place-items:center;font-size:2.4em;font-weight:bold';}
+   else if(!(baseIds[who]&&studio?.render(face,baseIds[who],who,{lazy:true}))){
     face.classList.add('vp-sprite-face');if(io){sprites.set(face,who);io.observe(face)}else sprite(face,who,false);
    }
    btn.onclick=()=>{
@@ -126,10 +127,10 @@ export function createVersusPicker(root,groups){
   if(shown!==who){
    shown=who;deck?.update(figure,{enabled:false});figure.replaceChildren();figure.removeAttribute('data-authored');
    // Keep preview node identity separate from old renderer canvases.
-   const fresh=node('div','vp-art-sprite');figure.append(fresh);if(who)sprite(fresh,who,true);
+   const fresh=node('div','vp-art-sprite');figure.append(fresh);if(who==='ランダム'){fresh.textContent='？';fresh.style.cssText='display:grid;place-items:center;font-size:5em;font-weight:bold';}else if(who)sprite(fresh,who,true);
    name.textContent=who||'キャラクター選択';
   }
-  status.textContent=record?.select.disabled?'この枠は他の参加者の設定です。':record?'顔グラをタップして '+record.label+' を変更':'対戦枠を選択してください。';
+  status.textContent=who==='ランダム'&&!record?.select.disabled?'対戦開始時にキャラクターを抽選します。':record?.select.disabled?'この枠は他の参加者の設定です。':record?'顔グラをタップして '+record.label+' を変更':'対戦枠を選択してください。';
   for(const [v,b] of buttons){b.setAttribute('aria-pressed',String(v===who));b.disabled=!record||record.select.disabled;}
  }
  function sync(next,newScope){

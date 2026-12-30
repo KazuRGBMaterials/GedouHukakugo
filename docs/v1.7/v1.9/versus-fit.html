@@ -55,7 +55,7 @@ import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamContr
 import {makeFieldControls} from "../v1.9/versus-arena-controls.js?v=5";
 import {makeFieldView} from "../v1.9/versus-arena-view.js?v=6";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
-import {createVersusPicker} from "../v1.9/versus-picker.js?v=rain1226";
+import {createVersusPicker} from "../v1.9/versus-picker.js?v=random1230";
 'use strict';
 const $=id=>document.getElementById(id);
 const fieldAudio=makeArenaAudio($('field-audio'));
@@ -67,8 +67,17 @@ const groups=[
  ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']],
  ['追加キャラクター（基本性能）',EXTRA_BATTLE_CHARACTERS]
 ];
-const remembered={player:'ロザ',enemy:'ヘルオル'};
-const picker=createVersusPicker($('versus-picker'),groups);
+const RANDOM='ランダム';
+const remembered=Object.create(null);
+const picker=createVersusPicker($('versus-picker'),[['抽選',[RANDOM]],...groups]);
+const randomPool=groups.flatMap(([,names])=>names).filter(name=>name!==DUMMY);
+const resolveRandom=name=>name&&name!==RANDOM?name:randomPool[Math.floor(Math.random()*randomPool.length)];
+function resolveNetworkSettings(s,rows,owner){
+ const members={...s.members},cpus={...s.cpus};
+ const people=orderedMembers(rows,owner).slice(0,8);
+ layout(s).slots.forEach((id,i)=>{const uid=people[i],map=uid?members:cpus,key=uid||id;map[key]={...map[key],character:resolveRandom(map[key]?.character)};});
+ return {...s,members,cpus};
+}
 function fillNumbers(el,min,max,value){el.replaceChildren();for(let i=min;i<=max;i++){const o=document.createElement('option');o.value=o.textContent=i;el.append(o)}el.value=value}
 function selection(){
  const rule=$('rule').value;
@@ -83,9 +92,10 @@ function redraw(){
  for(const [i,id] of ids.entries()){
   const label=document.createElement('label'),select=document.createElement('select');select.id='fighter-'+id;
   label.textContent=(rule==='ffa'?(i+1)+'P':rule==='duel'?(i+1)+'P':(a.includes(id)?'A'+(a.indexOf(id)+1):'B'+(b.indexOf(id)+1)))+'（'+(network?'通信枠':local||id==='player'||rule==='team'&&a.includes(id)?'手動':'CPU')+'）';
+  select.append(new Option(RANDOM,RANDOM));
   for(const [name,names] of groups){const g=document.createElement('optgroup');g.label=name;for(const who of names){const o=document.createElement('option');o.value=who;o.textContent=who; if(['ヴィクトール','テイマー','キスケ','狭間の敵'].includes(who))o.title='見た目は暫定';g.append(o)}select.append(g)}
   select.dataset.pickId=id;select.dataset.pickLabel=label.textContent;
-  select.value=remembered[id]||defaults[[...A,...B].indexOf(id)];select.onchange=()=>remembered[id]=select.value;label.append(select);$('fighters').append(label);
+  select.value=remembered[id]||RANDOM;select.onchange=()=>remembered[id]=select.value;label.append(select);$('fighters').append(label);
  }
  $('rule-help').textContent=rule==='ffa'?'最後の1人が優勝。全員が敵で、同じ色の表示でも味方ではありません。CPU戦では1Pが手動、残りはCPU。':rule==='team'?'最後まで生き残ったチームが勝利。味方にダメージ・技潰し・磁力は発生しません。CPU戦ではA側を切り替えて操作します。':'1対1。相手を倒せば勝利。';
  $('mode').options[2].textContent=rule==='team'?'1台でCPU対戦（A手動／B CPU）':'1台でCPU対戦（1P手動）';
@@ -120,7 +130,7 @@ function start(){
  if($('mode').value==='network'){prepareNetwork();return;}
  stopLocalField();$('network-room').hidden=true;$('frame').hidden=false;$('net-field').hidden=true;
  const g=++generation,{rule,a,b}=selection(),ids=[...a,...b],local=$('mode').value==='local';
- const roster=Object.fromEntries(ids.map(id=>[id,$('fighter-'+id).value]));
+ const roster=Object.fromEntries(ids.map(id=>[id,resolveRandom($('fighter-'+id).value)]));
  const humans=local?ids:rule==='team'?a:['player'];match={rule,roster,ids,humans};if($('local-stage').value==='field'){startLocalField(rule,roster,ids,humans);return;}
  $('setup').hidden=true;$('play').hidden=false;showTeamButton(rule==='team');$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
  let ready=false;const watch=setTimeout(()=>{if(!ready&&g===generation)bridge.fail('戦闘画面の読み込み時間超過');},15000);
@@ -193,8 +203,8 @@ function setNetSelect(el,options,value,change){
  if(el.value!==String(value))el.value=value;
  el.onchange=()=>change(el.value);
 }
-function charSelect(el,value,change){
- setNetSelect(el,characters.map(s=>[s,s]),value,change);
+function charSelect(el,value,change,allowRandom=false){
+ setNetSelect(el,(allowRandom?[RANDOM,...characters]:characters).map(s=>[s,s]),value,change);
 }
 function renderLobby(s){
  const people=orderedMembers(members,session.meta.owner).slice(0,8),sides=layout(s);
@@ -227,8 +237,8 @@ function renderLobby(s){
   if(name.textContent!==label)name.textContent=label;
   pick.classList.add('vp-native');pick.dataset.pickId=id;pick.dataset.pickLabel=label;
   pick.setAttribute('aria-label',side+' キャラクター');hp.setAttribute('aria-label',side+' ハンデ');
-  const chosen=opts?.character||defaults[slotIds.indexOf(id)];
-  charSelect(pick,chosen,v=>{const input=rosterPacket(posIndex[v],uid?'':id);if(input)void sendNetwork(input);});
+  const chosen=opts?.character||RANDOM;
+  charSelect(pick,chosen,v=>{const input=rosterPacket(posIndex[resolveRandom(v)],uid?'':id);if(input)void sendNetwork(input);},true);
   setNetSelect(hp,hpChoices.map(n=>[n,'HP '+n]),opts?.hp||100,v=>sendNetwork(envelope(uid?26:30,hpChoices.indexOf(+v),uid?'':id)));
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  }
@@ -321,7 +331,7 @@ const engine={
  lobby:mode=>({schemaVersion:1,protocol,mode,phase:'lobby',revision:0,round:0,control:null,paused:false,hostAway:false,settings:settings(),roster:{},feedback:{},acks:{},battle:null,field:null}),
  async prepareBattle(state,rows,owner){
   if(state.phase!=='lobby'||Object.keys(rows).length<2)return false;
-  const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,roster=buildRoster(state.settings,rows,owner);
+  const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,roster=buildRoster(resolveNetworkSettings(state.settings,rows,owner),rows,owner);
   if(state.settings.stage==='field'){
    const choice=campaignChoices[state.settings.arena],arena=choice?arenaFor(choice,Object.keys(roster)):null;
    const field=makeField(roster,rule,arena);
