@@ -75,6 +75,10 @@
 @media (prefers-reduced-motion:reduce){.nameless-near{transition:none!important}}
 #rain.facing-left .body .hairclip{visibility:hidden}
 #yard-stage-shell{display:contents}
+#yard-closing-line[hidden]{display:none!important}
+#yard-closing-line{position:absolute;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:14px;font:500 clamp(16px,4.2vw,27px)/1.65 "Hiragino Mincho ProN","Yu Mincho",serif;color:#f6eddf;letter-spacing:.03em;text-shadow:0 2px 10px #000;pointer-events:none;animation:yard-closing-fade .7s .36s both}
+@keyframes yard-closing-fade{from{opacity:0}to{opacity:1}}
+
 </style>
 <main>
 <header><h1>外道不覚悟｜灼道</h1><small>ある日の中庭</small></header>
@@ -85,6 +89,7 @@
 <div class="rain-pickup-close" id="rain-pickup-close" aria-hidden="true"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMax meet"><image id="rain-pickup-atlas" href="./courtyard-sprites/rain-pickup-close.webp" width="1200" height="300" /><image id="rain-nameless-look" href="./courtyard-sprites/rain-nameless-look.webp" width="300" height="300" opacity="0" /></svg></div>
 <img class="nameless-near" src="./courtyard-sprites/nameless-foreground-back.webp" alt="" decoding="async">
 <div class="ball" id="ball" aria-hidden="true"></div>
+<div id="yard-closing-line" role="status" aria-live="polite" hidden>その日、私たちは大切な人を喪った。</div>
 <div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
 <button class="key-x" type="button" disabled aria-label="X：スキル（まだ使えません）">X<small>スキル</small></button>
 <button class="key-y" type="button" disabled aria-label="Y：スキル（まだ使えません）">Y<small>スキル</small></button>
@@ -95,7 +100,7 @@
 <section class="dialog"><div role="status" aria-live="polite"><img id="riri-warning-face" class="riri-warning-face" src="./courtyard-sprites/riri-alert-face.webp" alt="険しい顔の吏理" hidden><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Shiftでダッシュ　Xでアクション（画面A）</small></section>
 <footer><a href="./two-part-index.html">正式トップへ</a><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
-<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=devmenu1231#awakening':'./two-part-story.html?rev=devmenu1231&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardclosing1231#awakening':'./two-part-story.html?rev=yardclosing1231&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -348,7 +353,7 @@ function renderRiriRush(t,q){
 function revealOmen(t){
  phase='shadow';finishAt=t+1500;interfaceUpdate();
 }
-function beginDark(t){phase='dark';finishAt=t+900;$('field').classList.add('black');$('riri-warning-face').hidden=true;say('','');interfaceUpdate();}
+function beginDark(t){phase='dark';finishAt=t+3500;$('field').classList.add('black');$('riri-warning-face').hidden=true;$('yard-closing-line').hidden=false;say('','');interfaceUpdate();}
 function leaveYard(){if(leavingYard)return;leavingYard=true;location.assign(finalStoryURL);}
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
@@ -388,7 +393,7 @@ function press(){
  playYardMusic();
  if(['flight','rollaway','omen-approach','pickup','behind-rita','near-intruder','warning'].includes(phase))return;
  if(phase==='shadow'){beginDark(performance.now());return}
- if(phase==='dark'){leaveYard();return}
+ if(phase==='dark'){if(performance.now()>=finishAt-2450)leaveYard();return}
  if(phase==='chase'){target={x:missedBall.x,y:missedBall.y};return}
  if(!near()){target={x:40,y:14};return}
  target=null;face=1;until=performance.now()+250;
