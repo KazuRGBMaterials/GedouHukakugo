@@ -111,11 +111,13 @@ export class ActionButtons {
             this.notify(slot==='X'?'X：狐火・周囲':'Y：狐火・直線（長押しで誘導）');
             return true;
         }
-        const index=this.state.skillIndex(slot);
+        const meleeOnly=!!this.win.__gedouFieldMeleeOnly?.();
+        const index=meleeOnly?1:this.state.skillIndex(slot);
         // Slot 1's Rain action commits on button-down, never after a charge or queued gesture.
         if(index===0&&this.win.__gedouRainShotActive?.()){if(this.win.__gedouRainFieldShot(this.getPlayer()))this.notify(slot+'：速射');return false;}
         if(index===3&&this.win.__gedouRainBarrierActive?.()){const ok=this.win.__gedouRainFieldBarrier?.();this.notify(ok?'バリア：BP20付与':(this.win.__gedouRainBarrierLabel?.()||'バリア再使用待ち'));return false;}
         const melee=this.win.__gedouMageMelee;
+        if(meleeOnly&&!melee?.active())return false;
         if(melee?.active()){
             if(index===1){
                 if(melee.inAir()){
@@ -216,7 +218,7 @@ export class ActionButtons {
         if(c.queue.length)this.comboTimer=this.win.setTimeout(()=>this.drainCombo(),25);
     }
     execute(index,facing,slot,combo){
-        if(this.win.__gedouFieldSkillsSealed?.())return false;
+        if(this.win.__gedouFieldSkillsSealed?.()||this.win.__gedouFieldMeleeOnly?.())return false;
         if(this.win.__gedoRoomPort?.canAttack?.()===false)return false;
         const p=this.getPlayer(),previous=p.facing; p.facing=facing;
         const origin={x:p.x,y:p.y,facing};
@@ -232,12 +234,13 @@ export class ActionButtons {
             ...(p?.kind==='fire'?{dx:p.dx,dy:p.dy,radius:p.radius}:{})}}));
     }
     updateHud(){
-        const sealed=!!this.win.__gedouFieldSkillsSealed?.();
+        const sealed=!!this.win.__gedouFieldSkillsSealed?.(),meleeOnly=!!this.win.__gedouFieldMeleeOnly?.();
         this.doc.body.toggleAttribute('data-mage-skills-sealed',sealed);
+        this.doc.body.toggleAttribute('data-mage-melee-only',meleeOnly);
         for(const [key,slot] of [['l','Y'],['r','X']]){
             const button=this.required('btn-'+key);
-            button.disabled=sealed;
-            button.setAttribute('aria-label',slot+(sealed?'スキル切替：封印中':'スキル切替'));
+            button.disabled=sealed||meleeOnly;button.hidden=meleeOnly;
+            button.setAttribute('aria-label',slot+(sealed?'スキル切替：封印中':meleeOnly?'スキル切替：格闘のみ':'スキル切替'));
         }
         for(const slot of ['Y','X']){
             const b=this.required('btn-'+slot.toLowerCase());
@@ -245,6 +248,14 @@ export class ActionButtons {
             if(sealed){b.querySelector('small').textContent='封印中';b.setAttribute('aria-label',slot+'：スキル封印中');}
         }
         if(sealed){this.ui.hud.textContent='スキル封印中';return;}
+        if(meleeOnly){
+            const guide=this.doc.getElementById('field-mage-melee-guide');if(guide)guide.hidden=false;
+            const oldKeyGuide=this.doc.getElementById('field-skill-one-key')?.closest('p');if(oldKeyGuide)oldKeyGuide.hidden=true;
+            for(const id of ['field-fireball-guide','field-fan-guide','field-slash-guide','field-rain-shot-guide','field-nayuta-fox-guide']){const el=this.doc.getElementById(id);if(el)el.hidden=true;}
+            this.ui.hud.textContent='X 格闘 / Y 格闘';
+            for(const slot of ['X','Y']){const button=this.required('btn-'+slot.toLowerCase());button.querySelector('small').textContent='格闘';button.setAttribute('aria-label',slot+'：格闘');}
+            return;
+        }
         const foxGuide=this.doc.getElementById('field-nayuta-fox-guide');
         const hasFox=this.win.__gedouNayutaFoxInput?.active();
         const melee=!!this.win.__gedouMageMelee?.active();
@@ -298,7 +309,7 @@ export class ActionButtons {
     jump() { if(this.win.__gedoRoomPort?.getHp?.()===0)return; if (this.state.jump())
         this.notify('B：ジャンプ'); }
     switchSkill(slot) {
-        if(this.win.__gedouFieldSkillsSealed?.())return;
+        if(this.win.__gedouFieldSkillsSealed?.()||this.win.__gedouFieldMeleeOnly?.())return;
         if(this.win.__gedouNayutaFoxInput?.active()){this.notify('那由多：X 周囲 / Y 直線・誘導');return;}
         this.state.changeSlot(slot,1);this.updateHud();
         this.notify(slot+' スキル切替');
