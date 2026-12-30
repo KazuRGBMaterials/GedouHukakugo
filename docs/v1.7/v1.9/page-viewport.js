@@ -31,82 +31,137 @@ if(!['story','yard'].includes(root.dataset.gameLock)){
    e.preventDefault();if(control.isConnected&&control.getAttribute('aria-disabled')!=='true')control.click();
  },{capture:true,passive:false});
 }
+// Fullscreen is a session intent owned by the outer game document, rather
+// than a separate mode on every field/battle iframe. Keep its CSS fallback
+// across document navigation; native fullscreen is restored on the next
+// trusted user activation where the browser allows it.
 const controls='[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,button[data-gedou-fullscreen]';
+const keyName='gedou.v19.fullscreen.intent';
 const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const visible=e=>e&&e.isConnected&&e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
-let fallback=false,pending=false,button=null,modalObserver=null;
+const outer=()=>{try{if(window.parent!==window&&window.parent.GedouPageViewport?.version===2)return window.parent.GedouPageViewport}catch{}return null};
+const read=()=>{try{return sessionStorage.getItem(keyName)||'off'}catch{return 'off'}};
+let intent=read(),pending=false,wasNative=false,leaving=false,revive=intent==='native',button=null,fieldReturn=null,modalObserver=null,scheduled=false;
+if(intent!=='native'&&intent!=='viewport')intent='off';
+function persist(mode){intent=mode;try{sessionStorage.setItem(keyName,mode)}catch{}}
+function state(){const parent=outer();return parent?parent.state():{active:intent!=='off'||!!native(),native:!!native()}}
+function label(b,active){const text=active?'全画面を戻す':'全画面',span=b.querySelector('span');
+  b.setAttribute('aria-pressed',String(active)); b.title=text+' / Alt+Enter';b.setAttribute('aria-label',text);
+  if(span){if(span.textContent!==' '+text)span.textContent=' '+text}
+  else if(b.textContent!==((active?'⤢ ':'⛶ ')+text))b.textContent=(active?'⤢ ':'⛶ ')+text;
+}
 function sync(){
-  const active=!!native()||fallback||document.querySelector('#battle-main.battle-expanded,#app.game-expanded')!==null||root.classList.contains('fit-expanded');
+  const {active,native:nativeActive}=state();
   root.classList.toggle('gedou-page-expanded',active);
-  root.dataset.gedouFullscreenState=native()?'native':fallback?'viewport':'off';
-  for(const b of document.querySelectorAll('button[data-gedou-fullscreen]')){
-    b.setAttribute('aria-pressed',String(active));
-    b.textContent=active?'⤢ 戻す':'⛶ 全画面';
-    const label=active?'全画面表示を戻す':'全画面表示（対応外のブラウザは表示領域内で拡大）';
-    b.title=label+' / Alt+Enter';b.setAttribute('aria-label',label);
-  }
+  root.dataset.gedouFullscreenState=active?(nativeActive?'native':'viewport'):'off';
+  if(document.querySelector('[data-full-fit]'))root.classList.toggle('fit-expanded',active);
+  const battle=document.getElementById('battle-main');if(battle)battle.classList.toggle('battle-expanded',active);
+  const app=root.dataset.gameLock==='field'?document.getElementById('app'):null;
+  if(app){app.classList.toggle('game-expanded',active);if(fieldReturn)fieldReturn.hidden=!active}
+  for(const b of document.querySelectorAll(controls))label(b,active);
+  for(const frame of document.querySelectorAll('iframe'))try{const controller=frame.contentWindow.GedouPageViewport;if(controller?.version===2)controller.sync()}catch{}
+}
+function schedule(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;sync()})}
+function canRequest(){return !!(root.requestFullscreen||root.webkitRequestFullscreen)&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)}
+async function enterNative(){
+  if(pending||!canRequest()||native())return;
+  pending=true;revive=false;
+  try{
+    const request=root.requestFullscreen||root.webkitRequestFullscreen;
+    const result=request.call(root);
+    if(result?.then)await result;else await new Promise(resolve=>setTimeout(resolve,200));
+    if(native()){wasNative=true;persist('native')}else persist('viewport');
+  }catch{persist('viewport')}
+  finally{pending=false;sync();schedule()}
 }
 async function toggle(){
+  const parent=outer();if(parent)return parent.toggle();
   if(pending)return;
-  pending=true;
-  try{
+  if(state().active){
+    revive=false;persist('off');wasNative=false;sync();
     if(native()){
       const exit=document.exitFullscreen||document.webkitExitFullscreen;
-      if(exit)await exit.call(document);
-      fallback=false;
-    }else if(fallback){fallback=false}
-    else{
-      const request=root.requestFullscreen||root.webkitRequestFullscreen;
-      if(request&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)){
-        try{await request.call(root);fallback=!native()}catch{fallback=true}
-      }else fallback=true;
+      if(exit){pending=true;try{await exit.call(document)}catch{}finally{pending=false;sync();schedule()}}
     }
-  }finally{pending=false;sync()}
+  }else{
+    persist('viewport');sync();await enterNative();
+  }
 }
-function create(delegate=false){
-  const b=document.createElement('button');b.type='button';b.dataset.gedouFullscreen='';
-  b.addEventListener('click',e=>{e.stopPropagation();const existing=delegate&&[...document.querySelectorAll('[data-full-fit],#fullscreen,#battle-fullscreen')].find(b=>visible(b));if(existing){existing.click();requestAnimationFrame(sync)}else void toggle()});return b;
+function restoreNative(){
+  const parent=outer();if(parent)return parent.restoreNative();
+  if(revive&&intent==='native'&&!leaving&&!native()){revive=false;void enterNative()}
+}
+function create(){
+  const b=document.createElement('button');b.type='button';b.dataset.gedouFullscreen='';return b;
 }
 function setup(){
   if(!document.body)return;
-  // Existing feature-specific full screen controls retain their interaction.
   if(!document.querySelector(controls)){
     button=create();
     const header=document.querySelector('body>main>header,body>header,#setup>header');
     if(header){button.classList.add('gedou-full-header');header.append(button)}
     else{button.classList.add('gedou-full-float');document.body.append(button)}
   }
-  // The setup screen hides its play toolbar before combat begins.
   if(document.getElementById('setup')&&document.querySelector('[data-full-fit]')&&!button){
     button=create();button.classList.add('gedou-full-header');
     const setup=document.getElementById('setup'),anchor=setup.querySelector('#select-audio,h1');
     if(anchor)anchor.after(button);else setup.prepend(button);
   }
-  // Native modal dialogs cover the surrounding header. Give these overlays
-  // a small return/expand control without changing their contents or state.
+  // A field's native expansion hides the former top bar. Keep an explicit
+  // exit control available on that same surface, including on touch devices.
+  if(root.dataset.gameLock==='field'&&document.getElementById('app')){
+    fieldReturn=create();fieldReturn.classList.add('gedou-full-float');fieldReturn.hidden=true;document.body.append(fieldReturn);
+  }
   const updateModals=()=>{
     for(const d of document.querySelectorAll('dialog[open]')){
       if(d.querySelector('[data-gedou-fullscreen]'))continue;
-      const b=create(true);const header=d.querySelector(':scope>header');if(header){b.classList.add('gedou-full-header');header.append(b)}else{b.classList.add('gedou-full-modal');d.append(b)}
+      const b=create(),header=d.querySelector(':scope>header');if(header){b.classList.add('gedou-full-header');header.append(b)}else{b.classList.add('gedou-full-modal');d.append(b)}
     }
     sync();
   };
-  modalObserver=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.matches?.('dialog')||[...r.addedNodes].some(n=>n.nodeType===1&&n.matches?.('dialog[open]'))))updateModals()});
+  modalObserver=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.matches?.('dialog')||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('dialog[open],iframe')||n.querySelector?.('dialog[open],iframe')))))updateModals()});
   modalObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-  updateModals();
+  updateModals();schedule();requestAnimationFrame(sync);
 }
+// Capture before old per-feature click handlers, so one tap never toggles
+// twice and cannot accidentally request native fullscreen on a child iframe.
+document.addEventListener('click',e=>{
+  const control=e.target instanceof Element&&e.target.closest(controls);
+  if(control){
+    e.preventDefault();e.stopImmediatePropagation();if(!control.disabled)void toggle();return;
+  }
+  if(e.isTrusted&&!nativeInput(e.target)&&!e.target?.closest?.('a[href]'))restoreNative();
+},true);
 function key(e){
   if(e.defaultPrevented||nativeInput(e.target))return;
   if(e.altKey&&e.key==='Enter'&&!e.repeat){
-    e.preventDefault();e.stopImmediatePropagation();
-    const b=[...document.querySelectorAll(controls)].find(visible);
-    if(b)b.click();else void toggle();
-  }else if(e.key==='Escape'&&fallback&&!native()){
-    fallback=false;sync();
-  }
+    e.preventDefault();e.stopImmediatePropagation();void toggle();
+  }else if(e.key==='Escape'){
+    // Escape still belongs to the game if native fullscreen is unavailable.
+    // Legacy field/battle handlers may change their own class: restore intent.
+    schedule();
+  }else if(e.isTrusted&&!e.repeat)restoreNative();
 }
 document.addEventListener('keydown',key,true);
-for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(native())fallback=false;sync()});
-window.GedouPageViewport={toggle,sync};
+document.addEventListener('load',e=>{if(e.target?.tagName==='IFRAME')schedule()},true);
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
+  if(!outer()){
+    const now=!!native();
+    if(now){wasNative=true;revive=false;persist('native')}
+    else if(wasNative){
+      wasNative=false;
+      // A browser's exit button/Escape is an explicit exit. An unload or
+      // cross-document navigation is not: retain intent for the next page.
+      if(!leaving&&!document.hidden){revive=false;persist('off')}
+      else if(intent!=='off'){revive=true;persist('native')}
+    }
+  }
+  sync();schedule();
+});
+try{window.navigation?.addEventListener('navigate',e=>{if(!e.destination?.sameDocument){leaving=true;setTimeout(()=>{if(!document.hidden)leaving=false},1500)}})}catch{}
+window.addEventListener('beforeunload',()=>{leaving=true});
+window.addEventListener('pagehide',()=>{leaving=true});
+window.addEventListener('pageshow',()=>{leaving=false;if(!outer()){intent=read();revive=intent==='native'&&!native();if(native())wasNative=true}sync();schedule()});
+window.GedouPageViewport={version:2,toggle,sync,state,restoreNative};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
