@@ -36,7 +36,7 @@ function install(win){
   const rank=list.filter(e=>e!==from).map(e=>{const q=e.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;return {e,along:x*dx+y*dy,cross:Math.abs(x*dy-y*dx)};}).filter(v=>v.along>2).sort((a,b)=>(a.along+a.cross*2)-(b.along+b.cross*2));
   return setFocus(rank[0]?.e||list[(list.indexOf(from)+(d==='ArrowUp'||d==='ArrowLeft'?-1:1)+list.length)%list.length],byPad);
  }
- function click(e){if(!vis(e))return false;e.click();return true;}
+ function click(e){if(!vis(e))return false;if(e.matches('a[href]')&&!e.hasAttribute('download')&&(!e.target||e.target==='_self')&&typeof e.onclick!=='function'){try{const u=new URL(e.href,win.location.href);if(u.origin===win.location.origin){win.location.assign(u.href);return true;}}catch{}}e.click();return true;}
  function actFocused(byPad=false){
  const e=active();
  if(useful(e)&&elements().includes(e)){if(e.matches('select')){const count=e.options.length;if(count){e.selectedIndex=(e.selectedIndex+1)%count;e.dispatchEvent(new Event('change',{bubbles:true}));return true;}}return click(e);}
@@ -53,7 +53,7 @@ function install(win){
   if(e.isTrusted){delete doc.documentElement.dataset.gedouPadFocus;cancelPad(true);}
   if(e.key==='F6'&&!e.repeat&&switchFrame()){e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.target?.closest?.(edit))return;
-  if(!e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target?.closest?.('a[href]')&&!e.defaultPrevented){const a=e.target.closest('a[href]');if(vis(a)){e.preventDefault();e.stopImmediatePropagation();a.click();return;}}
+  if(!e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target?.closest?.('a[href]')&&!e.defaultPrevented){const a=e.target.closest('a[href]');if(vis(a)){e.preventDefault();e.stopImmediatePropagation();click(a);return;}}
   if(e.target?.closest?.('#burn-scroll')&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
   const m=modal();
   if(e.key==='Tab'&&m&&!m.matches('dialog[open]')){const list=elements(m);if(list.length){const i=list.indexOf(active()),step=e.shiftKey?-1:1;if(i<0||i===list.length-1&&step===1||i===0&&step===-1){setFocus(list[step===1?0:list.length-1]);e.preventDefault();e.stopImmediatePropagation();}return;}}
