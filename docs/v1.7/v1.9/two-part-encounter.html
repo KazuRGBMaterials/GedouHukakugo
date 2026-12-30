@@ -5,7 +5,7 @@
 function startupFailure(message){
  if(self!==parent && parent.shakudo?.fail)parent.shakudo.fail(message);
 }
-window.addEventListener("error",e=>{if(e.target===window||(e.target?.tagName==="SCRIPT"&&e.target.dataset.optional!=="true"))startupFailure(e.message||("戦闘スクリプトの読込失敗: "+(e.target?.src||"module")));},true);
+window.addEventListener("error",e=>{if(e.target===window&&/^ResizeObserver loop (?:completed with undelivered notifications\.?|limit exceeded\.?)$/.test(e.message||""))return;if(e.target===window||(e.target?.tagName==="SCRIPT"&&e.target.dataset.optional!=="true"))startupFailure(e.message||("戦闘スクリプトの読込失敗: "+(e.target?.src||"module")));},true);
 window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message||"初期化エラー"));
 </script><script>if(self===parent)location.replace(new URL('./index.html',location.href).href)</script>
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
@@ -25,11 +25,13 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   if(h>0&&h!==last){last=h;root.style.setProperty('--trial-battle-height',h+'px');}
  }
  const owner=frame.ownerDocument.defaultView;
- const ro=owner?.ResizeObserver?new owner.ResizeObserver(fit):null;
+ let pendingFit=0;
+ function scheduleFit(){if(!pendingFit)pendingFit=requestAnimationFrame(()=>{pendingFit=0;fit();});}
+ const ro=owner?.ResizeObserver?new owner.ResizeObserver(scheduleFit):null;
  ro?.observe(frame);
- owner?.addEventListener('resize',fit);
- addEventListener('resize',fit);
- addEventListener('pagehide',()=>{ro?.disconnect();owner?.removeEventListener('resize',fit);},{once:true});
+ owner?.addEventListener('resize',scheduleFit);
+ addEventListener('resize',scheduleFit);
+ addEventListener('pagehide',()=>{ro?.disconnect();owner?.removeEventListener('resize',scheduleFit);cancelAnimationFrame(pendingFit);},{once:true});
  fit();
 })();
 </script>
@@ -1660,7 +1662,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=stanceprimary1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=landrotate1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
