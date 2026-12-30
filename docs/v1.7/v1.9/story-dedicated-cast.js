@@ -179,7 +179,30 @@
  }
  // Articulated stills made from the approved Rain sprite. Cache five distinct
  // shrug poses once per page; no network requests or replacement character art.
- let rainShrugSheet=null;
+ let rainShrugSheets=new WeakMap();
+ const rainOrnamentVariants=new WeakMap();
+ // Render only the tiny accessory region from the approved artwork. The body,
+ // weapon, head shape, expression, height and sole position are never rescaled.
+ // Both source cells share the same hair ornament silhouette.
+ const rainBodyPin=[[119,45],[124,45],[126,49],[127,54],[127,63],[125,67],[122,69],[121,73],[116,73],[111,69],[111,62],[114,57],[117,53],[119,49]];
+ const rainProtectPin=[[72,52],[76,53],[80,59],[86,64],[88,68],[86,74],[82,76],[75,73],[72,68],[70,62],[70,56]];
+ function rainPinVariant(im,mask,count){
+  let cached=rainOrnamentVariants.get(im);if(cached)return cached;
+  const sheet=document.createElement('canvas');sheet.width=im.naturalWidth;sheet.height=im.naturalHeight;
+  const c=sheet.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(im,0,0);
+  for(let i=0;i<count;i++){
+   const sx=i*W; c.save();c.translate(sx,0);
+   // Replace the old pin with its opposite-side hair texture; then put the
+   // original pin silhouette, reflected, on the other side of the same head.
+   c.save();c.beginPath();trace(c,mask);c.clip();c.clearRect(0,0,W,H);
+   c.translate(188,0);c.scale(-1,1);c.drawImage(im,sx,0,W,H,0,0,W,H);c.restore();
+   c.save();c.translate(188,0);c.scale(-1,1);c.beginPath();trace(c,mask);c.clip();
+   c.drawImage(im,sx,0,W,H,0,0,W,H);c.restore();c.restore();
+  }
+  rainOrnamentVariants.set(im,sheet);return sheet;
+ }
+ function rainOrnamentBody(ctx,im){return ctx.getTransform().a<0?im:rainPinVariant(im,rainBodyPin,2);}
+ function rainOrnamentProtect(ctx,im){return ctx.getTransform().a<0?rainPinVariant(im,rainProtectPin,1):im;}
  const trace=(c,pts)=>{pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
  function buildRainShrugSheet(im){
   const atlas=document.createElement('canvas');atlas.width=W*5;atlas.height=H;
@@ -217,7 +240,7 @@
  }
  function drawRainShrug(ctx,cx,feet,width,height,age,reduced){
   const im=imageFor(rainBunBodyPack);if(im.naturalWidth!==384||im.naturalHeight!==220)return false;
-  rainShrugSheet??=buildRainShrugSheet(im);
+  const body=rainOrnamentBody(ctx,im);let rainShrugSheet=rainShrugSheets.get(body);if(!rainShrugSheet){rainShrugSheet=buildRainShrugSheet(body);rainShrugSheets.set(body,rainShrugSheet);}
   const frame=reduced?2:age<95?0:age<245?1:age<770?2:age<980?3:4,k=Math.min(width/146,height/190);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rainShrugSheet,frame*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
@@ -246,7 +269,7 @@
    ctx.save();try{
     ctx.imageSmoothingEnabled=false;
     if(right){ctx.translate(cx*2,0);ctx.scale(-1,1);}
-    ctx.drawImage(im,0,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
+    ctx.drawImage(rainOrnamentBody(ctx,im),0,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
    }finally{ctx.restore();}
    return true;
   }
@@ -269,7 +292,7 @@
    if(im.naturalWidth===W*2&&im.naturalHeight===H){
     const k=Math.min(width/146,height/190),index=name==='レイン'?0:1;
     ctx.save();ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(im,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
+    ctx.drawImage(name==='レイン'?rainOrnamentProtect(ctx,im):im,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);
     ctx.restore();return true;
    }
    return false;
@@ -280,7 +303,7 @@
    const k=Math.min(width/146,height/190),sx=armed?192:0;
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
-   const dy=feet-209*k;
+   const dy=feet-209*k,rainBodySource=rainOrnamentBody(ctx,rainBunBody);
    if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)||chapter===5&&action==='rain-aim-left'){
     // Borrow the actual right-looking head from the approved confrontation sprite.
     const head=imageFor(rainProtect);
@@ -291,15 +314,15 @@
     const arm=[[94,96],[111,94],[125,94],[131,80],[166,80],[166,112],[138,117],[94,117]];
     const headMask=[[39,24],[116,24],[116,76],[106,93],[89,100],[72,99],[58,90],[43,80]];
     ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);trace(ctx,headMask);if(angle>0.001)trace(ctx,arm);ctx.clip('evenodd');
-    ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.restore();
-    ctx.drawImage(head,57,26,82,73,39,26,82,73);
+    ctx.drawImage(rainBodySource,sx,0,W,H,0,0,W,H);ctx.restore();
+    ctx.drawImage(rainOrnamentProtect(ctx,head),57,26,82,73,39,26,82,73);
     if(angle>0.001){
      ctx.save();ctx.translate(94,103);ctx.rotate(angle);ctx.translate(-94,-103);ctx.beginPath();trace(ctx,arm);ctx.clip();
-     ctx.drawImage(rainBunBody,sx,0,W,H,0,0,W,H);ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
+     ctx.drawImage(rainBodySource,sx,0,W,H,0,0,W,H);ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);ctx.restore();
     }else if(armed)ctx.drawImage(rainBunWeapon,sx,0,W,H,0,0,W,H);
     ctx.restore();
    }else{
-    ctx.drawImage(rainBunBody,sx,0,192,220,cx-96*k,dy,192*k,220*k);
+    ctx.drawImage(rainBodySource,sx,0,192,220,cx-96*k,dy,192*k,220*k);
     if(armed)ctx.drawImage(rainBunWeapon,sx,0,192,220,cx-96*k,dy,192*k,220*k);
    }
    ctx.restore();return true;
