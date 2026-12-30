@@ -24,3 +24,9 @@
 #asset-cache-panel [data-id=download]{background:#ffcc91;color:#271b16;border-color:#be965e}
 #asset-cache-panel [data-id=skip]{background:#273b4b;color:#e4eaf0;border-color:#697f93}
 .asset-cache-title-note{color:#d4dfed;border:1px solid #52667a;border-radius:6px;padding:7px 9px;line-height:1.5}
+
+#asset-cache-panel .cache-heading{gap:8px;min-width:0;align-items:center}
+#asset-cache-panel .cache-heading h2{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+#asset-cache-panel .cache-heading button[data-id="close"]{flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;box-sizing:border-box;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:25px;line-height:1;white-space:nowrap;overflow-wrap:normal}
+#asset-cache-panel .cache-heading .gedou-full-header{flex:0 0 auto;white-space:nowrap;padding-inline:7px;font-size:12px}
+@media(max-width:400px){#asset-cache-panel{padding:12px}#asset-cache-panel .cache-heading{gap:6px}#asset-cache-panel .cache-heading h2{font-size:17px}}

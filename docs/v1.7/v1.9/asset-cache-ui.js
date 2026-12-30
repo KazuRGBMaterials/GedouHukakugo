@@ -7,7 +7,7 @@
   const base=new URL('./',document.currentScript.src),core=window.GedouAssetCache;
   const dialog=document.createElement('dialog');
   dialog.id='asset-cache-panel';dialog.setAttribute('aria-labelledby','asset-cache-title');
-  dialog.innerHTML=`<header class="cache-heading"><h2 id="asset-cache-title">ゲーム素材を事前ダウンロード</h2><button type="button" data-id="close" aria-label="閉じる">閉じる</button></header>
+  dialog.innerHTML=`<header class="cache-heading"><h2 id="asset-cache-title">ゲーム素材を事前ダウンロード</h2><button type="button" data-id="close" aria-label="閉じる" title="閉じる">×</button></header>
   <p>戦闘・会話・カットインを澱みなく楽しむため、画像・音声をプレイ前にこの端末へ保存することを推奨します。ゲーム本体とセーブは今まで通りです。</p>
   <p class="cache-warning" data-id="warning">大容量ダウンロードにご注意ください。通信量が多くなるためWi-Fiでの取得を推奨します。</p>
   <p>ダウンロードせずにオンデマンドで始めることもできます。ただし未保存素材の読み込みごとに通信が発生し、回線状況により画面や音声の表示が遅れ、演出が途切れる場合があります。</p>
