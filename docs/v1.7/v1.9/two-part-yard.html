@@ -41,6 +41,7 @@
 .yard-actions .key-x{top:0}.yard-actions .key-b{top:calc(var(--key-size)*1.56)}
 .yard-actions .key-y,.yard-actions #act{top:calc(var(--key-size)*.78)}
 .yard-actions .key-y{left:0}
+.yard-actions #yard-throw:not(:disabled){border-color:#c9dff5;background:#d2e2f2;color:#202c40;}
 .yard-actions #act{right:0;width:var(--key-size);height:var(--key-size);border-color:#ffe9c2;background:#f7c88c;color:#2b1c18;}
 .yard-actions #act:disabled{background:#424952;color:#e2e5e8;border-color:#919aa7;opacity:1}
 .yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
@@ -92,13 +93,13 @@
 <div id="yard-closing-line" role="status" aria-live="polite" hidden>その日、私たちは大切な人を喪った。</div>
 <div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
 <button class="key-x" type="button" disabled aria-label="X：スキル（まだ使えません）">X<small>スキル</small></button>
-<button class="key-y" type="button" disabled aria-label="Y：スキル（まだ使えません）">Y<small>スキル</small></button>
-<button type="button" id="act" aria-labelledby="act-text">A</button>
+<button class="key-y" id="yard-throw" type="button" aria-label="Y：投げる">Y<small>投げる</small></button>
+<button type="button" id="act" aria-label="A：話す">A<small id="yard-act-label">話す</small></button>
 <button class="key-b" type="button" disabled aria-label="B：ジャンプ（この場面では使いません）">B<small>ジャンプ</small></button>
-<span id="act-text">リリに近づく</span></div></div>
+<span id="act-text">Y：リリに近づく</span></div></div>
 </div></div>
 <section class="dialog"><div role="status" aria-live="polite"><img id="riri-warning-face" class="riri-warning-face" src="./courtyard-sprites/riri-alert-face.webp" alt="険しい顔の吏理" hidden><p class="who" id="who"></p><p class="line" id="line"></p></div>
-<button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Shiftでダッシュ　Xでアクション（画面A）</small></section>
+<button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Shiftでダッシュ　Xで話す（画面A）　Aで投げる（画面Y）</small></section>
 <footer><a href="./two-part-index.html">正式トップへ</a><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
 <script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardclosing1231#awakening':'./two-part-story.html?rev=yardclosing1231&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
@@ -279,7 +280,8 @@ sprite('rita',15,36,true);sprite('geo',29,38,true);const nina=sprite('nina',46,2
 const rain=sprite('rain',18,14,false),riri=sprite('riri',57,14,false);riri.classList.add('facing-left');
 const stick=new JoystickInput($('stick'),$('knob')),keys=new Set();
 let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
-let x=24,y=14,target=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
+let x=24,y=14,target=null,talkTarget=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
+const yardPeople=[['riri',57,14,'ほら、いくよ！'],['nina',46,29,'お姉ちゃん、こっち！'],['rita',15,36,'ボールはこの中庭までね。ほら、リリが待ってるよ。'],['geo',29,38,'ゆっくりでいいぞ、レイン。']];
 const volleyMotions=new Map();
 const missedBall={x:43,y:10};
 let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,finishAt=0,leavingYard=false;
@@ -372,9 +374,13 @@ function ballPerspective(depth,lift=0,width=$('field').getBoundingClientRect().w
 function interfaceUpdate(){
  const end=['rollaway','omen-approach','pickup','behind-rita','near-intruder','warning','shadow','dark'].includes(phase);
  $('stick').setAttribute('aria-disabled',String(end||phase==='flight'));
- const label=phase==='flight'?'キャッチボール中':phase==='chase'?'ボールを拾いに行く':phase==='shadow'?'次へ':phase==='dark'?'覚醒へ':near()?'リリに投げる':'リリに近づく';
+ const label=phase==='flight'?'キャッチボール中':phase==='chase'?'A：ボールを拾いに行く':phase==='shadow'?'次へ':phase==='dark'?'覚醒へ':near()?'Y：リリに投げる':'Y：リリに近づく';
  if($('act-text').textContent!==label)$('act-text').textContent=label;
  $('act').disabled=phase==='flight'||end;
+ $('yard-throw').disabled=phase==='flight'||phase==='chase'||end;
+ const actLabel=phase==='chase'?'拾う':'話す';
+ if($('yard-act-label').textContent!==actLabel)$('yard-act-label').textContent=actLabel;
+ $('act').setAttribute('aria-label','A：'+actLabel);
  const next=$('cinema-next');next.hidden=phase!=='shadow'&&phase!=='dark';next.textContent=phase==='dark'?'覚醒へ　›':'次へ　›';
 }
 let ballAudio;
@@ -388,13 +394,23 @@ function shoot(from,to,now,next,fromY=14,toY=14,fromId='rain',toId='rain'){
  volleyMotions.set(fromId,{start:now,flip:to<from});
  const release=now+170;flight={from,to,fromY,toY,fromId,toId,start:release,end:release+515,next};phase='flight';interfaceUpdate();
 }
-function press(){
+function pressTalk(){
  unlockYardBall();
  playYardMusic();
  if(['flight','rollaway','omen-approach','pickup','behind-rita','near-intruder','warning'].includes(phase))return;
  if(phase==='shadow'){beginDark(performance.now());return}
  if(phase==='dark'){if(performance.now()>=finishAt-2450)leaveYard();return}
- if(phase==='chase'){target={x:missedBall.x,y:missedBall.y};return}
+ if(phase==='chase'){talkTarget=null;target={x:missedBall.x,y:missedBall.y};return}
+ const person=yardPeople.reduce((a,b)=>personDistance(a)<=personDistance(b)?a:b);
+ if(personDistance(person)<=22){talkTarget=null;target=null;sayYardTalk(person);return;}
+ talkTarget=person;target={x:limit(person[1]+(x<person[1]?-9:9),7,91),y:limit(person[2],10,32)};
+}
+function personDistance(p){return Math.hypot(x-p[1],(y-p[2])*1.5);}
+function sayYardTalk(p){face=p[1]<x?-1:1;say(styles[p[0]].name,p[3]);}
+function pressThrow(){
+ unlockYardBall();playYardMusic();
+ if(phase!=='approach'&&phase!=='ready')return;
+ talkTarget=null;
  if(!near()){target={x:40,y:14};return}
  target=null;face=1;until=performance.now()+250;
  shoot(x+3,54,performance.now(),()=> {
@@ -412,20 +428,21 @@ function press(){
  },y,14,'rain','riri');
 }
 const inputKeys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};let shiftDashing=false;
-document.addEventListener('keydown',e=>{if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Shift'){shiftDashing=true;return;}if(inputKeys[e.code]&&(!e.target.closest('a'))){e.preventDefault();keys.add(e.code);target=null;}
- else if(e.code==='KeyX'&&!e.repeat){e.preventDefault();press();}});
+document.addEventListener('keydown',e=>{if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Shift'){shiftDashing=true;return;}if(inputKeys[e.code]&&(!e.target.closest('a'))){e.preventDefault();keys.add(e.code);target=null;talkTarget=null;}
+ else if(e.code==='KeyX'&&!e.repeat){e.preventDefault();pressTalk();}
+ else if(e.code==='KeyA'&&!e.repeat){e.preventDefault();pressThrow();}});
 document.addEventListener('keyup',e=>{keys.delete(e.code);if(e.key==='Shift')shiftDashing=e.shiftKey;});
 function releaseMoves(){keys.clear();shiftDashing=false;if(stick.activePointer!==null)stick.onEnd({pointerId:stick.activePointer,type:'pointercancel'});}
 window.addEventListener('blur',releaseMoves);window.addEventListener('gedou-viewport-reset',releaseMoves);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMoves();});
-$('act').addEventListener('click',press);$('cinema-next').addEventListener('click',press);
+$('act').addEventListener('click',pressTalk);$('yard-throw').addEventListener('click',pressThrow);$('cinema-next').addEventListener('click',pressTalk);
 function loop(t){
  const dt=Math.min((t-(last||t))/1000,.045);last=t;
  const px=x,py=y;
  if(['approach','ready','chase'].includes(phase)){
   const v=stick.direction();let kx=0,ky=0;for(const k of keys){kx+=inputKeys[k][0];ky+=inputKeys[k][1];}
   const kl=Math.max(1,Math.hypot(kx,ky)),dx=v.x+kx/kl,dy=-v.y+ky/kl;
-  if(Math.hypot(dx,dy)>.01){target=null;const scale=stick.activeDash||shiftDashing?1.22:1;const l=Math.max(1,Math.hypot(dx,dy));x=limit(x+dx/l*34*dt*scale,7,91);y=limit(y+dy/l*24*dt*scale,10,32);}
-  else if(target!==null){const dx=target.x-x,dy=target.y-y;const l=Math.hypot(dx,dy*1.4);if(l<1){x=target.x;y=target.y;target=null;}else{const q=Math.min(1,36*dt/l);x+=dx*q;y+=dy*q;}}
+  if(Math.hypot(dx,dy)>.01){target=null;talkTarget=null;const scale=stick.activeDash||shiftDashing?1.22:1;const l=Math.max(1,Math.hypot(dx,dy));x=limit(x+dx/l*34*dt*scale,7,91);y=limit(y+dy/l*24*dt*scale,10,32);}
+  else if(target!==null){const dx=target.x-x,dy=target.y-y;const l=Math.hypot(dx,dy*1.4);if(l<1){x=target.x;y=target.y;target=null;if(talkTarget){sayYardTalk(talkTarget);talkTarget=null;}}else{const q=Math.min(1,36*dt/l);x+=dx*q;y+=dy*q;}}
   if(phase==='chase'&&Math.hypot(x-missedBall.x,(y-missedBall.y)*1.4)<=4){startOmen(t);}
  }
 
@@ -483,4 +500,4 @@ function loop(t){
 say('リタ','ボールはこの中庭までね。ほら、リリが待ってるよ。');interfaceUpdate();requestAnimationFrame(loop);
 </script></html>
 
-<script defer src="./device-input.js?v=devmenu1231"></script>
+<script defer src="./device-input.js?v=yardtalk1231"></script>
