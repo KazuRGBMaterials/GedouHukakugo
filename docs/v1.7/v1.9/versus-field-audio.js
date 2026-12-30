@@ -26,7 +26,7 @@ export function makeArenaAudio(button,{win=window,doc=document}={}){
  }
  function gesture(){if(!match||!enabled)return;arm();tryBgm();}
  function stop(){generation++;playPending=null;stopEffects();if(bgm){bgm.pause();bgm.removeAttribute('src');bgm.load?.();}bgm=null;if(objectURL){win.URL.revokeObjectURL(objectURL);objectURL=null;}match=null;currentToken=null;lastEvent=0;suspended=finished=blocked=false;refresh();}
- function begin(name,token){if(match&&currentToken===token)return;stop();match=name||'荒野・追跡を振り切れ';currentToken=token;generation++;gain.bgm=volumes().bgm;gain.sfx=volumes().sfx;let url=home;
+ function begin(name,token){if(match&&currentToken===token)return;stop();enabled=enabledPreference();match=name||'荒野・追跡を振り切れ';currentToken=token;generation++;gain.bgm=volumes().bgm;gain.sfx=volumes().sfx;let url=home;
   try{if(match==='ラボ・歩行試験')url=lab;else if(match==='居住区')url=home;else{const score=scoreFor(scoreNames.includes(match)?match:'荒野・追跡を振り切れ');if(score){objectURL=scoreURL(score,win);url=objectURL;}}}catch{url=home;}
   bgm=new win.Audio(url);bgm.preload='auto';bgm.loop=true;bgm.playsInline=true;bgm.volume=gain.bgm*.92;bgm.addEventListener('error',()=>{if(bgm?.src===url&&!finished){blocked=true;refresh();}});refresh();if(enabled){arm();tryBgm();}
  }

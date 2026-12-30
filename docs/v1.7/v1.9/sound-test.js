@@ -34,6 +34,7 @@ add('story',track('opening-montage','オープニング映像・使用曲',()=>n
 add('field',track('lab-recording','ラボ・作者曲録音版',()=>new URL('../v1.6.54/author-lab-120.m4a',location.href).href));
 add('ambient',authored('wasteland-wind','荒野の風（帰還・地平線）','horizonWind'));
 add('ambient',authored('bad-ending-wind','滅びの風（バッドエンド・オルガン）','badEndingWind'));
+add('battle',track('versus-select','対戦キャラ選択',()=>new URL('./versus-select-theme.mp3?v=selectmusic1230',location.href).href));
 add('battle',track('normal','通常戦闘',()=>new URL('../battle/battle-loop.wav',location.href).href));
 add('battle',track('mid','中ボス',()=>wav(renderBossWave(bossScore('那由多',''))),true));
 add('battle',track('hellor','ヘルオル',()=>wav(renderBossWave(bossScore('ヘルオル','hellor'))),true));
