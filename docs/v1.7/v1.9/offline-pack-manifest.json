@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-7fba5802-nayutareaction1231",
+  "id": "v19-c39e5648-nayutastart1231",
   "timelineRev": 75,
-  "source": "7fba5802f21023affed78ff1df3ed5f65cf5fdac",
+  "source": "c39e5648c78555eaaac3c03d225381bbe7d02c3b",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6321,8 +6321,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
-      "size": 732444,
-      "sha": "8c2de3b460a63b7570ce094a1fadd63866fbf4b7"
+      "size": 732438,
+      "sha": "6b99bd5220827d38f7bd7d208ecd36d1c9a4db39"
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
