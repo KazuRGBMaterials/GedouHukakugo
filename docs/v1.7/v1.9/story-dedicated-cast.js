@@ -183,25 +183,45 @@
  // shrug poses once per page; no network requests or replacement character art.
  let rainShrugSheets=new WeakMap();
  const rainOrnamentVariants=new WeakMap();
- // Render only the tiny accessory region from the approved artwork. The body,
- // weapon, head shape, expression, height and sole position are never rescaled.
- // Both source cells share the same hair ornament silhouette.
- const rainBodyPin=[[119,45],[124,45],[126,49],[127,54],[127,63],[125,67],[122,69],[121,73],[116,73],[111,69],[111,62],[114,57],[117,53],[119,49]];
- const rainProtectPin=[[72,52],[76,53],[80,59],[86,64],[88,68],[86,74],[82,76],[75,73],[72,68],[70,62],[70,56]];
- function rainPinVariant(im,mask,count){
+ // Preserve the supplied pixel art. Each pose has a differently positioned
+ // head, so locate the original gold pixels within that pose's small pin box.
+ const rainBodyPin=[[109,43,132,74,94],[89,43,112,74,74]];
+ const rainProtectPin=[[68,51,90,77,94]];
+ function rainPinVariant(im,boxes,count){
   let cached=rainOrnamentVariants.get(im);if(cached)return cached;
   const sheet=document.createElement('canvas');sheet.width=im.naturalWidth;sheet.height=im.naturalHeight;
-  const c=sheet.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(im,0,0);
+  const c=sheet.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=false;c.drawImage(im,0,0);
+  const pix=c.getImageData(0,0,sheet.width,sheet.height),rgba=pix.data,source=rgba.slice(),stride=sheet.width;
   for(let i=0;i<count;i++){
-   const sx=i*W; c.save();c.translate(sx,0);
-   // Replace the old pin with its opposite-side hair texture; then put the
-   // original pin silhouette, reflected, on the other side of the same head.
-   c.save();c.beginPath();trace(c,mask);c.clip();c.clearRect(0,0,W,H);
-   c.translate(188,0);c.scale(-1,1);c.drawImage(im,sx,0,W,H,0,0,W,H);c.restore();
-   c.save();c.translate(188,0);c.scale(-1,1);c.beginPath();trace(c,mask);c.clip();
-   c.drawImage(im,sx,0,W,H,0,0,W,H);c.restore();c.restore();
+   const [x0,y0,x1,y1,axis]=boxes[i],sx=i*W,keys=new Set(),gold=new Set();
+   const index=(x,y)=>((y*stride)+sx+x)*4;
+   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const p=index(x,y),[r,g,b,a]=source.subarray(p,p+4);
+    if(a>30&&r>g&&g>b&&r-b>20&&g>b*1.08)gold.add(y*W+x);
+   }
+   for(const k of gold){
+    const x=k%W,y=Math.floor(k/W);
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+     if(dx*dx+dy*dy>5)continue;
+     const p=index(x+dx,y+dy),[r,g,b,a]=source.subarray(p,p+4);
+     if(a>15)keys.add((y+dy)*W+x+dx);
+    }
+   }
+   for(const k of keys){
+    const x=k%W,y=Math.floor(k/W),p=index(x,y),q=index(2*axis-1-x,y);
+    const pinRight=(x0+x1)/2>axis;
+    let outer=pinRight?-1:W;
+    for(let u=Math.max(0,x0-16);u<Math.min(W,x1+16);u++){
+     if(keys.has(y*W+u))continue;
+     const [r,g,b,a]=source.subarray(index(u,y),index(u,y)+4);
+     if(a>40&&b>r+12)outer=pinRight?Math.max(outer,u):Math.min(outer,u);
+    }
+    if(pinRight?x>outer+2:x<outer-2)rgba.fill(0,p,p+4);
+    else rgba.set(source.subarray(q,q+4),p);
+    rgba.set(source.subarray(p,p+4),q);
+   }
   }
-  rainOrnamentVariants.set(im,sheet);return sheet;
+  c.putImageData(pix,0,0);rainOrnamentVariants.set(im,sheet);return sheet;
  }
  function rainOrnamentBody(ctx,im){return ctx.getTransform().a<0?im:rainPinVariant(im,rainBodyPin,2);}
  function rainOrnamentProtect(ctx,im){return ctx.getTransform().a<0?rainPinVariant(im,rainProtectPin,1):im;}
