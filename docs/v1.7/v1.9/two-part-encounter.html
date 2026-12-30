@@ -3791,10 +3791,16 @@ function selectBattleCutins(hits,processed,tick){
 }
 const originalImages=new Map(),cutinSheets=new Map();
 let harvestArt=null,harvestMotionArt=null,cyborgRushArt=null;
+const cyborgVictimArts=new Map();
 function warmCyborgRushArt(){
  if(!cyborgLesson||cyborgRushArt)return;
  cyborgRushArt=new Image();cyborgRushArt.decoding="async";cyborgRushArt.src=new URL("./story-assets/cyborg-armored-rush-1231.webp",location.href).href;
+ for(const [name,file] of [["メイジ","cyborg-victim-mage-1231.webp"],["レイン","cyborg-victim-rain-1231.webp"]]){
+  const image=new Image();image.decoding="async";image.src=new URL("./story-assets/"+file,location.href).href;cyborgVictimArts.set(name,image);
+ }
 }
+// Based on the authoritative hit assessment, not merely the currently selected command.
+const cyborgVictimMode=hit=>Number(hit?.guardFactor)<1?"guard":"hit";
 function warmHarvestArt(){
  if(!nanashiHarvestFight||harvestArt)return;
  harvestArt=new Image();harvestArt.decoding="async";harvestArt.src=new URL("../../v1.6.54/sprite-art/nanashi-redrawn-stand.webp",document.baseURI).href;
@@ -4930,14 +4936,32 @@ function presentBattleTick(processed,done){
    const title=document.createElement("span");title.className="cyborg-rush-title";title.textContent=CYBORG_RUSH_NAME;
    const animated=document.createElement("canvas");animated.width=320;animated.height=384;animated.className="cyborg-rush-body";animated.setAttribute("aria-label","サイボーグの連撃アニメ");
    const victim=document.createElement("div");victim.className="cyborg-rush-victim";
+   const victimCanvas=document.createElement("canvas");victimCanvas.width=320;victimCanvas.height=384;victimCanvas.className="cyborg-rush-victim-sheet";victimCanvas.setAttribute("aria-label",targetName+"の被弾・防御モーション");
+   const guardLabel=document.createElement("span");guardLabel.className="cyborg-rush-guard-label";guardLabel.textContent="防御中";guardLabel.hidden=true;
+   victim.append(victimCanvas,guardLabel);
    const spark=document.createElement("i");spark.className="cyborg-rush-impact";spark.setAttribute("aria-hidden","true");
    const count=document.createElement("span"),point=document.createElement("b");count.className="cyborg-rush-count";point.className="cyborg-rush-number";
    count.textContent="0 / "+CYBORG_RUSH_STRIKES+" HIT";stage.append(quote,title,victim,animated,spark,count,point);display(stage);
-   if(cyborgRushArt&&!readyImage(cyborgRushArt))await cyborgRushArt.decode().catch(()=>{});
+   const victimImage=cyborgVictimArts.get(targetName);
+   await Promise.all([cyborgRushArt,victimImage].filter(im=>im&&!readyImage(im)).map(im=>im.decode().catch(()=>{})));
    if(!valid())return;
-   const targetArt=cutinArt(targetName)||await loadDetailedSpec(detailedCutinSpec(targetName),targetName);
-   if(!valid())return;
-   if(targetArt){victim.append(targetArt);if(!right)victim.style.setProperty("--victim-flip","-1");}
+   const victimReady=readyImage(victimImage)&&victimImage.naturalWidth===1280&&victimImage.naturalHeight===768;
+   const victimCtx=victimCanvas.getContext("2d");victimCtx.imageSmoothingEnabled=true;victimCtx.imageSmoothingQuality="high";
+   if(!victimReady){
+     victimCanvas.hidden=true;
+     const fallback=cutinArt(targetName)||await loadDetailedSpec(detailedCutinSpec(targetName),targetName);
+     if(!valid())return;
+     if(fallback){victim.append(fallback);if(!right)victim.style.setProperty("--victim-flip","-1");}
+   }
+   const drawVictim=(mode,pose)=>{
+     stage.dataset.defenderMode=mode;guardLabel.hidden=mode!=="guard";
+     if(!victimReady)return;
+     victimCtx.clearRect(0,0,320,384);victimCtx.save();
+     // The source victim faces right; mirror only when the attacker is on its left.
+     if(right){victimCtx.translate(320,0);victimCtx.scale(-1,1);}
+     victimCtx.drawImage(victimImage,pose%4*320,Math.floor(pose/4)*384,320,384,0,0,320,384);
+     victimCtx.restore();stage.dataset.defenderPose=String(pose);
+   };
    const motion=animated.getContext("2d"),reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
    motion.imageSmoothingEnabled=true;motion.imageSmoothingQuality="high";
    const draw=(pose,lean=0)=>{
@@ -4950,22 +4974,23 @@ function presentBattleTick(processed,done){
    let i=0,total=0;
    const stroke=()=>{
      const hit=series[i];
-     if(!hit){stage.dataset.done="true";draw(0);count.textContent=series.length+" HIT";point.textContent="合計 "+total;later(show,440);return;}
-     const final=i===series.length-1,[wind,impact,recoil]=combos[i%combos.length];
-     draw(wind,-5);
+     if(!hit){stage.dataset.done="true";draw(0);const mode=cyborgVictimMode(series.at(-1));drawVictim(mode,mode==="guard"?7:3);count.textContent=series.length+" HIT";point.textContent="合計 "+total;later(show,440);return;}
+     const final=i===series.length-1,[wind,impact,recoil]=combos[i%combos.length],mode=cyborgVictimMode(hit),guarded=mode==="guard";
+     draw(wind,-5);drawVictim(mode,guarded?5:(i===0?0:3));
      later(()=>{
-       draw(impact,final?23:14);total+=hit.damage;i++;stage.dataset.hit=String(i);
+       draw(impact,final?23:14);drawVictim(mode,guarded?6:(final||i%3===1?2:1));total+=hit.damage;i++;stage.dataset.hit=String(i);
        count.textContent=`${i} / ${series.length} HIT`;point.textContent=hit.damage?"−"+hit.damage:hit.absorbed?"吸収":"防御";
        spark.style.setProperty("--cyb-hit-y",(42+(i%3-1)*9)+"%");
        if(!reduced){
          spark.getAnimations?.().forEach(a=>a.cancel());spark.animate?.([{opacity:0,scale:".25"},{opacity:.96,scale:"1",offset:.25},{opacity:0,scale:"1.22"}],{duration:final?270:120,easing:"ease-out"});
-         victim.animate?.([{transform:"translate(-50%,-50%)"},{transform:`translate(calc(-50% + ${dir*(final?28:10)}px),-50%) rotate(${dir*(final?8:3)}deg)`,offset:.25},{transform:"translate(-50%,-50%)"}],{duration:final?300:130});
+         victim.getAnimations?.().forEach(a=>a.cancel());
+         victim.animate?.([{transform:"translate(-50%,-50%)"},{transform:`translate(calc(-50% + ${dir*(guarded?(final?9:4):(final?28:10))}px),-50%) rotate(${dir*(guarded?0:(final?8:3))}deg)`,offset:.25},{transform:"translate(-50%,-50%)"}],{duration:final?300:130});
        }
        audio.play((t,{tone,noise})=>{const gain=final?.27:.13+(i%3)*.035;noise(t,final?.24:.10,final?690:900+(i%4)*420,gain);noise(t+.008,.065,2300+(i%3)*410,gain*.4);tone(t,.085,final?135:170+(i%3)*30,48,gain*.65,"triangle");});
-       later(()=>{draw(recoil,2);later(stroke,final?120:36);},final?105:36);
+       later(()=>{draw(recoil,2);drawVictim(mode,guarded?7:3);later(stroke,final?120:36);},final?105:36);
      },final?92:48);
    };
-   draw(0);later(stroke,780);return;
+   draw(0);const initialMode=cyborgVictimMode(series[0]);drawVictim(initialMode,initialMode==="guard"?4:0);later(stroke,780);return;
   }
   if(entry.harvest){
    warmHarvestArt();
@@ -10469,8 +10494,12 @@ use("next/battle/entry.js");
 #battle-cutin .cyborg-rush-quote{position:absolute;top:max(9%,env(safe-area-inset-top));inset-inline:5%;text-align:center;line-height:1.25;font-size:clamp(17px,4.8vw,37px);color:#ffdf9e;text-shadow:0 3px 7px #000,0 0 13px #ff592288;z-index:5}
 #battle-cutin .cyborg-rush-title{position:absolute;top:3%;inset-inline:5%;text-align:center;font-size:clamp(13px,2.8vw,22px);color:#ffc995;letter-spacing:.12em}
 #battle-cutin .cyborg-rush-body{position:absolute;left:var(--cyb-x);top:51%;height:min(61%,68vw);width:auto;transform:translate(calc(-50% + var(--rush-lean,0px)),-50%);image-rendering:auto;z-index:3;filter:drop-shadow(0 8px 12px #0009)}
-#battle-cutin .cyborg-rush-victim{position:absolute;left:var(--victim-x);top:51%;width:min(38%,340px);height:min(50%,61vw);display:grid;place-items:center;transform:translate(-50%,-50%);z-index:2}
-#battle-cutin .cyborg-rush-victim>*{max-width:100%!important;max-height:100%!important;width:auto;height:100%;object-fit:contain;transform:scaleX(var(--victim-flip,1));filter:brightness(.8) drop-shadow(0 7px 8px #000a)}
+#battle-cutin .cyborg-rush-victim{position:absolute;left:var(--victim-x);top:51%;width:min(45%,420px);height:min(61%,68vw);display:grid;place-items:center;transform:translate(-50%,-50%);z-index:2}
+#battle-cutin .cyborg-rush-victim>canvas{max-width:100%!important;max-height:100%!important;width:auto;height:100%;object-fit:contain;transform:scaleX(var(--victim-flip,1));filter:drop-shadow(0 7px 8px #000a)}
+#battle-cutin .cyborg-rush-victim-sheet{transform:none!important;image-rendering:auto}
+#battle-cutin .cyborg-rush-guard-label{position:absolute;bottom:2%;left:50%;translate:-50% 0;padding:4px 9px;border-radius:5px;background:#1b455de0;border:1px solid #83cce7;color:#e3f9ff;text-shadow:0 1px 3px #123;font-size:clamp(11px,2.9vw,16px);font-weight:700;white-space:nowrap;z-index:5}
+#battle-cutin .cyborg-rush-guard-label[hidden]{display:none!important}
+#battle-cutin .cyborg-rush-cutin[data-defender-mode="guard"] .cyborg-rush-impact{background:radial-gradient(circle,#ffffff 0 5%,#93eaff 12%,#2ca3ff99 28%,transparent 65%)}
 #battle-cutin .cyborg-rush-impact{position:absolute;left:var(--impact-x);top:var(--cyb-hit-y,42%);width:min(26vw,180px);aspect-ratio:1;translate:-50% -50%;opacity:0;background:radial-gradient(circle,#ffffcf 0 5%,#ffba58 12%,#ff622a8c 28%,transparent 65%);clip-path:polygon(50% 0%,59% 32%,88% 10%,72% 43%,100% 48%,74% 58%,92% 87%,59% 70%,50% 100%,39% 69%,10% 91%,27% 57%,0% 50%,29% 39%,8% 9%,39% 30%);pointer-events:none;z-index:4}
 #battle-cutin .cyborg-rush-count,#battle-cutin .cyborg-rush-number{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;text-shadow:0 2px 6px #000;z-index:5;font-variant-numeric:tabular-nums}
 #battle-cutin .cyborg-rush-count{bottom:8%;font-size:clamp(14px,3.4vw,20px);color:#ffb66e;font-weight:800}
