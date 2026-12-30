@@ -56,11 +56,6 @@ html[data-game-lock="versus"] #setup{
  html[data-game-lock="menu"] body>main>header{display:flex;flex-direction:column;justify-content:center;min-height:340px;padding:24px 16px}
  html[data-game-lock="menu"] body>main>.title-actions{margin:0;align-content:center}
  html[data-game-lock="menu"] body>main>.footer{grid-column:1/-1;margin:0}
- html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:not([hidden]):has(#line){
-  max-width:1440px!important;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)!important;
-  padding:10px 14px!important;gap:8px;
- }
- html[data-game-lock="story"] body[data-story-mode="dialogue"] #art canvas{object-fit:contain}
  html[data-game-lock="versus"] #setup{max-width:1060px;width:100%;padding-inline:22px}
  html[data-game-lock="versus"] #setup .vp-layout{grid-template-columns:minmax(180px,25%) minmax(0,1fr)}
  html[data-game-lock="versus"] #setup .vp-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
@@ -77,4 +72,62 @@ html[data-game-lock="versus"] #setup{
  html[data-game-lock="versus"] #setup{max-width:none;padding-block:8px calc(64px + env(safe-area-inset-bottom))}
  html[data-game-lock="versus"] #setup .vp-layout{grid-template-columns:minmax(120px,26%) minmax(0,1fr)}
  html[data-game-lock="versus"] #setup .vp-art{max-height:clamp(78px,36dvh,150px)}
+}
+
+/* Desktop conversation uses the same scene and dialogue objects as phone layouts.
+   Explicit areas keep dynamic keyboard-help elements from creating implicit grid rows
+   that collapse the actual dialogue. PC alone overlays a readable lower message
+   window, retaining the original art's aspect ratio at maximum available size. */
+@media (orientation:landscape) and (min-width:720px) and (min-height:480px) and (hover:hover) and (pointer:fine){
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:not([hidden]):has(#line){
+  max-width:none!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(0,1fr)!important;
+  grid-template-areas:"header" "help" "scene";
+  gap:6px;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>header{
+  grid-area:header;margin:0;min-width:0;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>.gedou-device-help{
+  grid-area:help;min-width:0;margin:0;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#art{
+  grid-area:scene;position:relative;inset:auto;width:100%;height:100%;min-height:0;aspect-ratio:auto;z-index:0;border-radius:8px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"] #art canvas{width:100%;height:100%;object-fit:contain}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"] #art .scene>span{
+  top:8px;bottom:auto;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui{
+  --pc-message-limit:min(44dvh,390px);
+  grid-area:scene;z-index:3;position:relative;align-self:end;justify-self:center;
+  width:min(92%,1280px);max-height:var(--pc-message-limit);
+  min-height:0;min-width:0;margin:0 0 7px;overflow:hidden;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section{
+  display:flex;flex-direction:column;gap:5px;height:auto;max-height:var(--pc-message-limit);min-height:0;
+  padding:clamp(8px,1.1vw,16px);background:rgba(13,21,32,.88);border:1px solid #a08d715f;
+  border-top:2px solid #e0b17d;border-radius:8px;box-shadow:0 4px 22px #0009;
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section>.row,
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section>#track{flex:none}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line{
+  --face-lane:clamp(80px,9vw,126px);
+  flex:0 1 auto;min-height:0;overflow:auto;max-height:min(28dvh,250px);
+  grid-template-rows:max-content max-content;column-gap:clamp(12px,1.5vw,22px);
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line>#name{
+  font-size:clamp(18px,1.3vw,23px);line-height:1.25;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line>article{
+  font-size:clamp(18px,1.45vw,24px);line-height:1.65;margin:4px 0 8px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line[data-visual-only="true"]{min-height:0}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #nav{
+  background:none;gap:7px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #nav>button{
+  min-height:42px;font-size:clamp(13px,1vw,16px);
+ }
 }
