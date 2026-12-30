@@ -7,56 +7,113 @@ const DEFINITIONS=Object.freeze([
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
  {key:'magnet',label:'磁力',down:'magnet',right:'repel'}
 ]);
-const DIRECTIONS=['down','right','up','left'];
-const GLYPH={down:'↓',right:'→',up:'↑',left:'←'};
-const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック'};
+const CARDINAL_DIRECTIONS=['down','right','up','left'];
+const DIAGONAL_DIRECTIONS=['downRight','upRight','upLeft','downLeft'];
+const DIRECTIONS=[...CARDINAL_DIRECTIONS,...DIAGONAL_DIRECTIONS];
+const GLYPH={down:'↓',right:'→',up:'↑',left:'←',downRight:'↘',upRight:'↗',upLeft:'↖',downLeft:'↙'};
+const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック',downRight:'右下フリック',upRight:'右上フリック',upLeft:'左上フリック',downLeft:'左下フリック'};
 const KEY_LABEL={up:'X',right:'A',down:'B',left:'Y'};
 const KEY_DIRECTION={KeyX:'up',KeyA:'right',KeyB:'down',KeyY:'left'};
-const VECTOR={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
-// Lay out each card with a real finger-sized exclusion zone at the actual
-// touch point. Near a screen edge, slide the constrained card sideways rather
-// than covering the finger or drawing the label outside the visible screen.
-function spreadLayout(bounds,x,y,directions){
- const left=bounds.left,top=bounds.top,W=bounds.right-left,H=bounds.bottom-top;
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const w=Math.min(88,Math.max(64,W*.24)),h=Math.min(56,Math.max(42,H*.20)),pad=5;
- const px=clamp(x,left+4,bounds.right-4),py=clamp(y,top+4,bounds.bottom-4);
- const room={up:py-top,right:bounds.right-px,down:bounds.bottom-py,left:px-left};
- const placed={},rects=[];
- const gap=(a,b)=>Math.hypot(Math.max(a.x-b.x-b.w,b.x-a.x-a.w,0),Math.max(a.y-b.y-b.h,b.y-a.y-a.h,0));
- const distance=r=>Math.hypot(Math.max(r.x-px,px-r.x-r.w,0),Math.max(r.y-py,py-r.y-r.h,0));
- for(const dir of [...directions].sort((a,b)=>room[a]-room[b])){
-  const [dx,dy]=VECTOR[dir],radius=dx?122:108;let best=null,score=Infinity;
-  for(const length of [radius,radius+28,radius+58,radius+90,0,-70,-130])for(const slide of [0,-55,55,-95,95,-140,140,-185,185,-240,240,-300,300]){
-   const cx=clamp(px+dx*length-dy*slide,left+pad+w/2,bounds.right-pad-w/2),cy=clamp(py+dy*length+dx*slide,top+pad+h/2,bounds.bottom-pad-h/2);
-   const r={x:cx-w/2,y:cy-h/2,w,h};
-   const violation=Math.max(0,44-distance(r));
-   const crowd=rects.reduce((sum,o)=>sum+Math.max(0,7-gap(r,o))**2+Math.max(0,Math.min(r.x+r.w,o.x+o.w)-Math.max(r.x,o.x))*Math.max(0,Math.min(r.y+r.h,o.y+o.h)-Math.max(r.y,o.y)),0);
-   const wrong=Math.max(0,-(cx-px)*dx-(cy-py)*dy);
-   const rank=violation**2*150+crowd*1800+wrong**2*12+(cx-px-dx*radius)**2+(cy-py-dy*radius)**2;
+const VECTOR={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0],downRight:[Math.SQRT1_2,Math.SQRT1_2],upRight:[Math.SQRT1_2,-Math.SQRT1_2],upLeft:[-Math.SQRT1_2,-Math.SQRT1_2],downLeft:[-Math.SQRT1_2,Math.SQRT1_2]};
+// Keep ordinary choices on the button's four axes. Compress only a card's
+// travel/size near a boundary; never move a cardinal choice into a diagonal.
+// The belt remains outside bounds. A real fifth choice may use a diagonal.
+function spreadLayout(bounds,x,y,directions,anchor=null){
+ const left=bounds.left,top=bounds.top,W=bounds.right-left,H=bounds.bottom-top,pad=5;
+ const clamp=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
+ const w=Math.min(88,Math.max(64,W*.24)),h=Math.min(56,Math.max(42,H*.20));
+ const dirs=[...new Set(directions)].filter(d=>VECTOR[d]&&(directions.length>4||CARDINAL_DIRECTIONS.includes(d)));
+ const cardinal=dirs.filter(d=>CARDINAL_DIRECTIONS.includes(d)),placed={},axes={};
+ const minX=dirs.includes('left')?Math.min(66,W/3):4,maxX=dirs.includes('right')?Math.min(66,W/3):4;
+ const minY=dirs.includes('up')?Math.min(52,H/3):4,maxY=dirs.includes('down')?Math.min(52,H/3):4;
+ // Touch coordinates still determine the actual gesture. The card axes are
+ // aligned to the button centre (or the second-stage pivot).
+ const ax=clamp(anchor?.x??x,left+minX,bounds.right-maxX),ay=clamp(anchor?.y??y,top+minY,bounds.bottom-maxY);
+ const room={up:ay-top,right:bounds.right-ax,down:bounds.bottom-ay,left:ax-left};
+ for(const dir of cardinal){
+  const [dx,dy]=VECTOR[dir],horizontal=!!dx,nominal=horizontal?w:h,small=horizontal?44:28;
+  const extent=Math.max(1,room[dir]-pad);
+  const fingerAlong=(x-ax)*dx+(y-ay)*dy;
+  const desiredGap=Math.max(42+fingerAlong,(horizontal?122:108)-nominal/2,18);
+  // Prefer a generous separation. At an edge preserve the axial direction
+  // by making this one card compact, instead of sliding it sideways.
+  const gap=Math.max(0,Math.min(desiredGap,extent-Math.min(small,extent)));
+  const size=Math.max(1,Math.min(nominal,extent-gap));
+  axes[dir]={dx,dy,gap,size,cross:horizontal?h:w};
+ }
+ for(const dir of cardinal){
+  const a=axes[dir];if(!a.dx)continue;
+  for(const vd of ['up','down']){
+   const v=axes[vd];if(!v)continue;
+   if(a.gap<v.cross/2+3 && v.gap<a.cross/2+3)a.cross=Math.max(12,Math.min(a.cross,2*Math.max(6,v.gap-3)));
+  }
+ }
+ for(const dir of cardinal){
+  const {dx,dy,gap,size,cross}=axes[dir],ww=dx?size:Math.min(cross,W-pad*2),hh=dy?size:Math.min(cross,H-pad*2);
+  const cx=dx?ax+dx*(gap+size/2):clamp(ax,left+pad+ww/2,bounds.right-pad-ww/2);
+  const cy=dy?ay+dy*(gap+size/2):clamp(ay,top+pad+hh/2,bounds.bottom-pad-hh/2);
+  placed[dir]={x:cx-ww/2,y:cy-hh/2,w:ww,h:hh};
+ }
+ // Only when there are at least five choices, place the explicitly assigned
+ // diagonal choices in their real quadrants after the four axial cards.
+ const rects=Object.values(placed);
+ const separation=(a,b)=>Math.hypot(Math.max(a.x-b.x-b.w,b.x-a.x-a.w,0),Math.max(a.y-b.y-b.h,b.y-a.y-a.h,0));
+ const distance=r=>Math.hypot(Math.max(r.x-x,x-r.x-r.w,0),Math.max(r.y-y,y-r.y-r.h,0));
+ for(const dir of dirs.filter(d=>DIAGONAL_DIRECTIONS.includes(d))){
+  const [dx,dy]=VECTOR[dir];let best=null,score=Infinity;
+  for(const scale of [1,.85,.70,.55])for(const reach of [105,130,155,190,240])for(const slide of [0,-20,20,-42,42]){
+   const ww=Math.min(w*scale,W-2*pad),hh=Math.min(h*scale,H-2*pad);
+   const cx=clamp(ax+dx*reach-dy*slide,left+pad+ww/2,bounds.right-pad-ww/2);
+   const cy=clamp(ay+dy*reach+dx*slide,top+pad+hh/2,bounds.bottom-pad-hh/2);
+   const r={x:cx-ww/2,y:cy-hh/2,w:ww,h:hh};
+   const overlap=rects.reduce((sum,o)=>sum+Math.max(0,5-separation(r,o))**2+Math.max(0,Math.min(r.x+r.w,o.x+o.w)-Math.max(r.x,o.x))*Math.max(0,Math.min(r.y+r.h,o.y+o.h)-Math.max(r.y,o.y)),0);
+   const wrong=Math.max(0,12-(cx-ax)*Math.sign(dx))+Math.max(0,12-(cy-ay)*Math.sign(dy));
+   const rank=overlap*2000+wrong**2*1800+Math.max(0,30-distance(r))**2*180+(cx-ax-dx*105)**2+(cy-ay-dy*105)**2+(1-scale)*600;
    if(rank<score){score=rank;best=r;}
   }
   if(best){placed[dir]=best;rects.push(best);}
  }
- return {cards:placed,center:{x:px,y:py},bounds:{left,top,W,H}};
+ return {cards:placed,center:{x:ax,y:ay},bounds:{left,top,W,H}};
 }
 const KEY='gedou.battle-touch-groups.v3';
 const CATEGORY_ROUTE={left:'attack',right:'defense',up:'motion',down:'magnet'};
 const installed=new WeakMap();
-function classify(dx,dy){
+function classify(dx,dy,allowDiagonal=false){
  const x=Math.abs(dx),y=Math.abs(dy),d=Math.max(x,y);
  if(d<28)return null;
  if(dx>=28&&x>=y*1.25)return 'right';
  if(dy<=-28&&y>=x*1.25)return 'up';
  if(dx<=-28&&x>=y*1.25)return 'left';
  if(dy>=28&&y>=x*1.25)return 'down';
- return null; // short and ambiguous diagonal motions never reserve a skill
+ if(allowDiagonal&&x>=22&&y>=22)return dy<0?(dx>0?'upRight':'upLeft'):(dx>0?'downRight':'downLeft');
+ return null; // diagonals are inactive for four or fewer visible choices
 }
+const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
- const routes={};for(const k of DIRECTIONS){const b=buttons.get(def[k]);if(b&&!b.hidden)routes[k]=b;}
- return routes.down&&Object.keys(routes).length>=2?routes:null;
+ const entries=DIRECTIONS.flatMap(k=>{const id=def[k],b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
+ if(entries.length<2)return null;
+ const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
+ const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};
+ // Red/blue/yellow always get first claim on up/right/down. A duplicate
+ // keeps its authored matching slot first; no mapping jumps when ST changes.
+ for(const color of ['red','blue','yellow']){
+  const k=COLOR_DIRECTION[color],matches=entries.filter(e=>e.color===color);
+  const first=matches.find(e=>e.original===k)||matches[0];if(first)assign(first,k);
+ }
+ for(const e of entries.filter(e=>!assigned.has(e))){
+  // Neutral and repeated colours occupy free cardinals before diagonals.
+  // The neutral-only magnetic group keeps the familiar authored directions.
+  const originalCardinal=CARDINAL_DIRECTIONS.includes(e.original)?[e.original]:[];
+  const order=[...(hasColor?['left']:originalCardinal),...originalCardinal,'left','down','right','up',...(entries.length>=5?[...(DIAGONAL_DIRECTIONS.includes(e.original)?[e.original]:[]),...DIAGONAL_DIRECTIONS]:[])];
+  const k=order.find(k=>k&&!routes[k]&&(entries.length>=5||CARDINAL_DIRECTIONS.includes(k)));
+  if(k)assign(e,k);
+ }
+ Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length>=2?routes:null;
 }
-function gestureKind(def,dx,dy){const k=classify(dx,dy);return def[k]==='emergency'&&Math.abs(dy)<42?null:k;}
+function gestureKind(def,dx,dy,routes=null){
+ const count=routes?Object.keys(routes).length:DIRECTIONS.filter(k=>def[k]).length,k=classify(dx,dy,count>=5),id=routes?.ids?.[k]??def[k];
+ return id==='emergency'&&Math.max(Math.abs(dx),Math.abs(dy))<42?null:k;
+}
 function available(routes,kind){const b=routes?.[kind];return b&&!b.hidden&&!b.disabled?b:null;}
 const ICONS={
  two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
@@ -92,7 +149,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  header.append(toggle);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
- function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0){const top=Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop)))+'px';if(commands.style.getPropertyValue('--floating-bottom')!==top)commands.style.setProperty('--floating-bottom',top);}}
+ function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0){const belt=doc.querySelector('.battle-compact-belt:not([hidden])'),beltRect=belt?.getBoundingClientRect(),hasWheel=!!commands.querySelector('.battle-gesture-group:not([hidden])');const beltLimit=hasWheel&&beltRect?.height>0?beltRect.top-m.top-55:Infinity;const top=Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop,beltLimit)))+'px';if(commands.style.getPropertyValue('--floating-bottom')!==top)commands.style.setProperty('--floating-bottom',top);}}
  function floatCommands(enabled){if(!main)return;const compact=doc.body.classList.contains('battle-compact');const snug=main.classList.contains('battle-snug'),sheet=doc.getElementById('battle-skill-sheet');const use=compact&&enabled;
  if(use){main.dataset.floatingCommands='true';if(commands.parentNode!==main){if(sheet?.open)sheet.close();main.append(commands);}positionFloat();}
  else{delete main.dataset.floatingCommands;if(snug&&sheet&&commands.parentNode!==sheet)sheet.append(commands);commands.style.removeProperty('--floating-bottom');}
@@ -104,7 +161,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  // Add inert icons without replacing the original captions, costs, or handlers.
  for(const [id,b] of buttons){if(!ICONS[id]||b.dataset.roundIcon)continue;b.dataset.roundIcon=id;const icon=makeIcon(doc,id);icon.classList.add('battle-round-icon');b.append(icon);}
  function requestSync(){if(!scheduled)scheduled=win.requestAnimationFrame(()=>{scheduled=0;sync();});}
- function previewChoice(def,kind,actor){const b=actor===commands.getAttribute('aria-label')&&kind?available(routesFor(def,buttons),kind):null;onPreview(b?def[kind]:null);}
+ function previewChoice(def,kind,actor){const live=routesFor(def,buttons),b=actor===commands.getAttribute('aria-label')&&kind?available(live,kind):null;onPreview(b?live.ids[kind]:null);}
  function clearPreview(){onPreview(null);}
  function activate(group,kind,actor){
   if(!kind||currentMode()!=='group'||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
@@ -129,7 +186,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   });
   card.addEventListener('pointermove',e=>{
    const g=group.gesture;if(!g||g.id!==e.pointerId)return;
-   const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y);
+   const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y,routesFor(group.def,buttons));
    if(kind){card.dataset.gesturePreview=kind;if(group.wheel)group.wheel.dataset.gesturePreview=kind;}else{delete card.dataset.gesturePreview;if(group.wheel)delete group.wheel.dataset.gesturePreview;}previewChoice(group.def,kind,g.actor);
   });
   function cancel(){
@@ -138,7 +195,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   }
   card.addEventListener('pointerup',e=>{
    const g=group.gesture;if(!g||g.id!==e.pointerId)return;
-   const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y);cancel();e.preventDefault();
+   const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y,routesFor(group.def,buttons));cancel();e.preventDefault();
    activate(group,kind,g.actor);
   });
   card.addEventListener('pointercancel',cancel);
@@ -163,14 +220,14 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  function categories(){const list={};for(const k of DIRECTIONS){const g=groups.find(g=>g.def.key===CATEGORY_ROUTE[k]);if(g&&routesFor(g.def,buttons))list[k]=g;}return list;}
  function closeTwo(){if(session){ignoreTwoUntil=Date.now()+600;session.wheel?.remove();session=null;clearPreview();}delete two.dataset.gesturePressed;}
  function wheelBounds(){const dialog=commands.closest('dialog[open]');const b=dialog?.getBoundingClientRect();let bounds=b||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight,width:win.innerWidth,height:win.innerHeight};if(!dialog){const belt=doc.querySelector('.battle-compact-belt:not([hidden])');const r=belt?.getBoundingClientRect();if(r&&r.width>0&&r.height>0&&r.top-bounds.top>=150&&r.top<bounds.bottom){const bottom=r.top-4;bounds={left:bounds.left,top:bounds.top,right:bounds.right,bottom,width:bounds.width,height:bottom-bounds.top};}}return {dialog,bounds};}
- function placeWheel(wheel,x,y,dirs,bounds){const layout=spreadLayout(bounds,x,y,dirs);const {left,top,W,H}=layout.bounds;wheel.dataset.spread='true';Object.assign(wheel.style,{left:left+'px',top:top+'px',width:W+'px',height:H+'px'});for(const option of wheel.querySelectorAll('.gesture-wheel-option')){const c=layout.cards[option.dataset.direction];if(c)Object.assign(option.style,{left:(c.x-left)+'px',top:(c.y-top)+'px',width:c.w+'px',height:c.h+'px'});}const center=wheel.querySelector('.gesture-wheel-center');if(center)Object.assign(center.style,{left:(layout.center.x-left)+'px',top:(layout.center.y-top)+'px'});}
+ function placeWheel(wheel,x,y,dirs,bounds,anchor=null){const layout=spreadLayout(bounds,x,y,dirs,anchor);const {left,top,W,H}=layout.bounds;wheel.dataset.spread='true';Object.assign(wheel.style,{left:left+'px',top:top+'px',width:W+'px',height:H+'px'});for(const option of wheel.querySelectorAll('.gesture-wheel-option')){const c=layout.cards[option.dataset.direction];if(c){Object.assign(option.style,{left:(c.x-left)+'px',top:(c.y-top)+'px',width:c.w+'px',height:c.h+'px'});option.dataset.compactCard=String(c.w<62||c.h<40);}}const center=wheel.querySelector('.gesture-wheel-center');if(center)Object.assign(center.style,{left:(layout.center.x-left)+'px',top:(layout.center.y-top)+'px'});}
  function categoryWheel(x,y){
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent='① 系統を選ぶ\n指は離さない';wheel.append(center);
   for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled));
-   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+' '+KEY_LABEL[k];row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
-  (dialog||doc.body).append(wheel);placeWheel(wheel,x,y,Object.keys(categories()),bounds);return wheel;
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
+  (dialog||doc.body).append(wheel);placeWheel(wheel,x,y,Object.keys(categories()),bounds,keyOrigin(two));return wheel;
  }
  two.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary||two.disabled||two.hidden||currentMode()!=='two')return;
@@ -187,12 +244,12 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    const center=s.wheel?.querySelector('.gesture-wheel-center');if(center)center.textContent='② '+g.def.label+'の技\nフリックして離す';
    return; // selection and execution can never occur on the same move
   }
-  const k=gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y);
+  const k=gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y,routesFor(s.group.def,buttons));
   if(s.wheel){if(k)s.wheel.dataset.gesturePreview=k;else delete s.wheel.dataset.gesturePreview;}previewChoice(s.group.def,k,s.actor);
  });
  two.addEventListener('pointerup',e=>{
   const s=session;if(!s||s.id!==e.pointerId)return;
-  const k=s.group&&gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y),b=s.group&&available(routesFor(s.group.def,buttons),k);
+  const k=s.group&&gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y,routesFor(s.group.def,buttons)),b=s.group&&available(routesFor(s.group.def,buttons),k);
   const valid=b&&currentMode()==='two'&&!two.hidden&&!two.disabled&&two.isConnected&&two.getClientRects().length&&s.actor===commands.getAttribute('aria-label');
   closeTwo();e.preventDefault();if(valid)b.click();
  });
@@ -235,12 +292,12 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=group.def.label+'\n動かさず離すと取消';wheel.append(center);
-  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=group.def[k];line.dataset.unavailable=String(b.disabled);
-   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+' '+KEY_LABEL[k];row.append(arrow,makeIcon(doc,group.def[k]));
+  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=live.ids[k];line.dataset.unavailable=String(b.disabled);
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,live.ids[k]));
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
    line.append(row,name);wheel.append(line);
   }
-  const parent=dialog||doc.body;parent.append(wheel);placeWheel(wheel,x,y,Object.keys(live),bounds);group.wheel=wheel;if(group.def.key==='attack')showColorChart(wheel);
+  const parent=dialog||doc.body;parent.append(wheel);placeWheel(wheel,x,y,Object.keys(live),bounds,group.card?keyOrigin(group.card):null);group.wheel=wheel;if(group.def.key==='attack')showColorChart(wheel);
  }
  // Keyboard uses the same Nintendo-style face-button directions:
  // X above, A right, B below, Y left. No input bypasses the original buttons.
@@ -285,17 +342,19 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   for(const g of groups){
    const live=routesFor(g.def,buttons);if(live)possible++;
    const use=!!live&&enabled;
+   const routeChanged=g.routes&&JSON.stringify(g.routes.ids)!==JSON.stringify(live?.ids);
+   if(routeChanged&&session?.group?.def===g.def)closeTwo();
    g.routes=use?live:null;
-   for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&live[k]===b)b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
+   for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&Object.values(live).includes(b))b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
    g.card.hidden=!use||mode==='two';
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
-    const b=live[k];return {k,id:g.def[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:b.disabled,detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
+    const b=live[k];return {k,id:live.ids[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:b.disabled,detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
    });
    const key=JSON.stringify(state);
    g.card.disabled=!state.some(v=>!v.disabled);
    g.card.dataset.roundGroup=g.def.key;
-   if(g.gesture&&(g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;clearPreview();}
+   if(g.gesture&&(routeChanged||g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;clearPreview();}
    if(key!==g.key){
     g.key=key;g.body.replaceChildren();
     for(const item of state){
@@ -307,7 +366,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
      line.append(row,name);g.body.append(line);
     }
     g.card.setAttribute('aria-label',g.def.label+'：'+state.map(v=>WORD[v.k]+' '+v.detail+(v.disabled?' 使用不可':'')).join('、'));
-    g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+' / '+KEY_LABEL[v.k]+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
+    g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+(KEY_LABEL[v.k]?' / '+KEY_LABEL[v.k]:'')+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
    }
   }
   two.hidden=mode!=='two'||!count;
