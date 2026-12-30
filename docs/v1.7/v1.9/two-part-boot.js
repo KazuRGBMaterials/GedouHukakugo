@@ -6759,7 +6759,9 @@ function show(){
   const sceneLabel=(b||'').replace(/\s*／\s*/g,'／\n');
   if(sceneLabel!==b){say.textContent=sceneLabel;say.style.whiteSpace='pre-line';}
   if(!earthOpening&&!shelterOpening){cover.innerHTML='<h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6;white-space:pre-line"></h1>';cover.querySelector('h1').textContent=sceneLabel;}
-  say.style.textAlign='center';say.style.letterSpacing='.06em';
+  // The Awakening shelter shot uses the ordinary message lane, not a centered title.
+  // Other chronological title cards retain their intentional typography.
+  if(!shelterOpening){say.style.textAlign='center';say.style.letterSpacing='.06em';}
  }
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
