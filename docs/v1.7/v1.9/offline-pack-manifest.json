@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-25ae75d2-rainconcern1231",
-  "timelineRev": 76,
-  "source": "25ae75d2e377ef7d3fc9b1fd68460dc427a0b942",
+  "id": "v19-7e9edf55-nayutaquestion1231",
+  "timelineRev": 77,
+  "source": "7e9edf552aa55ed9a50a9ea188e6e5ba1f48a257",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6321,8 +6321,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "size": 652761,
-      "sha": "c75e70d953a8c2956663415b1e0d75c2b730c32e"
+      "size": 654100,
+      "sha": "1bb3f273eba7cec43d72629d229fa29e1e564632"
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6336,13 +6336,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "size": 14426,
-      "sha": "313ab7b33318872533f793f48b2a56b1154dd2b7"
+      "size": 14429,
+      "sha": "098ce80fa130efdc80225c0b6a34794218359406"
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "size": 27929,
-      "sha": "6be6c660e611aef22c9e7da391a6fc6237a56a77"
+      "size": 27932,
+      "sha": "73825d8b2b08857342a8089b83675e8aa62b2c60"
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
