@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-45779b0a-badhenchmanecho1231",
+  "id": "v19-189ad8af-cybrtaunt1231",
   "timelineRev": 74,
-  "source": "45779b0a4d73f01f90321c06539e0cba5cab4b15",
+  "source": "189ad8aff27feb988bee3107790b5dcc8ad21fa9",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5760,6 +5760,11 @@
       "size": 213952
     },
     {
+      "path": "v1.7/v1.9/story-assets/cyborg-taunt-1231.webp",
+      "sha": "6c6f511d4236fcc388a1862b49075bad611b22fa",
+      "size": 102816
+    },
+    {
       "path": "v1.7/v1.9/story-assets/cyborg-victim-mage-1231.webp",
       "sha": "a72816e2bd5344fade6a72d4f55d89cea79c5d3f",
       "size": 251466
@@ -6296,8 +6301,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
-      "size": 731401,
-      "sha": "6abac8b017463fc2dd11b4aa75abab391e3b6a0b"
+      "size": 732440,
+      "sha": "8e96b0bbea0366a36743a5f13cfcbcb886f73486"
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
