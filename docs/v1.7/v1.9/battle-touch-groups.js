@@ -13,7 +13,8 @@ const DIRECTIONS=[...CARDINAL_DIRECTIONS,...DIAGONAL_DIRECTIONS];
 const GLYPH={down:'↓',right:'→',up:'↑',left:'←',downRight:'↘',upRight:'↗',upLeft:'↖',downLeft:'↙'};
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック',downRight:'右下フリック',upRight:'右上フリック',upLeft:'左上フリック',downLeft:'左下フリック'};
 const KEY_LABEL={up:'X',right:'A',down:'B',left:'Y'};
-const KEY_DIRECTION={KeyX:'up',KeyA:'right',KeyB:'down',KeyY:'left'};
+const PHYSICAL_KEY_LABEL=typeof globalThis.matchMedia==='function'&&globalThis.matchMedia('(pointer:coarse)').matches?KEY_LABEL:{up:'S',right:'X',down:'Z',left:'A'};
+const KEY_DIRECTION={KeyS:'up',KeyX:'right',KeyZ:'down',KeyA:'left'};
 const ARROW_DIRECTION={ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left'};
 const VECTOR={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0],downRight:[Math.SQRT1_2,Math.SQRT1_2],upRight:[Math.SQRT1_2,-Math.SQRT1_2],upLeft:[-Math.SQRT1_2,-Math.SQRT1_2],downLeft:[-Math.SQRT1_2,Math.SQRT1_2]};
 // Keep ordinary choices on the button's four axes. Compress only a card's
@@ -157,7 +158,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');
  header.append(toggle);
- const keyboardHelp=doc.createElement("small");keyboardHelp.className="battle-keyboard-help";keyboardHelp.textContent="Y 攻撃　A 守備　X 機動　B 磁力　→ 矢印で技　M 移動　T 対象　Enter 決定 / Esc 取消";header.append(keyboardHelp);
+ const keyboardHelp=doc.createElement("small");keyboardHelp.className="battle-keyboard-help";keyboardHelp.textContent="A 攻撃　X 守備　S 機動　Z 磁力　→ 矢印で技　M 移動　T 対象　X 決定 / Z 取消";header.append(keyboardHelp);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
  function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0){const belt=doc.querySelector('.battle-compact-belt:not([hidden])'),beltRect=belt?.getBoundingClientRect(),hasWheel=!!commands.querySelector('.battle-gesture-group:not([hidden])');const beltLimit=hasWheel&&beltRect?.height>0?beltRect.top-m.top-55:Infinity;const top=Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop,beltLimit)))+'px';if(commands.style.getPropertyValue('--floating-bottom')!==top)commands.style.setProperty('--floating-bottom',top);}}
@@ -183,7 +184,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  for(const def of DEFINITIONS){
   if(!buttons.has(def.down)||!DIRECTIONS.slice(1).some(k=>buttons.has(def[k])))continue;
   const card=doc.createElement('button');card.type='button';card.className='battle-gesture-group';card.hidden=true;
-  card.dataset.gestureGroup=def.key;card.dataset.faceKey=KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
+  card.dataset.gestureGroup=def.key;card.dataset.faceKey=PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
   const cap=doc.createElement('span');cap.className='gesture-group-heading';cap.textContent=def.label;
   const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);const icon=makeIcon(doc,def.down);icon.classList.add('battle-round-icon');card.append(icon);
   const group={def,card,body,routes:null,key:'',gesture:null,ignoreClickUntil:0};
@@ -214,7 +215,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   card.addEventListener('click',e=>{
    e.preventDefault();
    if(Date.now()<group.ignoreClickUntil)return;
-   // Enter/Space on a focused category opens the same wheel. ABXY then chooses a direction.
+   // Enter/Space on a focused category opens the same wheel. ASZX then chooses a direction.
    if(e.detail===0)openKeyboardGroup(group);
   });
   win.addEventListener('gedou-viewport-reset',cancel);
@@ -237,7 +238,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent='① 系統を選ぶ\n指は離さない';wheel.append(center);
   for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(canOpen));
-   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(PHYSICAL_KEY_LABEL[k]?' '+PHYSICAL_KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
   (dialog||doc.body).append(wheel);placeWheel(wheel,x,y,Object.keys(categories()),bounds,keyOrigin(two));return wheel;
  }
  two.addEventListener('pointerdown',e=>{
@@ -304,7 +305,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=group.def.label+'\n動かさず離すと取消';wheel.append(center);
   for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=live.ids[k];line.dataset.unavailable=String(unavailable(b));if(slotBlocked(b))line.dataset.reservationBlock="true";
-   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,live.ids[k]));
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(PHYSICAL_KEY_LABEL[k]?' '+PHYSICAL_KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,live.ids[k]));
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
    line.append(row,name);wheel.append(line);
   }
@@ -340,12 +341,12 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(canOpen))return false;
   closeKeyboard();const pos=keyOrigin(g.card),group={def:g.def,wheel:null};
   showWheel(group,pos.x,pos.y);if(!group.wheel)return false;
-  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\n矢印 / ABXYで選択・Escで取消';
+  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\n矢印 / ASZXで選択・Escで取消';
   keyboardSession={group,wheel:group.wheel,actor:commands.getAttribute('aria-label')};return true;
  }
  function openKeyboardCategories(){
   if(!activeMode()||!Object.keys(categories()).length)return false;
-  closeKeyboard();const pos=keyOrigin(two),wheel=categoryWheel(pos.x,pos.y),c=wheel.querySelector('.gesture-wheel-center');if(c)c.textContent='系統を選ぶ\nABXY';
+  closeKeyboard();const pos=keyOrigin(two),wheel=categoryWheel(pos.x,pos.y),c=wheel.querySelector('.gesture-wheel-center');if(c)c.textContent='系統を選ぶ\nASZX';
   keyboardSession={group:null,wheel,actor:commands.getAttribute('aria-label')};return true;
  }
  doc.addEventListener('keydown',e=>{
@@ -358,7 +359,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(boardSession&&boardSession.actor!==commands.getAttribute('aria-label'))closeBoard();
   if(e.code==='KeyM'||e.code==='KeyT'){if(openBoard(e.code==='KeyM'?'move':'target'))e.preventDefault();return;}
   const arrow=ARROW_DIRECTION[e.code];
-  if(boardSession){if(arrow){stepBoard(arrow);e.preventDefault();return;}if(e.code==='Enter'){finishBoard();e.preventDefault();return;}if(KEY_DIRECTION[e.code])closeBoard();else return;}
+  if(boardSession){if(arrow){stepBoard(arrow);e.preventDefault();return;}if(e.code==='Enter'||e.code==='KeyX'){finishBoard();e.preventDefault();return;}if(e.code==='KeyZ'){closeBoard();e.preventDefault();return;}if(KEY_DIRECTION[e.code])closeBoard();else return;}
   const direction=KEY_DIRECTION[e.code]||(keyboardSession?arrow:null);if(!direction||!activeMode())return;
   if(keyboardSession?.actor!==undefined&&keyboardSession.actor!==commands.getAttribute('aria-label'))closeKeyboard();
   if(keyboardSession?.group){
@@ -410,7 +411,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
      line.append(row,name);g.body.append(line);
     }
     g.card.setAttribute('aria-label',g.def.label+'：'+state.map(v=>WORD[v.k]+' '+v.detail+(v.disabled?' 使用不可':'')).join('、'));
-    g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+(KEY_LABEL[v.k]?' / '+KEY_LABEL[v.k]:'')+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
+    g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+(PHYSICAL_KEY_LABEL[v.k]?' / '+PHYSICAL_KEY_LABEL[v.k]:'')+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
    }
   }
   two.hidden=mode!=='two'||!count;

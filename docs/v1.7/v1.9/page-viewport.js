@@ -46,7 +46,7 @@ if(intent!=='native'&&intent!=='viewport')intent='off';
 function persist(mode){intent=mode;try{sessionStorage.setItem(keyName,mode)}catch{}}
 function state(){const parent=outer();return parent?parent.state():{active:intent!=='off'||!!native(),native:!!native()}}
 function label(b,active){const text=active?'全画面を戻す':'全画面',span=b.querySelector('span');
-  b.setAttribute('aria-pressed',String(active)); b.title=text+' / Alt+Enter';b.setAttribute('aria-label',text);
+  b.setAttribute('aria-pressed',String(active)); b.title=text+' / F4・Alt+Enter';b.setAttribute('aria-label',text);
   if(span){if(span.textContent!==' '+text)span.textContent=' '+text}
   else if(b.textContent!==((active?'⤢ ':'⛶ ')+text))b.textContent=(active?'⤢ ':'⛶ ')+text;
 }
@@ -171,7 +171,7 @@ document.addEventListener('click',e=>{
 },true);
 function key(e){
   if(e.defaultPrevented||nativeInput(e.target))return;
-  if(e.altKey&&e.key==='Enter'&&!e.repeat){
+  if((e.key==='F4'||e.altKey&&e.key==='Enter')&&!e.repeat){
     e.preventDefault();e.stopImmediatePropagation();void toggle();
   }else if(e.key==='Escape'){
     // Escape still belongs to the game if native fullscreen is unavailable.
