@@ -6,7 +6,7 @@ const nativeInput=e=>e instanceof Element&&!!e.closest('input,textarea,select,[c
 const block=e=>{if(e.cancelable)e.preventDefault()};
 for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,block,{capture:true,passive:false});
 let multi=false;
-document.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true;block(e)}},{capture:true,passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1){multi=true}},{capture:true,passive:true});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1){multi=true;block(e)}},{capture:true,passive:false});
 document.addEventListener('touchend',e=>{if(multi){if(!e.touches.length)multi=false;}},{capture:true,passive:true});
 document.addEventListener('touchcancel',()=>{multi=false},{capture:true,passive:true});
@@ -31,15 +31,15 @@ if(!['story','yard'].includes(root.dataset.gameLock)){
    e.preventDefault();if(control.isConnected&&control.getAttribute('aria-disabled')!=='true')control.click();
  },{capture:true,passive:false});
 }
-const controls='[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,[data-gedou-fullscreen]';
+const controls='[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,button[data-gedou-fullscreen]';
 const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const visible=e=>e&&e.isConnected&&e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
 let fallback=false,pending=false,button=null,modalObserver=null;
 function sync(){
   const active=!!native()||fallback||document.querySelector('#battle-main.battle-expanded,#app.game-expanded')!==null||root.classList.contains('fit-expanded');
   root.classList.toggle('gedou-page-expanded',active);
-  root.dataset.gedouFullscreen=native()?'native':fallback?'viewport':'off';
-  for(const b of document.querySelectorAll('[data-gedou-fullscreen]')){
+  root.dataset.gedouFullscreenState=native()?'native':fallback?'viewport':'off';
+  for(const b of document.querySelectorAll('button[data-gedou-fullscreen]')){
     b.setAttribute('aria-pressed',String(active));
     b.textContent=active?'⤢ 戻す':'⛶ 全画面';
     const label=active?'全画面表示を戻す':'全画面表示（対応外のブラウザは表示領域内で拡大）';
