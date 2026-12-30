@@ -6667,6 +6667,34 @@ function paintKowloonLastStand(t){
  return true;
 }
 
+// Silent second-route coda: use the author's existing missing-persons motion study,
+// then hold the new illustration. No new dialogue, no change to timeline/save indices.
+let umiEndingVisit=null;
+function playUmiEndingCoda(){
+ if(umiEndingVisit?.state===state)return umiEndingVisit.done===false;
+ const visit=umiEndingVisit={state,done:false};
+ finishRainMusic();clear('end');art.hidden=true;
+ const main=document.querySelector('main');
+ const overlay=document.createElement('section');overlay.id='umi-ending-coda';
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','宇海');
+ overlay.style.cssText='position:fixed;inset:0;z-index:3000;background:#07090e;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+ const picture=document.createElement('img');picture.alt='失踪者情報を見て拳を握る宇海';
+ picture.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07090e;opacity:0;';
+ picture.decoding='async';picture.src=new URL('./story-assets/umi-missing-report-clench-1231.webp',location.href).href;
+ const movie=document.createElement('video');movie.muted=true;movie.defaultMuted=true;movie.playsInline=true;movie.setAttribute('playsinline','');movie.preload='auto';movie.controls=false;
+ movie.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07090e;';
+ const next=document.createElement('button');next.type='button';next.className='gold';next.textContent='次へ　›';next.hidden=true;
+ next.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2;';
+ overlay.append(movie,picture,next);document.body.append(overlay);main.inert=true;
+ let finalShown=false,closed=false,fallback;
+ const finish=()=>{if(closed)return;closed=true;clearTimeout(fallback);movie.pause();movie.removeAttribute('src');movie.load();overlay.remove();main.inert=false;visit.done=true;if(state===visit.state)show();};
+ const reveal=()=>{if(finalShown||closed)return;finalShown=true;clearTimeout(fallback);movie.pause();movie.hidden=true;picture.style.opacity='1';next.hidden=false;next.focus();};
+ next.addEventListener('click',finish,{once:true});
+ movie.addEventListener('ended',reveal,{once:true});movie.addEventListener('error',reveal,{once:true});
+ if(puppetMotion.matches)reveal();else{movie.src=new URL('./story-assets/umi-missing-report-motion-1231.mp4',location.href).href;fallback=setTimeout(reveal,9500);try{Promise.resolve(movie.play()).catch(reveal);}catch{reveal();}}
+ return true;
+}
+
 function show(){
  // Old saves or direct trial entries inside the retired duplicate answer continue at the common conversation.
  while(skipBlueFollowup(state.c,state.i)){state.i++;state.point=0;}
@@ -6702,6 +6730,7 @@ function show(){
  if(state.c===0&&state.i>=6)silentOpening?.warm(true);
  save()
  if(!l){
+  if(rainRoute&&state.c===14&&playUmiEndingCoda())return;
   if(trialMode){trialEnd();return;}
   if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';chapterEndPanel({title:'私たちの世界',heading:'次章　日はまた昇る',label:'第二部　決戦を終えて'});$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
  if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
