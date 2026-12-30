@@ -47,3 +47,28 @@ dialog:has(>.gedou-full-modal)>:is(h1,h2,h3){padding-inline-end:90px}
  html[data-game-lock="yard"].gedou-page-expanded body>main>footer,
  html[data-game-lock="yard"].gedou-page-expanded body>main>.gedou-device-help{display:none!important}
 }
+
+/* Fullscreen exit is a compact, accessible icon, not another text banner.
+   Use a mask so the symbol keeps the current theme color at every scale. */
+button.gedou-full-compact{
+  box-sizing:border-box!important;width:40px!important;min-width:40px!important;max-width:40px!important;
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  padding:0!important;flex:0 0 auto!important;display:inline-grid;place-items:center;
+  font-size:0!important;line-height:0!important;white-space:nowrap;vertical-align:middle;
+}
+button.gedou-full-compact>span{display:none!important}
+button.gedou-full-compact::before{
+  content:"";display:block;width:19px;height:19px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3H3v6 M15 3h6v6 M3 15v6h6 M21 15v6h-6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3H3v6 M15 3h6v6 M3 15v6h6 M21 15v6h-6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+html.gedou-page-expanded button.gedou-full-compact::before{
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h6V3 M21 9h-6V3 M3 15h6v6 M21 15h-6v6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h6V3 M21 9h-6V3 M3 15h6v6 M21 15h-6v6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+html[data-game-lock="field"] #app .game-frame .game-actions #fullscreen.gedou-full-compact{
+  display:inline-grid!important;justify-self:end;align-self:center;
+  padding:0!important;font-size:0!important;
+}
+/* No second button over the sound/reset row on any viewport. */
+html[data-game-lock="field"] body:has(#app .game-actions #fullscreen)>button.gedou-full-float[data-gedou-fullscreen]{display:none!important}

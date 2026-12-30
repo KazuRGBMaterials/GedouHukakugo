@@ -46,6 +46,7 @@ if(intent!=='native'&&intent!=='viewport')intent='off';
 function persist(mode){intent=mode;try{sessionStorage.setItem(keyName,mode)}catch{}}
 function state(){const parent=outer();return parent?parent.state():{active:intent!=='off'||!!native(),native:!!native()}}
 function label(b,active){const text=active?'全画面を戻す':'全画面',span=b.querySelector('span');
+  b.classList.toggle('gedou-full-compact',active||b.id==='fullscreen');
   b.setAttribute('aria-pressed',String(active)); b.title=text+' / F4・Alt+Enter';b.setAttribute('aria-label',text);
   if(span){if(span.textContent!==' '+text)span.textContent=' '+text}
   else if(b.textContent!==((active?'⤢ ':'⛶ ')+text))b.textContent=(active?'⤢ ':'⛶ ')+text;
@@ -128,9 +129,9 @@ function setup(){
     const setup=document.getElementById('setup'),anchor=setup.querySelector('#select-audio,h1');
     if(anchor)anchor.after(button);else setup.prepend(button);
   }
-  // A field's native expansion hides the former top bar. Keep an explicit
-  // exit control available on that same surface, including on touch devices.
-  if(root.dataset.gameLock==='field'&&document.getElementById('app')){
+  // The field's own button lives inside .game-actions, which stays visible
+  // when expanded. Only create a floating fallback if that control is absent.
+  if(root.dataset.gameLock==='field'&&document.getElementById('app')&&!document.querySelector('#app .game-actions #fullscreen')){
     fieldReturn=create();fieldReturn.classList.add('gedou-full-float');fieldReturn.hidden=true;document.body.append(fieldReturn);
   }
   const updateModals=()=>{
