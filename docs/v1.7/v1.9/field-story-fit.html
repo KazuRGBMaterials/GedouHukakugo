@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#101a20" />
   <script src="../v1.6.54/mob-art.js"></script>
-  <script src="./v1.9/koro-scene-art.js?v=1"></script>
+  <script src="./koro-scene-art.js?v=attickoro1231"></script>
   <script src="../v1.9/nayuta-dialogue-scene.js?v=kanzashi1227"></script>
   <script src="../v1.6.54/author-field-data.js?v=1"></script>
   
@@ -778,8 +778,8 @@ function walkAsset(name,pose=0){
 const sharedStoryBodies=createFieldStoryBodies(window);
 function frameFor(name,facing,pose,x,y,w,h,ctx,time=null,seated=false,combat=false){
  if(name==='ロザ'&&!seated){battleBodies.ensure(name);battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat});return true;}
- if(sharedStoryBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,combat}))return true;
  if(name==='コロ'&&window.GedouKoroArt?.draw(ctx,x+w/2,y+h,h*.62,{direction:facing}))return true;
+ if(sharedStoryBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,combat}))return true;
  if(oldPort.isLayered()&&battleBodies.draw(ctx,name,facing,pose,x,y,w,h,time,{seated,feet:y+h,combat}))return true;
  if(name==='メイジ'||name==='M-AGE'){
   // NPC/cutscene M-AGE uses the same old field layers, even without a player.
