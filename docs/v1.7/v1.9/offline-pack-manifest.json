@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-c39e5648-nayutastart1231",
+  "id": "v19-c1a5f1ea-partyhp1231",
   "timelineRev": 75,
-  "source": "c39e5648c78555eaaac3c03d225381bbe7d02c3b",
+  "source": "c1a5f1eac8942f5b67a8468f4209f4a2159f65c2",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4700,6 +4700,11 @@
       "sha": "29674169d2bf6c4eb79a3076674390e556395833"
     },
     {
+      "path": "v1.7/v1.9/author-battle-data.js",
+      "size": 4146,
+      "sha": "da82e28a3231324e7be20d01c5efc4baf24b3e32"
+    },
+    {
       "path": "v1.7/v1.9/bad-ending-wind-organ.mp3",
       "size": 576827,
       "sha": "ba1a34956fe36309a1e90fe8425dfc3667f0b3aa"
@@ -4866,8 +4871,8 @@
     },
     {
       "path": "v1.7/v1.9/encounter-fit.html",
-      "size": 451302,
-      "sha": "4864304a36215f2f943b1948f3c36c4f4c28eae8"
+      "size": 451465,
+      "sha": "397ee2f452e8ef705cb7574f4fb834869bc1a58d"
     },
     {
       "path": "v1.7/v1.9/evacuation-centaur.webp",
@@ -5491,8 +5496,8 @@
     },
     {
       "path": "v1.7/v1.9/rain-finale-encounter.html",
-      "size": 448255,
-      "sha": "40fcc6694d45efe73aee63c60a45828f8ab98aa7"
+      "size": 448418,
+      "sha": "1a6cea1aafd4a8ffe63c3bed31074252b9541924"
     },
     {
       "path": "v1.7/v1.9/rain-finale-gate.js",
@@ -5506,8 +5511,8 @@
     },
     {
       "path": "v1.7/v1.9/rain-finale-story.html",
-      "size": 15635,
-      "sha": "d3dc6b5ceddd626d03ec4dc934298cdafde6bc04"
+      "size": 15651,
+      "sha": "d2db869d15dc29aa6667802fb9210457d2daef44"
     },
     {
       "path": "v1.7/v1.9/rain-finale-theme-v3.mp3",
@@ -6321,8 +6326,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
-      "size": 732438,
-      "sha": "6b99bd5220827d38f7bd7d208ecd36d1c9a4db39"
+      "size": 732601,
+      "sha": "582a8e86b197ca202cf059da1707c00d955c90b5"
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
@@ -6336,8 +6341,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "size": 27916,
-      "sha": "f0c0b286935fb701c682a0088edc0c5b80fac940"
+      "size": 27932,
+      "sha": "6ad8061ad27f7605d8d7d05a4306d2f4e5ec88ac"
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
