@@ -35,6 +35,7 @@ export function createFieldAuthored(win=window,{stableHeight=false}={}){
  const url=new URL('../v1.6.52/sprite-art/manifest.json',import.meta.url);
  let manifest=null,load=null;
  const images=new Map(), silhouettes=new Map();
+ const pierrot=new win.Image();pierrot.decoding='async';pierrot.src=new URL('../v1.6.54/sprite-art/recast-pierrot.webp',import.meta.url).href;
  let scan=null;
  function opaqueHeight(im,f){
   const key=f.file+'|'+f.x+'|'+f.y+'|'+f.w+'|'+f.h;
@@ -66,6 +67,14 @@ export function createFieldAuthored(win=window,{stableHeight=false}={}){
   return im.complete&&im.naturalWidth>=f.x+f.w&&im.naturalHeight>=f.y+f.h?im:null;
  }
  function draw(ctx,name,facing,pose,x,y,w,h,time=null,{seated=false,feet=null,enemyGait=null}={}){
+  if(name==='ピエロ'||name==='パラレルピエロ'){
+   // Parallel jester uses the same authored body, including while the field manifest is loading.
+   if(pierrot.naturalWidth!==512||pierrot.naturalHeight!==288)return true;
+   const dir=['S','SE','E','NE','N','NW','W','SW'],i=Math.max(0,dir.indexOf(facing)),scale=h/102;
+   const mid=x+w/2,base=Number.isFinite(feet)?feet:y+h;
+   const bob=time===null?0:Math.sin(time*12)*scale*1.25;
+   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(pierrot,i%4*128,Math.floor(i/4)*144,128,144,mid-64*scale,base-118*scale+bob,128*scale,144*scale);ctx.restore();return true;
+  }
   if(!manifest){ensure();return false;}
   const moving=!seated&&(time!==null||pose!==0);
   const spec=fieldActorFrame(manifest,name,facing,moving,time??pose*.0833);

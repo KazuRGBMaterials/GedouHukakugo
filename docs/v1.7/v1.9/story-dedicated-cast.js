@@ -2,6 +2,8 @@
 (() => {
  const base=new URL('./story-assets/',document.currentScript.src);
  const W=192,H=220,SOLE=209;
+ const pierrotCast={file:'../../v1.6.54/sprite-art/recast-pierrot.webp'};
+ const pierrotFacing=['S','SE','E','NE','N','NW','W','SW'];
  const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'};
  let trackingFrame=false;const frameImages=new Set();
  function beginFrame(){frameImages.clear();trackingFrame=true;}
@@ -152,8 +154,8 @@
   if(!pack.image){pack.image=new Image();pack.image.decoding='async';pack.image.src=new URL(pack.file,base).href;}
   if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
- function hasCanonical(name){return Object.hasOwn(lecturerSlots,name)||childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
- function prepare(name){if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
+ function hasCanonical(name){return name==='ピエロ'||Object.hasOwn(lecturerSlots,name)||childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
+ function prepare(name){if(name==='ピエロ')return [imageFor(pierrotCast)];if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
  const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
@@ -260,6 +262,14 @@
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,(i%4)*256,Math.floor(i/4)*256,256,256,cx-w/2,feet-232*k,w,w);ctx.restore();return true;
  }
  function draw(ctx,name,cx,feet,width,height,{time=0,chapter=0,action='',age=0,reduced=false,neutralPreview=true,nayutaKanzashi=true,facing='',angeSerious=false}={}){
+  if(name==='ピエロ'){
+   // Use the approved eight-direction jester art, never the procedural dialogue dummy.
+   const im=imageFor(pierrotCast);if(im.naturalWidth!==512||im.naturalHeight!==288)return false;
+   const dir=pierrotFacing.includes(facing)?facing:'SW',frame=pierrotFacing.indexOf(dir);
+   const k=Math.min(width/84,height*.94/102);
+   ctx.save();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(im,frame%4*128,Math.floor(frame/4)*144,128,144,cx-64*k,feet-118*k,128*k,144*k);}finally{ctx.restore();}
+   return true;
+  }
   if(Object.hasOwn(lecturerSlots,name))return drawLecturer(ctx,name,cx,feet,width,height);
   if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
    // Keep the exact dialogue body, size and clothes when turning toward the pursuer.

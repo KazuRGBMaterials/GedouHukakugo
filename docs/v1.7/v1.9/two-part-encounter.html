@@ -2632,6 +2632,8 @@ const actorVisual = (side, state) => {
   if(!who)return graphicsForBattle(side,state,battleContent);
   const canonical=battleArtAliases.get(who.normalize("NFKC"))||who;
   const span=state?.grid?.[side]?.span||1;
+  // Preserve the approved jester atlas even when the authored deck has not hydrated yet.
+  if(canonical==="ピエロ"||canonical==="パラレルピエロ")return {mode:"layered",width:42*span,height:56*span,columns:4,rows:2,directionFrames:[0,1,2,3,4,5,6,7],order:["cast"],layers:{cast:new URL("../v1.6.54/sprite-art/recast-pierrot.webp",location.href).href}};
   const action=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);
   const pose=action?.spec?.damage||action?.commandId==="analyzer"?1:0;
   const mob=window.GedouMobArt?.graphics(canonical,{reserve:true});
