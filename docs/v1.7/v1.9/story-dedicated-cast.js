@@ -281,7 +281,7 @@
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(action==='rain-aim-left'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
    const dy=feet-209*k;
-   if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)){
+   if(chapter===4&&['rain-aim-right','rain-raise-gun','rain-lower-gun'].includes(action)||chapter===5&&action==='rain-aim-left'){
     // Borrow the actual right-looking head from the approved confrontation sprite.
     const head=imageFor(rainProtect);
     if(head.naturalWidth!==W*2||head.naturalHeight!==H){ctx.restore();return false;}
@@ -409,7 +409,7 @@
   }
   return guardSheets.get(name);
  }
- function warmAftermath(){aftermathSheet('メイジ');aftermathSheet('ロザ');}
+ function warmAftermath(){aftermathSheet('メイジ');aftermathSheet('ロザ');for(const pack of [rainProtect,rainBunBodyPack,rainBunWeaponPack])imageFor(pack);}
  function drawAftermathGuard(ctx,name,cx,feet,width,height,{beat=0,age=0,reduced=false}={}){
   if(name!=='メイジ'&&name!=='ロザ')return false;
   const mage=name==='メイジ',im=aftermathSheet(name),sheetReady=im.naturalWidth===1024&&im.naturalHeight===384;

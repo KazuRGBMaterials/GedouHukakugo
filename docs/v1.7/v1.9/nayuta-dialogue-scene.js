@@ -26,10 +26,10 @@
    [[0,59,27,79],[30,48,21,85],[63,69,26,65],[145,56,23,80],[173,66,15,71],[235,63,23,73],[267,44,18,91],[296,58,22,74],[349,47,22,88],[376,59,22,79]].forEach(([x,y,w,h],i)=>{
     ctx.beginPath();ctx.moveTo(x,y+4);ctx.lineTo(x+w*.3,y);ctx.lineTo(x+w*.53,y+3+i%4);ctx.lineTo(x+w,y+1);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
    });
-   [[mageX,149,26],[rainX,156,31],[rozaX,168,39],[nayutaX,176,42]].forEach(([x,y,w])=>{
+   [[mageX,149,20],[rainX,156,31],[rozaX,168,39],[nayutaX,176,42]].forEach(([x,y,w])=>{
     ctx.fillStyle='#15111d75';ctx.beginPath();ctx.ellipse(x,y,w,5,0,0,Math.PI*2);ctx.fill();
    });
-   ctx.save();ctx.translate(mageX*2,0);ctx.scale(-1,1);
+   ctx.save();ctx.translate(mageX,0);ctx.scale(-.76,1);ctx.translate(-mageX,0);
    if(!cast.drawAftermathGuard(ctx,'メイジ',mageX,151,115,172,{reduced:true}))
     cast.draw(ctx,'メイジ',mageX,151,115,172,{reduced:true});
    ctx.restore();
@@ -38,7 +38,7 @@
     ctx.drawImage(sheet,i*250,0,250,280,-125*k,-h,250*k,280*k);ctx.restore();
    };
    // Match the ordinary white-coat mini and turn towards Nayuta on the left.
-   if(!cast.draw(ctx,'レイン',rainX,157,96,141,{action:'rain-aim-left',age:250,reduced:true}))
+   if(!cast.draw(ctx,'レイン',rainX,157,96,141,{action:'rain-aim-left',chapter:5,age:250,reduced:true}))
     sprite(0,rainX,157,147,1+Math.sin(phase)*.008);
    const tilt=Math.sin(phase)*.008;
    sprite(1,rozaX,167,155,1,tilt);

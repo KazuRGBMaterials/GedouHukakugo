@@ -846,7 +846,7 @@ modules["docs/v1.7/v1.5/middle-chapters.js"]=(function(){
 const R={
 4:{
 'メイジ｜警官だな？　不審な男たちに追われているんだ。':['メイジ｜警官だな？不審な男たちに追われているんだ'],
-'ロザ｜いや、俺はもう警官じゃ……それに不審なのはお前じゃないのか。どこの工場から抜けてきたんだ？　製造番号は？':['ロザ｜いや、俺はもう警官じゃ……','ロザ｜それに不審なのはお前じゃないのか。どこの工場から抜けてきたんだ？製造番号は？'],
+'ロザ｜いや、俺はもう警官じゃ……それに不審なのはお前じゃないのか。どこの工場から抜けてきたんだ？　製造番号は？':['ロザ｜いや、俺はもう警官じゃ……','ロザ｜それに不審なのはお前じゃないのか。どこの工場から抜けてきたんだ？\n製造番号は？'],
 'ロザ｜うわ！　なんだあいつ！？':['ロザ｜うわ！なんだあいつ！？'],
 'ロザ｜……俺が元々したかったことってこういうことだったよな。ほとんどあいつ一人で戦ってたケド……':['ロザ｜……俺が元々したかったことってこういうことだったよな','ロザ｜ほとんどあいつ一人で戦ってたケド……'],
 'レイン｜あまり好きな言い方じゃないけど……そういうことになるわね。……あ！　来た！':['レイン｜あまり好きな言い方じゃないけど……そういうことになるわね','レイン｜あ！来た！'],
@@ -5807,8 +5807,8 @@ function cast(t){
    const beat=state.i-nayutaBattleAt-1;
    const cast=window.GedouDedicatedDialogueCast;
    const posed=n==='那由多'?cast?.drawNayutaDown(ctx,cx,feet,w,h-17):
-    n==='レイン'?cast?.draw(ctx,n,cx,feet,w,h-17,{action:'rain-aim-left',age:230,reduced:true}):
-    n==='メイジ'?(()=>{ctx.save();ctx.translate(cx*2,0);ctx.scale(-1,1);try{return cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});}finally{ctx.restore();}})():cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});
+    n==='レイン'?cast?.draw(ctx,n,cx,feet,w,h-17,{action:'rain-aim-left',chapter:5,age:230,reduced:true}):
+    n==='メイジ'?(()=>{ctx.save();ctx.translate(cx,0);ctx.scale(-.76,1);ctx.translate(-cx,0);try{return cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});}finally{ctx.restore();}})():cast?.drawAftermathGuard(ctx,n,cx,feet,w,h-17,{beat,age,reduced:puppetMotion.matches});
    if(posed){
     ctx.save();ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';
     ctx.fillText(mode==='dialogue'?storyMemoryText(n):n,cx,y+h-5,w-4);ctx.restore();return;
