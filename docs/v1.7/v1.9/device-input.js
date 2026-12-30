@@ -140,7 +140,7 @@ function install(win){
   if(boardSession()&&qs('#battle-main[data-keyboard-board]')&&a==='b0'){pulse('Escape');return;}
   if(dirs.includes(a)&&!boardSession()){step(a,true);return;}
  }
- if(m==='field'&&/yard\.html/.test(win.location.pathname)){if(a==='b1'){click(shown('#cinema-next')||shown('#act'));return;}if(!dirs.includes(a))return;}
+ if(m==='field'&&/yard\.html/.test(win.location.pathname)){if(a==='b1'){click(shown('#cinema-next')||shown('#act'));return;}if(a==='b2'){click(shown('#yard-throw'));return;}if(!dirs.includes(a))return;}
  const c=dirs.includes(a)?a:(m==='battle'?bc:fc)[a];if(!c)return;held.set(a,c);key(c,true);
  }
  function poll(now=0){
