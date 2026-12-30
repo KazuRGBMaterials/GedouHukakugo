@@ -1,6 +1,6 @@
 /* Do not let browser page zoom change game coordinates; preserve 1-finger
    horizontal/vertical scrolling and existing touch-action:none gameplay. */
-html{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%}
+html,html[lang][data-game-lock]{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%}
 [data-gedou-fullscreen]{appearance:none;box-sizing:border-box;min-height:38px;min-width:44px;padding:5px 9px;margin:0;border:1px solid #a8b5c4;border-radius:7px;background:#23364ae8;color:#f2e9d8;font:700 12px/1.15 system-ui,sans-serif;white-space:nowrap;touch-action:manipulation;cursor:pointer}
 [data-gedou-fullscreen]:focus-visible{outline:3px solid #ffd89b;outline-offset:2px}
 [data-gedou-fullscreen][aria-pressed=true]{border-color:#ffdc99;color:#ffdc99}
