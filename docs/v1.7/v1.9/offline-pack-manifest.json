@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-32fca721-cybrvictory1231",
+  "id": "v19-241f3d80-cybrvictims1231",
   "timelineRev": 74,
-  "source": "32fca7210a9b4152d09ea813c0006f8a9e27b7ba",
+  "source": "241f3d802cda73c6d0dedbcd3381464527f189b4",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5755,6 +5755,16 @@
       "size": 213952
     },
     {
+      "path": "v1.7/v1.9/story-assets/cyborg-victim-mage-1231.webp",
+      "sha": "a72816e2bd5344fade6a72d4f55d89cea79c5d3f",
+      "size": 251466
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/cyborg-victim-rain-1231.webp",
+      "sha": "b2afc568b93aa0d837eabe0d713bf50aff00f265",
+      "size": 162304
+    },
+    {
       "path": "v1.7/v1.9/story-assets/dialogue-cast-1655.webp",
       "size": 181506,
       "sha": "8e719bb2a69ddd63b64336e336ab04316b7d8610"
@@ -6281,8 +6291,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
-      "size": 728569,
-      "sha": "c80340786bd706b686c73d32024c3518d936a9a0"
+      "size": 731401,
+      "sha": "6abac8b017463fc2dd11b4aa75abab391e3b6a0b"
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
