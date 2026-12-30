@@ -14,6 +14,7 @@ const GLYPH={down:'↓',right:'→',up:'↑',left:'←',downRight:'↘',upRight:
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック',downRight:'右下フリック',upRight:'右上フリック',upLeft:'左上フリック',downLeft:'左下フリック'};
 const KEY_LABEL={up:'X',right:'A',down:'B',left:'Y'};
 const KEY_DIRECTION={KeyX:'up',KeyA:'right',KeyB:'down',KeyY:'left'};
+const ARROW_DIRECTION={ArrowUp:'up',ArrowRight:'right',ArrowDown:'down',ArrowLeft:'left'};
 const VECTOR={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0],downRight:[Math.SQRT1_2,Math.SQRT1_2],upRight:[Math.SQRT1_2,-Math.SQRT1_2],upLeft:[-Math.SQRT1_2,-Math.SQRT1_2],downLeft:[-Math.SQRT1_2,Math.SQRT1_2]};
 // Keep ordinary choices on the button's four axes. Compress only a card's
 // travel/size near a boundary; never move a cardinal choice into a diagonal.
@@ -156,6 +157,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');
  header.append(toggle);
+ const keyboardHelp=doc.createElement("small");keyboardHelp.className="battle-keyboard-help";keyboardHelp.textContent="Y 攻撃　A 守備　X 機動　B 磁力　→ 矢印で技　M 移動　T 対象　Enter 決定 / Esc 取消";header.append(keyboardHelp);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
  function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0){const belt=doc.querySelector('.battle-compact-belt:not([hidden])'),beltRect=belt?.getBoundingClientRect(),hasWheel=!!commands.querySelector('.battle-gesture-group:not([hidden])');const beltLimit=hasWheel&&beltRect?.height>0?beltRect.top-m.top-55:Infinity;const top=Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop,beltLimit)))+'px';if(commands.style.getPropertyValue('--floating-bottom')!==top)commands.style.setProperty('--floating-bottom',top);}}
@@ -310,14 +312,35 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  }
  // Keyboard uses the same Nintendo-style face-button directions:
  // X above, A right, B below, Y left. No input bypasses the original buttons.
- let keyboardSession=null;
- function closeKeyboard(){if(keyboardSession){keyboardSession.wheel?.remove();keyboardSession=null;}}
+ let keyboardSession=null,boardSession=null;
+ function closeBoard(){if(!boardSession)return;boardSession.cell?.removeAttribute("data-keyboard-cursor");boardSession=null;delete main.dataset.keyboardBoard;keyboardHelp.removeAttribute("data-keyboard-active");}
+ function closeKeyboard(){if(keyboardSession){if(keyboardSession.held)clearPreview();keyboardSession.wheel?.remove();keyboardSession=null;}}
+ function gridPoint(cell){const label=cell?.querySelector(".grid-cell-coord")?.textContent||"";const m=label.match(/^([A-Z]+)(\d+)$/);if(!m)return null;return {x:[...m[1]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1,y:Number(m[2])-1};}
+ function choices(kind){const board=doc.getElementById("grid-board");if(!board)return [];const selector=kind==="target"?".grid-targetable":board.querySelector(".grid-landing-option:not(:disabled)")?".grid-landing-option":'[data-move-ready="true"]';return [...board.querySelectorAll("button"+selector)].filter(b=>!b.disabled&&!b.hidden&&gridPoint(b));}
+ function showBoardCell(cell){
+  boardSession.cell?.removeAttribute("data-keyboard-cursor");boardSession.cell=cell;
+  if(cell){cell.dataset.keyboardCursor=boardSession.kind;cell.scrollIntoView?.({block:"nearest",inline:"nearest"});}
+ }
+ function openBoard(kind){
+  const candidates=choices(kind);if(!candidates.length)return false;closeKeyboard();closeBoard();const board=doc.getElementById("grid-board");
+  const origin=kind==="target"?board.querySelector(".grid-aimed")||board.querySelector(".grid-controlled"):board.querySelector('.grid-booked[aria-label*="移動予定"]')||board.querySelector(".grid-controlled");
+  boardSession={kind,actor:commands.getAttribute("aria-label"),cell:null,origin:gridPoint(origin)||gridPoint(candidates[0])};main.dataset.keyboardBoard=kind;keyboardHelp.dataset.keyboardActive=kind;
+  showBoardCell(kind==="target"&&candidates.includes(origin)?origin:origin||candidates[0]);return true;
+ }
+ function stepBoard(direction){
+  const candidates=choices(boardSession.kind);if(!candidates.length){closeBoard();return;}
+  const start=gridPoint(boardSession.cell)||boardSession.origin,[dx,dy]=VECTOR[direction];
+  const ranked=candidates.map(c=>{const p=gridPoint(c),x=p.x-start.x,y=p.y-start.y;return {c,along:x*dx+y*dy,cross:Math.abs(x*dy-y*dx),dist:Math.abs(x)+Math.abs(y)};}).filter(v=>v.along>0).sort((a,b)=>a.cross-b.cross||a.dist-b.dist||a.along-b.along);
+  if(ranked.length)showBoardCell(ranked[0].c);
+ }
+ function finishBoard(){const c=boardSession?.cell,ok=boardSession&&choices(boardSession.kind).includes(c);closeBoard();if(ok)c.click();}
+ doc.addEventListener("pointerdown",()=>{closeBoard();closeKeyboard();},true);
  function keyOrigin(card){const r=card?.getBoundingClientRect();return r&&r.width>0?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:win.innerWidth/2,y:win.innerHeight*.57};}
  function openKeyboardGroup(g){
   if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(canOpen))return false;
   closeKeyboard();const pos=keyOrigin(g.card),group={def:g.def,wheel:null};
   showWheel(group,pos.x,pos.y);if(!group.wheel)return false;
-  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\nABXYで選択・Escで取消';
+  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\n矢印 / ABXYで選択・Escで取消';
   keyboardSession={group,wheel:group.wheel,actor:commands.getAttribute('aria-label')};return true;
  }
  function openKeyboardCategories(){
@@ -327,26 +350,38 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  }
  doc.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
-  if(e.key==='Escape'&&keyboardSession){closeKeyboard();e.preventDefault();return;}
-  const direction=KEY_DIRECTION[e.code];if(!direction||!activeMode()||session||groups.some(g=>g.gesture))return;
-  // Avoid hijacking modal dialogue/stance/burn/cut-in controls.
+  if(e.key==='Escape'&&(keyboardSession||boardSession)){closeKeyboard();closeBoard();e.preventDefault();return;}
+  // Never intercept controls in a burn, stance, or other modal.
   const dialog=doc.querySelector('dialog[open]');if(dialog&&!dialog.contains(commands))return;
-  if(doc.getElementById('battle-cutin')?.hidden===false)return;
+  if(doc.getElementById('battle-cutin')?.hidden===false||doc.getElementById('mage-stance-tap-layer'))return;
+  if(session||groups.some(g=>g.gesture))return;
+  if(boardSession&&boardSession.actor!==commands.getAttribute('aria-label'))closeBoard();
+  if(e.code==='KeyM'||e.code==='KeyT'){if(openBoard(e.code==='KeyM'?'move':'target'))e.preventDefault();return;}
+  const arrow=ARROW_DIRECTION[e.code];
+  if(boardSession){if(arrow){stepBoard(arrow);e.preventDefault();return;}if(e.code==='Enter'){finishBoard();e.preventDefault();return;}if(KEY_DIRECTION[e.code])closeBoard();else return;}
+  const direction=KEY_DIRECTION[e.code]||(keyboardSession?arrow:null);if(!direction||!activeMode())return;
   if(keyboardSession?.actor!==undefined&&keyboardSession.actor!==commands.getAttribute('aria-label'))closeKeyboard();
   if(keyboardSession?.group){
    const b=available(routesFor(keyboardSession.group.def,buttons),direction);
    if(!b){if(slotBlocked(routesFor(keyboardSession.group.def,buttons)?.[direction]))onBlocked();e.preventDefault();return;}
+   if(arrow){keyboardSession.held={direction,code:e.code};keyboardSession.wheel.dataset.gesturePreview=direction;previewChoice(keyboardSession.group.def,direction,keyboardSession.actor);e.preventDefault();return;}
    closeKeyboard();e.preventDefault();b.click();return;
   }
   const g=categories()[direction];
   if(g&&openKeyboardGroup(g))e.preventDefault();
  },false);
- win.addEventListener('gedou-viewport-reset',closeKeyboard);win.addEventListener('resize',closeKeyboard);
+ doc.addEventListener('keyup',e=>{
+  const s=keyboardSession;if(!s?.held||s.held.code!==e.code)return;
+  const b=s.actor===commands.getAttribute('aria-label')&&activeMode()?available(routesFor(s.group.def,buttons),s.held.direction):null;
+  closeKeyboard();e.preventDefault();if(b)b.click();
+ });
+ win.addEventListener('gedou-viewport-reset',()=>{closeKeyboard();closeBoard()});win.addEventListener('resize',()=>{closeKeyboard();closeBoard()});
  win.addEventListener('blur',clearPreview);win.addEventListener('pagehide',clearPreview);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearPreview();});
  function displayName(b){const caption=b.querySelector('.command-name')||b.firstElementChild||b;return [...caption.childNodes].filter(n=>n.nodeType!==1||!n.hidden).map(n=>n.textContent||'').join('').trim();}
  function shortName(name,id){const replacements={'通常攻撃':'攻撃','ジャンプ斬り':'跳斬','ジャンプ':'跳躍','力溜め':'溜め','バリア開放':'開放','バリア装置':'開放','緊急回避':'緊急','高域バリア':'高域','磁力引き寄せ':'引寄','磁力排斥':'排斥','コアショット':'コア','コアショット改':'コア','リップルレーザー':'波レーザー'};return replacements[name]||([...name].length>4?[...name].slice(0,3).join('')+'…':name);}
 
  function sync(){
+  if(boardSession&&(!boardSession.cell?.isConnected||boardSession.actor!==commands.getAttribute('aria-label')))closeBoard();
   const mode=currentMode(),enabled=activeMode();let count=0,possible=0;
   for(const g of groups){
    const live=routesFor(g.def,buttons);if(live)possible++;

@@ -680,3 +680,13 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
  }
  body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel .compact-vitals-hp{font-size:9px}
 }
+
+/* Keyboard-only guidance and cursor overlays. They do not alter hitboxes. */
+.battle-keyboard-help{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:600px){
+ #battle-main .battle-keyboard-help{display:block;flex:1 1 auto;min-width:0;text-align:center;font:600 11px/1.3 system-ui;color:#b9d3df;white-space:normal}
+ #battle-main .battle-keyboard-help[data-keyboard-active]{color:#fff2ad}
+}
+#battle-main .grid-cell[data-keyboard-cursor]{outline:3px dashed #ffe9a0;outline-offset:-4px;box-shadow:inset 0 0 12px #edd26a75!important;z-index:1}
+#battle-main .grid-cell[data-keyboard-cursor="target"]{outline-color:#ff9a92;box-shadow:inset 0 0 12px #e16d6d85!important}
+#battle-main .grid-cell[data-keyboard-cursor]::after{content:"";position:absolute;inset:14%;border:1px solid currentColor;pointer-events:none}
