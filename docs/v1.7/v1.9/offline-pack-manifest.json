@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-0787ab43-badhenchman1231",
+  "id": "v19-32fca721-cybrvictory1231",
   "timelineRev": 74,
-  "source": "0787ab4343d0ad1d9ff180464fbac32ee4d50c32",
+  "source": "32fca7210a9b4152d09ea813c0006f8a9e27b7ba",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4701,8 +4701,8 @@
     },
     {
       "path": "v1.7/v1.9/battle-deps.js",
-      "size": 403700,
-      "sha": "3fc4bfe7b297a699c9f4097d39330727861ab8e9"
+      "size": 404062,
+      "sha": "84775cb5781279e2fb29bbfc7987967847f82b6d"
     },
     {
       "path": "v1.7/v1.9/battle-face-belt.js",
@@ -6281,8 +6281,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
-      "size": 728481,
-      "sha": "b3c32294dc7d3f5ccd43e198cffe4c7368349a6c"
+      "size": 728569,
+      "sha": "c80340786bd706b686c73d32024c3518d936a9a0"
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
