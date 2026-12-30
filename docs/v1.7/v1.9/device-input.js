@@ -18,8 +18,35 @@ function install(win){
  (doc.head||doc.documentElement).append(style);
  const qs=s=>doc.querySelector(s),vis=e=>!!(e&&!e.disabled&&!e.hidden&&!e.closest('[hidden],[inert],[aria-hidden=true]')&&e.getAttribute('aria-disabled')!=='true'&&e.getClientRects().length&&win.getComputedStyle(e).visibility!=='hidden');
  const shown=s=>{const v=qs(s);return vis(v)?v:null;};
- const modal=()=>shown('dialog[open]')||shown('#mage-stance-tap-layer')||shown('#field-dialogue')||shown('#game-menu')||shown('#field-menu')||shown('#roza-gallery')||shown('#algenon-offer-ending');
+ const modal=()=>shown('#gedou-dev-menu')||shown('dialog[open]')||shown('#mage-stance-tap-layer')||shown('#field-dialogue')||shown('#game-menu')||shown('#field-menu')||shown('#roza-gallery')||shown('#algenon-offer-ending');
  const active=()=>doc.activeElement;
+ // Development navigation is deliberately hidden from ordinary gameplay.
+ // Move original links/controls (their handlers and IDs stay intact) into a
+ // closed overlay; do not create copies or allow a revealing gesture to navigate.
+ const developerTargets=()=>[...doc.querySelectorAll('a[href],#editor-entry,#author-release-entry,#game-menu .next-mode-choices,#field-menu .next-mode-choices')].filter(e=>{
+   if(e.closest('#gedou-dev-menu,#nav,#commands,#trial-scenes,#trial-chapters'))return false;
+   if(e.matches('#editor-entry,#author-release-entry,.next-mode-choices'))return true;
+   const t=e.textContent.trim(),h=e.getAttribute('href')||'';
+   return /^(導入を飛ばして|一枚絵版を見る|変更前の試遊版|前の絵柄で遊ぶ|固定版 Ver|従来構成の開発版|旧正式版|旧試遊|試遊版（新構成|検証用エディター|エディターへ戻る)/.test(t)||e.matches('#skip-final-yard,#alternate-art')||/\/v1\.(?:6\.[0-9]+|8)\/(?:two-part-index|autofit|riri-prologue|riri-play|rain-finale|author-stage)\.html/.test(h);
+ });
+ const devLayer=doc.createElement('div'),devPanel=doc.createElement('section'),devList=doc.createElement('div'),devClose=doc.createElement('button');
+ devLayer.id='gedou-dev-backdrop';devLayer.hidden=true;devPanel.id='gedou-dev-menu';devPanel.setAttribute('role','dialog');devPanel.setAttribute('aria-modal','true');devPanel.setAttribute('aria-labelledby','gedou-dev-title');
+ const devTitle=doc.createElement('h2');devTitle.id='gedou-dev-title';devTitle.textContent='裏メニュー（開発・試遊用）';devClose.type='button';devClose.textContent='閉じる';devClose.setAttribute('aria-label','裏メニューを閉じる');devList.className='gedou-dev-items';devPanel.append(devTitle,devList,devClose);devLayer.append(devPanel);doc.body?.append(devLayer);
+ const devStyle=doc.createElement('style');devStyle.textContent='#gedou-dev-backdrop[hidden]{display:none!important}#gedou-dev-backdrop{position:fixed!important;inset:0!important;display:grid;place-items:center;background:#060b12bf;z-index:2147483000;box-sizing:border-box;padding:12px}#gedou-dev-menu{display:flex;flex-direction:column;gap:12px;width:min(560px,94vw);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:18px;background:#141d2b;color:#f2e7d4;border:1px solid #b89969;border-radius:10px;box-shadow:0 8px 35px #0009}#gedou-dev-menu h2{font-size:18px;margin:0}#gedou-dev-menu .gedou-dev-items{display:grid;gap:8px}#gedou-dev-menu a:not([hidden]),#gedou-dev-menu button:not([hidden]){display:block!important;box-sizing:border-box;min-height:40px;padding:9px 12px;border:1px solid #516378;border-radius:6px;background:#263749;color:#f2e7d4;text-align:center;text-decoration:none}#gedou-dev-menu [hidden]{display:none!important}#gedou-dev-menu>button{width:100%}.gedou-dev-mobile{display:none!important}@media(pointer:coarse){.gedou-dev-mobile{display:block!important}}';(doc.head||doc.documentElement).append(devStyle);
+ let devPrevious=null,devCount=0,devAt=0,tapCount=0,tapAt=0;
+ function collectDev(){for(const n of developerTargets())devList.append(n);}
+ function openDev(){collectDev();if(![...devList.children].some(e=>!e.hidden)){try{if(win.parent!==win&&win.parent.GedouDeveloperMenu?.open())return true;}catch{}return false;}
+  if(!devLayer.hidden)return true;devPrevious=active();devLayer.hidden=false;devClose.focus({preventScroll:true});return true;
+ }
+ function closeDev(){devLayer.hidden=true;if(devPrevious?.isConnected)devPrevious.focus({preventScroll:true});devPrevious=null;}
+ devClose.addEventListener('click',closeDev);devLayer.addEventListener('pointerdown',e=>{if(e.target===devLayer)closeDev();});
+ collectDev();win.GedouDeveloperMenu={open:openDev};
+ const mobileMenu=qs('#game-menu,#field-menu');if(mobileMenu){const b=doc.createElement('button');b.type='button';b.className='gedou-dev-mobile';b.textContent='裏メニュー';b.addEventListener('click',openDev);mobileMenu.append(b);}
+ // On touch-first screens without an existing MENU, the version/title label
+ // can be deliberately tapped three times. Single taps and gameplay stay unchanged.
+ doc.addEventListener('click',e=>{if(!win.matchMedia?.('(pointer:coarse)').matches||e.target?.closest?.('button,a,input,select,textarea'))return;const label=e.target?.closest?.('header small,header h1,header b,header .brand');if(!label)return;const now=Date.now();tapCount=now-tapAt<=2000?tapCount+1:1;tapAt=now;if(tapCount>=3){tapCount=0;openDev();}},true);
+ function handleDevKey(e){if(e.key!=='F2'){if(!e.repeat)devCount=0;return false;}e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return true;const now=Date.now();devCount=now-devAt<=2000?devCount+1:1;devAt=now;if(devCount>=3){devCount=0;openDev();}return true;}
+
  const battle=()=>!!shown('#battle-main');
  const boardSession=()=>!!qs('#battle-main[data-keyboard-board],.battle-gesture-wheel');
  const field=()=>!!(shown('#joystick')||/yard\.html/.test(win.location.pathname));
@@ -135,6 +162,7 @@ function install(win){
  }
  win.addEventListener('keydown',e=>{
   if(!e.isTrusted||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.(edit))return;
+  if(handleDevKey(e))return;
   const n=dialogueNav(),m=modal(),cut=cutin(),c=e.code,current=active(),game=field()||battle(),gallery=shown('#roza-gallery');
   if(e.key==='F10'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)returnTitle();return;}
   if(gallery){if(c==='KeyX'||c==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(c==='KeyX')key('Space',true);else pulse('Escape');}}return;}
