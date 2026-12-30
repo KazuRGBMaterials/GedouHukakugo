@@ -1906,6 +1906,22 @@ function actorName(side){
  return roster[['player','ally','ally2','ally3'].indexOf(side)] ||
   (side.startsWith('enemy')?parent.shakudo.event[0]:'')
 }
+// Presentation-only aliases: leave the roster, combat IDs and display labels untouched.
+function canonicalBattleArtName(name){
+ if(["訓練用ダミー","訓練ダミー","練習用ダミー","訓練用のダミー"].includes(name))return "練習ダミー";
+ return name==="改造機体"?"ジェシカ":name;
+}
+function battleArtName(side){
+ const who=actorName(side);
+ return (practice||jessicaLesson)&&side==="enemy"&&who!=="テストダミー"?"練習ダミー":canonicalBattleArtName(who);
+}
+const authoredDummyArtCache=new Map();
+function authoredDummyGraphics(name){
+ if(authoredDummyArtCache.has(name))return authoredDummyArtCache.get(name);
+ const file=name==="テストダミー"?"recast-test-dummy-redraw-battle.webp":"recast-practice-dummy-redraw-battle.webp";
+ const art={mode:"layered",width:40,height:56,columns:4,rows:2,directionFrames:[0,1,2,3,4,5,6,7],order:["cast"],layers:{cast:new URL("../v1.6.54/sprite-art/"+file,location.href).href}};
+ authoredDummyArtCache.set(name,art);return art;
+}
 function mageFanCells(from,to,grid,radius=3){
  if(!from||!to)return [];const dx=to.x-from.x,dy=to.y-from.y;if(!dx&&!dy)return [];
  const cells=[];for(let y=Math.max(0,from.y-radius);y<=Math.min(grid.rows-1,from.y+radius);y++)for(let x=Math.max(0,from.x-radius);x<=Math.min(grid.columns-1,from.x+radius);x++){
@@ -2617,7 +2633,8 @@ const layerPortrait = createLayeredSpriteRenderer();
 const authoredFallback=new Map();
 const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"],["改造機体","ジェシカ"]]);
 const actorVisual = (side, state) => {
-  if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
+  const artActor=battleArtName(side);
+  if(artActor==='練習ダミー'||artActor==='テストダミー')return authoredDummyGraphics(artActor);
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
   if(who===CENTAUR&&centaurRules)return centaurRules.graphics;
@@ -2922,7 +2939,7 @@ if (gridMode) {
   renderGrid = bindBattleGrid({
     visualFor: actorVisual,
     spriteContext: side => ({
-      enabled: visualSelect?.value!=="legacy"&&!(practice&&(side==="enemy"&&!["練習ダミー","テストダミー"].includes(actorName(side))||side==="player"&&practice.character?.graphics)),
+      enabled: visualSelect?.value!=="legacy"&&!(practice&&side==="player"&&practice.character?.graphics),
       target: targets[side], cage, finalDuel, ...cutinFlags()
     }),
     terrainFor: (x,y,scene)=>encounterMap?terrainAtMap(encounterMap,x,y):battleContent.terrainFor(x,y,scene),
@@ -3665,7 +3682,7 @@ function selectBattleCutins(hits,processed,tick){
   for(const [key,entry] of selected)if(entry.side==="enemy"&&entry.id==="fire")selected.delete(key);
   selected.set("enemy|fire",{side:"enemy",id:"fire",red:true,torrent:true});
  }
- return [...selected.values()];
+ return [...selected.values()].filter(entry=>!(practice?.character?.graphics&&entry.side==='player'));
 }
 const originalImages=new Map(),cutinSheets=new Map();
 let harvestArt=null,harvestMotionArt=null;
@@ -3897,6 +3914,7 @@ function rainFinalCinematic({stage,art,audio,schedule,finish,fallback=()=>null})
 // Prefer the original illustration. Where no dedicated illustration exists,
 // reuse the same authored character artwork as the battlefield.
 function detailedCutinSpec(name,jump=false){
+ name=canonicalBattleArtName(name);
  const full={
   "メイジ":"../v1.6.52/cutin-assets/mage/standing.jpg",
   "レイン":"./rain-bun/standing.webp",
@@ -3913,6 +3931,7 @@ function detailedCutinSpec(name,jump=false){
   "ジェシカ":"jessica-redrawn-stand.webp","改造機体":"jessica-redrawn-stand.webp",
   "アルゲノン":"algernon-redrawn-stand.webp","ナナシ":"nanashi-redrawn-stand.webp",
   "ネームレス":"nameless-redrawn-stand.webp","空絶のカクリ":"kakuri-redrawn-stand.webp","カクリ":"kakuri-redrawn-stand.webp",
+  "練習ダミー":"recast-practice-dummy-redraw-battle.webp","テストダミー":"recast-test-dummy-redraw-battle.webp",
   "ピエロ":"recast-pierrot.webp","狭間の敵":"recast-rift-enemy.webp","武人":"recast-martial-officer.webp",
   "幹部1":"recast-executive-01.webp","幹部2":"recast-executive-02.webp","幹部3":"recast-executive-03.webp","幹部4":"recast-executive-04.webp","幹部5":"recast-executive-05.webp",
   "追手・近接型":"recast-pursuer-close.webp","追手・射撃型":"recast-pursuer-ranged.webp","追手・重装型":"recast-pursuer-heavy.webp",
@@ -9253,18 +9272,24 @@ function stopStepped(unit){
  unit.motionAnimation?.cancel();unit.motionAnimation=null;unit.motionActive=false;
 }
 function playStepped(unit,action,heading,graphics,isHellor,layerRenderer,actor,tick){
+ // Authored action clips are rendered separately by the deck. If that clip is
+ // unavailable, keep the exact current actor body; never substitute a generated
+ // body or a generic hand/weapon based solely on the action name.
  stopStepped(unit);unit.motionTick=tick;unit.motionActive=true;
- const token=unit.motionToken,{sprite}=unit,{duration}=motionFrames(action);
+ const token=unit.motionToken,{sprite}=unit,{duration,poses}=motionFrames(action);
  const dir=(!heading.x&&!heading.y)?{x:0,y:1}:heading;
- // Precompute four actual graphic states; switch all layers together.
- let arts;try{arts=actor===CENTAUR?[graphics,graphics,graphics,graphics]:[0,1,2,3].map(i=>battlePartFrame(actor,action,i,graphics,legacyActionGraphics));}catch(e){console.warn('Action art fallback',e);arts=[graphics,graphics,graphics,graphics];}
- const step=i=>{
+ face(sprite,dir,isHellor,graphics,layerRenderer);
+ const length=Math.hypot(dir.x,dir.y)||1;
+ const frames=(poses||[[0,0],[0,-3],[0,0],[0,0]]).map(([along,rise],i)=>({
+   translate:(along*dir.x/length)+"px "+(along*dir.y/length+rise)+"px",
+   offset:i/3
+ }));
+ unit.motionAnimation=sprite.animate?.(frames,{duration,easing:"ease-out"})??null;
+ unit.motionTimer=setTimeout(()=>{
   if(token!==unit.motionToken)return;
-  if(i>=4){unit.motionActive=false;unit.motionTimer=null;face(sprite,dir,isHellor,unit.latestGraphics||graphics,layerRenderer);return;}
-  face(sprite,dir,isHellor,arts[i],layerRenderer);
-  unit.motionTimer=setTimeout(()=>step(i+1),duration/4);
- };
- step(0);
+  unit.motionActive=false;unit.motionTimer=null;unit.motionAnimation=null;
+  face(sprite,dir,isHellor,unit.latestGraphics||graphics,layerRenderer);
+ },duration);
 }
 function bindGridMotion(layer, {
   visualFor = () => null, spriteContext = () => ({}),
@@ -9367,7 +9392,7 @@ function bindGridMotion(layer, {
       node.toggleAttribute('data-mob-pending',!!graphics?.hdMob&&!!window.GedouMobArt?.loading(node.dataset.actor));
       node.classList.toggle("grid-unit-down", battle[side].hp === 0);
       node.dataset.stance = next?.status === "pending" ? next.commandId : "";
-      const namedActor=node.dataset.actor==='改造機体'?'ジェシカ':node.dataset.actor;
+      const namedActor=battleArtName(side);
       const poseHeading=mood==='cheer'&&!rainFinalAim?victoryHeading(namedActor):null;
       node.dataset.victory=poseHeading?'pose':mood;
       const presentation=spriteContext(side);
