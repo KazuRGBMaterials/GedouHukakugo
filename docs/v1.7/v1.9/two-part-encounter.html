@@ -2925,7 +2925,7 @@ function beginNayutaOpening(){
  if(nayutaIntroStage!=='idle'||battle.phase!=='planning')return;
  nayutaIntroStage='waiting';nayutaOpeningElapsed=0;nayutaOpeningLast=performance.now();
  showNayutaOpeningPage(-1);el('battle-main').dataset.nayutaOpening='waiting';
- el('start').textContent='音楽を開始';el('start').disabled=false;
+ el('start').textContent='戦闘開始';el('start').disabled=false;
  audio.setMusic(true,{rewind:false});audio.unlock();
  nayutaOpeningRAF=requestAnimationFrame(updateNayutaOpening);
 }
@@ -5754,7 +5754,7 @@ function render(processed) {
   };
   const runControl=el("start");
   runControl.hidden=onlineMode ? battle.phase !== "planning" || !onlineHost : battle.phase==="finished";
-  runControl.textContent=nayutaIntroLocked()?(nayutaIntroStage==="waiting"?"音楽を開始":nayutaIntroStage==="playing"?"開幕演出中":"戦闘開始"):battle.phase==="running"&&!onlineMode ? (paused?"▶ 再開":"Ⅱ ポーズ") : "戦闘開始";
+  runControl.textContent=nayutaIntroLocked()?(nayutaIntroStage==="waiting"?"戦闘開始":nayutaIntroStage==="playing"?"開幕演出中":"戦闘開始"):battle.phase==="running"&&!onlineMode ? (paused?"▶ 再開":"Ⅱ ポーズ") : "戦闘開始";
   if(nayutaIntroEligible)el("reset").disabled=nayutaIntroLocked();
   if(nayutaIntroLocked()){runControl.disabled=nayutaIntroStage==="playing"||!nayutaPortraitReady;el("battle-status").textContent="開幕会話の後、自動で戦闘開始";}
   runControl.title="戦闘中は P キーでも一時停止・再開";
