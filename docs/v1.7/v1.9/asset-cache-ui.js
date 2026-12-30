@@ -1,6 +1,7 @@
 /* Recommended, explicit-consent predownload for title entry; manual maintenance also available. No save data is touched. */
 (function(){
   'use strict';
+  if(location.pathname.includes('/__offline__/'))return;
   const button=document.getElementById('asset-cache-entry');
   if(!button)return;
   const base=new URL('./',document.currentScript.src),core=window.GedouAssetCache;

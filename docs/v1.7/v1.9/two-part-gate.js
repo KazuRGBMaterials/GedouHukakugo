@@ -2,6 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
  // Only an explicit QA query opts in; ordinary users use the unchanged production keys.
  const qa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qa')==='1',scope=qa?'.qa':'';
+ const offline=typeof location!=='undefined'&&location.pathname.includes('/__offline__/');
  const PREVIOUS='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v1.9.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v1.9.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
  // The exact chapter bounds and historical migration are supplied by two-part-boot.js.
  // This module never guesses a current save limit and never writes on read.
@@ -68,25 +69,26 @@
   if(r.rainProgress!=null&&(!rain||!model.rainChapters.has(rain.c)))return null;
   return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null};
  }
- function record(storage){
+ function blockedByNewerSave(storage){if(!offline)return false;try{const raw=storage.getItem(SAVE);if(!raw)return false;const r=JSON.parse(raw);return [r?.progress,r?.rainProgress].some(s=>Number(s?.timelineRev)>73);}catch{return true;}}
+ function record(storage){if(blockedByNewerSave(storage))return empty();
   if(!model)return empty();
   // Invalid or unreadable newer data never hides an intact older save. Reading
   // does not delete, repair or write any of these versioned keys.
   for(const key of [SAVE,PREVIOUS,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
   return empty();
  }
- function write(storage,r){const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
+ function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
  function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function read(storage){return record(storage).progress}
  function cleared(storage){return record(storage).cleared}
- function start(session,token){try{session.setItem(RUN,token);return true}catch{return false}}
- function claim(session,token,c,i){if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
+ function start(session,token){if(offline&&blockedByNewerSave(localStorage))return false;try{session.setItem(RUN,token);return true}catch{return false}}
+ function claim(session,token,c,i){if(offline&&blockedByNewerSave(localStorage))return false;if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
  function finish(storage,live,s,end){const p=progress(s);if(!live||!p||p.c!==model.last||p.i!==end||!p.complete)return false;return write(storage,{...record(storage),schema:SCHEMA,cleared:true,progress:p,savedAt:new Date().toISOString()})}
  function readRain(storage){return record(storage).rainProgress}
  function saveRain(storage,s){const p=progress(s),r=record(storage);if(!r.cleared||!p||!model.rainChapters.has(p.c))return false;r.rainProgress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- return Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain});
+ return Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave});
 });
 
