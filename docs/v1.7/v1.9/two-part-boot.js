@@ -3650,7 +3650,12 @@ const streetEntranceRow='レイン｜あ！来た！',streetWarning='レイン�
  for(let i=field+1;i<rescue;i++)c.timelineCast[i]=['ロザ','コロ'];
  const house=e.indexOf('ロザ｜……まさか、俺んちか？　おい、コロはどうした。'),dog=e.indexOf('ロザ｜犬が居るんだ。帰らないと。');
  if(house<0||dog<=house)throw Error('コロを案じる台詞の位置が見つかりません');
- e[house]='ロザ｜……まさか、俺んちか？';e[dog]='ロザ｜おい、コロはどうした？';
+ e[house]='ロザ｜……まさか、俺んちか？';e[dog]='ロザ｜冗談じゃねえ。コロだっているんだぞ……';
+ const raid=e.indexOf('路地｜メイジに協力したと見なされたロザの家まで、追手は踏み込んでいた。');
+ if(raid<0)throw Error('家宅捜索の指示場面が見つかりません');
+ e[raid]='サイボーグ｜バラードの娘から何か受け取っているかも知れん。\n探せッ！証拠は残すなよ。\n家ごと燃やせ！！';
+ c.timelineCast[raid]=['サイボーグ','追手'];
+ c.directions[raid]=window.GedouDirection.normalize({...c.directions[raid],expression:'anger',visualOnly:false});
  const unable=e.indexOf('ロザ｜ダメだ、もう帰れない……');
  if(unable>=0)c.directions[unable]=window.GedouDirection.normalize({...c.directions[unable],facePortrait:'roza-more-2',expression:'sad'});
  const legal=e.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。');
@@ -5710,12 +5715,24 @@ function paintPatzeFinale(t){
  }finally{ctx.restore();}
  return true;
 }
+function homeRaidOrderRow(){return mode==='dialogue'&&state?.c===4&&data[4].events[state.i]?.startsWith('サイボーグ｜バラードの娘から何か受け取っているかも知れん。');}
+function paintHomeRaid(t){
+ if(!homeRaidOrderRow())return false;
+ dogBackDoor();
+ const cast=window.GedouDedicatedDialogueCast,age=Math.max(0,t-puppetStart),reduced=puppetMotion.matches;
+ const draw=(name,x,feet,width,height,turn=false)=>{ctx.save();if(turn){ctx.translate(x*2,0);ctx.scale(-1,1);}
+ try{if(!cast?.draw(ctx,name,x,feet,width,height,{chapter:4,time:t,age,reduced}))sceneSprite(name,x,feet,height/116,1,t);}finally{ctx.restore();}};
+ // The armed subordinate waits at the house entrance while the cyborg orders the search.
+ draw('追手',318,169,102,124);
+ draw('サイボーグ',173,170,156,151,true);
+ ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
+}
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
  if(paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
- if(drawEvacuation(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
+ if(drawEvacuation(t)||paintHomeRaid(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
  if(mode==='dialogue'&&childhoodPlantRecall(c,state.i)){
   const cast=window.GedouDedicatedDialogueCast;
   cast?.drawChildhoodPlant?.(ctx,'レイン',125,158);
@@ -6595,7 +6612,7 @@ function show(){
  if(state.c===7&&l===festivalFireworkLine)say.textContent='ひゅるるるる、ドーン、パチパチパチ……';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
  if(b?.includes('\n'))say.style.whiteSpace='pre-wrap';
- faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&(evacBeats.has(l)||streetReflectionRow(l)||streetJoinLine())){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&(evacBeats.has(l)||streetReflectionRow(l)||streetJoinLine()||homeRaidOrderRow())){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&data[4].events[state.i-1]===rainKoroCheck&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
