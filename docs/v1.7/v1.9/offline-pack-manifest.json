@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-241f3d80-cybrvictims1231",
+  "id": "v19-45779b0a-badhenchmanecho1231",
   "timelineRev": 74,
-  "source": "241f3d802cda73c6d0dedbcd3381464527f189b4",
+  "source": "45779b0a4d73f01f90321c06539e0cba5cab4b15",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5615,6 +5615,11 @@
       "sha": "e6e5445c7a5effdccf35113fdffc97f925efc0bc"
     },
     {
+      "path": "v1.7/v1.9/story-assets/algenon-bad-ending-henchman-echo-1231.png",
+      "size": 2358365,
+      "sha": "9d2774f2f68ea9812d2a66b8122e3191d91ad939"
+    },
+    {
       "path": "v1.7/v1.9/story-assets/algenon-bad-ending-mage-1229.webp",
       "size": 42452,
       "sha": "ed529f0d6967e33d195e1978f5d5d7199c532722"
@@ -6286,8 +6291,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "size": 642951,
-      "sha": "0f0561d33ab7a5a761494b01028623b6e388f4e6"
+      "size": 642962,
+      "sha": "8420506ccb57c4ca68c11c040810805f16389a52"
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6306,8 +6311,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "size": 27909,
-      "sha": "3dc86b33e2c2a50c875bc98c6d851cdd9811df65"
+      "size": 27913,
+      "sha": "2b5ea2a32868e07ca51075f1474df0c2d3006d68"
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
