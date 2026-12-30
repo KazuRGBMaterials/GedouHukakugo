@@ -991,7 +991,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 #jessica-lesson-dialog.has-color-diagram #jessica-lesson-line{font-size:clamp(11px,2.8vw,15px);line-height:1.25}
 @media(max-height:360px){#jessica-lesson-dialog.has-color-diagram:not([hidden]){grid-template-columns:30px minmax(0,1fr) 84px auto;gap:3px}#jessica-color-diagram{max-height:100%}}
 @media(max-height:360px){#jessica-lesson-dialog:not([hidden]){grid-template-columns:36px minmax(0,1fr) auto;padding:3px;gap:3px 5px}#jessica-lesson-line{font-size:11px}#jessica-lesson-next{min-height:24px}}
-</style><script defer src="../../v1.9/device-input.js?v=multidevice1230"></script></head>
+</style><script defer src="../../v1.9/device-input.js?v=multideviceextra1230"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -3267,7 +3267,7 @@ const algenonBurnUI=burnFight?(()=>{
  const back=button("burn-return","戦闘に戻る"),confirm=button("burn-confirm","火に焚べる");
  const prev=button("burn-previous","◀"),next=button("burn-next","▶");
  prev.className=next.className="burn-page";prev.setAttribute("aria-label","前の候補");next.setAttribute("aria-label","次の候補");
- const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
+ const scroll=document.createElement("div");scroll.id="burn-scroll";scroll.tabIndex=0;scroll.setAttribute("aria-label","左右スワイプで燃焼候補を切り替える");scroll.append(position,preview);
  const categories=document.createElement("div");categories.id="burn-categories";categories.setAttribute("role","group");categories.setAttribute("aria-label","カテゴリ切替");
  actions.append(prev,next,back,confirm);dialog.append(heading,stats,categories,scroll,choiceText,actions,intro);document.body.append(dialog);
  let chosen=null,resume=false,owner=null,burning=false,finalMoment=false,category="感覚",cursor=0,renderKey="",confirmingBalance=false;

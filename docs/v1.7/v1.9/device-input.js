@@ -14,11 +14,11 @@ function padState(p,prior=new Set()){
 }
 function install(win){
  const doc=win.document;if(!doc||doc.documentElement.dataset.gedouDeviceInput)return;doc.documentElement.dataset.gedouDeviceInput='true';
- const style=doc.createElement('style');style.textContent=':is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #ffe39b!important;outline-offset:-2px!important}html[data-gedou-pad-focus] [data-gedou-pad-current]{outline:3px solid #ffe39b!important;outline-offset:-2px!important}.gedou-device-help{font-size:11px;color:#f3ddb5;line-height:1.36;margin:2px 0;max-width:100%}@media(pointer:coarse),(max-width:899px),(max-height:599px){.gedou-device-help{display:none!important}}';
+ const style=doc.createElement('style');style.textContent=':is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #ffe39b!important;outline-offset:-2px!important}html[data-gedou-pad-focus] [data-gedou-pad-current]{outline:3px solid #ffe39b!important;outline-offset:-2px!important}.gedou-device-help{font-size:11px;color:#f3ddb5;line-height:1.36;margin:2px 0;max-width:100%}main:has(#host>iframe)>.gedou-device-help{display:none!important}@media(pointer:coarse),(max-width:899px),(max-height:599px){.gedou-device-help{display:none!important}}';
  (doc.head||doc.documentElement).append(style);
  const qs=s=>doc.querySelector(s),vis=e=>!!(e&&!e.disabled&&!e.hidden&&!e.closest('[hidden],[inert],[aria-hidden=true]')&&e.getAttribute('aria-disabled')!=='true'&&e.getClientRects().length&&win.getComputedStyle(e).visibility!=='hidden');
  const shown=s=>{const v=qs(s);return vis(v)?v:null;};
- const modal=()=>shown('dialog[open]')||shown('#mage-stance-tap-layer')||shown('#field-dialogue')||shown('#game-menu')||shown('#field-menu');
+ const modal=()=>shown('dialog[open]')||shown('#mage-stance-tap-layer')||shown('#field-dialogue')||shown('#game-menu')||shown('#field-menu')||shown('#roza-gallery')||shown('#algenon-offer-ending');
  const active=()=>doc.activeElement;
  const battle=()=>!!shown('#battle-main');
  const boardSession=()=>!!qs('#battle-main[data-keyboard-board],.battle-gesture-wheel');
@@ -44,7 +44,7 @@ function install(win){
  }
  function closeEscape(){
  const m=modal();if(m){const b=m.querySelector('#dialogue-close,#menu-close,#field-menu-close,[aria-label*="閉じる"]')||[...m.querySelectorAll('button')].find(e=>/^(戻る|閉じる|× 閉じる|✕ 閉じる)$/.test(e.textContent.trim()));if(click(b))return true;if(m.matches('dialog[open]'))return false;}
- const nav=shown('#nav');if(nav){const prev=[...nav.querySelectorAll('button')].find(b=>vis(b)&&/^(前へ|戻る|‹|←)/.test(b.textContent.trim()));if(click(prev))return true;}
+ const nav=shown('#nav');if(nav){const prev=[...nav.querySelectorAll('button')].find(b=>vis(b)&&/^(前の台詞|前へ|戻る|‹|←)/.test(b.textContent.trim()));if(click(prev))return true;}
  return false;
  }
  function switchFrame(){try{if(win.parent!==win&&win.parent.document!==doc){const p=win.parent.document,frame=win.frameElement,buttons=[...p.querySelectorAll('button,a[href]')].filter(e=>!e.disabled&&!e.hidden&&e.getClientRects().length);const target=buttons.find(e=>e.id==='act')||buttons.find(e=>e.id==='exit')||buttons[0];if(target){target.focus();return true;}}const frame=[...doc.querySelectorAll('iframe')].find(vis);if(frame){frame.contentWindow.focus();frame.contentDocument?.body?.focus();return true;}}catch{}return false;}
@@ -53,6 +53,8 @@ function install(win){
   if(e.isTrusted){delete doc.documentElement.dataset.gedouPadFocus;cancelPad(true);}
   if(e.key==='F6'&&!e.repeat&&switchFrame()){e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.target?.closest?.(edit))return;
+  if(!e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target?.closest?.('a[href]')&&!e.defaultPrevented){const a=e.target.closest('a[href]');if(vis(a)){e.preventDefault();e.stopImmediatePropagation();a.click();return;}}
+  if(e.target?.closest?.('#burn-scroll')&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
   const m=modal();
   if(e.key==='Tab'&&m&&!m.matches('dialog[open]')){const list=elements(m);if(list.length){const i=list.indexOf(active()),step=e.shiftKey?-1:1;if(i<0||i===list.length-1&&step===1||i===0&&step===-1){setFocus(list[step===1?0:list.length-1]);e.preventDefault();e.stopImmediatePropagation();}return;}}
   if(e.key==='Escape'&&!e.defaultPrevented&&!boardSession()&&closeEscape()){e.preventDefault();e.stopImmediatePropagation();return;}
@@ -64,14 +66,15 @@ function install(win){
  const fc={b0:'KeyZ',b1:'KeyX',b2:'KeyA',b3:'KeyS',b4:'KeyQ',b5:'KeyW',b9:'KeyM'};
  const bc={b0:'KeyB',b1:'KeyA',b2:'KeyY',b3:'KeyX',b4:'KeyT',b5:'KeyM',b8:'Enter',b9:'KeyP'};
  let held=new Map(),prior=new Set(),padId=null,squelch=false,modeLast='',lastRepeat=0;
- function mode(){return modal()||cutin()?'menu':battle()?'battle':field()?'field':'menu';}
- function cancelPad(cancel=false){if(!held.size&&!prior.size)return;if(cancel){if(modeLast==='battle'||modeLast==='field')win.dispatchEvent(new Event('gedou-input-cancel'));}for(const c of held.values())key(c,false);held.clear();prior.clear();squelch=true;}
+ function mode(){return shown('#roza-gallery')?'gallery':modal()||cutin()?'menu':battle()?'battle':field()?'field':'menu';}
+ function cancelPad(cancel=false){if(!held.size&&!prior.size)return;if(cancel){if(modeLast==='battle'||modeLast==='field'||modeLast==='gallery')win.dispatchEvent(new Event('gedou-input-cancel'));}for(const c of held.values())key(c,false);held.clear();prior.clear();squelch=true;}
  function menuButton(a){
  if(dirs.includes(a)){const el=active();if(el?.matches?.('select')&&useful(el)){const delta=a==='ArrowUp'||a==='ArrowLeft'?-1:1,next=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+delta));if(next!==el.selectedIndex){el.selectedIndex=next;el.dispatchEvent(new Event('change',{bubbles:true}));}return;}step(a,true);return;}
  if(a==='b1'||a==='b8'||a==='b9')actFocused(true);else if(a==='b0'){if(!closeEscape()&&shown('dialog[open]'))pulse('Escape');}
  }
  function handle(a,m){
  if(m==='menu'){menuButton(a);return;}
+ if(m==='gallery'){if(a==='b0'){pulse('Escape');return;}if(a==='b4'||a==='b5'){const list=elements(shown('#roza-gallery')),i=list.indexOf(active());if(list.length)setFocus(list[(i+(a==='b5'?1:-1)+list.length)%list.length],true);return;}const c=dirs.includes(a)?a:a==='b1'?'Space':null;if(c){held.set(a,c);key(c,true);}return;}
  if(m==='battle'){
   if(a==='b9'){click(shown('#start'));return;}
   if(a==='b1'&&!boardSession()&&active()?.hasAttribute('data-gedou-pad-current')){const e=active();e.removeAttribute('data-gedou-pad-current');delete doc.documentElement.dataset.gedouPadFocus;click(e);return;}
@@ -107,7 +110,7 @@ function install(win){
  if(win.navigator?.getGamepads)win.requestAnimationFrame(poll);
  const h=doc.createElement('p');h.className='gedou-device-help';h.textContent='PC：Tab / 矢印で選択、Enter / Spaceで決定、Escで戻る、F6でゲーム画面と操作欄を切替。ゲームパッド：十字／左スティック、右のボタンで決定、下のボタンで戻る。';
  // No new controls and no layout impact on the battle board or mobile.
- if(!battle()&&!field()){const main=qs('main');if(main){const header=main.querySelector('header');if(header)header.insertAdjacentElement('afterend',h);else main.prepend(h);}}
+ if(!battle()&&!field()&&!/encounter|field-(story|sound)-fit|yard\.html/.test(win.location.pathname)){const main=qs('main');if(main){const header=main.querySelector('header');if(header)header.insertAdjacentElement('afterend',h);else main.prepend(h);}}
 }
 return {install,padState};
 });
