@@ -277,7 +277,7 @@ let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
 const volleyMotions=new Map();
 const missedBall={x:43,y:10};
-let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0;
+let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,finishAt=0,leavingYard=false;
 let yardMusic=null,yardMusicStopped=false;
 const pickupWarm=new Image();let pickupReady=false;pickupWarm.onload=()=>{pickupReady=true;};pickupWarm.src='./courtyard-sprites/rain-pickup-close.webp';if(pickupWarm.complete&&pickupWarm.naturalWidth)pickupReady=true;
 function beginIntruder(now){if(intruderAt===null){intruderAt=now;phase='behind-rita';$('field').classList.add('intruder-rise');interfaceUpdate();}}
@@ -341,13 +341,20 @@ function renderRiriRush(t,q){
   a.bitmap.style.display='none';if(a.volley)a.volley.style.display='none';a.rush.style.display='';a.rush.setAttribute('x',String(-112*f));a.rush.setAttribute('y','0');a.flip.setAttribute('transform','');a.key='';
  }else{riri.classList.add('moving');paintActor(riri,0,elapsed<130?0:1+Math.floor(elapsed/110)%2,false);}
 }
-function revealOmen(){
- phase='shadow';interfaceUpdate();
+function revealOmen(t){
+ phase='shadow';finishAt=t+1500;interfaceUpdate();
 }
+function beginDark(t){phase='dark';finishAt=t+900;$('field').classList.add('black');$('riri-warning-face').hidden=true;say('','');interfaceUpdate();}
+function leaveYard(){if(leavingYard)return;leavingYard=true;location.assign(finalStoryURL);}
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
 function say(w,t){$('who').textContent=w;$('line').textContent=t}
 function paintBall(px,py){$('ball').style.left=px+'%';$('ball').style.bottom=py+'%';}
+// Attach ball endpoints to measured sprites, not the viewport's height.
+function ballStage(){const el=$('field'),r=el.getBoundingClientRect(),w=el.clientWidth||r.width||375,h=el.clientHeight||r.height||300;return{r,w,h,sx:w/(r.width||w),sy:h/(r.height||h)};}
+function actorBallAnchor(id,side,stage){const r=$(id).getBoundingClientRect(),a=stage.r;return{x:(r.left+r.width*(side<0?.34:.66)-a.left)*stage.sx,y:(r.top+r.height*.48-a.top)*stage.sy,w:r.width*stage.sx,h:r.height*stage.sy};}
+function ballAt(center,size,stage){const b=$('ball');b.style.setProperty('--ball-size',size+'px');b.style.left=center.x+'px';b.style.bottom=(stage.h-center.y-size/2)+'px';b.style.transform='translateX(-50%)';}
+function holdBall(id,side){const stage=ballStage(),a=actorBallAnchor(id,side,stage);ballAt(a,limit(a.w*.27,20,36),stage);}
 function ballPerspective(depth,lift=0,width=$('field').getBoundingClientRect().width||375){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),base=clamp(width*.047,20,36),foreground=clamp(width*.34,100,200),held=clamp(width*.23,74,132);
  const size=(base+(foreground-base)*clamp(depth,0,1))*(1-clamp(lift,0,1))+held*clamp(lift,0,1);
@@ -368,16 +375,16 @@ function ballTap(hz,volume=.032){
   const o=ballAudio.createOscillator(),g=ballAudio.createGain(),t=ballAudio.currentTime;o.type='sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*.62,t+.085);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+.095);o.connect(g).connect(ballAudio.destination);o.start(t);o.stop(t+.1);
  }catch{}
 }
-function shoot(from,to,now,next,fromY=14,toY=14,fromId='rain'){
+function shoot(from,to,now,next,fromY=14,toY=14,fromId='rain',toId='rain'){
  volleyMotions.set(fromId,{start:now,flip:to<from});
- const release=now+170;flight={from,to,fromY,toY,start:release,end:release+515,next};phase='flight';interfaceUpdate();
+ const release=now+170;flight={from,to,fromY,toY,fromId,toId,start:release,end:release+515,next};phase='flight';interfaceUpdate();
 }
 function press(){
  unlockYardBall();
  playYardMusic();
  if(['flight','rollaway','omen-approach','pickup','behind-rita','near-intruder','warning'].includes(phase))return;
- if(phase==='shadow'){phase='dark';$('field').classList.add('black');$('riri-warning-face').hidden=true;say('','');interfaceUpdate();return}
- if(phase==='dark'){location.assign(finalStoryURL);return}
+ if(phase==='shadow'){beginDark(performance.now());return}
+ if(phase==='dark'){leaveYard();return}
  if(phase==='chase'){target={x:missedBall.x,y:missedBall.y};return}
  if(!near()){target={x:40,y:14};return}
  target=null;face=1;until=performance.now()+250;
@@ -388,12 +395,12 @@ function press(){
    shoot(54,x+3,performance.now(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y,'riri');
   }else if(exchanges===2){
    say('ニナ','お姉ちゃん、こっち！');
-   shoot(54,46,performance.now(),()=>{shoot(46,x+3,performance.now(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri');
+   shoot(54,46,performance.now(),()=>{shoot(46,x+3,performance.now(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri','nina');
   } else {
    say('','');
-   shoot(54,46,performance.now(),()=>{say('レイン','あっ、ボール……！');shoot(46,missedBall.x,performance.now(),()=>{phase='rollaway';rollAt=performance.now();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},29,missedBall.y,'nina');},14,29,'riri');
+   shoot(54,46,performance.now(),()=>{say('レイン','あっ、ボール……！');shoot(46,missedBall.x,performance.now(),()=>{phase='rollaway';rollAt=performance.now();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},29,missedBall.y,'nina','ground');},14,29,'riri','nina');
   }
- },y,14,'rain');
+ },y,14,'rain','riri');
 }
 const inputKeys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};let shiftDashing=false;
 document.addEventListener('keydown',e=>{if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Shift'){shiftDashing=true;return;}if(inputKeys[e.code]&&(!e.target.closest('a'))){e.preventDefault();keys.add(e.code);target=null;}
@@ -423,8 +430,9 @@ function loop(t){
  if(phase==='pickup'){renderPickup(t);if(t-pickupAt>=1100)beginIntruder(t);}
  if(phase==='behind-rita'){renderPickup(t);if(t-intruderAt>=880)beginNearIntruder(t);}
  if(phase==='near-intruder'){renderPickup(t);if(t-nearAt>=920)warning(t);}
- if(phase==='warning'){const q=motionPreference.matches?1:limit((t-warningAt)/790,0,1);renderRiriRush(t,q);renderPickup(t);if(q>=1)revealOmen();}
+ if(phase==='warning'){const q=motionPreference.matches?1:limit((t-warningAt)/790,0,1);renderRiriRush(t,q);renderPickup(t);if(q>=1)revealOmen(t);}
  if(phase==='shadow'||phase==='dark')renderPickup(t);
+ if(phase==='shadow'&&t>=finishAt)beginDark(t);else if(phase==='dark'&&t>=finishAt)leaveYard();
 
  const moving=Math.hypot(x-px,y-py)>.03;if(Math.abs(x-px)>.015)face=x<px?-1:1;else if(phase==='shadow')face=1;
  if(moving){
@@ -439,9 +447,10 @@ function loop(t){
  renderVolley(t);
  if(flight){
   const f=flight,q=limit((t-f.start)/(f.end-f.start),0,1),miss=f.to===missedBall.x&&f.toY===missedBall.y;
-  const windup=limit((t-(f.start-170))/170,0,1);
-  const start=f.fromY+24,end=f.toY+(miss?1:24);
-  paintBall(f.from+(f.to-f.from)*q,start+(end-start)*q+Math.sin(q*Math.PI)*19+(q===0?4*windup:4*(1-q)));
+  const stage=ballStage(),side=f.to<f.from?-1:1,from=actorBallAnchor(f.fromId,side,stage),to=miss?{x:stage.w*f.to/100,y:stage.h*(1-(f.toY+1)/100),w:from.w,h:from.h}:actorBallAnchor(f.toId,-side,stage);
+  const windup=limit((t-(f.start-170))/170,0,1),startY=from.y-from.h*.10*windup;
+  const arc=Math.min(stage.h*.19,Math.max(from.h,to.h)*.85),size=limit((from.w+(to.w-from.w)*q)*.27,20,36);
+  ballAt({x:from.x+(to.x-from.x)*q,y:startY+(to.y-startY)*q-Math.sin(q*Math.PI)*arc},size,stage);
   if(q===1){flight=null;ballTap(miss?92:165,miss?.021:.032);f.next();}
  }else if(phase==='rollaway'){
   const q=limit((t-rollAt)/620,0,1),e=1-(1-q)*(1-q);
@@ -459,7 +468,7 @@ function loop(t){
   }else{paintBall(43,0);ball.style.bottom='calc('+Math.round(raise*14)+'% - '+((1-raise)*.70)+' * var(--ball-size))';}
   ball.style.transform='translateX(-50%)';
  }
- else paintBall(x+2.9,y+23);
+ else holdBall('rain',face);
  interfaceUpdate();requestAnimationFrame(loop);
 }
 say('リタ','ボールはこの中庭までね。ほら、リリが待ってるよ。');interfaceUpdate();requestAnimationFrame(loop);
