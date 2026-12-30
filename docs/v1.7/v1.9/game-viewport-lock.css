@@ -178,3 +178,22 @@ html[data-game-lock="versus"] #setup{
  html[data-game-lock="yard"] #field .stick{width:clamp(95px,12dvh,128px)}
  html[data-game-lock="yard"] #field .yard-actions{--key-size:clamp(48px,6dvh,64px)}
 }
+
+/* PC field chrome is compact and retains the original world/renderer coordinates.
+   The embedded field's own visible button is the only fullscreen control;
+   keep the parent fallback until the field reports that it has mounted. */
+@media (min-width:740px) and (hover:hover) and (pointer:fine){
+ html[data-game-lock="field"] #app:not(.game-expanded) .topbar{
+  height:46px;min-height:46px;padding:5px 12px;gap:8px;
+ }
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand-mark{width:32px;height:32px;font-size:18px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand h1{font-size:16px;line-height:1.15}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand h1 span{font-size:10px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand p{font-size:9px;margin:1px 0 0}
+ html[data-game-lock="field"] #app:not(.game-expanded) .game-area{padding:7px 9px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .footer{
+  height:25px;min-height:25px;padding:2px 10px;gap:12px;
+ }
+ html[data-game-lock="field"] body:has(#app #fullscreen)>button.gedou-full-float[data-gedou-fullscreen]{display:none!important}
+ html[data-game-lock="story"] #game:not([hidden]):has(>#host>iframe[data-gedou-field-fullscreen="ready"])>#bar>:is([data-full-fit],[data-gedou-fullscreen]){display:none!important}
+}
