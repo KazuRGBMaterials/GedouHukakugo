@@ -6224,9 +6224,9 @@ function startWordlessOpening(){
  // inserting events, so all save positions, editor coordinates and the later ale recall remain intact.
  let awakeningBridgeVisit=null;
  const awakeningBridgeCards=[
-  ['17a','コールドスリープ中の吏理と幼いレイン','バラード家に拾われた四谷吏理。\n幼いレインを庇い、記憶を失う。\nコールドスリープに入れられた。',4700],
-  ['18-field-survey-hats','父娘が遺跡でM-AGEを発掘する','長い月日を経て。\nレインは父と訪れた遺跡で、M-AGEと記されたワームを発掘した。',4200],
-  ['19','レインと吏理の生命維持槽、M-AGEの研究槽','レインはM-AGEの細胞を、眠り続けていた吏理の身体に移植した。',3500]
+  ['17a','コールドスリープ中の吏理と幼いレイン','あの日から、吏理は眠り続けた。',3600],
+  ['18-field-survey-hats','父娘が遺跡でM-AGEを発掘する','幾年か後。遺跡にて。',3400],
+  ['19','レインと吏理の生命維持槽、M-AGEの研究槽','M-AGEの細胞を、吏理の身体へ。',3600]
  ];
  function awakeningBridge(){
   const visit=awakeningBridgeVisit=state;
@@ -6243,7 +6243,7 @@ function startWordlessOpening(){
    picture.style.objectFit='contain';shot.append(picture);stage.replaceChildren(shot);
    const status=document.createElement('span');status.className='scene-asset-status';status.textContent='画像を読み込み中…';
    if(!picture.complete||!picture.naturalWidth)shot.append(status);
-   panel('<div class="row"><label>01　覚醒</label><small>これまで　'+(card+1)+' / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
+   panel('<div class="row"><label>01　覚醒</label><small>'+(card+1)+' / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
    $('say').textContent=copy;$('say').style.whiteSpace='pre-wrap';
    const nav=$('nav'),step=delta=>{if(!valid())return;clearTimeout(directionTimer);if(card+delta>=awakeningBridgeCards.length)finish();else if(card+delta>=0){card+=delta;paint();}};
    if(card)nav.append(btn('前へ',()=>step(-1)));
