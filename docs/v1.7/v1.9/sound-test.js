@@ -26,6 +26,12 @@ function track(id,label,source,owned=false,loopRange=null){return{id,label,sourc
 function add(group,t){const b=document.createElement('button');b.textContent=t.label;b.onclick=()=>{for(const old of document.querySelectorAll('button[data-track]'))old.classList.remove('selected');b.classList.add('selected');playTrack(t)};b.dataset.track=t.id;$(group).append(b)}
 for(const [id,label] of [['title','タイトル'],['opening','序章'],['tension','緊迫'],['warmth','団欒'],['reflection','回想'],['finale','終章'],['festival','夏祭り'],['humming','鼻歌のメロディ']])add('story',track('story-'+id,label,()=>wav(window.GedouStoryMusic.makeTestWave(id)),true));
 for(const [kind,label] of [['slow','作者曲・スロー'],['fast','作者曲・ファスト']])add('story',track('author-'+kind,label,()=>window.GedouAuthorMusic.prepare(kind)));
+// Character theme previews only; the campaign's existing cue selection is unchanged.
+for(const [id,label,file] of [
+ ['mage-character','メイジ：受け継ぐ意志','mage-character-theme.mp3'],
+ ['rain-character','レイン：蒼穹へ、灯を抱いて','rain-character-theme.mp3'],
+ ['tachibana-character','タチバナ：間合いの極致','tachibana-character-theme.mp3']
+])add('story',track(id,label,()=>new URL('./'+file+'?v=charthemes1230',location.href).href));
 const authored=(id,label,key,range=null)=>track(id,label,()=>window.GedouStoryMusic.audioFileURL(key),false,range);
 add('story',authored('rain-rescue','空の深さを知る（レイン救出）','rainRescue'));
 add('story',authored('roza-hero','焔の奥のぬくもり（ロザ）','rozaHero'));
