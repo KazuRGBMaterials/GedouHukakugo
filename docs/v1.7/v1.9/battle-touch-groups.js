@@ -91,9 +91,15 @@ function classify(dx,dy,allowDiagonal=false){
 const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
  const entries=DIRECTIONS.flatMap(k=>{const id=def[k],b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
- if(entries.length<2)return null;
+ if(entries.length<(def.key==='defense'?1:2))return null;
  const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
  const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};
+ // Defense is muscle-memory based, not attack-affinity based. Keep empty
+ // directions empty when the corresponding technique is not available.
+ if(def.key==='defense'){
+  for(const e of entries){if(CARDINAL_DIRECTIONS.includes(e.original)||entries.length>=5)assign(e,e.original);}
+  Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length?routes:null;
+ }
  // Red/blue/yellow always get first claim on up/right/down. A duplicate
  // keeps its authored matching slot first; no mapping jumps when ST changes.
  for(const color of ['red','blue','yellow']){
