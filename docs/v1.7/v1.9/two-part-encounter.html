@@ -10,8 +10,8 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 </script><script>if(self===parent)location.replace(new URL('./index.html',location.href).href)</script>
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
-  <script src="./centaur-rush.js?v=1225" data-optional="true"></script>
   <base href="../next/battle/">
+  <script src="../../v1.9/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
    allocated iframe box so the toolbar and last grid row never share space. */
@@ -1662,7 +1662,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=cardinalcolor1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=centaurbig1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -9317,7 +9317,7 @@ function bindGridMotion(layer, {
 
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
-      node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);node.style.setProperty("--landscape-unit-depth",String(2+(cell.y+(cell.span||1)-1)*8+(cell.x%8)));
+      node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);node.style.setProperty("--landscape-unit-depth",String(2+(cell.y+(cell.span||1)-1)*8+(cell.x%8)));if(centaurEncounter)node.style.zIndex=String(2+(cell.y+(cell.span||1)-1)*8+(cell.x%8));
       const rushBattered=!!finalBurnState(battle)?.duel&&battle.grid.finalRushDone&&battle[side]?.hp>0;node.toggleAttribute("data-final-rush-battered",!!rushBattered);if(rushBattered){unit.rushWorn.style.backgroundImage=`url("${new URL("./story-assets/algenon-final-rush-atlas.webp?v=1226",location.href).href}")`;unit.rushWorn.style.backgroundPosition=side==="player"?"100% 0%":"100% 100%";}
       node.toggleAttribute("data-magnet-mark",hasLiveMagneticMark(battle,side));
       if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){

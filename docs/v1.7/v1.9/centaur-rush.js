@@ -21,7 +21,7 @@
   if(dot>=0)return false;const p=[a,...pathA],q=[c,...pathB];
   return p.slice(1).some((v,i)=>q.slice(1).some((w,j)=>intersects(p[i],v,q[j],w)));
  }
- const graphics=Object.freeze({mode:'layered',width:64,height:64,columns:4,rows:2,order:['cast'],layers:{cast:asset('centaur-battle.webp')},hdMob:true,directionFrames:[0,1,2,3,4,5,6,7]});
+ const graphics=Object.freeze({mode:'layered',width:96,height:96,columns:4,rows:2,order:['cast'],layers:{cast:asset('centaur-battle.webp')},hdMob:true,directionFrames:[0,1,2,3,4,5,6,7]});
  const api={NAME,encounter,isRushActor,command,collision,graphics,cutinURL:asset('centaur-rush-clash.webp')};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouCentaurRush=Object.freeze(api);
 })(globalThis);

@@ -334,7 +334,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  },false);
  win.addEventListener('gedou-viewport-reset',closeKeyboard);win.addEventListener('resize',closeKeyboard);
  win.addEventListener('blur',clearPreview);win.addEventListener('pagehide',clearPreview);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearPreview();});
- function displayName(b){return b.querySelector('.command-name')?.textContent?.trim()||b.firstElementChild?.textContent?.trim()||b.textContent.trim();}
+ function displayName(b){const caption=b.querySelector('.command-name')||b.firstElementChild||b;return [...caption.childNodes].filter(n=>n.nodeType!==1||!n.hidden).map(n=>n.textContent||'').join('').trim();}
  function shortName(name,id){const replacements={'通常攻撃':'攻撃','ジャンプ斬り':'跳斬','ジャンプ':'跳躍','力溜め':'溜め','バリア開放':'開放','バリア装置':'開放','緊急回避':'緊急','高域バリア':'高域','磁力引き寄せ':'引寄','磁力排斥':'排斥','コアショット':'コア','コアショット改':'コア','リップルレーザー':'波レーザー'};return replacements[name]||([...name].length>4?[...name].slice(0,3).join('')+'…':name);}
 
  function sync(){
