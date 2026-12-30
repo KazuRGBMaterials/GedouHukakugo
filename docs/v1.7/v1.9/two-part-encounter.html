@@ -1662,7 +1662,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=centaurbig1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=slotwarning1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2398,7 +2398,7 @@ function finalBurnRecovery(a,action){
 factories["next/battle/entry.js"]=function(exports,use){
 
 const {
-  COMMANDS, TIMELINE_SIZE, SHIFT_STAMINA, createBattle, canReserve, reserve, lastUnstartedAction, undoReservation,
+  COMMANDS, TIMELINE_SIZE, SHIFT_STAMINA, createBattle, canReserve, reservationSlotShortage, reserve, lastUnstartedAction, undoReservation,
   canShiftImpact, shiftImpact, startBattle, nextAction, nextRecovery, advanceBattle:advanceCoreBattle, fighterName:coreFighterName,
   isManual, setAutomatic, setVersusManual, setQueuedTarget, setQueuedLanding, interruptOption, reserveInterrupt, prepareInterruptAI, planRainFinalChain, planEnemy
 }=use("battle/rules.js");
@@ -3112,7 +3112,7 @@ function closeMageGauge(resume=true){
 }
 function refreshMageGauge(manual){
  const actor=battle[controlled],enabled=mageStanceEnabled(actorName(controlled),battle,controlled)&&!!actor?.hp&&!battle.grid?.finalBiteReady&&!openingTorrentLocked(battle)&&battle.phase!=="finished";
- mageGaugeButton.hidden=!enabled;mageGaugeButton.disabled=!enabled||!manual||!Object.keys(MAGE_STANCE_IDS).some(id=>canReserve(battle,controlled,id));
+ mageGaugeButton.hidden=!enabled;const stanceAllowed=enabled&&manual&&Object.keys(MAGE_STANCE_IDS).some(id=>canReserve(battle,controlled,id));const stanceSlotBlocked=enabled&&manual&&!stanceAllowed&&Object.keys(MAGE_STANCE_IDS).some(id=>reservationSlotShortage(battle,controlled,id));mageGaugeButton.disabled=!stanceAllowed&&!stanceSlotBlocked;mageGaugeButton.toggleAttribute("data-reservation-block",stanceSlotBlocked);mageGaugeButton.setAttribute("aria-disabled",String(!stanceAllowed));
  const now=actor?.mageStance??0,planned=plannedMageStance(battle,controlled),stanceLabel=mageStanceNames[now]+(planned!==now?"→"+mageStanceNames[planned]:"");
  mageGaugeButton.dataset.stanceCurrent=stanceLabel;mageGaugeTitle.textContent="構え："+stanceLabel;
  mageGaugeButton.setAttribute("aria-label",mageGaugeTitle.textContent+" 出力配分");
@@ -3122,6 +3122,7 @@ function refreshMageGauge(manual){
 }
 function openMageGauge(){
  if(mageGaugeSession||mageGaugeButton.hidden||mageGaugeButton.disabled||cutinActive)return;
+ if(mageGaugeButton.hasAttribute("data-reservation-block")){showReservationSlotToast();return;}
  const panel=document.createElement("section");panel.id="mage-stance-gauge";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","出力配分の目押し");
  const title=document.createElement("strong");title.textContent="出力配分";
  const track=document.createElement("div");track.className="stance-track";
@@ -3144,7 +3145,7 @@ function openMageGauge(){
    if(!same)return;
    const id=Object.keys(MAGE_STANCE_IDS).find(k=>MAGE_STANCE_IDS[k]===v);
    if(v===plannedMageStance(battle,controlled)){el("input-status").textContent="すでに"+mageStanceNames[v]+"の構え。";return;}
-   if(!queue(id))el("input-status").textContent="出力配分：STまたは予約枠が不足。";
+   if(!queue(id)&&el("input-status").textContent!==reservationSlotMessage)el("input-status").textContent="出力配分：STまたは予約条件が不足。";
   }finally{resumeMageGaugeClock(session);}
  };
  // Sample at first touch, not on release; the full-screen layer also blocks stray battle inputs.
@@ -3452,7 +3453,7 @@ function paintReservationPreview(){
  if(cutinActive||battle.phase==="finished"||intent.side!==controlled||document.hidden||(dialog&&!dialog.contains(el("commands")))){clearReservationPreview();return;}
  const {id,side}=intent;
  const button=id==="emergency"?emergencyDodge:buttons.get(id);
- if(!button||button.disabled||button.hidden||!canControl(side)||!isManual(battle,side))return;
+ if(!button||button.disabled||button.dataset.reservationBlock||button.hidden||!canControl(side)||!isManual(battle,side))return;
  const prior=targets[side],allow=fallenTargets[side]===prior&&battle[prior]?.hp===0;
  const target=battle.grid?targetFor(battle,side,prior,undefined,allow):prior;
  const action=proposedReservation(battle,side,id,target);
@@ -3483,7 +3484,18 @@ function holdReservationPreview(id){
 }
 window.addEventListener("pagehide",clearReservationPreview);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clearReservationPreview();});
-window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview});
+const reservationSlotMessage="予約枠を確保してください（待つかキャンセル）";
+let reservationSlotToastTimer=0;
+function clearReservationSlotToast(){clearTimeout(reservationSlotToastTimer);reservationSlotToastTimer=0;document.getElementById("reservation-slot-toast")?.remove();if(el("input-status").textContent===reservationSlotMessage)el("input-status").textContent="";}
+function showReservationSlotToast(){
+ el("input-status").textContent=reservationSlotMessage;
+ let toast=document.getElementById("reservation-slot-toast");
+ if(!toast){toast=document.createElement("div");toast.id="reservation-slot-toast";toast.setAttribute("aria-hidden","true");toast.style.cssText="position:fixed;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2500;max-width:calc(100vw - 18px);width:max-content;padding:8px 12px;border:1px solid #f5bc66;border-radius:8px;background:#1c1823ed;color:#fff2d1;font:bold clamp(11px,2.9vw,15px) system-ui;text-align:center;pointer-events:none;box-shadow:0 3px 12px #0009";toast.textContent=reservationSlotMessage;document.body.append(toast);}
+ clearTimeout(reservationSlotToastTimer);reservationSlotToastTimer=setTimeout(clearReservationSlotToast,2400);
+}
+document.addEventListener("gedou-command-reserved",clearReservationSlotToast);
+window.addEventListener("pagehide",clearReservationSlotToast);
+window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview,onBlocked:showReservationSlotToast});
 
 for(const kind of ['guard','counter','disrupt','cover']){
  const button=document.createElement('button');button.type='button';
@@ -3552,9 +3564,11 @@ function queue(id, destination) {
   refreshSelectedTarget(battle,controlled);
   ensureFinaleMusic();
   if(!allowsCommand(actorName(controlled),id,battle,controlled))return;
+  if(isManual(battle,controlled)&&reservationSlotShortage(battle,controlled,id,destination)){showReservationSlotToast();return;}
   if(onlineMode){if(canControl(controlled)&&isManual(battle,controlled)){audio.unlock();onlineAdapter?.send({kind:"reserve",command:id,...destination,target:targets[controlled]||""});queuedBattleCommand();return true;}return false;}
   if(isMagneticAction(id)&&targets[controlled]&&!battle.grid?.magneticMarks?.[controlled]?.[targets[controlled]]){el('input-status').textContent='磁力を付与した相手を選択してください。';return;}
-  if (!isManual(battle, controlled) || !reserve(battle, controlled, id, destination, targets[controlled])) return;
+  if (!isManual(battle, controlled))return;
+  if (!reserve(battle, controlled, id, destination, targets[controlled])) return;
   if(rainFinalFight&&battle.phase==="running")planRainFinalChain(battle);
   queuedBattleCommand();
   audio.unlock();
@@ -5410,7 +5424,7 @@ function render(processed) {
   const mageForecast=mageChargeBefore(battle,controlled);
   for (const [id, button] of buttons) {
     const allowed=allowsCommand(actorName(controlled),id)&&(battle.grid?.finalBiteReady?id===(battle.grid.finalRushDone?"finalBite":"finalFight"):!["finalBite","finalFight"].includes(id));
-    button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));
+    button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));button.removeAttribute("aria-disabled");delete button.dataset.reservationBlock;
     if(!allowed)continue;
     const baseSpec=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
     const palm=id==='quick'&&actorName(controlled)==='那由多'&&nayutaPalmReady(battle,controlled);
@@ -5465,6 +5479,7 @@ function render(processed) {
     button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`;
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
+    const slotBlocked=manual&&button.disabled&&reservationSlotShortage(battle,controlled,id);
     if(c.area==="mageRush"&&actorName(controlled)==="メイジ"&&manual&&button.disabled&&battle.phase!=="finished"){
       const actor=battle[controlled], previous=actor.actions.at(-1);
       const start=Math.max(battle.tick+1,(previous?.end??battle.tick)+1);
@@ -5472,15 +5487,16 @@ function render(processed) {
       const held=!!mageChargeNow(battle,controlled);
       const queuedStrike=held&&!hasCharge;
       const detail=!hasCharge?(queuedStrike?"先の攻撃予約で溜めを消費します。予約を取り消すか、力溜めをし直してください。":"力溜めを先に予約してください。"):
-        start+c.tc-1>battle.tick+TIMELINE_SIZE?"予約枠がいっぱいです。枠が空くまでお待ちください。":
+        slotBlocked?reservationSlotMessage:
         `スタミナが足りません（突撃：SC${c.sc}）。`;
       const compact=!hasCharge?(queuedStrike?"先の技で消費":"要：力溜め"):
-        start+c.tc-1>battle.tick+TIMELINE_SIZE?"予約枠不足":`ST不足 SC${c.sc}`;
+        slotBlocked?"予約枠不足":`ST不足 SC${c.sc}`;
       button.title=detail;
       button.children[1].textContent=detail;
       button.children[2].textContent=compact;
       button.setAttribute("aria-label",`突撃 · ${detail}`);
     }
+    if(slotBlocked){button.dataset.reservationBlock="true";button.disabled=false;button.setAttribute("aria-disabled","true");button.title=reservationSlotMessage;button.setAttribute("aria-label",title+" · "+reservationSlotMessage);}
   }
   if(six)for(const side of ["enemy5","enemy6"]){
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
@@ -6444,7 +6460,7 @@ function magneticForecasts(battle){
  return forecasts;
 }
 const highShortcut=(battle,side,id)=>id==="jumpSlash"&&!rushActor(actorName(side))&&isHigh(battle.grid,plannedPosition(battle,side));
-function canReserve(battle, side, commandId, destination) {
+function canReserve(battle, side, commandId, destination, ignoreSlotLimit=false) {
   if(openingTorrentLocked(battle)&&side!=="enemy")return false;
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId,battle,side)||battle.tick<(actor.giftStunUntil??0)) return false;
@@ -6467,10 +6483,12 @@ function canReserve(battle, side, commandId, destination) {
     const scheduledRecovery = scheduledStaminaRecovery(actor,battle.tick,start)*(actor.finalBurnPower||1);
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
   }
-  if (start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
+  if (!ignoreSlotLimit && start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
   if(command.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
   return !command.requires || (battle.grid&&highShortcut(battle,side,commandId)) || (previous?.commandId === command.requires && previous.end === start - 1 && previous.status !== "stopped");
 }
+
+function reservationSlotShortage(battle,side,id,destination) {return !canReserve(battle,side,id,destination)&&canReserve(battle,side,id,destination,true);}
 
 function reserve(battle, side, commandId, destination, targetSide) {
   if (!canReserve(battle, side, commandId, destination)) return false;
@@ -8088,7 +8106,7 @@ function advanceBattle(battle) {
   planEnemy(battle);
 }
 
-;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple,planRainFinalChain,planEnemy});
+;Object.assign(exports,{COMMANDS,TIMELINE_SIZE,SHIFT_STAMINA,createBattle,isManual,setAutomatic,setVersusManual,canReserve,reservationSlotShortage,reserve,lastUnstartedAction,undoReservation,editableAttack,setQueuedTarget,setQueuedLanding,canShiftImpact,shiftImpact,startBattle,nextAction,nextRecovery,fighterName,advanceBattle,interruptOption,reserveInterrupt,prepareInterruptAI,magneticForecasts,rainFinalDefense,applyRainTriple,planRainFinalChain,planEnemy});
 };
 factories["assets/game-taps.js"]=function(exports,use){
 const controls = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), label, summary, [data-game-touch]';
@@ -8354,7 +8372,7 @@ const {
   GRID_COLUMNS, GRID_ROWS, MOVE, cellName, enemyThreats, plannedPosition, plannedImpactOrigin, plannedImpactBattle, attackPreviewCells, mageFanArea,
   gridSides, teamOf, footprint, jumpLandingCandidates, jumpLanding, targetFor, cellName:rangeCellName
 }=use("battle/grid-rules.js");
-const { COMMANDS, canReserve, isManual, magneticForecasts,editableAttack }=use("battle/rules.js");
+const { COMMANDS, canReserve, reservationSlotShortage, isManual, magneticForecasts,editableAttack }=use("battle/rules.js");
 const { bindGridMotion }=use("battle/grid-motion.js");
 const { terrainAt }=use("battle/grid-terrain.js");
 
@@ -8533,7 +8551,7 @@ function bindBattleGrid({
         gap===0?"移動の起点です。":gap>1?"上下左右に1マスずつ移動できます。":
         battle.grid.userMap&&!mapPassable(battle.grid.userMap,position)?"ここは通れません。":
         !canWalkHeight(battle.grid,from,position)&&!canClimbHeight(battle.grid,from,position)?"段差で移動できません。":
-        "予約枠またはスタミナが足りません。";
+        (reservationSlotShortage(battle,controlled,"move",position)||reservationSlotShortage(battle,controlled,"climb",position))?"予約枠を確保してください（待つかキャンセル）":"スタミナが足りません。";
       button.dataset.moveReady=String(!!cell.move&&!cell.crew&&!cell.target&&!cell.landing);
       const attribute=terrainKind(battle.grid,position);
       const material=attribute||(height==="h"?"high":height==="s"?"slope":terrainFor(position.x,position.y,scene));
@@ -10632,4 +10650,4 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 @media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>
 
-<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=cardinalcolor1230">
+<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=cardinalcolor1230"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}</style>

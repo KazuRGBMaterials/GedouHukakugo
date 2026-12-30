@@ -114,7 +114,10 @@ function gestureKind(def,dx,dy,routes=null){
  const count=routes?Object.keys(routes).length:DIRECTIONS.filter(k=>def[k]).length,k=classify(dx,dy,count>=5),id=routes?.ids?.[k]??def[k];
  return id==='emergency'&&Math.max(Math.abs(dx),Math.abs(dy))<42?null:k;
 }
-function available(routes,kind){const b=routes?.[kind];return b&&!b.hidden&&!b.disabled?b:null;}
+function slotBlocked(b){return b?.dataset?.reservationBlock==="true";}
+function unavailable(b){return !b||b.hidden||b.disabled||slotBlocked(b);}
+function available(routes,kind){const b=routes?.[kind];return unavailable(b)?null:b;}
+function canOpen(b){return !!b&&!b.hidden&&(!b.disabled||slotBlocked(b));}
 const ICONS={
  two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
  analyzer:'M3 3h18v18H3zM6 15l4-5 3 3 5-6M15 7h3v3',
@@ -136,7 +139,7 @@ function makeIcon(doc,id){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('gesture-icon');
  path.setAttribute('d',ICONS[id]||ICONS.quick);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');svg.append(path);return svg;
 }
-function install({commands,buttons,header,tutorial=false,win=window,onPreview=()=>{}}){
+function install({commands,buttons,header,tutorial=false,win=window,onPreview=()=>{},onBlocked=()=>{}}){
  if(!commands||!buttons||!header||commands.dataset.gestureInstalled)return null;
  commands.dataset.gestureInstalled='true';
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
@@ -161,12 +164,12 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  // Add inert icons without replacing the original captions, costs, or handlers.
  for(const [id,b] of buttons){if(!ICONS[id]||b.dataset.roundIcon)continue;b.dataset.roundIcon=id;const icon=makeIcon(doc,id);icon.classList.add('battle-round-icon');b.append(icon);}
  function requestSync(){if(!scheduled)scheduled=win.requestAnimationFrame(()=>{scheduled=0;sync();});}
- function previewChoice(def,kind,actor){const live=routesFor(def,buttons),b=actor===commands.getAttribute('aria-label')&&kind?available(live,kind):null;onPreview(b?live.ids[kind]:null);}
+ function previewChoice(def,kind,actor){const live=routesFor(def,buttons),same=actor===commands.getAttribute('aria-label')&&kind,b=same?available(live,kind):null;onPreview(b?live.ids[kind]:null);if(same&&slotBlocked(live?.[kind]))onBlocked();}
  function clearPreview(){onPreview(null);}
  function activate(group,kind,actor){
   if(!kind||currentMode()!=='group'||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
   const live=routesFor(group.def,buttons),b=available(live,kind);
-  if(!b||!group.card.getClientRects().length)return false;
+  if(!b||!group.card.getClientRects().length){if(slotBlocked(live?.[kind]))onBlocked();return false;}
   b.click();return true;
  }
  for(const def of DEFINITIONS){
@@ -225,7 +228,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent='① 系統を選ぶ\n指は離さない';wheel.append(center);
-  for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled));
+  for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(canOpen));
    const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
   (dialog||doc.body).append(wheel);placeWheel(wheel,x,y,Object.keys(categories()),bounds,keyOrigin(two));return wheel;
  }
@@ -238,7 +241,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const s=session;if(!s||s.id!==e.pointerId)return;
   if(!s.group){
    const k=classify(e.clientX-s.x,e.clientY-s.y),g=categories()[k];
-   if(!g||!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled))return;
+   if(!g||!Object.values(routesFor(g.def,buttons)).some(canOpen))return;
    s.wheel.remove();s.group={def:g.def,wheel:null};s.x=e.clientX;s.y=e.clientY;
    showWheel(s.group,s.x,s.y);s.wheel=s.group.wheel;
    const center=s.wheel?.querySelector('.gesture-wheel-center');if(center)center.textContent='② '+g.def.label+'の技\nフリックして離す';
@@ -251,7 +254,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const s=session;if(!s||s.id!==e.pointerId)return;
   const k=s.group&&gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y,routesFor(s.group.def,buttons)),b=s.group&&available(routesFor(s.group.def,buttons),k);
   const valid=b&&currentMode()==='two'&&!two.hidden&&!two.disabled&&two.isConnected&&two.getClientRects().length&&s.actor===commands.getAttribute('aria-label');
-  closeTwo();e.preventDefault();if(valid)b.click();
+  const blocked=s.group&&s.actor===commands.getAttribute("aria-label")&&slotBlocked(routesFor(s.group.def,buttons)?.[k]);closeTwo();e.preventDefault();if(valid)b.click();else if(blocked)onBlocked();
  });
  two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
  two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0)openKeyboardCategories();});
@@ -292,7 +295,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=group.def.label+'\n動かさず離すと取消';wheel.append(center);
-  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=live.ids[k];line.dataset.unavailable=String(b.disabled);
+  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=live.ids[k];line.dataset.unavailable=String(unavailable(b));if(slotBlocked(b))line.dataset.reservationBlock="true";
    const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(KEY_LABEL[k]?' '+KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,live.ids[k]));
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
    line.append(row,name);wheel.append(line);
@@ -305,7 +308,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  function closeKeyboard(){if(keyboardSession){keyboardSession.wheel?.remove();keyboardSession=null;}}
  function keyOrigin(card){const r=card?.getBoundingClientRect();return r&&r.width>0?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:win.innerWidth/2,y:win.innerHeight*.57};}
  function openKeyboardGroup(g){
-  if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled))return false;
+  if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(canOpen))return false;
   closeKeyboard();const pos=keyOrigin(g.card),group={def:g.def,wheel:null};
   showWheel(group,pos.x,pos.y);if(!group.wheel)return false;
   const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\nABXYで選択・Escで取消';
@@ -326,7 +329,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(keyboardSession?.actor!==undefined&&keyboardSession.actor!==commands.getAttribute('aria-label'))closeKeyboard();
   if(keyboardSession?.group){
    const b=available(routesFor(keyboardSession.group.def,buttons),direction);
-   if(!b){e.preventDefault();return;}
+   if(!b){if(slotBlocked(routesFor(keyboardSession.group.def,buttons)?.[direction]))onBlocked();e.preventDefault();return;}
    closeKeyboard();e.preventDefault();b.click();return;
   }
   const g=categories()[direction];
@@ -349,10 +352,10 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    g.card.hidden=!use||mode==='two';
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
-    const b=live[k];return {k,id:live.ids[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:b.disabled,detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
+    const b=live[k];return {k,id:live.ids[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:unavailable(b),slotBlocked:slotBlocked(b),detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
    });
    const key=JSON.stringify(state);
-   g.card.disabled=!state.some(v=>!v.disabled);
+   g.card.disabled=!state.some(v=>!v.disabled||v.slotBlocked);
    g.card.dataset.roundGroup=g.def.key;
    if(g.gesture&&(routeChanged||g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;clearPreview();}
    if(key!==g.key){
@@ -370,9 +373,9 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    }
   }
   two.hidden=mode!=='two'||!count;
-  two.disabled=!Object.values(categories()).some(g=>Object.values(routesFor(g.def,buttons)).some(b=>!b.disabled));
+  two.disabled=!Object.values(categories()).some(g=>Object.values(routesFor(g.def,buttons)).some(canOpen));
   if(session&&(two.hidden||two.disabled||session.actor!==commands.getAttribute('aria-label')))closeTwo();
-  if(keyboardSession&&(!enabled||keyboardSession.actor!==commands.getAttribute('aria-label')||keyboardSession.group&&!Object.values(routesFor(keyboardSession.group.def,buttons)||{}).some(b=>!b.disabled)))closeKeyboard();
+  if(keyboardSession&&(!enabled||keyboardSession.actor!==commands.getAttribute('aria-label')||keyboardSession.group&&!Object.values(routesFor(keyboardSession.group.def,buttons)||{}).some(canOpen)))closeKeyboard();
   commands.dataset.gestureLayout=count?'true':'false';
   commands.dataset.roundMode=enabled?'true':'false';
   floatCommands(enabled);
@@ -388,7 +391,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  media.addEventListener?.('change',requestSync);
  const observer=new win.MutationObserver(requestSync);
  if(main)observer.observe(main,{attributes:true,attributeFilter:['class']});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
- for(const b of buttons.values())observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','aria-label','class','title'],subtree:true,childList:true,characterData:true});
+ for(const b of buttons.values())observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','aria-label','class','title','data-reservation-block'],subtree:true,childList:true,characterData:true});
  sync();
  const api={sync,toggle,groups,buttons,tutorial,header,commands};installed.set(doc,api);return api;
 }
