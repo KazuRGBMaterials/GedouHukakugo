@@ -1587,7 +1587,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:reduce){#battle-main .grid-unit::before{transition:none}}
 </style>
 <link rel="stylesheet" href="../../v1.6.38/battle-visual-hd.css?v=1">
-<script src="../../v1.6.54/author-battle-data.js?v=1" data-optional="true"></script>
+<script src="../../v1.9/author-battle-data.js?v=partyhp1231" data-optional="true"></script>
 
 <style>
 #battle-cutin .final-supply{box-sizing:border-box;display:grid;gap:clamp(4px,1.2vh,12px);justify-items:center;align-content:center;width:min(530px,94%);max-height:96%;overflow:auto;padding:clamp(8px,2vh,24px);color:#e7f5f3;background:radial-gradient(ellipse at 50% 43%,#3f706a 0%,#1b393c 47%,#101a22 95%);border:1px solid #85b8ad;border-radius:14px;text-align:center}
@@ -2512,7 +2512,8 @@ function newBattle() {
     const hp=FOE_SIDES.includes(id)?Number(enemyHP)*(hellorRematch?3:hellorFirst?3:rozaCyborgBoost?4:cageHard?7:cageBoost?3:nayutaBoost?2:1):id!=='player'?90:
        six?500:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
-    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??hp;
+    const tunedHP=PARTY_SIDES.includes(id)&&!(id==='player'&&(six||special==='last'))?(window.GedouAuthorBattle?.adjustHP?.(actorName(id),hp)??hp):hp;
+    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?100:maxHp??tunedHP;
   }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
   return state;
