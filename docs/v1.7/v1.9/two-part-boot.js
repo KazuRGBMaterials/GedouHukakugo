@@ -6987,14 +6987,15 @@ function nayutaTrainingComplete(chapters,progress){
  return returned>=0&&!!progress&&(progress.c>11||(progress.c===11&&progress.i>returned));
 }
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
-let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null,badEndingRainChairImage=null,badEndingFloorBodiesImage=null;
+let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null,badEndingRainChairImage=null,badEndingFloorBodiesImage=null,badEndingConfrontationImage=null;
+function warmBadEndingConfrontation(retry=false){if(!badEndingConfrontationImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-henchman-1231.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingConfrontationImage=im;}return badEndingConfrontationImage;}
 function warmBadEndingFloorBodies(retry=false){if(!badEndingFloorBodiesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-floor-bodies-1230.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingFloorBodiesImage=im;}return badEndingFloorBodiesImage;}
 function warmBadEndingRainChair(retry=false){if(!badEndingRainChairImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-rain-chair-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingRainChairImage=im;}return badEndingRainChairImage;}
 function warmBadEndingClothedBones(retry=false){if(!badEndingClothedBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-clothed-bones-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingClothedBonesImage=im;}return badEndingClothedBonesImage;}
 function warmBadEndingMage(retry=false){if(!badEndingMageImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-mage-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingMageImage=im;}return badEndingMageImage;}
 function warmBadEndingBones(retry=false){
  if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v1.9/story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
- warmBadEndingClothedBones(retry);warmBadEndingMage(retry);warmBadEndingRainChair(retry);warmBadEndingFloorBodies(retry);
+ warmBadEndingClothedBones(retry);warmBadEndingMage(retry);warmBadEndingRainChair(retry);warmBadEndingFloorBodies(retry);warmBadEndingConfrontation(retry);
  return badEndingBonesImage;
 }
 const badEndingBonesReady=im=>im?.naturalWidth===1152&&im?.naturalHeight===384;
@@ -7012,12 +7013,14 @@ function showAlgenonOfferEnding(){
  const endLabel=document.createElement('strong');endLabel.className='offer-ending-end';endLabel.textContent='END';endLabel.hidden=true;
  ending.append(screen,message,endLabel,next);document.body.append(ending);
  const ctx=picture.getContext('2d'),W=960,H=540,reduced=puppetMotion.matches;
- let bonesAtlas=warmBadEndingBones(),clothedBonesAtlas=warmBadEndingClothedBones(),mageAtlas=warmBadEndingMage(),rainChairArt=warmBadEndingRainChair(),floorBodiesArt=warmBadEndingFloorBodies();
+ let bonesAtlas=warmBadEndingBones(),clothedBonesAtlas=warmBadEndingClothedBones(),mageAtlas=warmBadEndingMage(),rainChairArt=warmBadEndingRainChair(),floorBodiesArt=warmBadEndingFloorBodies(),confrontationArt=warmBadEndingConfrontation();
  let floorBodyBounds=null;
  const beats=[
   {scene:'extinction',ms:2200,alt:'元の世界の仲間たちの姿が消えていく'},
   {scene:'extinction',narration:true,line:'彼らが生きた歴史は、はじめから無かったかのように消えた。\nもう一つの世界だけが、その先に続いた。',alt:'仲間たちが消えた世界'},
   {scene:'chair',ms:2300,alt:'メイジがただ一人、大きな椅子に座っている'},
+  {scene:'confrontation',who:'住民',line:'うわぁぁッ！　「災厄の懐刀」が来たぞ！！',alt:'廃市街で災厄の懐刀メイジが迫る。銀色の兜の守備兵と機械兵が、逃げる家族たちの前に立ち塞がる。'},
+  {scene:'confrontation',who:'守備兵',line:'子ども達を避難させろ！',continuation:true,alt:'銀色の兜の守備兵と機械兵がメイジを阻み、後方で大人たちが子どもを安全な場所へ誘導する。'},
   {scene:'court',ms:2300,alt:'血に染まったメイジがアルゲノンに跪き、敵のヘルメットと機械の頭部を捧げる'},
   {scene:'nameless',ms:2300,alt:'メイジの後ろに並ぶネームレス'},
   {scene:'mansion',who:'メイジ',line:'ただいま。',alt:'血に染まったメイジが屋敷へ戻る'},
@@ -7034,16 +7037,22 @@ function showAlgenonOfferEnding(){
  const mageBadArtReady=im=>im?.naturalWidth===640&&im?.naturalHeight===340;
  const rainChairReady=im=>im?.naturalWidth===320&&im?.naturalHeight===340;
  const floorBodiesReady=im=>im?.naturalWidth>=600&&im?.naturalHeight>=200;
- const requiredBadArt=beat=>{let list=[];if(['chair','court','nameless','mansion','duplicates','iris'].includes(beat.scene))list.push({im:mageAtlas,ready:mageBadArtReady});if(beat.scene==='duplicates')list.push({im:bonesAtlas,ready:badEndingBonesReady},{im:clothedBonesAtlas,ready:badEndingBonesReady},{im:rainChairArt,ready:rainChairReady},{im:floorBodiesArt,ready:floorBodiesReady});return list;};
+ const confrontationReady=im=>im?.naturalWidth>=900&&im?.naturalHeight>=520;
+ const requiredBadArt=beat=>{let list=[];if(beat.scene==='confrontation')list.push({im:confrontationArt,ready:confrontationReady});if(['chair','court','nameless','mansion','duplicates','iris'].includes(beat.scene))list.push({im:mageAtlas,ready:mageBadArtReady});if(beat.scene==='duplicates')list.push({im:bonesAtlas,ready:badEndingBonesReady},{im:clothedBonesAtlas,ready:badEndingBonesReady},{im:rainChairArt,ready:rainChairReady},{im:floorBodiesArt,ready:floorBodiesReady});return list;};
  const assetNames=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','タチバナ','アンジェ','アルゲノン','ネームレス'];
  const actorArt=new Map(),fallback=new Map();const off=document.createElement('canvas');off.width=320;off.height=340;const octx=off.getContext('2d');
  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+ // Keep the canonical art unchanged; a restrained, local costume stain pass on cheek and gauntlets.
+ function mageCostumeStains(target,kneeling=false){
+  const specks=kneeling?[[167,146,2.3,1.25,-.3],[170,148,1.05,.75,.2],[174,144,.9,.7,0],[135,228,3.5,1.6,-.5],[141,232,1.8,1.0,.4],[169,234,3.2,1.7,-.2],[177,236,1.65,.9,.2]]:[[151,116,2.4,1.35,-.35],[156,119,1.0,.8,.4],[149,121,.85,.7,0],[104,214,3.1,1.8,.55],[109,219,1.5,1.1,-.4],[191,216,3.2,1.7,-.25],[195,220,1.2,.9,.1]];
+  target.save();for(const [i,[x,y,rx,ry,angle]] of specks.entries()){target.fillStyle=i%3===1?'#592727c7':'#762a2bd9';target.beginPath();target.ellipse(x,y,rx,ry,angle,0,Math.PI*2);target.fill();}target.restore();
+ }
  function getActor(n){
   if(actorArt.has(n))return actorArt.get(n);
   octx.clearRect(0,0,320,340);
   if(n==='メイジ'){
    if(!mageBadArtReady(mageAtlas))return null;
-   octx.imageSmoothingEnabled=true;octx.drawImage(mageAtlas,0,0,320,340,0,0,320,340);
+   octx.imageSmoothingEnabled=true;octx.drawImage(mageAtlas,0,0,320,340,0,0,320,340);mageCostumeStains(octx);
    const im=document.createElement('canvas');im.width=320;im.height=340;im.getContext('2d').drawImage(off,0,0);actorArt.set(n,im);return im;
   }
   if(window.GedouDedicatedDialogueCast?.draw(octx,n,160,319,234,285,{chapter:13,reduced:true,time:0,neutralPreview:true,nayutaKanzashi:true})){
@@ -7060,7 +7069,7 @@ function showAlgenonOfferEnding(){
  function stroke(points,color,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
  function shade(x,y,rx,ry,a=.48){oval(x,y,rx,ry,'rgba(0,0,0,'+a+')');}
  function figure(n,x,y,h,{flip=1,alpha=1,down=false,shadow=true,sit=false,kneel=false}={}){
-  if(n==='メイジ'&&kneel){if(!mageBadArtReady(mageAtlas))return;const k=h/285;if(shadow)shade(x,y+3,h*.31,h*.04,.52*alpha);ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(mageAtlas,320,0,320,340,-160*k,-319*k,320*k,340*k);ctx.restore();return;}
+  if(n==='メイジ'&&kneel){if(!mageBadArtReady(mageAtlas))return;const k=h/285;if(shadow)shade(x,y+3,h*.31,h*.04,.52*alpha);ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(mageAtlas,320,0,320,340,-160*k,-319*k,320*k,340*k);ctx.translate(-160*k,-319*k);ctx.scale(k,k);mageCostumeStains(ctx,true);ctx.restore();return;}
   const im=getActor(n),fb=fallback.get(n);if(!im&&!(fb?.complete&&fb.naturalWidth))return;
   if(shadow)shade(x,y+3,h*(down?.40:.25),h*.046,.52*alpha);
   ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=true;
@@ -7170,6 +7179,9 @@ function showAlgenonOfferEnding(){
    list.forEach((n,i)=>{const a=beat.narration?0:reduced?.52:1-clamp((t-350-i*125)/850);figure(n,115+i*121,410,172,{alpha:a,shadow:false});});
   }else if(beat.scene==='chair'){
    palace('chair');chair(480,469,290);
+  }else if(beat.scene==='confrontation'){
+   const iw=confrontationArt.naturalWidth,ih=confrontationArt.naturalHeight,k=Math.max(W/iw,H/ih),sw=W/k,sh=H/k;
+   ctx.imageSmoothingEnabled=true;ctx.drawImage(confrontationArt,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H);
   }else if(beat.scene==='court'){
    palace('court');figure('メイジ',341,434,263,{kneel:true});figure('アルゲノン',586,412,300); 
   }else if(beat.scene==='nameless'){
@@ -7203,7 +7215,7 @@ function showAlgenonOfferEnding(){
     ctx.restore();
    }
   }else fill(0,0,W,H,'#050507');
-  if(!reduced&&beat.scene!=='extinction'&&beat.scene!=='end'&&beat.scene!=='iris'){const a=1-clamp(t/380);if(a>0)fill(0,0,W,H,'rgba(3,3,7,'+a+')');}
+  if(!reduced&&!beat.continuation&&beat.scene!=='extinction'&&beat.scene!=='end'&&beat.scene!=='iris'){const a=1-clamp(t/380);if(a>0)fill(0,0,W,H,'rgba(3,3,7,'+a+')');}
   raf=requestAnimationFrame(paint);
  }
  function update(){
@@ -7216,7 +7228,7 @@ function showAlgenonOfferEnding(){
   if(missing.length){
    message.hidden=true;next.disabled=true;
    const pending=missing.filter(a=>!a.im.complete);
-   if(!pending.length){next.disabled=false;next.textContent='画像を再読み込み';next.onclick=()=>{bonesAtlas=warmBadEndingBones(true);clothedBonesAtlas=warmBadEndingClothedBones();mageAtlas=warmBadEndingMage();rainChairArt=warmBadEndingRainChair();floorBodiesArt=warmBadEndingFloorBodies();floorBodyBounds=null;actorArt.delete('メイジ');update();};}
+   if(!pending.length){next.disabled=false;next.textContent='画像を再読み込み';next.onclick=()=>{bonesAtlas=warmBadEndingBones(true);clothedBonesAtlas=warmBadEndingClothedBones();mageAtlas=warmBadEndingMage();rainChairArt=warmBadEndingRainChair();floorBodiesArt=warmBadEndingFloorBodies();confrontationArt=warmBadEndingConfrontation();floorBodyBounds=null;actorArt.delete('メイジ');update();};}
    else{const resume=()=>{if(!closed&&token===faceToken)update();};for(const a of pending){a.im.addEventListener('load',resume,{once:true});a.im.addEventListener('error',resume,{once:true});}}
    return;
   }
@@ -7228,7 +7240,7 @@ function showAlgenonOfferEnding(){
     const type=()=>{if(closed||token!==faceToken)return;if(j<glyphs.length){const ch=glyphs[j++];say.textContent+=ch;timer=setTimeout(type,/[…。？]/.test(ch)?260:125);}else{next.disabled=false;timer=setTimeout(()=>{if(closed||token!==faceToken)return;irisClosingAt=performance.now();next.disabled=true;timer=setTimeout(advance,650);},1500);}};
     timer=setTimeout(type,420);
    }
-   const spec=beat.scene==='iris'||beat.who==='一同'?null:gameDirector.dialogue.character(beat.who,'neutral','face',{chapter:13,rainCool:true});
+   const spec=beat.scene==='iris'||beat.scene==='confrontation'||beat.who==='一同'?null:gameDirector.dialogue.character(beat.who,'neutral','face',{chapter:13,rainCool:true});
    if(spec){const pic=makeFaceImage(spec,beat.who);pic.onload=()=>{if(token!==faceToken||closed)return;face.replaceChildren(pic);face.hidden=false;};if(pic.complete&&pic.naturalWidth)pic.onload();}
   }
   if(beat.ms)timer=setTimeout(advance,beat.ms);
