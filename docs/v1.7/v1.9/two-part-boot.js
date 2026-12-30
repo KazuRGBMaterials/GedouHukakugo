@@ -3122,9 +3122,9 @@ for(const chapter of data){
 }
 // 2026-12-25: play the civilian rescue, rather than narrating the whole event.
 const evacuationRows=[
- ['追手A｜民間人に被害が出ています','report',['母親','子ども','ロザ','メイジ','追手A','追手B']],
- ['追手B｜何の問題がある？くだらない事を報告するな。\nそらっ　邪魔だ　どけい！\nファハハハ！','threat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
- ['母子｜うわあっ！','fright',['母親','子ども','ロザ','メイジ','追手A','追手B']],
+ ['追手A｜民間人に被害が出ています','report',['母親','子ども','追手A','追手B']],
+ ['追手B｜何の問題がある？\nくだらない事を報告するな。\nそらっ　邪魔だ　どけい！\nファハハハ！','threat',['母親','子ども','追手A','追手B']],
+ ['母子｜うわあっ！','fright',['母親','子ども','追手A','追手B']],
  ['ロザ｜こっちだ！　早く逃げろ！','shield',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母親｜こっちよ！　手を離さないで！','retreat',['母親','子ども','ロザ','メイジ','追手A','追手B']],
  ['母親｜ありがとうございます……！','thanks',['母親','子ども','ロザ','メイジ']],
@@ -5470,6 +5470,7 @@ function drawEvacuation(t){
  const beat=evacBeats.get(rowText)||(reflect?'reflect':streetJoinLine()?'join':null);if(!beat)return false;
  const reduced=puppetMotion.matches,age=Math.max(0,t-puppetStart),progress=reduced?1:smooth(age/950);
  const early=['report','threat','fright'].includes(beat);
+ if(early)window.GedouDedicatedDialogueCast?.warm(['ロザ','メイジ']);
  const recoil=beat==='fright'&&!reduced?Math.sin(Math.PI*progress)*12:0;
  const familyX=early?108-recoil:beat==='shield'?mix(108,80,progress):beat==='retreat'?mix(80,49,progress):beat==='thanks'?58:mix(58,-100,progress);
  const running=['shield','retreat','leave'].includes(beat)&&progress<1;
@@ -5496,9 +5497,19 @@ function drawEvacuation(t){
   if(beat==='join')adult('レイン',mix(500,326,q)-pan,170,124);
   return true;
  }
+ // Roza rushes in first when he actually intervenes; Mage follows a beat later.
+ const shielding=beat==='shield',faceThreat=shielding||beat==='retreat';
+ const rp=shielding&&!reduced?smooth(age/380):1,mp=shielding&&!reduced?smooth((age-430)/480):1;
+ const heroes=early?[]:[
+  {n:'ロザ',x:mix(-70,194,rp),y:170-16*Math.sin(Math.PI*rp),h:135,visible:!shielding||reduced||age>=0,shake:threatened&&rp===1},
+  {n:'メイジ',x:mix(-80,248,mp),y:170-11*Math.sin(Math.PI*mp),h:138,visible:!shielding||reduced||age>=430,shake:false}
+ ];
+ const renderHero=v=>{if(v.visible)adult(v.n,v.x,v.y,v.h,v.shake,faceThreat);}
+ // Keep the family in view as the heroes cross behind them before taking their positions.
+ const behind=v=>shielding&&v.x<familyX+52;
+ heroes.filter(behind).forEach(renderHero);
  if(beat!=='leave'||progress<1){family(0,familyX,167,104);family(1,familyX+35,169,67);}
- adult('ロザ',early?190:194,170,135,threatened);
- adult('メイジ',248,170,138);
+ heroes.filter(v=>!behind(v)).forEach(renderHero);
  if(threatened){
   adult('追手',382,167,115);
   const cx=beat==='report'?340:beat==='threat'?mix(340,318,progress):318;
