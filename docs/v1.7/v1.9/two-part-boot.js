@@ -5485,15 +5485,15 @@ function drawEvacuation(t){
  const early=['report','threat','fright'].includes(beat);
  if(early)window.GedouDedicatedDialogueCast?.warm(['ロザ','メイジ']);
  const recoil=beat==='fright'&&!reduced?Math.sin(Math.PI*progress)*12:0;
- const familyX=early?108-recoil:beat==='shield'?mix(108,80,progress):beat==='retreat'?mix(80,49,progress):beat==='thanks'?58:mix(58,-100,progress);
+ const familyX=early?108-recoil:beat==='shield'?mix(108,80,progress):beat==='retreat'?mix(72,-126,progress):beat==='thanks'?58:mix(58,-100,progress);
  const running=['shield','retreat','leave'].includes(beat)&&progress<1;
  const frame=running&&Math.floor(age/125)%2===1?1:0;
- const family=(row,x,y,h)=>{
+ const family=(row,x,y,h,pose=frame)=>{
   if(evacuationSheet.naturalWidth===384&&evacuationSheet.naturalHeight===440){
    const k=h/190,w=192*k,dy=y-209*k;
-   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(evacuationSheet,frame*192,row*220,192,220,x-w/2,dy,w,220*k);ctx.restore();
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(evacuationSheet,pose*192,row*220,192,220,x-w/2,dy,w,220*k);ctx.restore();
   }else{
-   cutSprite(row?'子ども':'母親',x,y,h,6,t,running?1+frame:0);
+   cutSprite(row?'子ども':'母親',x,y,h,6,t,running?1+pose:0);
   }
  };
  // A street tableau: the civilians stay on the protected side of Roza.
@@ -5521,13 +5521,21 @@ function drawEvacuation(t){
  // Keep the family in view as the heroes cross behind them before taking their positions.
  const behind=v=>shielding&&v.x<familyX+52;
  heroes.filter(behind).forEach(renderHero);
- if(beat!=='leave'||progress<1){family(0,familyX,167,104);family(1,familyX+35,169,67);}
+ if(beat==='retreat'){
+  // The running poses have outstretched hands. Their scaled hand points coincide
+  // at familyX+32,105, so the pair travels and bobs as one linked unit.
+  if(progress<1){
+   const bob=Math.sin(age/52)*1.8,rock=Math.sin(age/83)*.035;
+   ctx.save();ctx.translate(familyX+32,105+bob);ctx.rotate(rock);ctx.translate(-(familyX+32),-105);
+   family(0,familyX,167,104,1);family(1,familyX+63,160,82,1);ctx.restore();
+  }
+ }else if(beat!=='leave'||progress<1){family(0,familyX,167,104);family(1,familyX+35,169,67);}
  heroes.filter(v=>!behind(v)).forEach(renderHero);
  if(threatened){
   adult('追手',382,167,115);
-  const cx=beat==='report'?340:beat==='threat'?mix(340,318,progress):318;
+  const cx=beat==='report'?330:beat==='threat'?mix(310,300,progress):beat==='fright'?300:326;
   if(centaurSheet.naturalWidth===512&&centaurSheet.naturalHeight===256){
-   const frame=beat==='threat'||beat==='fright'?1:0,k=.61;
+   const frame=beat==='threat'||beat==='fright'?1:0,k=.78;
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(centaurSheet,frame*256,0,256,256,cx-128*k,171-238*k,256*k,256*k);ctx.restore();
   }else adult('サイボーグ',cx,170,130);
  }
