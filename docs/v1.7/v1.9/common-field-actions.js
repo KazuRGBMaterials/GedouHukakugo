@@ -1,4 +1,4 @@
-import "./field-profile.js?v=2";
+import "./field-profile.js?v=pcfieldfix1231";
 /** Touch / mouse / keyboard input, independent from movement input port. */
 export class ActionButtons {
     state;
