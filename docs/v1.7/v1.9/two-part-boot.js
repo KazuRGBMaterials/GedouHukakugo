@@ -5141,7 +5141,7 @@ function paintHellorCinematic(c,t){
  return true;
 }
 // High-resolution, original full-body animation atlases. No drawn-on arms or stick weapons.
-const DOG_APPROACH_SECONDS=1.8,DOG_CHALLENGE='マヌケがぁ！犬の匂いがすんだよぉーッ！',DOG_BATTLE_DECLARATION='あいにく俺は魔改造タイプでね。\nお前たちをミンチにするのに1分とかかるまいよ。';
+const DOG_APPROACH_SECONDS=1.8,DOG_CHALLENGE='マヌケがぁ！犬の匂いがすんだよぉーッ！',DOG_BATTLE_DECLARATION='ザコどもが。あいにく俺は魔改造タイプでね。\nお前たちをミンチにするのに1分とかかるまいよ。';
 const dogAttackSheets=new Map();
 let rozaRescueRecall=null;
 function dogAttackSheet(key){
@@ -5183,7 +5183,15 @@ function dogChallenge(c,body=DOG_CHALLENGE,phase='approach'){
  const notice=document.createElement('div');notice.id='dog-challenge';
  const name=document.createElement('h2');name.textContent='サイボーグ';name.style.margin='13px 0 0';
  const text=document.createElement('article');text.textContent=body;text.style.cssText='font-size:clamp(15px,3.6vw,22px);line-height:1.5;color:#fbe7d4;font-weight:600;margin:8px 0 12px;white-space:pre-wrap';
- notice.append(name,text);line.before(notice);c.speech=notice;c.speechPhase=phase;
+ if(phase==='declaration'){
+  const spec=gameDirector.dialogue.character('サイボーグ','anger','face',{chapter:4});
+  if(spec){
+   notice.style.cssText='display:grid;grid-template-columns:clamp(60px,15vw,110px) minmax(0,1fr);gap:10px;align-items:start;';
+   const face=document.createElement('div');face.style.cssText='position:relative;aspect-ratio:1;overflow:hidden;border:1px solid #88735b;border-radius:5px;background:#151b27;margin-top:8px';face.append(makeFaceImage(spec,'サイボーグ'));
+   const copy=document.createElement('div');copy.append(name,text);notice.append(face,copy);
+  }else notice.append(name,text);
+ }else notice.append(name,text);
+ line.before(notice);c.speech=notice;c.speechPhase=phase;
 }
 function paintRescueCut(now){
  const c=rescueCut;if(!c||mode!=='dialogue')return false;
