@@ -6080,12 +6080,28 @@ function trialPick(g){
   });
  }
 }
+// Chapter-end presentation uses the very same episode tableau as the memory-burning UI.
+function chapterEndPanel({title,heading,label,reflection=null,chapter=state.c,part=routePart()}){
+ art.hidden=true;
+ panel('<div class="chapter-end-head"><label id="chapter-end-label"></label><h1 id="chapter-end-title"></h1><p id="chapter-end-heading"></p></div><div id="chapter-end-memory" hidden></div>'+(reflection?'<div class="chapter-reflection"><small>回想</small><p id="reflection-memory"></p><h3>メイジ</h3><article id="reflection-thought"></article></div>':'')+'<div class="row" id="nav"></div>');
+ ui.firstElementChild.id='chapter-end';
+ $('chapter-end-label').textContent=label;
+ $('chapter-end-title').textContent=title;
+ $('chapter-end-heading').textContent=heading&&heading!==title?heading:'';
+ const epNumber=part==='mage'?(chapter===12?11:chapter>=1&&chapter<=10?chapter:0):0;
+ const album=window.GedouMemoryCollection,ep=epNumber?album?.ep('ep'+num(epNumber)):null;
+ if(ep){
+  const memory=$('chapter-end-memory');
+  const scene=album.scene({...ep,lost:state.lost||[],fallback:name=>gameDirector.assets.fieldFrame(name,1)});
+  if(scene){memory.hidden=false;memory.append(scene);memory.setAttribute('role','img');memory.setAttribute('aria-label',ep.title+'の記憶');}
+ }
+ if(reflection){$('reflection-memory').textContent=reflection[0];$('reflection-thought').textContent=reflection[1];}
+}
 function trialEnd(){
  finishRainMusic();const g=trialGroupFor(routePart(),state.c),i=trialGroups.indexOf(g),next=trialGroups[i+1];
  const reflection=routePart()==='mage'?mageReflections[state.c]:null;
- clear('end');cover.innerHTML='<strong>PLAYTEST / NO SAVE</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+(g?.title||'試遊')+'</h1>';
- panel('<label>試遊終了・記録変更なし</label><h2>'+((g?.part==='mage'&&state.c===14)?'青い髪の……':'章の終わり')+'</h2>'+(reflection?'<div class="chapter-reflection"><small>回想</small><p id="reflection-memory"></p><h3>メイジ</h3><article id="reflection-thought"></article></div>':'')+'<div class="row" id="nav"></div>');
- if(reflection){$('reflection-memory').textContent=reflection[0];$('reflection-thought').textContent=reflection[1];}
+ clear('end');
+ chapterEndPanel({title:g?.title||'試遊',heading:g?.part==='mage'&&state.c===14?'青い髪の……':'章の終わり',label:'試遊終了・記録変更なし',reflection});
  if(next){const [c,k]=trialFirst(next);$('nav').append(btn('次の章へ',()=>trialStart(next.part,c,k),true));}
  $('nav').append(btn('試遊一覧へ',trialMenu));
 }
@@ -6626,7 +6642,7 @@ function show(){
  save()
  if(!l){
   if(trialMode){trialEnd();return;}
-  if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';panel('<label>第二部　決戦を終えて</label><h2>日はまた昇る</h2><div id="nav" class="row"></div>');$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
+  if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';chapterEndPanel({title:'私たちの世界',heading:'次章　日はまた昇る',label:'第二部　決戦を終えて'});$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
  if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
   clear('end');cover.innerHTML='<strong>CHAPTER '+num(shown.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+shown.title+'</h1><span>'+shown.english+'</span>'
  const final=state.c===data.length-1
@@ -6636,8 +6652,7 @@ function show(){
       $('nav').append(btn('表題へ（再起動）',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;fullRun=true;show()},false));return;}
   }
  const reflection=fullRun&&!rainRoute?mageReflections[c.id]:null;
- panel('<label>'+(final?'灼道　終':'第'+num(shown.id)+'章　完')+'</label><h2>'+(final?'日はまた昇る':routeDisplay(routePart(),c.id+1).title)+'</h2>'+(reflection?'<div class="chapter-reflection"><small>回想</small><p id="reflection-memory"></p><h3>メイジ</h3><article id="reflection-thought"></article></div>':'')+'<div class="row" id="nav"></div>');
- if(reflection){$('reflection-memory').textContent=reflection[0];$('reflection-thought').textContent=reflection[1];}
+ chapterEndPanel({title:shown.title,heading:final?'日はまた昇る':'次章　'+routeDisplay(routePart(),c.id+1).title,label:final?'灼道　終':'第'+num(shown.id)+'章　完',reflection});
  if(!final&&(!preview||ririOpening))$('nav').append(btn('次章へ',()=>{state.c++;state.i=0;show()},true))
  $('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
  }
