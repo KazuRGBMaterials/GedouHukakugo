@@ -4351,6 +4351,12 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
  for(const key of ['events','origin','directions','battleRules'])if(Array.isArray(c[key]))c[key]=order.map(i=>c[key][i]);
 }
+// Rain speaks from serious concern rather than with a smile.
+{
+ const c=data[5],at=c.events.indexOf('レイン｜そんな危なっかしい子、放っとけないじゃない……');
+ if(at<0)throw Error('レインの心配する台詞位置が見つかりません');
+ c.directions[at]=window.GedouDirection.normalize({...c.directions[at],expression:'neutral',facePortrait:'rain-bun-resolve'});
+}
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
