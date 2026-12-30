@@ -1666,7 +1666,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=aszx1231"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=visionlost1231"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2214,16 +2214,17 @@ const sixBurnCombatPower=(ids)=>finalBurnFactor(ids)*(1+.65*ids.length);
 const sixBurnDefensePower=(ids)=>finalBurnFactor(ids)*(1+.25*ids.length);
 const SIX_BURN_LIMIT_LINE="……これ以上、失うことはできない";
 const finalBurnState=b=>b?.grid?.finalBurn;
+const lostColorVision=b=>!!finalBurnState(b)?.used.includes("vision");
 const forgottenFighterName=(b,side)=>{const f=finalBurnState(b);if(side==="player"&&f?.used.includes("ep01"))return "[Null]";if(side==="enemy"&&f?.duel&&f.used.includes("algenon"))return "Unknown";return null;};
 const scarfRecognition=b=>finalBurnState(b)?.used.includes("ep02")?"バリア装置":"赤いマフラー";
-const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;let out=(forgottenFighterName(b,"player")?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,"[Null]"):text).replaceAll("アルゲノン",forgottenFighterName(b,"enemy")||"アルゲノン");if(finalBurnState(b)?.used.includes("ep02"))out=out.replace(/赤いマフラー|マフラー/g,"バリア装置");return out;};
+const forgottenCombatText=(b,text)=>{if(typeof text!=="string")return text;let out=(forgottenFighterName(b,"player")?text.replace(/(?:\[|［)(?:メイジ|M-AGE|MAGE)(?:\]|］)|メイジ|\bM-AGE\b|\bMAGE\b/g,"[Null]"):text).replaceAll("アルゲノン",forgottenFighterName(b,"enemy")||"アルゲノン");if(finalBurnState(b)?.used.includes("ep02"))out=out.replace(/赤いマフラー|マフラー/g,"バリア装置");if(lostColorVision(b))out=out.replace(/黄は青に、青は赤に、赤は黄に有利。/g,"技の色は判別できない。").replace(/[黄青赤]は[黄青赤]に(?:有利|強い|勝つ)(?:。)?/g,"技の色は判別できない。").replace(/[（(［\[](?:黄|青|赤)[）)］\]]/g,"").replace(/(?:黄|青|赤)(?:色)?の技/g,"技").replace(/(?:黄|青|赤)(?:色)?技/g,"技").replace(/色相性/g,"相性").replace(/有利な色/g,"有利な相性").replace(/青枠/g,"移動候補").replace(/赤いマス/g,"攻撃予告マス").replace(/緑の候補マス/g,"候補マス").replace(/赤の範囲技/g,"範囲技");return out;};
 
 // Presentation only. Preserve canonical actor IDs, mechanics, and underlying dialogue.
 // Reversible even on retry; static labels restore if the memory is no longer lost.
 const forgottenLabelOriginals=new WeakMap(),forgottenAttributeOriginals=new WeakMap(),forgottenRoots=new WeakSet();
 function applyForgottenLabels(battle,root){
  if(!root||!document.createTreeWalker)return;
- const active=!!forgottenFighterName(battle,"player")||!!forgottenFighterName(battle,"enemy")||finalBurnState(battle)?.used.includes("ep02");
+ const active=!!forgottenFighterName(battle,"player")||!!forgottenFighterName(battle,"enemy")||finalBurnState(battle)?.used.includes("ep02")||lostColorVision(battle);
  if(!active&&!forgottenRoots.has(root))return;
  if(active)forgottenRoots.add(root);else forgottenRoots.delete(root);
  const walk=document.createTreeWalker(root,4);let n;
@@ -3289,7 +3290,7 @@ const algenonBurnUI=burnFight?(()=>{
   #burn-actions .burn-page{min-width:36px;padding:4px 6px;flex:0 0 auto}
   #burn-actions .burn-page:disabled,#burn-actions button:disabled{opacity:.45}
   #burn-actions #burn-return,#burn-actions #burn-confirm{flex:1 1 auto;min-width:0;white-space:nowrap}
-  #burn-dialog[data-vision]{background:#391a26}
+  #burn-dialog[data-vision]{background:#222;color:#eee;border-color:#999}
   @media(max-height:460px){#burn-preview .mem-scene{height:clamp(92px,34dvh,150px)!important;min-height:92px}#burn-dialog h2{font-size:14px;margin:0}#burn-dialog p{margin:2px 0}#burn-choice{min-height:18px}#burn-actions button{min-height:34px}#burn-categories button{min-height:28px}}
  #burn-dialog[data-reject]{box-shadow:0 0 25px #e64c3990}
  #roza-gift[hidden]{display:none!important}
@@ -3308,8 +3309,21 @@ const algenonBurnUI=burnFight?(()=>{
  #burn-camera-toggle{position:absolute;z-index:12;right:4px;top:4px;font-size:10px;line-height:1.15;min-height:24px;padding:3px 6px;color:#fff1d0;background:#2d222be8;border:1px solid #b99572;border-radius:4px}
  #burn-camera-toggle[hidden]{display:none!important}
   #battle-main[data-burn-tilt] #grid-playfield{transform:translate(var(--burn-shift-x,0px),var(--burn-shift-y,0px)) rotate(45deg) scale(var(--burn-tilt-scale,.64))!important;transform-origin:center center!important}
- #battle-main[data-burn-red]::after{content:"";position:fixed;inset:0;background:rgba(176,18,22,.22);mix-blend-mode:screen;z-index:9990;pointer-events:none}
- #battle-main[data-burn-red]{isolation:isolate}
+ /* Loss of color vision is presentation only; the attack type, timing and balance remain intact. */
+ html[data-burn-vision]{filter:grayscale(1)}
+ html[data-burn-vision] dialog[open]{filter:grayscale(1)}
+ html[data-burn-vision] #battle-main:fullscreen{filter:grayscale(1)}
+ html[data-burn-vision] #battle-main:-webkit-full-screen{filter:grayscale(1)}
+ html[data-burn-vision] :is(.battle-color-guide,#jessica-color-diagram){display:none!important}
+ html[data-burn-vision] #battle-main :is(.beat,.compact-belt-beat):is(.yellow,.blue,.red){background:#414141!important;color:#f2f2f2!important;border-color:#b3b3b3!important}
+ html[data-burn-vision] #battle-main :is(button,.gesture-option,.cue):is(.yellow,.blue,.red),
+ html[data-burn-vision] .gesture-wheel-option:is(.yellow,.blue,.red){color:#eee!important;border-color:#a8a8a8!important}
+ html[data-burn-vision] #battle-main #commands button:is(.yellow,.blue,.red){background:#363636!important;border-top-color:#a8a8a8!important}
+ html[data-burn-vision] #battle-main .face-belt-avatar:is(.yellow,.blue,.red){border-color:#b3b3b3!important}
+ html[data-burn-vision] #battle-main .pose[data-color]{--action-color:#aaa!important}
+ html[data-burn-vision] #battle-main [data-reservation-preview]{--reservation-ghost:#bcbcbc!important}
+ html[data-burn-vision] #battle-main [data-reservation-preview]::after{background:rgba(188,188,188,.48)!important}
+
  `;
  document.head.append(style);
  const trigger=document.createElement("button");trigger.type="button";trigger.id="burn-open";trigger.className="red";el("commands").append(trigger);
@@ -3465,11 +3479,12 @@ const algenonBurnUI=burnFight?(()=>{
   main.toggleAttribute("data-burn-tilt",f.used.includes("balance"));
    main.toggleAttribute("data-burn-focus",f.used.includes("balance"));
   cameraToggle.hidden=!f.used.includes("balance")||finalDuel;
-  main.toggleAttribute("data-burn-red",f.used.includes("vision"));
+  main.toggleAttribute("data-burn-vision",lostColorVision(battle));
+  document.documentElement.toggleAttribute("data-burn-vision",lostColorVision(battle));
   if(f.used.includes("balance"))fitTilt();
   if(dialog.open)refresh();
  }
- return {update,open:()=>trigger.click(),isOpen:()=>dialog.open,clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();tiltOverview=false;cameraToggle.hidden=true;cameraToggle.textContent="全体";delete main.dataset.burnTilt;delete main.dataset.burnFocus;delete main.dataset.burnRed;}};
+ return {update,open:()=>trigger.click(),isOpen:()=>dialog.open,clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();tiltOverview=false;cameraToggle.hidden=true;cameraToggle.textContent="全体";delete main.dataset.burnTilt;delete main.dataset.burnFocus;delete main.dataset.burnVision;document.documentElement.removeAttribute("data-burn-vision");}};
 })():null;
 const rozaGiftButton=burnFight?document.createElement("button"):null;
 const giftDialog=burnFight?document.createElement("dialog"):null;let giftResume=false;
@@ -3545,7 +3560,7 @@ function paintReservationPreview(){
  if(!action)return;
  const track=el(side+"-belt"),compact=document.querySelector('.compact-belt-row[data-side="'+side+'"] .compact-belt-beats');
  const faces=document.querySelector(".face-belt-rail"),title=action.interrupt?"割":actionTitle(battle,side,action);
- const color=action.interrupt==="dodge"?"blue":(action.spec?.color??COMMANDS[action.commandId]?.color??"neutral");
+ const color=lostColorVision(battle)?"neutral":action.interrupt==="dodge"?"blue":(action.spec?.color??COMMANDS[action.commandId]?.color??"neutral");
  for(let t=Math.max(battle.tick+1,action.start);t<=Math.min(battle.tick+TIMELINE_SIZE,action.end);t++){
   const index=t-battle.tick-1,impact=t===action.impact,first=t===action.start;
   const full=(first?title.slice(0,2):"")+(impact?"★":"")||"–";
@@ -5112,7 +5127,7 @@ function resources(actor) {
 
 function commandName(command,side) {
   const display=command.nayutaPalm?command.name:skill(side,command.id||Object.keys(COMMANDS).find(id=>COMMANDS[id]===command),command.name)
-  return command.color ? `${display}（${colorNames[command.color]}）` : display;
+  return command.color&&!lostColorVision(battle) ? `${display}（${colorNames[command.color]}）` : display;
 }
 
 function renderFighter(side) {
