@@ -3891,6 +3891,8 @@ const nayutaIntroSurprise='那由多｜あれ？一人多い。　？？？';
  const later=c.events.indexOf('那由多｜実は私、その 因果なき災厄 の四天王なの');
  if(later>=0)c.events[later]='那由多｜私を四天王の一人にしてくれたのも、この人なの。';
 }
+let nayutaRozaBeat=null;
+function activeNayutaRozaBeat(){return nayutaRozaBeat?.epoch===directionEpoch?nayutaRozaBeat:null;}
 function nayutaEntranceLift(row,age,reduced){
  const p=Math.max(0,Math.min(1,age/650));
  if(row===nayutaIntroName)return 0;
@@ -4842,7 +4844,7 @@ function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
 // The street ownership question and Jessica exchange use approved Roza portraits.
 function sceneRozaPortrait(row){
  if(!row?.startsWith('ロザ｜'))return null;
- const id=row==='ロザ｜あなたが彼の所有者か？'?'roza-base-1':row.startsWith('ロザ｜ジェシカ、お前ほどの男が')?'roza-natural-3':(row===oilRozaCall||row===jessicaRozaSurprise||row===nayutaIntroRoza)?'roza-comic-1':row===oilRozaThanks?'roza-natural-3':jessicaComedyRows.includes(row)?(row.endsWith('？？？？')?'roza-comic-3':'roza-natural-2'):null;
+ const id=row===nayutaIntroRoza?(activeNayutaRozaBeat()?.surprised?'roza-comic-1':'roza-base-1'):row==='ロザ｜あなたが彼の所有者か？'?'roza-base-1':row.startsWith('ロザ｜ジェシカ、お前ほどの男が')?'roza-natural-3':(row===oilRozaCall||row===jessicaRozaSurprise)?'roza-comic-1':row===oilRozaThanks?'roza-natural-3':jessicaComedyRows.includes(row)?(row.endsWith('？？？？')?'roza-comic-3':'roza-natural-2'):null;
  return id?window.GedouPortraitStudio?.spec(id,'ロザ')||null:null;
 }
 const portraitRenders=new WeakMap();
@@ -5970,11 +5972,13 @@ function cast(t){
   }
   if(c===6&&n==='ヘルオル'&&line.endsWith('アルゲノンさんよォ？')&&!puppetMotion.matches){const q=Math.min(1,Math.max(0,(t-puppetStart)/270)),fx=x+w/2,fy=y+h-17;ctx.translate(fx,fy);ctx.rotate(-.055*q);ctx.translate(-fx,-fy);}
   if(farewellFlame&&n==='那由多')paintFarewellFoxFire(ctx,x+w/2,y+h-17,Math.min(w,112),Math.max(0,t-puppetStart),puppetMotion.matches);
-  const floating=nayutaEntrance&&entranceRow!==nayutaIntroName&&n==='那由多',lift=floating?nayutaEntranceLift(entranceRow,Math.max(0,t-puppetStart),puppetMotion.matches):0;
+  const rozaBeat=entranceRow===nayutaIntroRoza?activeNayutaRozaBeat():null;
+   const entranceAge=Math.max(0,t-(rozaBeat?.riseAt??puppetStart));
+   const floating=nayutaEntrance&&entranceRow!==nayutaIntroName&&n==='那由多'&&(!rozaBeat||rozaBeat.riseAt!==null),lift=floating?nayutaEntranceLift(entranceRow,entranceAge,puppetMotion.matches):0;
   if(floating){
    const fx=x+w/2,fy=y+h-17;
    ctx.save();ctx.fillStyle='rgba(10,5,10,.28)';ctx.beginPath();ctx.ellipse(fx,fy+1,18-lift/4,3,0,0,Math.PI*2);ctx.fill();
-   const entranceAge=Math.max(0,t-puppetStart),entranceBeat=entranceRow===nayutaIntroRoza?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroExtra)?'hover':'fall';
+   const entranceBeat=entranceRow===nayutaIntroRoza?'rise':entranceRow===nayutaIntroSurprise?'puzzled':(entranceRow===nayutaIntroDemand||entranceRow===nayutaIntroExtra)?'hover':'fall';
    const entranceDrawn=window.GedouDedicatedDialogueCast?.drawNayutaEntrance?.(ctx,fx,fy-lift,w*dialogueWidth(n),(h-17)*dialogueHeight(n),{beat:entranceBeat,age:entranceAge,reduced:puppetMotion.matches});
    if(entranceDrawn){ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(storyMemoryText(n),fx,y+h-5,w-4);ctx.restore();ctx.restore();return;}
    if(lift>1){const phase=puppetMotion.matches?0:t/210,g=ctx.createRadialGradient(fx,fy-lift-8,1,fx,fy-lift-8,25);g.addColorStop(0,'rgba(248,128,48,.22)');g.addColorStop(1,'rgba(255,81,18,0)');ctx.fillStyle=g;ctx.fillRect(fx-25,fy-lift-33,50,50);
@@ -6420,6 +6424,18 @@ function applyDirection(l,say,name,nav){
  art.dataset.camera=d.camera;art.dataset.effect=d.effect;art.style.setProperty('--effect-ms',d.effectMs+'ms');playDirectionSE(d.se);
  if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;const reveal=btn('原文を見る',()=>{say.hidden=!say.hidden;name.hidden=say.hidden||name.hasAttribute('data-anonymous');reveal.textContent=say.hidden?'原文を見る':'原文を隠す';});$('line').append(reveal);}
  const text=say.textContent,chars=Array.from(text),epoch=directionEpoch;
+ const beat=activeNayutaRozaBeat();
+ if(l===nayutaIntroRoza&&beat&&text.endsWith('遊ぶなら友達と……浮いてる！')){
+  const prefix=text.slice(0,-'……浮いてる！'.length);
+  let finished=false,skip;
+  const valid=()=>!finished&&epoch===directionEpoch&&say.isConnected;
+  const finish=()=>{if(!valid())return;finished=true;clearTimeout(directionTimer);if(beat.riseAt===null)beat.riseAt=performance.now()-650;beat.surprised=true;say.textContent=text;faceOf('ロザ');nav.inert=false;nav.removeAttribute('aria-busy');skip?.remove();};
+  const later=(fn,ms)=>{directionTimer=setTimeout(()=>{if(valid())fn()},ms);};
+  say.textContent=prefix;nav.inert=true;nav.setAttribute('aria-busy','true');
+  skip=compactSceneSkip(btn('SKIP',finish));skip.id='direction-skip';nav.after(skip);
+  later(()=>{beat.riseAt=performance.now();later(()=>{say.textContent=prefix+'…';later(()=>{say.textContent=prefix+'……';later(finish,420);},320);},650);},1500);
+  return;
+ }else if(beat){beat.riseAt=performance.now()-650;beat.surprised=true;faceOf('ロザ');}
  if(!d.before&&!d.after&&!d.speed)return;
  let finished=false,skip;
  function end(){if(finished||epoch!==directionEpoch)return;finished=true;clearTimeout(directionTimer);say.textContent=text;nav.inert=false;nav.removeAttribute('aria-busy');skip?.remove();}
@@ -6740,7 +6756,7 @@ function show(){
  if(state.c===8&&Math.abs(state.i-c.events.indexOf('ロザ｜ん？なんか言った？'))<=3){const f=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(f)artworkImage(f);}
  if(state.c===8&&state.i<=c.events.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。'))window.GedouDedicatedDialogueCast?.warmCaptiveRoza?.();
  if(state.c===6&&state.i>=nanashiBattleAt&&state.i<=c.events.indexOf(nanashiCheckLast))window.GedouDedicatedDialogueCast?.warmRozaPebble?.();
- if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1)window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();
+ if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1){window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();for(const id of ['roza-base-1','roza-comic-1']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
  if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){artworkImage(angeSeriousFace);for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
  if(state.c===4&&state.i<=c.events.indexOf('レイン｜こちらの州では合法よ。そんなこと言ってたら、あなた死ぬわよ。')){window.GedouDedicatedDialogueCast?.warmStreet?.();const neutral=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(neutral)artworkImage(neutral);}
  if(awakeBedGate&&(state.c!==1||state.i!==awakeBedGate.index||directionEpoch!==awakeBedGate.epoch))cancelAwakeBedGate();
@@ -6777,7 +6793,7 @@ function show(){
  const priorPortrait=sameDialogue?$('speaker-picture'):null;
  clear('dialogue',{keepStage:sameDialogue});
  lastDialogueChapter=state.c;
- const [a,b]=l.split('｜');speaker=a;line=b||'';if(state.c===13&&a==='狭間'){if(line==='最後の一人が無言で武器を展開した。')line='九龍（クーロン）は無言で武器を展開した。';else if(line.startsWith('武人は、')||line.startsWith('武人はニヤリ'))line=line.replace(/^武人/,'グスタフ');}puppetStart=performance.now();if(state.c===4&&(line.startsWith('天井裏で見つけたコロを抱き')||line==='お前が臆病でよかったよ。'))warmDogAttack();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
+ const [a,b]=l.split('｜');speaker=a;line=b||'';if(state.c===13&&a==='狭間'){if(line==='最後の一人が無言で武器を展開した。')line='九龍（クーロン）は無言で武器を展開した。';else if(line.startsWith('武人は、')||line.startsWith('武人はニヤリ'))line=line.replace(/^武人/,'グスタフ');}puppetStart=performance.now();nayutaRozaBeat=state.c===5&&l===nayutaIntroRoza?{epoch:directionEpoch,riseAt:null,surprised:false}:null;if(state.c===4&&(line.startsWith('天井裏で見つけたコロを抱き')||line==='お前が臆病でよかったよ。'))warmDogAttack();if(state.c===4&&(rozaRetortLine()||line===gunDrawLine))warmRozaRetort();if(state.c===4&&line===gunDrawLine)drawGunStart=performance.now();
  const earthOpening=state.c===0&&state.i===0&&a==='時系列';
  const shelterOpening=state.c===1&&state.i===0&&a==='時系列'&&!!window.GedouWasteland;
  if(shelterOpening)shelterPanSkipped=false;
