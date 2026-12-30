@@ -82,7 +82,7 @@
 <svg class="shadow" viewBox="0 0 80 145" aria-label="門のそばの人影"><path fill="#211a30" stroke="#483c53" stroke-width="2" d="M14 130 22 64Q13 35 39 7 65 29 58 64L70 133 51 139 40 130 28 140Z"/><path fill="#0e0d16" d="M25 47 40 21 53 48 48 64 31 62Z"/></svg>
 <div class="intruder-rising" aria-hidden="true"><svg viewBox="0 0 128 144"><image href="./rain-bun/nameless-separated-body.webp" width="512" height="288" /></svg></div>
 <img class="nameless-pov" src="./yard-nameless-pov.webp" alt="子どもの視点。目の前には暗い紫色の布が垂れている。" fetchpriority="high" decoding="async">
-<div class="rain-pickup-close" id="rain-pickup-close" aria-hidden="true"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMax meet"><image id="rain-pickup-atlas" href="./courtyard-sprites/rain-pickup-close.webp" width="1200" height="300" /></svg></div>
+<div class="rain-pickup-close" id="rain-pickup-close" aria-hidden="true"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMax meet"><image id="rain-pickup-atlas" href="./courtyard-sprites/rain-pickup-close.webp" width="1200" height="300" /><image id="rain-nameless-look" href="./courtyard-sprites/rain-nameless-look.webp" width="300" height="300" opacity="0" /></svg></div>
 <img class="nameless-near" src="./courtyard-sprites/nameless-foreground-back.webp" alt="" decoding="async">
 <div class="ball" id="ball" aria-hidden="true"></div>
 <div class="field-pad"><div class="stick" id="stick" role="group" aria-label="移動スティック"><span class="stick-knob" id="knob" aria-hidden="true">✣</span></div><div class="action yard-actions" aria-label="フィールド操作ボタン">
@@ -280,6 +280,7 @@ const missedBall={x:43,y:10};
 let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,finishAt=0,leavingYard=false;
 let yardMusic=null,yardMusicStopped=false;
 const pickupWarm=new Image();let pickupReady=false;pickupWarm.onload=()=>{pickupReady=true;};pickupWarm.src='./courtyard-sprites/rain-pickup-close.webp';if(pickupWarm.complete&&pickupWarm.naturalWidth)pickupReady=true;
+const namelessLookWarm=new Image();let namelessLookReady=false;namelessLookWarm.onload=()=>{namelessLookReady=true;};namelessLookWarm.src='./courtyard-sprites/rain-nameless-look.webp';if(namelessLookWarm.complete&&namelessLookWarm.naturalWidth)namelessLookReady=true;
 function beginIntruder(now){if(intruderAt===null){intruderAt=now;phase='behind-rita';$('field').classList.add('intruder-rise');interfaceUpdate();}}
 function renderVolley(t){
  for(const [id,m] of volleyMotions){
@@ -310,7 +311,10 @@ function beginPickup(t){
 function renderPickup(t){
  const age=limit(t-pickupAt,0,1100),f=motionPreference.matches?3:Math.min(3,Math.floor(age/275));
  if(pickupReady)$('field').classList.add('close-pickup');
- $('rain-pickup-atlas').setAttribute('x',String(-300*f));
+ const atlas=$('rain-pickup-atlas'),look=$('rain-nameless-look');atlas.setAttribute('x',String(-300*f));
+ // Turn towards the approaching stranger before Riri's warning begins.
+ const looking=['near-intruder','warning','shadow','dark'].includes(phase),q=namelessLookReady&&looking?(motionPreference.matches?1:limit((t-nearAt-80)/520,0,1)):0,e=q*q*(3-2*q);
+ atlas.setAttribute('opacity',String(1-e));look.setAttribute('opacity',String(e));
 }
 function beginNearIntruder(t){
  phase='near-intruder';nearAt=t;$('field').classList.add('near-intruder','omen');
