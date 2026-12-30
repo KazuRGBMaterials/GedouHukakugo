@@ -164,6 +164,8 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   get active(){return !!active;},
   open(payload){
    if(active)return false;
+   // A new iframe can take focus before the thumb's release reaches the field.
+   doc.defaultView?.dispatchEvent(new Event('gedou-input-cancel'));
    const overlay=doc.createElement('section');overlay.className='field-battle-overlay';if(payload.tutorial)overlay.dataset.training='true';overlay.setAttribute('aria-label',payload.tutorial?'戦闘訓練':'近接戦闘');
    const top=doc.createElement('div');top.className='field-battle-toolbar';
    const title=doc.createElement('strong');

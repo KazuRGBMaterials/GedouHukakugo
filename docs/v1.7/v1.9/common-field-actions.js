@@ -319,9 +319,9 @@ export class ActionButtons {
     toggleMenu(set) {
         this.menuOpen = set ?? !this.menuOpen;
         this.ui.menu.hidden = !this.menuOpen;
-        if(this.menuOpen)this.cancelGestures();
+        if(this.menuOpen){this.cancelGestures();this.win.dispatchEvent(new Event('gedou-input-cancel'));}
     }
-    reset() { this.cancelGestures();this.state.reset();this.skills.reset();this.updateHud();this.toggleMenu(false); }
+    reset() { this.win.dispatchEvent(new Event('gedou-input-cancel'));this.cancelGestures();this.state.reset();this.skills.reset();this.updateHud();this.toggleMenu(false); }
     dispose() { this.cancelGestures(); for (const fn of this.cleanups)fn();if(this.toastId!==undefined)this.win.clearTimeout(this.toastId); }
 }
 
