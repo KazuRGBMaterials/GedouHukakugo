@@ -79,7 +79,7 @@ function makeIcon(doc,id){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('gesture-icon');
  path.setAttribute('d',ICONS[id]||ICONS.quick);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');svg.append(path);return svg;
 }
-function install({commands,buttons,header,tutorial=false,win=window}){
+function install({commands,buttons,header,tutorial=false,win=window,onPreview=()=>{}}){
  if(!commands||!buttons||!header||commands.dataset.gestureInstalled)return null;
  commands.dataset.gestureInstalled='true';
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
@@ -104,6 +104,8 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  // Add inert icons without replacing the original captions, costs, or handlers.
  for(const [id,b] of buttons){if(!ICONS[id]||b.dataset.roundIcon)continue;b.dataset.roundIcon=id;const icon=makeIcon(doc,id);icon.classList.add('battle-round-icon');b.append(icon);}
  function requestSync(){if(!scheduled)scheduled=win.requestAnimationFrame(()=>{scheduled=0;sync();});}
+ function previewChoice(def,kind,actor){const b=actor===commands.getAttribute('aria-label')&&kind?available(routesFor(def,buttons),kind):null;onPreview(b?def[kind]:null);}
+ function clearPreview(){onPreview(null);}
  function activate(group,kind,actor){
   if(!kind||currentMode()!=='group'||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
   const live=routesFor(group.def,buttons),b=available(live,kind);
@@ -121,17 +123,17 @@ function install({commands,buttons,header,tutorial=false,win=window}){
   const anchor=buttons.get(def.down);commands.insertBefore(card,anchor);
   card.addEventListener('pointerdown',e=>{
    if(e.button!==0||!e.isPrimary||card.disabled||card.hidden)return;
-   closeKeyboard();group.gesture={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label')};
+   closeKeyboard();clearPreview();group.gesture={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label')};
    try{card.setPointerCapture(e.pointerId)}catch{}
    e.preventDefault();card.dataset.gesturePressed='true';showWheel(group,e.clientX,e.clientY);
   });
   card.addEventListener('pointermove',e=>{
    const g=group.gesture;if(!g||g.id!==e.pointerId)return;
    const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y);
-   if(kind){card.dataset.gesturePreview=kind;if(group.wheel)group.wheel.dataset.gesturePreview=kind;}else{delete card.dataset.gesturePreview;if(group.wheel)delete group.wheel.dataset.gesturePreview;}
+   if(kind){card.dataset.gesturePreview=kind;if(group.wheel)group.wheel.dataset.gesturePreview=kind;}else{delete card.dataset.gesturePreview;if(group.wheel)delete group.wheel.dataset.gesturePreview;}previewChoice(group.def,kind,g.actor);
   });
   function cancel(){
-   if(group.gesture)group.ignoreClickUntil=Date.now()+600;
+   if(group.gesture){group.ignoreClickUntil=Date.now()+600;clearPreview();}
    group.gesture=null;group.wheel?.remove();group.wheel=null;delete card.dataset.gesturePressed;delete card.dataset.gesturePreview;
   }
   card.addEventListener('pointerup',e=>{
@@ -159,7 +161,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  commands.insertBefore(two,commands.firstChild);
  let session=null,ignoreTwoUntil=0;
  function categories(){const list={};for(const k of DIRECTIONS){const g=groups.find(g=>g.def.key===CATEGORY_ROUTE[k]);if(g&&routesFor(g.def,buttons))list[k]=g;}return list;}
- function closeTwo(){if(session){ignoreTwoUntil=Date.now()+600;session.wheel?.remove();session=null;}delete two.dataset.gesturePressed;}
+ function closeTwo(){if(session){ignoreTwoUntil=Date.now()+600;session.wheel?.remove();session=null;clearPreview();}delete two.dataset.gesturePressed;}
  function wheelBounds(){const dialog=commands.closest('dialog[open]');const b=dialog?.getBoundingClientRect();return {dialog,bounds:b||{left:0,top:0,right:win.innerWidth,bottom:win.innerHeight,width:win.innerWidth,height:win.innerHeight}};}
  function placeWheel(wheel,x,y,dirs,bounds){const layout=spreadLayout(bounds,x,y,dirs);const {left,top,W,H}=layout.bounds;wheel.dataset.spread='true';Object.assign(wheel.style,{left:left+'px',top:top+'px',width:W+'px',height:H+'px'});for(const option of wheel.querySelectorAll('.gesture-wheel-option')){const c=layout.cards[option.dataset.direction];if(c)Object.assign(option.style,{left:(c.x-left)+'px',top:(c.y-top)+'px',width:c.w+'px',height:c.h+'px'});}const center=wheel.querySelector('.gesture-wheel-center');if(center)Object.assign(center.style,{left:(layout.center.x-left)+'px',top:(layout.center.y-top)+'px'});}
  function categoryWheel(x,y){
@@ -172,7 +174,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
  }
  two.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary||two.disabled||two.hidden||currentMode()!=='two')return;
-  closeKeyboard();closeTwo();session={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label'),group:null,wheel:categoryWheel(e.clientX,e.clientY)};
+  closeKeyboard();closeTwo();clearPreview();session={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label'),group:null,wheel:categoryWheel(e.clientX,e.clientY)};
   try{two.setPointerCapture(e.pointerId)}catch{}e.preventDefault();two.dataset.gesturePressed='true';
  });
  two.addEventListener('pointermove',e=>{
@@ -186,7 +188,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
    return; // selection and execution can never occur on the same move
   }
   const k=gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y);
-  if(s.wheel){if(k)s.wheel.dataset.gesturePreview=k;else delete s.wheel.dataset.gesturePreview;}
+  if(s.wheel){if(k)s.wheel.dataset.gesturePreview=k;else delete s.wheel.dataset.gesturePreview;}previewChoice(s.group.def,k,s.actor);
  });
  two.addEventListener('pointerup',e=>{
   const s=session;if(!s||s.id!==e.pointerId)return;
@@ -233,7 +235,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=group.def.label+'\n動かさず離すと取消';wheel.append(center);
-  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.unavailable=String(b.disabled);
+  for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=group.def[k];line.dataset.unavailable=String(b.disabled);
    const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+' '+KEY_LABEL[k];row.append(arrow,makeIcon(doc,group.def[k]));
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
    line.append(row,name);wheel.append(line);
@@ -274,6 +276,7 @@ function install({commands,buttons,header,tutorial=false,win=window}){
   if(g&&openKeyboardGroup(g))e.preventDefault();
  },false);
  win.addEventListener('gedou-viewport-reset',closeKeyboard);win.addEventListener('resize',closeKeyboard);
+ win.addEventListener('blur',clearPreview);win.addEventListener('pagehide',clearPreview);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearPreview();});
  function displayName(b){return b.querySelector('.command-name')?.textContent?.trim()||b.firstElementChild?.textContent?.trim()||b.textContent.trim();}
  function shortName(name,id){const replacements={'通常攻撃':'攻撃','ジャンプ斬り':'跳斬','ジャンプ':'跳躍','力溜め':'溜め','バリア開放':'開放','バリア装置':'開放','緊急回避':'緊急','高域バリア':'高域','磁力引き寄せ':'引寄','磁力排斥':'排斥','コアショット':'コア','コアショット改':'コア','リップルレーザー':'波レーザー'};return replacements[name]||([...name].length>4?[...name].slice(0,3).join('')+'…':name);}
 
@@ -285,18 +288,18 @@ function install({commands,buttons,header,tutorial=false,win=window}){
    g.routes=use?live:null;
    for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&live[k]===b)b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
    g.card.hidden=!use||mode==='two';
-   if(!use){g.key='';g.wheel?.remove();g.wheel=null;g.gesture=null;continue;}count++;
+   if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
     const b=live[k];return {k,id:g.def[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:b.disabled,detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
    });
    const key=JSON.stringify(state);
    g.card.disabled=!state.some(v=>!v.disabled);
    g.card.dataset.roundGroup=g.def.key;
-   if(g.gesture&&(g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;}
+   if(g.gesture&&(g.card.disabled||g.gesture.actor!==commands.getAttribute('aria-label'))){g.wheel?.remove();g.wheel=null;g.gesture=null;g.ignoreClickUntil=Date.now()+600;clearPreview();}
    if(key!==g.key){
     g.key=key;g.body.replaceChildren();
     for(const item of state){
-     const line=doc.createElement('span');line.className='gesture-option '+item.color;line.dataset.direction=item.k;line.dataset.unavailable=String(item.disabled);
+     const line=doc.createElement('span');line.className='gesture-option '+item.color;line.dataset.direction=item.k;line.dataset.commandId=item.id;line.dataset.unavailable=String(item.disabled);
      const row=doc.createElement('span');row.className='gesture-icon-row';
      const arrow=doc.createElement('b');arrow.className='gesture-arrow';arrow.textContent=GLYPH[item.k];
      const icon=makeIcon(doc,item.id);row.append(arrow,icon);

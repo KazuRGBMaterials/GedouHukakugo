@@ -549,3 +549,39 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
  body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{padding-top:10px;}
  body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit{--compact-actor-scale:.58;}
 }
+
+/* Pending gesture only: an inert transparent ghost over the existing belt.
+   The original reserved cells remain intact until the original click handler runs. */
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview]{position:relative;--reservation-ghost:#8dadbb;}
+#battle-main [data-reservation-preview-color="yellow"]{--reservation-ghost:#fbd16e!important}
+#battle-main [data-reservation-preview-color="blue"]{--reservation-ghost:#78bdff!important}
+#battle-main [data-reservation-preview-color="red"]{--reservation-ghost:#ff8b80!important}
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview]::after{
+ content:attr(data-reservation-preview);position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+ box-sizing:border-box;pointer-events:none;border:1px dashed var(--reservation-ghost);border-radius:2px;
+ background:color-mix(in srgb,var(--reservation-ghost) 48%,transparent);color:#fff;opacity:.76;
+ text-shadow:0 1px 2px #0a141d,0 0 2px #0a141d;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+}
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview-impact="true"]::after{
+ color:#fff9d3;opacity:.88;font-weight:900;border-style:dashed;box-shadow:inset 0 0 2px var(--reservation-ghost);
+}
+#battle-main .compact-belt-beat[data-reservation-preview]::after{font-size:9px;letter-spacing:0;overflow:hidden;}
+#battle-main .face-belt-slot[data-reservation-preview]::after{inset:10px 0 0;font-size:12px;border-radius:3px;}
+@supports not (background:color-mix(in srgb, red 50%, transparent)){
+ #battle-main [data-reservation-preview]::after{background:#8dadbb77}
+ #battle-main [data-reservation-preview-color="yellow"]::after{background:#fbd16e77}
+ #battle-main [data-reservation-preview-color="blue"]::after{background:#78bdff77}
+ #battle-main [data-reservation-preview-color="red"]::after{background:#ff8b8077}
+}
+
+/* Emergency barrier release is a defensive control, not a disabled grey card.
+   This is a UI-only blue tint; no command colour/affinity rule is changed. */
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-command-id="emergency"][data-unavailable="false"]{
+ background:rgba(35,92,154,.56);border:1px solid #8dceff;color:#d9f3ff;box-shadow:inset 0 0 0 1px #b9e8ff42,0 0 6px #74b9f244;
+}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-command-id="emergency"][data-unavailable="true"]{
+ background:rgba(31,53,67,.32);border-color:#8192a1;box-shadow:none;opacity:.38;
+}
+#battle-main .gesture-option[data-command-id="emergency"][data-unavailable="false"]{color:#d3edff;background:#27538688;border:1px solid #8dceff;}
+#battle-main #commands>#emergency-dodge:not(:disabled){color:#d9f3ff;border-color:#8dceff;background:rgba(35,92,154,.56);}
+#battle-main #commands>#emergency-dodge:disabled{opacity:.38;}

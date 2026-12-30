@@ -1662,7 +1662,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v1.9/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v1.9/executive-cast.js?v=1226"></script>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=landrotate1230"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=reservationghost1230"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -3422,7 +3422,66 @@ const emergencyCompactMeta=document.createElement("small");emergencyCompactMeta.
 emergencyDodge.append(emergencyName,emergencyMeta,emergencyCompactMeta);
 buttons.get("dodge").after(emergencyDodge);
 emergencyDodge.addEventListener("click",()=>executeInterrupt("dodge"));
-window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson});
+
+// Preview a reservation by executing the same reservation rule against an isolated
+// actor/action copy. The real actor, nextId, events, clock and resources stay intact.
+function proposedReservation(state,side,id,target){
+ const original=state[side];if(!original)return null;
+ const actor={...original,actions:original.actions.map(a=>({...a}))};
+ const scratch={...state,[side]:actor,events:[...(state.events||[])]};
+ if(isMagneticAction(id)&&target&&!state.grid?.magneticMarks?.[side]?.[target])return null;
+ const ok=id==="emergency"?reserveInterrupt(scratch,side,"dodge",undefined,target):reserve(scratch,side,id,undefined,target);
+ return ok?actor.actions.find(a=>a.id===state.nextId)||null:null;
+}
+let reservationPreviewIntent=null,previewNodes=new Set(),previewFrame=0,previewBelt=null,previewBeltObserver=null;
+function eraseReservationPreview(){
+ for(const node of previewNodes){node.removeAttribute("data-reservation-preview");node.removeAttribute("data-reservation-preview-color");node.removeAttribute("data-reservation-preview-impact");}
+ previewNodes.clear();
+}
+function clearReservationPreview(){
+ reservationPreviewIntent=null;eraseReservationPreview();
+ if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;}
+}
+function paintReservationPreview(){
+ eraseReservationPreview();
+ const intent=reservationPreviewIntent;
+ if(!intent)return;
+ const dialog=document.querySelector("dialog[open]");
+ if(cutinActive||battle.phase==="finished"||intent.side!==controlled||document.hidden||(dialog&&!dialog.contains(el("commands")))){clearReservationPreview();return;}
+ const {id,side}=intent;
+ const button=id==="emergency"?emergencyDodge:buttons.get(id);
+ if(!button||button.disabled||button.hidden||!canControl(side)||!isManual(battle,side))return;
+ const prior=targets[side],allow=fallenTargets[side]===prior&&battle[prior]?.hp===0;
+ const target=battle.grid?targetFor(battle,side,prior,undefined,allow):prior;
+ const action=proposedReservation(battle,side,id,target);
+ if(!action)return;
+ const track=el(side+"-belt"),compact=document.querySelector('.compact-belt-row[data-side="'+side+'"] .compact-belt-beats');
+ const faces=document.querySelector(".face-belt-rail"),title=action.interrupt?"割":actionTitle(battle,side,action);
+ const color=action.interrupt==="dodge"?"blue":COMMANDS[action.commandId]?.color||action.spec?.color||"neutral";
+ for(let t=Math.max(battle.tick+1,action.start);t<=Math.min(battle.tick+TIMELINE_SIZE,action.end);t++){
+  const index=t-battle.tick-1,impact=t===action.impact,first=t===action.start;
+  const full=(first?title.slice(0,2):"")+(impact?"★":"")||"–";
+  const short=impact?"★":first?title.slice(0,1):"–";
+  for(const [node,label] of [[track?.children[index],full],[compact?.children[index],short],[faces?.children[index],short]]){
+   if(!node)continue;node.dataset.reservationPreview=label;node.dataset.reservationPreviewColor=color;
+   if(impact)node.dataset.reservationPreviewImpact="true";previewNodes.add(node);
+  }
+ }
+}
+function scheduleReservationPreview(){
+ if(reservationPreviewIntent&&!previewFrame)previewFrame=requestAnimationFrame(()=>{previewFrame=0;paintReservationPreview();});
+}
+function holdReservationPreview(id){
+ if(!id){clearReservationPreview();return;}
+ if(reservationPreviewIntent?.id===id&&reservationPreviewIntent.side===controlled)return;
+ reservationPreviewIntent={id,side:controlled};
+ const belt=document.querySelector(".battle-compact-belt");
+ if(belt&&belt!==previewBelt&&window.MutationObserver){previewBeltObserver?.disconnect();previewBelt=belt;previewBeltObserver=new MutationObserver(()=>{if(reservationPreviewIntent)paintReservationPreview();});previewBeltObserver.observe(belt,{childList:true,subtree:true});}
+ paintReservationPreview();scheduleReservationPreview();
+}
+window.addEventListener("pagehide",clearReservationPreview);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearReservationPreview();});
+window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview});
 
 for(const kind of ['guard','counter','disrupt','cover']){
  const button=document.createElement('button');button.type='button';
@@ -4906,7 +4965,7 @@ function makeTrack(actor, tick, side) {
     const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
     if (!action) return slot("beat", "·");
     if(action.interrupt){
-      const node=slot("beat interrupt-slot "+(action.spec?.color||""),"割★");
+      const node=slot("beat interrupt-slot "+(action.interrupt==="dodge"?"blue":action.spec?.color||""),"割★");
       node.title=interruptLabel(action.interrupt)+" · "+time+"枠目";return node;
     }
     if (["move","climb"].includes(action.commandId)) {
@@ -5217,7 +5276,7 @@ function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResul
 function render(processed) {
   rememberFinalBurnRetry(battle,bridge);
   publishFieldResult();
-  if(cutinActive)return;
+  if(cutinActive){clearReservationPreview();return;}
   renderBattleIntroQuip();
   if(onlineMode){controlled=onlineActive&&battle[onlineActive]?onlineActive:onlineSide||"player";}
   else if (!battle[controlled]?.hp) {
@@ -5470,6 +5529,7 @@ function render(processed) {
   algenonBurnUI?.update();
   renderBattleLog();
   applyForgottenLabels(battle,el("battle-main"));
+  if(reservationPreviewIntent){paintReservationPreview();scheduleReservationPreview();}
 }
 
 el("start").addEventListener("click", () => {
@@ -10568,4 +10628,4 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 @media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>
 
-<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=landscape1230">
+<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=reservationghost1230">
