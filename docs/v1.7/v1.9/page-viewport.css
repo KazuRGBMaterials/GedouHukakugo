@@ -1,0 +1,17 @@
+/* Do not let browser page zoom change game coordinates; preserve 1-finger
+   horizontal/vertical scrolling and existing touch-action:none gameplay. */
+html{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%}
+[data-gedou-fullscreen]{appearance:none;box-sizing:border-box;min-height:38px;min-width:44px;padding:5px 9px;margin:0;border:1px solid #a8b5c4;border-radius:7px;background:#23364ae8;color:#f2e9d8;font:700 12px/1.15 system-ui,sans-serif;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+[data-gedou-fullscreen]:focus-visible{outline:3px solid #ffd89b;outline-offset:2px}
+[data-gedou-fullscreen][aria-pressed=true]{border-color:#ffdc99;color:#ffdc99}
+.gedou-full-header{align-self:center;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.gedou-full-float{position:fixed;top:max(5px,env(safe-area-inset-top));right:max(5px,env(safe-area-inset-right));z-index:1000}
+html.gedou-page-expanded body>main:not(#battle-main){max-width:none!important;width:100%;box-sizing:border-box}
+html.gedou-page-expanded body>main:not(#battle-main),html.gedou-page-expanded #setup{max-height:100dvh;box-sizing:border-box}
+html.gedou-page-expanded body>main:not(#battle-main)>header{margin-top:0}
+@media(max-height:430px){[data-gedou-fullscreen]{min-height:34px;padding:3px 6px}}
+
+.gedou-full-modal{position:absolute;top:4px;right:4px;z-index:3;min-height:30px;font-size:11px;padding:3px 6px;max-width:92px}
+dialog:has(>.gedou-full-modal)>:is(h1,h2,h3){padding-inline-end:90px}
+
+#viewer>.gedou-full-modal{right:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}

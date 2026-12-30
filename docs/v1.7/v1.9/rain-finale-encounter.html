@@ -34,7 +34,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 </script>
 <script src="../../v1.6.19/author-music.js?v=1" data-optional="true"></script>
 
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><link rel="stylesheet" href="../../v1.9/page-viewport.css?v=fullfit1231"><script defer src="../../v1.9/page-viewport.js?v=fullfit1231"></script>
   <meta name="theme-color" content="#101924">
   <title>外道不覚悟 | 戦闘 NEXT</title>
   <style>
@@ -3964,27 +3964,27 @@ function bindBattleFullscreen(main, button) {
 
   button.addEventListener("click", async () => {
     if (isExpanded()) {
-      if (document.fullscreenElement === main) {
-        try { await document.exitFullscreen(); }
+      if ((document.fullscreenElement||document.webkitFullscreenElement) === document.documentElement) {
+        try { await (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
         catch { /* The CSS layout can still return to its original size. */ }
       }
       update(false);
       return;
     }
     update(true);
-    if (main.requestFullscreen) {
-      try { await main.requestFullscreen(); }
+    if (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen) {
+      try { await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement); }
       catch { /* Fill the webpage viewport on browsers without native fullscreen. */ }
     }
   });
 
-  document.addEventListener("fullscreenchange", () => {
-    if (document.fullscreenElement === main) native = true;
+  ["fullscreenchange","webkitfullscreenchange"].forEach(type=>document.addEventListener(type, () => {
+    if ((document.fullscreenElement||document.webkitFullscreenElement) === document.documentElement) native = true;
     else if (native) {
       native = false;
       update(false);
     }
-  });
+  }));
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !document.fullscreenElement) update(false);
   });
