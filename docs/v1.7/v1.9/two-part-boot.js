@@ -6219,6 +6219,46 @@ function startWordlessOpening(){
   }
   frame();
  }
+ // The courtyard ends before the accident and long treatment can be read as one sequence.
+ // Attach this short, chronological bridge to the existing first Awakening row rather than
+ // inserting events, so all save positions, editor coordinates and the later ale recall remain intact.
+ let awakeningBridgeVisit=null;
+ const awakeningBridgeCards=[
+  ['17a','コールドスリープ中の吏理と幼いレイン','バラード家に拾われた四谷吏理。\n幼いレインを庇い、記憶を失う。\nコールドスリープに入れられた。',4700],
+  ['18-field-survey-hats','父娘が遺跡でM-AGEを発掘する','長い月日を経て。\nレインは父と訪れた遺跡で、M-AGEと記されたワームを発掘した。',4200],
+  ['19','レインと吏理の生命維持槽、M-AGEの研究槽','レインはM-AGEの細胞を、眠り続けていた吏理の身体に移植した。',3500]
+ ];
+ function awakeningBridge(){
+  const visit=awakeningBridgeVisit=state;
+  clear('dialogue');const epoch=directionEpoch;
+  const stillHere=()=>state===visit&&state.c===1&&state.i===0&&directionEpoch===epoch&&mode==='dialogue';
+  const pictures=awakeningBridgeCards.map(([id,alt])=>{const picture=new Image();picture.alt=alt;picture.decoding='async';picture.src=altAsset(id);return picture;});
+  let card=0,serial=0;
+  const finish=()=>{if(!stillHere())return;clearTimeout(directionTimer);serial++;show();};
+  const paint=()=>{
+   if(!stillHere())return;
+   clearTimeout(directionTimer);const token=++serial,valid=()=>stillHere()&&serial===token;
+   const [id,alt,copy,hold]=awakeningBridgeCards[card],picture=pictures[card];
+   const shot=document.createElement('div');shot.className='scene';shot.dataset.awakeningBridge=String(card+1);shot.style.background='#0b1019';
+   picture.style.objectFit='contain';shot.append(picture);stage.replaceChildren(shot);
+   const status=document.createElement('span');status.className='scene-asset-status';status.textContent='画像を読み込み中…';
+   if(!picture.complete||!picture.naturalWidth)shot.append(status);
+   panel('<div class="row"><label>01　覚醒</label><small>これまで　'+(card+1)+' / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
+   $('say').textContent=copy;$('say').style.whiteSpace='pre-wrap';
+   const nav=$('nav'),step=delta=>{if(!valid())return;clearTimeout(directionTimer);if(card+delta>=awakeningBridgeCards.length)finish();else if(card+delta>=0){card+=delta;paint();}};
+   if(card)nav.append(btn('前へ',()=>step(-1)));
+   nav.append(btn('次へ　›',()=>step(1),true),compactSceneSkip(btn('SKIP',finish),'覚醒前の演出をスキップ'));
+   // Each caption remains for its allotted reading time once the art is ready.
+   // Do not auto-advance a background tab; a visible return starts a fresh hold.
+   const schedule=()=>{
+    if(!valid())return;
+    if(document.hidden){directionTimer=setTimeout(schedule,350);return;}
+    directionTimer=setTimeout(()=>{if(!valid())return;if(document.hidden)schedule();else step(1);},hold);
+   };
+   waitStoryImage(picture).then(()=>{if(!valid())return;status.remove();schedule();}).catch(()=>{if(!valid())return;status.remove();schedule();});
+  };
+  paint();
+ }
  function laterMemory(next){
   accidentPlayed=true;clear('story-memory');let card=0;
   const cards=[
@@ -6620,6 +6660,7 @@ function show(){
  if(rainRoute&&state.c===11&&state.i>=startGround()&&state.i<data[11].events.length&&!rainMusicStarted)startRainMusic();
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
+ if(reordered&&awakeningMode!=='original'&&!rainRoute&&state.c===1&&state.i===0&&l==='時系列｜長い月日が流れた'&&awakeningBridgeVisit!==state){awakeningBridge();return;}
  if(state.c===6&&nanashiBattleAt>=0&&state.i>=Math.max(0,nanashiBattleAt-3)&&(nanashiExitAt<0||state.i<nanashiExitAt))window.GedouDedicatedDialogueCast?.warmNanashiDown?.();
  if(state.c===11&&state.i>=c.events.indexOf('回想｜ロザは自分の伝手で講師を呼んだ。')-2&&state.i<=c.events.findIndex(e=>e.startsWith('画家｜偉そうな事は言えないが'))+2){window.GedouDedicatedDialogueCast?.warmLecturers?.();const f=lecturePortrait('音楽講師');if(f)artworkImage(f);}
  if(state.c===10&&state.i>=c.events.indexOf('戦場｜また四つ。さらに四つ。那由多の炎が細っていく。奥にそびえる巨大な影から、また同じ姿が降りてきた。')-2&&state.i<=c.events.indexOf('戦場｜誰もすぐには言葉を発さなかった。メイジは小さなコアを掌に収めた。')){window.GedouDedicatedDialogueCast?.warmPatzeFinale?.();artworkImage(patzeRainFace);}
