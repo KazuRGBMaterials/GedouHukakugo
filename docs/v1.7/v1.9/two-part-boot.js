@@ -3007,7 +3007,7 @@ for(const [ch,from,to] of [[1,"レイン｜……お兄さん！","レイン｜�
  const wo=c.origin[w],ro=c.origin[r],so=c.origin[s];c.events[w]="路地｜ロザはメイジとレインと別れ、自宅へ向かった。一人になったロザを、追手が呼び止めた。";c.events[r]="追手｜ジオ・バラードの娘に関わるな。";c.events[s]="ロザ｜誰だよ！？";
  c.origin[w]=so;c.origin[r]=wo;c.origin[s]=ro;c.timelineCast[w]=['ロザ'];c.timelineCast[r]=['ロザ','追手'];c.timelineCast[s]=['ロザ','追手'];
  for(const k of ['priorIndex',...Array.from({length:14},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const j of Object.keys(c[k])){const v=c[k][j];if(v===w)c[k][j]=r;else if(v===r)c[k][j]=s;else if(v===s)c[k][j]=w;}
- c.events[h]="ロザ｜うっ！家宅捜索だ！";
+ c.events[h]="ロザ｜うっ！家宅捜索だ！\nおかしなやつらと関わったからか？";
 }
 // STEP03b: author-source audit (003-04, 007-04, 009-02, 011-05, KK-01).
 // Keep event count, origin and save positions; correct text and who is present.
@@ -3196,7 +3196,7 @@ const ririOpening=reordered;
  const skipFinalBiteNarration=(c,i)=>c===13&&state?.c===13&&state.finalBitePresented===true&&finalBiteMovedRows.has(data[c].events[i]);
  const skipNayutaPreBattleNarration=(c,i)=>c===5&&data[c]?.events[i]==='荒野｜那由多が炎を放とうとした瞬間、レインの銃撃が出鼻をくじいた。レインはメイジとロザに目配せした。'&&data[c]?.events[i+1]?.startsWith('!那由多｜');
  // Defer the two early Roza lines; keep the source rows and save indices reversible.
- const skipDeferredAuthorRows=(c,i)=>(c===8&&['ロザ｜姐さん……こんなかよわい背をしてたのか','ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……'].includes(data[c]?.events[i]))||(c===9&&data[c]?.events[i]==='前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。')||(c===11&&data[11]?.events[i]==='ロザ｜もふもふだ……（ゴクリ）いや、いかん！')||(c===14&&i>data[14].events.indexOf('メイジ｜戦わないと')&&i<data[14].events.findIndex(e=>e.startsWith('荒野｜砂の上に横たわるメイジの傍らに'))&&['暗転｜　','時系列｜その後　／　荒野'].includes(data[14].events[i]));
+ const skipDeferredAuthorRows=(c,i)=>(c===4&&data[4]?.events[i]==='ロザ｜……まさか、俺んちか？')||(c===8&&['ロザ｜姐さん……こんなかよわい背をしてたのか','ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……'].includes(data[c]?.events[i]))||(c===9&&data[c]?.events[i]==='前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。')||(c===11&&data[11]?.events[i]==='ロザ｜もふもふだ……（ゴクリ）いや、いかん！')||(c===14&&i>data[14].events.indexOf('メイジ｜戦わないと')&&i<data[14].events.findIndex(e=>e.startsWith('荒野｜砂の上に横たわるメイジの傍らに'))&&['暗転｜　','時系列｜その後　／　荒野'].includes(data[14].events[i]));
  const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i++;return i;};
  const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
