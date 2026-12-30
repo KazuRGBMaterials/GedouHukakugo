@@ -5,6 +5,7 @@
  const pierrotCast={file:'../../v1.6.54/sprite-art/recast-pierrot.webp'};
  const pierrotFacing=['S','SE','E','NE','N','NW','W','SW'];
  const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'};
+ const rainBareBodyPack={file:'../rain-bun/dialogue-body-no-ornament-1231.png'},rainBareProtectPack={file:'rain-hellor-no-ornament-1231.png'};
  let trackingFrame=false;const frameImages=new Set();
  function beginFrame(){frameImages.clear();trackingFrame=true;}
  function endFrame(){trackingFrame=false;return [...frameImages];}
@@ -155,7 +156,7 @@
   if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
  function hasCanonical(name){return name==='ピエロ'||Object.hasOwn(lecturerSlots,name)||childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
- function prepare(name){if(name==='ピエロ')return [imageFor(pierrotCast)];if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
+ function prepare(name){if(name==='ピエロ')return [imageFor(pierrotCast)];if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack),imageFor(rainBareBodyPack),imageFor(rainBareProtectPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
  const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
@@ -182,49 +183,26 @@
  // Articulated stills made from the approved Rain sprite. Cache five distinct
  // shrug poses once per page; no network requests or replacement character art.
  let rainShrugSheets=new WeakMap();
- const rainOrnamentVariants=new WeakMap();
- // Preserve the supplied pixel art. Each pose has a differently positioned
- // head, so locate the original gold pixels within that pose's small pin box.
- const rainBodyPin=[[109,43,132,74,94],[89,43,112,74,74]];
- const rainProtectPin=[[68,51,90,77,94]];
- function rainPinVariant(im,boxes,count){
-  let cached=rainOrnamentVariants.get(im);if(cached)return cached;
-  const sheet=document.createElement('canvas');sheet.width=im.naturalWidth;sheet.height=im.naturalHeight;
-  const c=sheet.getContext('2d',{willReadFrequently:true});c.imageSmoothingEnabled=false;c.drawImage(im,0,0);
-  const pix=c.getImageData(0,0,sheet.width,sheet.height),rgba=pix.data,source=rgba.slice(),stride=sheet.width;
-  for(let i=0;i<count;i++){
-   const [x0,y0,x1,y1,axis]=boxes[i],sx=i*W,keys=new Set(),gold=new Set();
-   const index=(x,y)=>((y*stride)+sx+x)*4;
-   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-    const p=index(x,y),[r,g,b,a]=source.subarray(p,p+4);
-    if(a>30&&r>g&&g>b&&r-b>20&&g>b*1.08)gold.add(y*W+x);
-   }
-   for(const k of gold){
-    const x=k%W,y=Math.floor(k/W);
-    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-     if(dx*dx+dy*dy>5)continue;
-     const p=index(x+dx,y+dy),[r,g,b,a]=source.subarray(p,p+4);
-     if(a>15)keys.add((y+dy)*W+x+dx);
-    }
-   }
-   for(const k of keys){
-    const x=k%W,y=Math.floor(k/W),p=index(x,y),q=index(2*axis-1-x,y);
-    const pinRight=(x0+x1)/2>axis;
-    let outer=pinRight?-1:W;
-    for(let u=Math.max(0,x0-16);u<Math.min(W,x1+16);u++){
-     if(keys.has(y*W+u))continue;
-     const [r,g,b,a]=source.subarray(index(u,y),index(u,y)+4);
-     if(a>40&&b>r+12)outer=pinRight?Math.max(outer,u):Math.min(outer,u);
-    }
-    if(pinRight?x>outer+2:x<outer-2)rgba.fill(0,p,p+4);
-    else rgba.set(source.subarray(q,q+4),p);
-    rgba.set(source.subarray(p,p+4),q);
-   }
+ // The author removed Rain's hair ornament. The supplied pin-free source
+ // is registered to the original two-cell atlas; retain exact clothing,
+ // weapon pivots and the other actor. No direction-dependent pixel masks.
+ const rainBareHeadAtlases=new WeakMap();
+ function rainBareHeadSource(original,pack,heads){
+  const clean=imageFor(pack);
+  if(!clean.complete||!clean.naturalWidth||!clean.naturalHeight)return original;
+  const cached=rainBareHeadAtlases.get(original);if(cached)return cached;
+  const atlas=document.createElement('canvas');atlas.width=W*2;atlas.height=H;
+  const c=atlas.getContext('2d');c.imageSmoothingEnabled=true;c.drawImage(original,0,0,W*2,H);
+  // Render generated head art only; below the neck uses the approved original.
+  // All coordinates remain fixed within the original atlas, including when mirrored.
+  for(const [x,y,w,h] of heads){
+   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.clearRect(x,y,w,h);
+   c.drawImage(clean,0,0,clean.naturalWidth,clean.naturalHeight,0,0,W*2,H);c.restore();
   }
-  c.putImageData(pix,0,0);rainOrnamentVariants.set(im,sheet);return sheet;
+  rainBareHeadAtlases.set(original,atlas);return atlas;
  }
- function rainOrnamentBody(ctx,im){return ctx.getTransform().a<0?im:rainPinVariant(im,rainBodyPin,2);}
- function rainOrnamentProtect(ctx,im){return ctx.getTransform().a<0?rainPinVariant(im,rainProtectPin,1):im;}
+ function rainOrnamentBody(ctx,im){return rainBareHeadSource(im,rainBareBodyPack,[[38,0,110,101],[W+20,0,110,101]]);}
+ function rainOrnamentProtect(ctx,im){return rainBareHeadSource(im,rainBareProtectPack,[[34,0,115,101]]);}
  const trace=(c,pts)=>{pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
  function buildRainShrugSheet(im){
   const atlas=document.createElement('canvas');atlas.width=W*5;atlas.height=H;
@@ -462,7 +440,7 @@
   }
   return guardSheets.get(name);
  }
- function warmAftermath(){aftermathSheet('メイジ');aftermathSheet('ロザ');for(const pack of [rainProtect,rainBunBodyPack,rainBunWeaponPack])imageFor(pack);}
+ function warmAftermath(){aftermathSheet('メイジ');aftermathSheet('ロザ');for(const pack of [rainProtect,rainBunBodyPack,rainBunWeaponPack,rainBareBodyPack,rainBareProtectPack])imageFor(pack);}
  function drawAftermathGuard(ctx,name,cx,feet,width,height,{beat=0,age=0,reduced=false}={}){
   if(name!=='メイジ'&&name!=='ロザ')return false;
   const mage=name==='メイジ',im=aftermathSheet(name),sheetReady=im.naturalWidth===1024&&im.naturalHeight===384;
@@ -562,6 +540,6 @@
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaPebbleSheet,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
- function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
+ function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,rainBareBodyPack,rainBareProtectPack,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
  window.GedouDedicatedDialogueCast=Object.freeze({draw,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,drawPatzeOutrage,drawPatzeManipulator,drawPatzeCoreMachine,drawPatzeWalk,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
