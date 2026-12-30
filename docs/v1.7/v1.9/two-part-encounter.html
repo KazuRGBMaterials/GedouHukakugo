@@ -976,6 +976,8 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
 <link rel="stylesheet" href="../../v1.9/game-viewport-lock.css?v=responsive1230"><script defer src="../../v1.9/game-viewport-lock.js?v=3"></script><script src="../../v1.9/character-layer-model.js?v=rainornament1230b"></script><script src="../../v1.9/skill-motion-model.js?v=1"></script><style>
+#nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
+#nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
 #jessica-lesson-dialog:not([hidden]){display:grid;grid-template-columns:clamp(36px,14vw,70px) minmax(0,1fr) auto;align-items:center;gap:5px 8px}
 #jessica-lesson-dialog[hidden]{display:none!important}
@@ -1054,6 +1056,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
             <span id="battle-art-loading" role="status" hidden>キャラクター画像を読み込み中…</span>
             <div id="grid-board" class="grid-board" aria-label="戦場 5列5行"></div>
             <div id="grid-units" class="grid-units" aria-hidden="true"></div>
+<section id="nayuta-opening-dialog" role="group" aria-label="那由多の戦闘前会話" aria-live="polite" aria-atomic="true" hidden><div id="nayuta-opening-face" role="img" aria-label="那由多"></div><div><h2>那由多</h2><p id="nayuta-opening-line"></p></div></section>
 <section hidden id="jessica-lesson-dialog" role="group" aria-label="ジェシカの戦闘訓練">
  <div class="jessica-lesson-portrait"><canvas id="jessica-lesson-face" width="256" height="256" aria-label="ジェシカ"></canvas></div>
  <div class="jessica-lesson-copy" aria-live="polite" aria-atomic="true"><h2>ジェシカ</h2><p id="jessica-lesson-line"></p></div>
@@ -1674,7 +1677,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=rainornament1230',location.href);
+   const url=new URL('./battle-deps.js?v=nayutaopening135sec',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2023,6 +2026,10 @@ const cyborgSeam=(battle,tick)=>cyborgLesson&&battle.enemy?.hp>0&&
 const nayutaBoost=parent.shakudo.event[0]==='那由多'&&new URLSearchParams(location.search).get('nayutaBoost')==='1';
 const nayutaRetryLesson=nayutaBoost&&parent.shakudo.c===5&&!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit;
 let nayutaAttempt=1;
+// A first-story-duel introduction belongs to this encounter only; retry remains normal.
+const nayutaIntroEligible=parent.shakudo.event[0]==='那由多'&&parent.shakudo.c===5&&!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
+let nayutaIntroStage=nayutaIntroEligible?'idle':'done';
+const nayutaIntroLocked=()=>nayutaIntroEligible&&nayutaIntroStage!=='done';
 const explainNayutaCounter=()=>!nayutaRetryLesson||nayutaAttempt>1;
 // Story boss: telegraphed high-output attack at slot 20, then every 12 slots.
 const nayutaWarning=t=>t>=16&&((t-16)%12)<4;
@@ -2631,7 +2638,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const onlineMode=freeVersus&&bridge.networkVersus===true;
 const gridMode=true;
 let onlineState=null,onlineSide=null,onlineActive=null,onlineAvailable=[],onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
-const canControl = side=>onlineMode?onlineAvailable.includes(side):freeVersus?(battle?.grid?.versusHumans||versusHumans).includes(side):true;
+const canControl = side=>nayutaIntroLocked()?false:onlineMode?onlineAvailable.includes(side):freeVersus?(battle?.grid?.versusHumans||versusHumans).includes(side):true;
 const visualSelect = el("next-visual-mode");
 const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
@@ -2882,6 +2889,60 @@ const parentMusic=()=>{if(rozaMusicOwner)bridge.rozaMusicLive();else if(hundredM
 const audio=groundMusicOwner||hundredMusicOwner||rozaMusicOwner?{...localBattleAudio,unlock(){parentMusic();return localBattleAudio.unlock();},setMusic(on,options){localBattleAudio.setMusic(false,{rewind:false});if(on)parentMusic();},syncMusic(){localBattleAudio.syncMusic();parentMusic();},setEnabled(on){localBattleAudio.setEnabled(on);parentMusic();}}:localBattleAudio;
 if(authoredBossURL)bgmElement.addEventListener('error',()=>{if(bgmElement.src===authoredBossURL){bgmElement.src=priorBossMusic;bgmElement.loop=true;audio.syncMusic();}},{once:true});
  if(groundMusicOwner||hundredMusicOwner||rozaMusicOwner){bgmElement.muted=true;bgmElement.preload="none";}
+// Use the portrait atlas already used in the main story: smile and calm face.
+const nayutaOpeningPanel=el('nayuta-opening-dialog'),nayutaOpeningFace=el('nayuta-opening-face'),nayutaOpeningLine=el('nayuta-opening-line');
+const nayutaOpeningPages=['安心して！火加減は得意だから。','……ちょっと熱いのは、我慢してね。'];
+let nayutaPortraitReady=!nayutaIntroEligible,nayutaOpeningRAF=0,nayutaOpeningElapsed=0,nayutaOpeningLast=0,nayutaOpeningShown=-2,nayutaIntroLaunchAt=-Infinity;
+if(nayutaIntroEligible){
+ const portrait=new Image();portrait.decoding='async';
+ const ready=()=>{if(nayutaPortraitReady)return;nayutaPortraitReady=true;syncBattleArtNotice();};
+ portrait.onload=()=>{nayutaOpeningFace.style.backgroundImage='url("'+portrait.src+'")';ready();};
+ portrait.onerror=ready;portrait.src=new URL('./story-assets/portrait-studio/portraits-06.webp',location.href).href;
+ if(portrait.complete&&portrait.naturalWidth){nayutaOpeningFace.style.backgroundImage='url("'+portrait.src+'")';nayutaPortraitReady=true;}
+ window.addEventListener('pagehide',()=>{cancelAnimationFrame(nayutaOpeningRAF);nayutaOpeningRAF=0;},{once:true});
+}
+function showNayutaOpeningPage(index){
+ if(nayutaOpeningShown===index)return;nayutaOpeningShown=index;
+ nayutaOpeningPanel.hidden=index<0;
+ if(index>=0){
+  nayutaOpeningLine.textContent=nayutaOpeningPages[index];
+  nayutaOpeningFace.style.backgroundPosition=index===0?'100% 100%':'100% 0%';
+  nayutaOpeningFace.setAttribute('aria-label',index===0?'那由多・笑顔':'那由多・真顔');
+ }
+}
+function beginNayutaOpening(){
+ if(nayutaIntroStage!=='idle'||battle.phase!=='planning')return;
+ nayutaIntroStage='waiting';nayutaOpeningElapsed=0;nayutaOpeningLast=performance.now();
+ showNayutaOpeningPage(-1);el('battle-main').dataset.nayutaOpening='waiting';
+ el('start').textContent='音楽を開始';el('start').disabled=false;
+ audio.setMusic(true,{rewind:false});audio.unlock();
+ nayutaOpeningRAF=requestAnimationFrame(updateNayutaOpening);
+}
+function updateNayutaOpening(now){
+ nayutaOpeningRAF=0;
+ if(!nayutaIntroLocked()||battle.phase!=='planning')return;
+ const delta=Math.min(.25,Math.max(0,(now-nayutaOpeningLast)/1000));nayutaOpeningLast=now;
+ if(!document.hidden){
+  const audible=el('battle-sound').getAttribute('aria-pressed')==='true';
+  const mediaTime=audible?audio.musicPosition?.():null;
+  if(audible&&Number.isFinite(mediaTime)){
+   nayutaOpeningElapsed=Math.max(0,mediaTime);
+   if(nayutaIntroStage!=='playing'){nayutaIntroStage='playing';el('start').disabled=true;el('start').textContent='開幕演出中';}
+  }else if(!audible){
+   nayutaOpeningElapsed+=delta;
+   if(nayutaIntroStage!=='playing'){nayutaIntroStage='playing';el('start').disabled=true;el('start').textContent='開幕演出中';}
+  }
+  const t=nayutaOpeningElapsed,stage=t<5?'standoff':t<9?'line1':t<13?'line2':'gap';
+  el('battle-main').dataset.nayutaOpeningTime=t.toFixed(3);
+  if(nayutaIntroStage==='playing')el('battle-main').dataset.nayutaOpening=stage;
+  showNayutaOpeningPage(t<5?-1:t<9?0:t<13?1:-1);
+  if(t>=13.5&&nayutaIntroStage==='playing'){
+   nayutaIntroStage='done';nayutaIntroLaunchAt=now;showNayutaOpeningPage(-1);
+   el('battle-main').dataset.nayutaOpening='done';el('start').disabled=false;launch(true);return;
+  }
+ }
+ nayutaOpeningRAF=requestAnimationFrame(updateNayutaOpening);
+}
 const hearingLine=burnFight?document.createElement('p'):null;
 let hearing=0,hearingSince=0,hearingNextStatic=Infinity;
 if(hearingLine){
@@ -2951,6 +3012,7 @@ if (gridMode) {
     online:six||freeVersus,canControl,nameFor:side=>fighterName(battle,side),
     onMove: position => queue(canReserve(battle,controlled,"move",position)?"move":"climb", position),
     onTarget: side => {
+      if(nayutaIntroLocked())return;
       targets[controlled] = side;
       if(battle[side]?.hp===0)fallenTargets[controlled]=side;else delete fallenTargets[controlled];
       if(onlineMode){if(!canControl(controlled))return;if(editableAttackForOnline())onlineAdapter?.send({kind:"target",target:side});render();return;}
@@ -2961,6 +3023,7 @@ if (gridMode) {
       render();
     },
     onLanding: position => {
+      if(nayutaIntroLocked())return;
       if(onlineMode){if(canControl(controlled))onlineAdapter?.send({kind:"landing",...position});return;}
       if (setQueuedLanding(battle, controlled, position)) {
         el("input-status").textContent = `${actorName(controlled)==="メイジ"?"突撃の到達地点":"空中技の着地点"} → ${cellName(position)}`;
@@ -2975,7 +3038,7 @@ if (gridMode) {
   for (const side of PARTY_SIDES) {
     el(`${side}-select`).addEventListener("click", () => selectFighter(side));
     el(`${side}-mode`).addEventListener("click", () => {
-      if(onlineMode)return;
+      if(onlineMode||nayutaIntroLocked())return;
       const enabled = !battle[side]?.automatic;
       if (!setAutomatic(battle, side, enabled)) return;
       automatic[side] = enabled;
@@ -3578,11 +3641,13 @@ function renderInterruptPanel(manual){
 function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet","repel"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function ensureFinaleMusic(){
+ if(nayutaIntroLocked())return;
  if(battle.phase==="finished"||battle.phase==="running"&&paused)return;
  // Request music before unlock within the same trusted activation; never rewind an active track.
  audio.setMusic(true,{rewind:false});audio.unlock();
 }
 function queue(id, destination) {
+  if(nayutaIntroLocked())return false;
   refreshSelectedTarget(battle,controlled);
   ensureFinaleMusic();
   if(!allowsCommand(actorName(controlled),id,battle,controlled))return;
@@ -3610,16 +3675,21 @@ function queue(id, destination) {
   return true;
 }
 
-function launch() {
+function launch(fromNayutaIntro=false) {
+  if(nayutaIntroLocked()){
+    if(nayutaIntroStage==='idle'&&!waitingForBattleArt()&&nayutaPortraitReady)beginNayutaOpening();
+    if(nayutaIntroStage==='waiting'){audio.setMusic(true,{rewind:false});audio.unlock();}
+    return;
+  }
   if(battle.phase==="planning")ensureFinaleMusic();
-  if(!onlineMode&&battle.phase==='planning'&&waitingForBattleArt())return;
+  if(!fromNayutaIntro&&!onlineMode&&battle.phase==='planning'&&waitingForBattleArt())return;
   if(onlineMode){if(onlineHost)onlineAdapter?.start();return;}
   if (battle.phase !== "planning") return;
   clearInterval(planningTimer);
   planningTimer = null;
   if(cyborgLesson&&!cyborgIntroSeen){openCyborgIntro();return;}
   startBattle(battle);
-  audio.setMusic(true);
+  audio.setMusic(true,{rewind:false});
   audio.unlock();
   playBattleTransition("start");
   playEnemyWarning(.26);
@@ -5164,7 +5234,7 @@ function renderParty() {
     const selector = el(`${side}-select`);
     const name = fighterName(battle, side);
     const inactive = !actor?.hp || battle.phase === "finished";
-    mode.disabled = inactive||onlineMode||freeVersus;
+    mode.disabled = inactive||onlineMode||freeVersus||nayutaIntroLocked();
     selector.disabled = inactive||!canControl(side);
     selector.textContent=name;
     mode.textContent = actor?.automatic ? "AUTO" : "手動";
@@ -5558,7 +5628,9 @@ function render(processed) {
   };
   const runControl=el("start");
   runControl.hidden=onlineMode ? battle.phase !== "planning" || !onlineHost : battle.phase==="finished";
-  runControl.textContent=battle.phase==="running"&&!onlineMode ? (paused?"▶ 再開":"Ⅱ ポーズ") : "戦闘開始";
+  runControl.textContent=nayutaIntroLocked()?(nayutaIntroStage==="waiting"?"音楽を開始":nayutaIntroStage==="playing"?"開幕演出中":"戦闘開始"):battle.phase==="running"&&!onlineMode ? (paused?"▶ 再開":"Ⅱ ポーズ") : "戦闘開始";
+  if(nayutaIntroEligible)el("reset").disabled=nayutaIntroLocked();
+  if(nayutaIntroLocked()){runControl.disabled=nayutaIntroStage==="playing"||!nayutaPortraitReady;el("battle-status").textContent="開幕会話の後、自動で戦闘開始";}
   runControl.title="戦闘中は P キーでも一時停止・再開";
   document.body.classList.toggle("clock-paused",paused);
   if(paused)el("battle-status").textContent="一時停止中 · "+battle.tick+" 枠経過 · 予約できます";
@@ -5577,7 +5649,7 @@ function render(processed) {
 }
 
 el("start").addEventListener("click", () => {
-  if(mageGaugeSession)return;
+  if(mageGaugeSession||nayutaIntroEligible&&performance.now()-nayutaIntroLaunchAt<260)return;
   if(battle.phase==="planning")ensureFinaleMusic();
   audio.unlock();
   if(!onlineMode&&battle.phase==="running"){if(paused)resumeClock();else pauseClock();return;}
@@ -5622,7 +5694,7 @@ el("shift").addEventListener("click", () => {
   }
 });
 el("reset").addEventListener("click", () => {
-  if(onlineMode)return;
+  if(onlineMode||nayutaIntroLocked())return;
   cyborgIntroSeen=false;
   if(cyborgIntroDialog.open)cyborgIntroDialog.close();
   jessicaOpeningShown=false;jessicaLastPrompt='';jessicaLessonQueue=[];clearTimeout(jessicaLessonTimer);jessicaLessonSignature='';jessicaColorExplained=false;jessicaFanfarePlayed=false;jessicaLessonDialog.hidden=true;
@@ -5713,7 +5785,8 @@ function syncBattleArtNotice(){
    notice.textContent="素材の読み込みに失敗しました。";
    const retry=document.createElement("button");retry.type="button";retry.textContent="再読み込み";retry.style.cssText="margin-left:6px;pointer-events:auto";retry.onclick=()=>{prepareFinaleAssets(true);syncBattleArtNotice();};notice.append(retry);
   }else notice.textContent=strict&&pending?`画像・音楽を読み込み中…（${total-pending-failed}/${total}）`:m?.pending?`画像を読み込み中…（${m.total-m.pending}/${m.total}）`:"画像を読み込み中…";
-  if(!onlineMode)el('start').disabled=planning&&waiting;
+  if(!onlineMode)el('start').disabled=planning&&(waiting||nayutaIntroLocked()&&(!nayutaPortraitReady||nayutaIntroStage==='playing'));
+  if(nayutaIntroLocked()&&planning&&!waiting&&nayutaPortraitReady&&nayutaIntroStage==='idle')beginNayutaOpening();
 }
 const battleArtObserver=new MutationObserver(syncBattleArtNotice);
 battleArtObserver.observe(el('grid-units'),{subtree:true,attributes:true,attributeFilter:['hidden','data-authored-pending','data-mob-pending']});
@@ -6434,7 +6507,8 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
   }
   if(jessicaLesson&&battle.grid)battle.grid.elevation=Array.from({length:battle.grid.rows},()=>Array(battle.grid.columns).fill(0));
   if(battle.grid&&!jessicaLesson&&!encounterMap&&!parent.shakudo.networkVersus&&parent.shakudo.event[4]!=="six"){battle.grid.elevation=defaultElevation(battle.grid.columns,battle.grid.rows,gridSides(battle).map(id=>battle.grid[id]));}
-  planEnemy(battle);
+  // The opening speech must not spend either side's ST or pre-reserve the enemy AI.
+  if(!nayutaIntroLocked())planEnemy(battle);
   return battle;
 }
 
