@@ -355,7 +355,7 @@ html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-
  #field-dialogue {height: clamp(145px,55%,174px);}
 }
 </style>
-<link rel="stylesheet" href="./v1.9/game-viewport-lock.css?v=pcfield1231"><script defer src="./v1.9/game-viewport-lock.js?v=3"></script><script src="./v1.9/field-profile.js?v=pcfield1231"></script><style>#hundred-checkpoint{position:absolute;top:27%;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#ffe5ae;background:#170f20de;border-top:1px solid #f7ca7a;border-bottom:1px solid #f7ca7a;padding:7px 12px;font-size:clamp(12px,2.6vw,18px);font-weight:700;box-shadow:0 3px 15px #10091b99;text-shadow:0 1px 3px #000;}</style><style>#hundred-exp{position:absolute;top:12%;right:6%;z-index:8;color:#ffe7a2;font-size:clamp(16px,4vw,25px);font-weight:900;text-shadow:0 1px 4px #000,0 0 9px #ea9b29;pointer-events:none;}</style><script defer src="./v1.9/device-input.js?v=aszx1231b"></script></head>
+<link rel="stylesheet" href="./v1.9/game-viewport-lock.css?v=pcfield1231"><script defer src="./v1.9/game-viewport-lock.js?v=3"></script><script src="./v1.9/field-profile.js?v=pcfield1231"></script><style>#hundred-checkpoint{position:absolute;top:27%;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#ffe5ae;background:#170f20de;border-top:1px solid #f7ca7a;border-bottom:1px solid #f7ca7a;padding:7px 12px;font-size:clamp(12px,2.6vw,18px);font-weight:700;box-shadow:0 3px 15px #10091b99;text-shadow:0 1px 3px #000;}</style><style>#hundred-exp{position:absolute;top:12%;right:6%;z-index:8;color:#ffe7a2;font-size:clamp(16px,4vw,25px);font-weight:900;text-shadow:0 1px 4px #000,0 0 9px #ea9b29;pointer-events:none;}</style><script defer src="./v1.9/device-input.js?v=fieldnav1231"></script></head>
 <body>
   <div id="app">
     <header class="topbar">
@@ -413,7 +413,7 @@ body[data-mage-skills-sealed] .action-panel button:disabled small{color:#f1f2f3!
             </div>
             <div class="dialogue-copy">
               <h2 id="dialogue-name"></h2>
-              <p id="dialogue-text" aria-live="polite" tabindex="0"></p>
+              <p id="dialogue-text" aria-live="polite" tabindex="-1"></p>
             </div>
           </div>
           <div class="dialogue-controls">

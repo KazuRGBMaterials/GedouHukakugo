@@ -4,7 +4,7 @@
 const dirs=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const axes={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 const edit='input,textarea,select,[contenteditable=true]';
-const control='button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])';
+const control='button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button][tabindex],[role=radio][tabindex],[role=checkbox][tabindex],#grid-viewport,.timeline,#burn-scroll';
 function padState(p,prior=new Set()){
  const a=Number(p?.axes?.[0])||0,b=Number(p?.axes?.[1])||0,pressed=i=>!!(p?.buttons?.[i]?.pressed||p?.buttons?.[i]?.value>=.55),out=new Set();
  for(let i=0;i<12;i++)if(pressed(i))out.add('b'+i);
@@ -26,6 +26,15 @@ function install(win){
  const cutin=()=>shown('#battle-cutin')||shown('#cyborg-intro')||shown('#jessica-lesson-overlay');
  const scope=()=>modal()||cutin()||doc;
  const elements=(s=scope())=>[...s.querySelectorAll(control)].filter(e=>vis(e)&&e.tabIndex>=0);
+ const fieldDialogue=()=>shown('#field-dialogue');
+ const fieldOptions=n=>[...n.querySelectorAll('.dialogue-controls button,.dialogue-controls [role=button]')].filter(e=>vis(e)&&e.tabIndex>=0);
+ const fieldDefault=n=>fieldOptions(n).find(e=>e.id==='dialogue-advance')||fieldOptions(n)[0];
+ // Dialogue text stays available to assistive technology and mouse/touch scrolling,
+ // but it is not a selectable menu item or keyboard focus stop.
+ const normaliseFieldDialogue=()=>{const p=qs('#dialogue-text');if(p&&p.tabIndex!==-1)p.tabIndex=-1;};
+ normaliseFieldDialogue();
+ const fieldTextStyle=doc.createElement('style');fieldTextStyle.textContent='#field-dialogue h2,#field-dialogue p,#field-dialogue .dialogue-copy{user-select:none!important;-webkit-user-select:none!important}';
+ (doc.head||doc.documentElement).append(fieldTextStyle);
  const restricted=e=>!!e.closest('[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,[data-gedou-fullscreen],#home,#exit,#travel,#travel-field')||/^(表題へ|正式トップへ|試遊一覧|変更前の試遊版|前の絵柄で遊ぶ|一枚絵版を見る|導入を飛ばして)/.test(e.textContent.trim());
  const activePlay=()=>battle()||field()||!!shown('#line')||!!shown('#host iframe');
  const navigationElements=()=>elements().filter(e=>!activePlay()||!restricted(e));
@@ -45,11 +54,11 @@ function install(win){
  function navFocus(e){if(!e)return false;e.focus({preventScroll:true});return true;}
  function navStep(n,d){const list=navChoices(n);if(!list.length)return false;const i=list.indexOf(active());const delta=d==='ArrowLeft'||d==='ArrowUp'?-1:1;return navFocus(i<0?autoNav(n):list[(i+delta+list.length)%list.length]);}
  let lastNav=null,navPending=false;
- const navSync=()=>{navPending=false;const n=dialogueNav();if(!n){lastNav=null;return;}const b=autoNav(n);if(!b)return;const current=active();const desktop=win.matchMedia?.('(pointer:fine)').matches;
- if(desktop&&!current?.closest?.(edit)&&(n!==lastNav||!useful(current)||n.contains(current))&&(!n.contains(current)||!vis(current)))navFocus(b);
+ const navSync=()=>{navPending=false;normaliseFieldDialogue();const fd=fieldDialogue();const n=fd||dialogueNav();if(!n){lastNav=null;return;}const b=fd?fieldDefault(fd):autoNav(n);if(!b)return;const current=active();const desktop=win.matchMedia?.('(pointer:fine)').matches;
+ if(desktop&&!current?.closest?.(edit)&&(n!==lastNav||!useful(current)||n.contains(current))&&(!(fd?fieldOptions(fd).includes(current):n.contains(current))||!vis(current)))navFocus(b);
  lastNav=n;};
  const queueNav=()=>{if(navPending)return;navPending=true;win.requestAnimationFrame(navSync);};
- const navObserver=new win.MutationObserver(records=>{if(records.some(m=>m.type==='attributes'?m.target===lastNav||m.target.closest?.('#nav,#line'):m.target.closest?.('#nav,#ui')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#nav,#line')||n.querySelector?.('#nav,#line')))))queueNav();});
+ const navObserver=new win.MutationObserver(records=>{if(records.some(m=>m.type==='attributes'?m.target===lastNav||m.target.closest?.('#nav,#line,#field-dialogue'):m.target.closest?.('#nav,#ui,#field-dialogue')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#nav,#line,#field-dialogue')||n.querySelector?.('#nav,#line,#field-dialogue')))))queueNav();});
  if(doc.body)navObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','hidden','inert']});
  queueNav();
  function titleExit(e){return e?.matches?.('#home,#exit')||e?.matches?.('a[href]')&&(/^(正式トップへ|表題へ|タイトルへ)/.test(e.textContent.trim())||activePlay()&&/(?:two-part-index|rain-finale-index)\.html(?:[?#]|$)/.test(e.getAttribute('href')||''));}
@@ -129,6 +138,16 @@ function install(win){
   const n=dialogueNav(),m=modal(),cut=cutin(),c=e.code,current=active(),game=field()||battle(),gallery=shown('#roza-gallery');
   if(e.key==='F10'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)returnTitle();return;}
   if(gallery){if(c==='KeyX'||c==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(c==='KeyX')key('Space',true);else pulse('Escape');}}return;}
+  const fd=fieldDialogue();
+  if(fd&&(dirs.includes(e.key)||e.key==='Tab')){
+    e.preventDefault();e.stopImmediatePropagation();const list=fieldOptions(fd),i=list.indexOf(current),delta=e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='Tab'&&e.shiftKey?-1:1;
+    if(list.length)navFocus(i<0?fieldDefault(fd):list[(i+delta+list.length)%list.length]);return;
+  }
+  if(fd&&(c==='KeyX'||c==='KeyZ'||((c==='Enter'||c==='Space')&&!e.repeat))){
+    e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const list=fieldOptions(fd);
+    if(c==='KeyZ'){const close=list.find(b=>b.id==='dialogue-close');if(close)click(close);}
+    else click(list.includes(current)?current:fieldDefault(fd));return;
+  }
   if(n&&dirs.includes(e.key)){if(navStep(n,e.key)){e.preventDefault();e.stopImmediatePropagation();return;}}
   if(n&&(c==='KeyX'||((c==='Enter'||c==='Space')&&(!useful(current)||n.contains(current)||current===doc.body)))){
     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){const list=navChoices(n);click(list.includes(current)?current:autoNav(n));}return;
