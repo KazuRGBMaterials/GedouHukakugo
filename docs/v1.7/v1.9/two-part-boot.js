@@ -6240,10 +6240,11 @@ function startWordlessOpening(){
  // Attach this short, chronological bridge to the existing first Awakening row rather than
  // inserting events, so all save positions, editor coordinates and the later ale recall remain intact.
  let awakeningBridgeVisit=null;
+ const awakeningBridgeCopy='あの日から、吏理は眠り続けた。';
  const awakeningBridgeCards=[
-  ['17a','コールドスリープ中の吏理と幼いレイン','あの日から、吏理は眠り続けた。',3600],
-  ['18-field-survey-hats','父娘が遺跡でM-AGEを発掘する','幾年か後。遺跡にて。',3400],
-  ['19','レインと吏理の生命維持槽、M-AGEの研究槽','M-AGEの細胞を、吏理の身体へ。',3600]
+  ['17a','コールドスリープ中の吏理と幼いレイン',3600],
+  ['18-field-survey-hats','父娘が遺跡でM-AGEを発掘する',3400],
+  ['19','レインと吏理の生命維持槽、M-AGEの研究槽',3600]
  ];
  function awakeningBridge(){
   const visit=awakeningBridgeVisit=state;
@@ -6252,20 +6253,22 @@ function startWordlessOpening(){
   const pictures=awakeningBridgeCards.map(([id,alt])=>{const picture=new Image();picture.alt=alt;picture.decoding='async';picture.src=altAsset(id);return picture;});
   let card=0,serial=0;
   const finish=()=>{if(!stillHere())return;clearTimeout(directionTimer);serial++;show();};
+  panel('<div class="row"><label>01　覚醒</label><small id="awakening-bridge-count">1 / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
+  $('say').textContent=awakeningBridgeCopy;$('say').style.whiteSpace='pre-wrap';
   const paint=()=>{
    if(!stillHere())return;
    clearTimeout(directionTimer);const token=++serial,valid=()=>stillHere()&&serial===token;
-   const [id,alt,copy,hold]=awakeningBridgeCards[card],picture=pictures[card];
+   const [id,alt,hold]=awakeningBridgeCards[card],picture=pictures[card];
    const shot=document.createElement('div');shot.className='scene';shot.dataset.awakeningBridge=String(card+1);shot.style.background='#0b1019';
    picture.style.objectFit='contain';shot.append(picture);stage.replaceChildren(shot);
    const status=document.createElement('span');status.className='scene-asset-status';status.textContent='画像を読み込み中…';
    if(!picture.complete||!picture.naturalWidth)shot.append(status);
-   panel('<div class="row"><label>01　覚醒</label><small>'+(card+1)+' / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
-   $('say').textContent=copy;$('say').style.whiteSpace='pre-wrap';
+   $('awakening-bridge-count').textContent=(card+1)+' / '+awakeningBridgeCards.length;
    const nav=$('nav'),step=delta=>{if(!valid())return;clearTimeout(directionTimer);if(card+delta>=awakeningBridgeCards.length)finish();else if(card+delta>=0){card+=delta;paint();}};
+   nav.replaceChildren();
    if(card)nav.append(btn('前へ',()=>step(-1)));
    nav.append(btn('次へ　›',()=>step(1),true),compactSceneSkip(btn('SKIP',finish),'覚醒前の演出をスキップ'));
-   // Each caption remains for its allotted reading time once the art is ready.
+   // Keep the single caption mounted; only cycle through the three illustrations.
    // Do not auto-advance a background tab; a visible return starts a fresh hold.
    const schedule=()=>{
     if(!valid())return;
