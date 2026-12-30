@@ -3351,6 +3351,7 @@ function save(){
  try{$('save').textContent=gate.save(localStorage,state)?'端末に保存済み':'保存不可'}catch{$('save').textContent='保存不可'}
 }
 function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
+function compactSceneSkip(button,label='演出をスキップ'){button.textContent='SKIP';button.setAttribute('aria-label',label);button.title=label;Object.assign(button.style,{minWidth:'48px',width:'auto',maxWidth:'70px',minHeight:'32px',height:'32px',padding:'3px 9px',font:'700 11px/1 system-ui,sans-serif',flex:'0 0 auto',display:'block',marginInlineStart:'auto',alignSelf:'flex-end'});return button;}
 // Coordinates in the uncropped illustration, measured in its preview space.
 const faces={
  メイジ:['party',960,190,61,100,'#ef9364'],
@@ -4050,7 +4051,7 @@ function startWordlessOpening(){
  clearTimeout(councilOpeningTimer);councilOpeningArmed=false;
  clear('opening-montage');
  panel('<div class="row" id="nav"></div>');
- $('nav').append(btn('オープニングをスキップ',()=>silentOpening.finish()));
+ $('nav').append(compactSceneSkip(btn('SKIP',()=>silentOpening.finish()),'オープニングをスキップ'));
  // No dialogue or narration during the montage, and no intermediate save index.
  silentOpening.play(()=>{
   state.c=1;state.i=0;state.point=0;show();
@@ -4071,7 +4072,7 @@ function startWordlessOpening(){
   panel('<div class="row" id="nav"></div>');
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;stopAltPlayback();if(mode==='opening-montage')next();};
-  $('nav').append(btn('オープニングをスキップ',finish,true));
+  $('nav').append(compactSceneSkip(btn('SKIP',finish,true),'オープニングをスキップ'));
   altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.muted=!audible;if(audible)altAudio.play().catch(()=>{});
   altTimer=setTimeout(finish,19000);
  }
@@ -4118,7 +4119,7 @@ function applyDirection(l,say,name,nav){
  let finished=false,skip;
  function end(){if(finished||epoch!==directionEpoch)return;finished=true;clearTimeout(directionTimer);say.textContent=text;nav.inert=false;nav.removeAttribute('aria-busy');skip?.remove();}
  nav.inert=true;nav.setAttribute('aria-busy','true');
- skip=btn('演出をスキップ',end);skip.id='direction-skip';nav.after(skip);
+ skip=compactSceneSkip(btn('SKIP',end));skip.id='direction-skip';nav.after(skip);
  const later=(fn,ms)=>{directionTimer=setTimeout(()=>{if(epoch===directionEpoch&&!finished)fn()},ms)};
  if(!d.visualOnly)say.textContent='';
  function after(){if(d.after)later(end,d.after);else end();}
@@ -4245,7 +4246,7 @@ function show(){
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
  }
  if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=true;}
- if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else name.textContent='SCENE CHANGE';if(!earthOpening&&!shelterOpening)cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
+ if(a==='時系列'){if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}else{name.textContent='';name.hidden=true;}if(!earthOpening&&!shelterOpening)cover.innerHTML='<h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6">'+b+'</h1>';say.style.textAlign='center';say.style.letterSpacing='.06em';}
  if(kind==='?'){
  name.textContent='選択';say.textContent=params[0]
  const firstDocument=state.c===0&&params.length===5&&[params[1],params[3]].includes('ノア')&&[params[1],params[3]].includes('バベル');
@@ -4299,8 +4300,8 @@ function show(){
    advance.disabled=false;skipPan.remove();
    if(skip)advance.focus({preventScroll:true});
   };
-  const skipPan=btn('演出をスキップ',()=>{clearTimeout(panTimer);finish(true);});
-  nav.insertBefore(skipPan,advance);
+  const skipPan=compactSceneSkip(btn('SKIP',()=>{clearTimeout(panTimer);finish(true);}));
+  nav.append(skipPan);
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
  if(state.c===4&&line===gunDrawLine){advance.disabled=true;setTimeout(()=>{advance.disabled=false},DRAW_GUN_MS); }

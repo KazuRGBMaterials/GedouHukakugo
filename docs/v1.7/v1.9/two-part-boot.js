@@ -4693,6 +4693,7 @@ function save(){
  }catch{$('save').textContent='保存不可'}
 }
 function btn(text,fn,gold=false){const b=document.createElement('button');b.textContent=text;if(gold)b.className='gold';b.onclick=()=>{note(330,.08);fn()};return b}
+function compactSceneSkip(button,label='演出をスキップ'){button.textContent='SKIP';button.setAttribute('aria-label',label);button.title=label;Object.assign(button.style,{minWidth:'48px',width:'auto',maxWidth:'70px',minHeight:'32px',height:'32px',padding:'3px 9px',font:'700 11px/1 system-ui,sans-serif',flex:'0 0 auto',display:'block',marginInlineStart:'auto',alignSelf:'flex-end'});return button;}
 function archiveEntry(id=''){const b=btn('蔵書室へ寄る',async()=>{b.disabled=true;try{const m=await import(new URL('./archive-subevent.js?v=1',location.href).href);if(b.isConnected)m.openArchive({returnFocus:b});}catch(error){console.warn('Archive',error);b.textContent='蔵書室（再試行）';}finally{b.disabled=false;}});if(id)b.id=id;return b;}
 
 // Coordinates in the uncropped illustration, measured in its preview space.
@@ -6158,7 +6159,7 @@ function startWordlessOpening(){
  clearTimeout(councilOpeningTimer);councilOpeningArmed=false;
  clear('opening-montage');
  panel('<div class="row" id="nav"></div>');
- $('nav').append(btn('オープニングをスキップ',()=>silentOpening.finish()));
+ $('nav').append(compactSceneSkip(btn('SKIP',()=>silentOpening.finish()),'オープニングをスキップ'));
  // No dialogue or narration during the montage, and no intermediate save index.
  silentOpening.play(()=>{
   state.c=1;state.i=0;state.point=0;show();
@@ -6189,7 +6190,7 @@ function startWordlessOpening(){
   panel('<div class="row" id="nav"></div>');
   let finished=false,scene=0;
   const finish=()=>{if(finished)return;finished=true;stopAltPlayback();if(mode==='opening-montage')next();};
-  $('nav').append(btn('オープニングをスキップ',finish,true));
+  $('nav').append(compactSceneSkip(btn('SKIP',finish,true),'オープニングをスキップ'));
   altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.muted=!audible;if(audible)altAudio.play().catch(()=>{});
   const cuts=[4700,4700,4700,4900];
   function frame(){
@@ -6323,7 +6324,7 @@ function applyDirection(l,say,name,nav){
  let finished=false,skip;
  function end(){if(finished||epoch!==directionEpoch)return;finished=true;clearTimeout(directionTimer);say.textContent=text;nav.inert=false;nav.removeAttribute('aria-busy');skip?.remove();}
  nav.inert=true;nav.setAttribute('aria-busy','true');
- skip=btn('演出をスキップ',end);skip.id='direction-skip';nav.after(skip);
+ skip=compactSceneSkip(btn('SKIP',end));skip.id='direction-skip';nav.after(skip);
  const later=(fn,ms)=>{directionTimer=setTimeout(()=>{if(epoch===directionEpoch&&!finished)fn()},ms)};
  if(!d.visualOnly)say.textContent='';
  function after(){if(d.after)later(end,d.after);else end();}
@@ -6678,10 +6679,10 @@ function show(){
  if(reordered&&state.c===4&&l===storyBeats.rozaEnd){stage.replaceChildren();name.hidden=false;}
  if(a==='時系列'){
   if(earthOpening&&b.startsWith('第六案件 議題:')){name.textContent='';name.hidden=true;$('line').dataset.prologueAgenda='';}
-  else name.textContent='SCENE CHANGE';
+  else{name.textContent='';name.hidden=true;}
   const sceneLabel=(b||'').replace(/\s*／\s*/g,'／\n');
   if(sceneLabel!==b){say.textContent=sceneLabel;say.style.whiteSpace='pre-line';}
-  if(!earthOpening&&!shelterOpening){cover.innerHTML='<strong>SCENE CHANGE</strong><h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6;white-space:pre-line"></h1>';cover.querySelector('h1').textContent=sceneLabel;}
+  if(!earthOpening&&!shelterOpening){cover.innerHTML='<h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6;white-space:pre-line"></h1>';cover.querySelector('h1').textContent=sceneLabel;}
   say.style.textAlign='center';say.style.letterSpacing='.06em';
  }
  if(kind==='?'){
@@ -6768,8 +6769,8 @@ function show(){
    advance.disabled=false;skipPan.remove();
    if(skip)advance.focus({preventScroll:true});
   };
-  const skipPan=btn('演出をスキップ',()=>{clearTimeout(panTimer);finish(true);});
-  nav.insertBefore(skipPan,advance);
+  const skipPan=compactSceneSkip(btn('SKIP',()=>{clearTimeout(panTimer);finish(true);}));
+  nav.append(skipPan);
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
  if(state.c===10&&Object.hasOwn(PATZE_ANIM_MS,patzeEndBeat(state.c,state.i))&&!puppetMotion.matches)advance.disabled=true;
@@ -7185,7 +7186,7 @@ function showMageExtinctionMovie(){
  const status=document.createElement('span');status.setAttribute('role','status');status.textContent='映像を読み込み中…';status.style.cssText='position:absolute;inset:auto 0 12px;text-align:center;color:#e6e6e6;text-shadow:0 2px 5px #000;pointer-events:none';
  const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:12px;align-items:center';
  const replay=document.createElement('button');replay.type='button';replay.textContent='映像を再生';replay.style.minHeight='44px';replay.hidden=true;
- const skip=document.createElement('button');skip.type='button';skip.textContent='演出をスキップ';skip.style.minHeight='44px';
+ const skip=compactSceneSkip(document.createElement('button'));skip.type='button';
  const path=new URL('./story-assets/algenon-surrender-extinction-1230.mp4',location.href).href;
  let done=false,watchdog=0,lastTime=0;
  const cleanup=()=>{if(done)return;done=true;clearTimeout(watchdog);video.pause();video.removeAttribute('src');video.load();overlay.remove();window.removeEventListener('pagehide',cleanup);if(defeatMovieCleanup===cleanup)defeatMovieCleanup=null;};
