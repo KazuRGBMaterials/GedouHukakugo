@@ -3790,11 +3790,12 @@ function selectBattleCutins(hits,processed,tick){
  return [...selected.values()].filter(entry=>!(practice?.character?.graphics&&entry.side==='player'));
 }
 const originalImages=new Map(),cutinSheets=new Map();
-let harvestArt=null,harvestMotionArt=null,cyborgRushArt=null;
+let harvestArt=null,harvestMotionArt=null,cyborgRushArt=null,cyborgTauntArt=null;
 const cyborgVictimArts=new Map();
 function warmCyborgRushArt(){
  if(!cyborgLesson||cyborgRushArt)return;
  cyborgRushArt=new Image();cyborgRushArt.decoding="async";cyborgRushArt.src=new URL("./story-assets/cyborg-armored-rush-1231.webp",location.href).href;
+ cyborgTauntArt=new Image();cyborgTauntArt.decoding="async";cyborgTauntArt.src=new URL("./story-assets/cyborg-taunt-1231.webp",location.href).href;
  for(const [name,file] of [["メイジ","cyborg-victim-mage-1231.webp"],["レイン","cyborg-victim-rain-1231.webp"]]){
   const image=new Image();image.decoding="async";image.src=new URL("./story-assets/"+file,location.href).href;cyborgVictimArts.set(name,image);
  }
@@ -4943,7 +4944,7 @@ function presentBattleTick(processed,done){
    const count=document.createElement("span"),point=document.createElement("b");count.className="cyborg-rush-count";point.className="cyborg-rush-number";
    count.textContent="0 / "+CYBORG_RUSH_STRIKES+" HIT";stage.append(quote,title,victim,animated,spark,count,point);display(stage);
    const victimImage=cyborgVictimArts.get(targetName);
-   await Promise.all([cyborgRushArt,victimImage].filter(im=>im&&!readyImage(im)).map(im=>im.decode().catch(()=>{})));
+   await Promise.all([cyborgRushArt,victimImage,cyborgTauntArt].filter(im=>im&&!readyImage(im)).map(im=>im.decode().catch(()=>{})));
    if(!valid())return;
    const victimReady=readyImage(victimImage)&&victimImage.naturalWidth===1280&&victimImage.naturalHeight===768;
    const victimCtx=victimCanvas.getContext("2d");victimCtx.imageSmoothingEnabled=true;victimCtx.imageSmoothingQuality="high";
@@ -4970,11 +4971,27 @@ function presentBattleTick(processed,done){
      motion.drawImage(cyborgRushArt,pose%4*320,Math.floor(pose/4)*384,320,384,0,0,320,384);motion.restore();
      stage.dataset.pose=String(pose);animated.style.setProperty("--rush-lean",`${reduced?0:dir*lean}px`);
    };
+   const drawTaunt=pose=>{
+     if(!readyImage(cyborgTauntArt)||cyborgTauntArt.naturalWidth!==640||cyborgTauntArt.naturalHeight!==768)return false;
+     motion.clearRect(0,0,320,384);motion.save();if(right){motion.translate(320,0);motion.scale(-1,1);}
+     motion.drawImage(cyborgTauntArt,pose%2*320,Math.floor(pose/2)*384,320,384,0,0,320,384);motion.restore();
+     animated.style.setProperty("--rush-lean","0px");stage.dataset.tauntPose=String(pose);return true;
+   };
+   const triumph=series.every(h=>cyborgVictimMode(h)==="hit")&&series.some(h=>h.damage>0);
    const combos=[[1,2,3],[4,5,3],[1,2,0],[4,5,3],[6,7,0],[1,2,3],[4,5,0],[1,2,3],[4,5,0],[6,7,3]];
    let i=0,total=0;
    const stroke=()=>{
      const hit=series[i];
-     if(!hit){stage.dataset.done="true";draw(0);const mode=cyborgVictimMode(series.at(-1));drawVictim(mode,mode==="guard"?7:3);count.textContent=series.length+" HIT";point.textContent="合計 "+total;later(show,440);return;}
+     if(!hit){
+       stage.dataset.done="true";draw(0);const mode=cyborgVictimMode(series.at(-1));
+       drawVictim(mode,mode==="guard"?7:3);count.textContent=series.length+" HIT";point.textContent="合計 "+total;
+       if(triumph&&drawTaunt(reduced?3:0)){
+         stage.dataset.triumph="true";
+         if(reduced){later(show,650);return;}
+         later(()=>{drawTaunt(1);later(()=>{drawTaunt(2);later(()=>{drawTaunt(3);later(show,400);},130);},130);},120);return;
+       }
+       later(show,440);return;
+     }
      const final=i===series.length-1,[wind,impact,recoil]=combos[i%combos.length],mode=cyborgVictimMode(hit),guarded=mode==="guard";
      draw(wind,-5);drawVictim(mode,guarded?5:(i===0?0:3));
      later(()=>{
