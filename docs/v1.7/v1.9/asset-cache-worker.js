@@ -39,6 +39,8 @@ self.addEventListener('fetch',event=>{
   const ref=parseOffline(new URL(request.referrer||base));
   if(ref){if(url.origin!==new URL(base).origin||!url.pathname.startsWith(repoRoot)){event.respondWith(new Response('Offline mode: network unavailable',{status:503}));return;}
    const path=url.pathname.slice(repoRoot.length);if(request.mode==='navigate'){event.respondWith(Response.redirect(new URL('__offline__/'+ref.id+'/'+path+url.search,base),302));return;}event.respondWith(offlineResponse(request,{id:ref.id,path}));return;}
+  // Explicit offline pack download must retrieve current server bytes, not the old media catalog.
+  if(url.searchParams.has('offline-sha'))return;
   // Online pages continue the existing MEDIA-only cache; no changes to their navigation.
   if(request.method!=='GET'||url.origin!==new URL(base).origin)return;
   if(request.mode==='navigate'){
