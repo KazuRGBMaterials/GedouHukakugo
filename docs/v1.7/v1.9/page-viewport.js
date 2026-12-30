@@ -41,7 +41,7 @@ const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const visible=e=>e&&e.isConnected&&e.getClientRects().length&&!e.disabled&&getComputedStyle(e).visibility!=='hidden';
 const outer=()=>{try{if(window.parent!==window&&window.parent.GedouPageViewport?.version===2)return window.parent.GedouPageViewport}catch{}return null};
 const read=()=>{try{return sessionStorage.getItem(keyName)||'off'}catch{return 'off'}};
-let intent=read(),pending=false,wasNative=false,leaving=false,revive=intent==='native',button=null,fieldReturn=null,modalObserver=null,scheduled=false;
+let intent=read(),pending=false,wasNative=false,leaving=false,revive=intent==='native',button=null,fieldReturn=null,modalObserver=null,scheduled=false,lastMode=null,fitRequested=false,fitTimer=0;
 if(intent!=='native'&&intent!=='viewport')intent='off';
 function persist(mode){intent=mode;try{sessionStorage.setItem(keyName,mode)}catch{}}
 function state(){const parent=outer();return parent?parent.state():{active:intent!=='off'||!!native(),native:!!native()}}
@@ -52,16 +52,37 @@ function label(b,active){const text=active?'全画面を戻す':'全画面',span
 }
 function sync(){
   const {active,native:nativeActive}=state();
+  const mode=active?(nativeActive?'native':'viewport'):'off',previousMode=lastMode;lastMode=mode;
   root.classList.toggle('gedou-page-expanded',active);
-  root.dataset.gedouFullscreenState=active?(nativeActive?'native':'viewport'):'off';
+  root.dataset.gedouFullscreenState=mode;
   if(document.querySelector('[data-full-fit]'))root.classList.toggle('fit-expanded',active);
   const battle=document.getElementById('battle-main');if(battle)battle.classList.toggle('battle-expanded',active);
   const app=root.dataset.gameLock==='field'?document.getElementById('app'):null;
   if(app){app.classList.toggle('game-expanded',active);if(fieldReturn)fieldReturn.hidden=!active}
   for(const b of document.querySelectorAll(controls))label(b,active);
   for(const frame of document.querySelectorAll('iframe'))try{const controller=frame.contentWindow.GedouPageViewport;if(controller?.version===2)controller.sync()}catch{}
+  if(previousMode!==mode&&(active||previousMode&&previousMode!=='off'))refreshLayout(true);
 }
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync()})}
+// An inherited fullscreen preference may arrive before the story/yard/field
+// has measured its visible viewport. Refit after the new mode has laid out
+// and once after Safari's toolbar/visualViewport settles. Existing resize
+// handlers remain the sole owners of the measured viewport and canvas sizes.
+function performRefit(){
+  if(leaving||!document.body)return;
+  sync();
+  // Flush the just-applied classes before the game's resize handlers measure.
+  document.body.getBoundingClientRect();
+  window.dispatchEvent(new Event('resize'));
+}
+function refreshLayout(force=false){
+  if(!document.body||leaving||!force&&!state().active)return;
+  if(!fitRequested){
+    fitRequested=true;requestAnimationFrame(()=>{fitRequested=false;performRefit()});
+  }
+  clearTimeout(fitTimer);fitTimer=setTimeout(()=>{fitTimer=0;requestAnimationFrame(performRefit)},240);
+}
+
 function canRequest(){return !!(root.requestFullscreen||root.webkitRequestFullscreen)&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)}
 async function enterNative(){
   if(pending||!canRequest()||native())return;
@@ -119,9 +140,25 @@ function setup(){
     }
     sync();
   };
-  modalObserver=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.matches?.('dialog')||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('dialog[open],iframe')||n.querySelector?.('dialog[open],iframe')))))updateModals()});
-  modalObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-  updateModals();schedule();requestAnimationFrame(sync);
+  modalObserver=new MutationObserver(records=>{
+    let modalChange=false,sceneChange=false;
+    for(const r of records){
+      if(r.type==='attributes'){
+        if(r.attributeName==='open'&&r.target.matches?.('dialog'))modalChange=true;
+        if(r.attributeName==='data-story-mode'&&r.target===document.body||r.attributeName==='hidden'&&r.target.matches?.('body>main,#game,#play,#setup,#battle-main,#host iframe'))sceneChange=true;
+      }else{
+        for(const n of [...r.addedNodes,...r.removedNodes]){
+          if(n.nodeType!==1)continue;
+          if(n.matches?.('dialog[open]')||n.querySelector?.('dialog[open]'))modalChange=true;
+          if(n.matches?.('iframe')||n.querySelector?.('iframe'))sceneChange=true;
+        }
+      }
+    }
+    if(modalChange)updateModals();
+    if(sceneChange){schedule();refreshLayout()}
+  });
+  modalObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','data-story-mode']});
+  updateModals();schedule();refreshLayout();requestAnimationFrame(sync);
 }
 // Capture before old per-feature click handlers, so one tap never toggles
 // twice and cannot accidentally request native fullscreen on a child iframe.
@@ -143,7 +180,11 @@ function key(e){
   }else if(e.isTrusted&&!e.repeat)restoreNative();
 }
 document.addEventListener('keydown',key,true);
-document.addEventListener('load',e=>{if(e.target?.tagName==='IFRAME')schedule()},true);
+document.addEventListener('load',e=>{if(e.target?.tagName==='IFRAME'){schedule();refreshLayout();try{e.target.contentWindow.GedouPageViewport?.refreshLayout?.()}catch{}}},true);
+window.addEventListener('load',()=>refreshLayout(),{once:true});
+window.addEventListener('resize',e=>{if(e.isTrusted)refreshLayout()},{passive:true});
+window.addEventListener('orientationchange',()=>refreshLayout(),{passive:true});
+window.visualViewport?.addEventListener('resize',()=>refreshLayout(),{passive:true});
 for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
   if(!outer()){
     const now=!!native();
@@ -161,7 +202,10 @@ for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventL
 try{window.navigation?.addEventListener('navigate',e=>{if(!e.destination?.sameDocument){leaving=true;setTimeout(()=>{if(!document.hidden)leaving=false},1500)}})}catch{}
 window.addEventListener('beforeunload',()=>{leaving=true});
 window.addEventListener('pagehide',()=>{leaving=true});
-window.addEventListener('pageshow',()=>{leaving=false;if(!outer()){intent=read();revive=intent==='native'&&!native();if(native())wasNative=true}sync();schedule()});
-window.GedouPageViewport={version:2,toggle,sync,state,restoreNative};
+window.addEventListener('pageshow',()=>{leaving=false;if(!outer()){intent=read();revive=intent==='native'&&!native();if(native())wasNative=true}sync();schedule();refreshLayout()});
+window.GedouPageViewport={version:2,toggle,sync,state,restoreNative,refreshLayout};
+// A defer script can apply the saved mode before later game boot scripts run.
+// The DOM-ready/iframe-ready passes then catch any legacy class writes.
+if(document.body)sync();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
