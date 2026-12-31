@@ -4997,7 +4997,11 @@ function faceOf(who){
  const request={key};view.request=request;
  if(box.firstElementChild?.alt!==label)box.hidden=true;
  const prepared=assigned?null:council?.preparePortrait(who);
- const pic=spec?makeFaceImage(spec,label,comedyRozaFace||currentRozaFace?artworkImage(comedyRozaFace??currentRozaFace):prepared?.status==='ready'?prepared.image:null):document.createElement('img');
+ // Reuse decoded art only for the selected source. A high-priority face must
+ // not inherit the old atlas image while receiving the new portrait crop.
+ const warmRoza=comedyRozaFace??currentRozaFace;
+ const matchedImage=whiteRozaFace===spec||warmRoza?.src===spec.src?artworkImage(spec):prepared?.status==='ready'&&prepared.image?.src===spec.src?prepared.image:null;
+ const pic=makeFaceImage(spec,label,matchedImage);
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
   if(view.request!==request||!box.isConnected)return;
