@@ -1,5 +1,5 @@
 import './field-profile.js?v=2';
-import './mage-progression.js?v=versusvariants0101';
+import './mage-progression.js?v=shakukousen0101';
 import {sharedSkills} from './versus-story-skills.js?v=versusvariants0101';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;

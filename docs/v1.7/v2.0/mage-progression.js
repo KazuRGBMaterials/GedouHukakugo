@@ -10,7 +10,7 @@
  const strength=(name,v,canonical=false)=>{const raw=valid(name,v)==='burn'?20:valid(name,v)==='final'?46:1;return canonical?raw:Math.sqrt(raw);};
  const fieldAllows=(name,v,id)=>valid(name,v)!=='early'||['jump','punch','low','kick'].includes(id);
  const fieldAllowsVariant=(name,v,id)=>fieldAllows(name,v,id)&&!(valid(name,v)==='middle'&&id==='beam');
- const fieldName=(name,v,id)=>name==='メイジ'&&['late','burn'].includes(valid(name,v))&&id==='beam'?'灼紅砲・収束':null;
+ const fieldName=(name,v,id)=>name==='メイジ'&&['late','burn'].includes(valid(name,v))&&id==='beam'?'灼紅閃':null;
  const basic=new Set(['quick','heavy','move','climb','guard','dodge','wait']);
  const defensiveInterrupts=new Set(['move','guard','dodge']);
  root.GedouMageProgression=Object.freeze({

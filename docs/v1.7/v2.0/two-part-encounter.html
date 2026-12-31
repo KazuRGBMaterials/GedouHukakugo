@@ -11,7 +11,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
-  <script src="../../v2.0/mage-progression.js?v=versusvariants0101"></script>
+  <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
@@ -1901,7 +1901,7 @@ function characterCommand(name,id,base,side){
  return d;
 }
 const moveNames={
- メイジ:{magePierce:'灼紅砲・収束',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
+ メイジ:{magePierce:'灼紅閃',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'居合い',jumpSlash:'落月斬'},
  那由多:{quick:'ビンタ',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
@@ -2485,7 +2485,7 @@ const advanceBattle = withWaitHealthRecovery(advanceCoreBattle, {
 });
 
 const el = id => document.getElementById(id);
-const labels = { magePierce:"収束", climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
+const labels = { magePierce:"灼閃", climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
 const colorNames = { yellow: "黄", blue: "青", red: "赤" };
 const windups = { magePierce:"熱量収束中", quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
 const bridge=parent.shakudo;
@@ -3893,9 +3893,9 @@ const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nay
 const mageWearArt=new Map();
 function mageWearLevel(score){return Math.min(4,Math.max(0,Math.ceil((Number(score)||0)/4)));}
 function loadMageWearSheet(key){
- if(!["standing","charge","rush","fire"].includes(key))return Promise.reject(Error("unknown Mage cut-in"));
+ if(!["standing","charge","rush","fire","magePierce"].includes(key))return Promise.reject(Error("unknown Mage cut-in"));
  if(mageWearArt.has(key))return mageWearArt.get(key);
- const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),45000);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL("./mage-wear-1226/"+key+".webp",location.href).href;});
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),45000);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL(key==="magePierce"?"./story-assets/mage-shakukousen-wear0101.webp":"./mage-wear-1226/"+key+".webp",location.href).href;});
  mageWearArt.set(key,p);p.catch(()=>mageWearArt.delete(key));return p;
 }
 function cropMageWear(im,level,key){
@@ -3905,7 +3905,11 @@ function cropMageWear(im,level,key){
  c.dataset.mageWearLevel=String(level);c.setAttribute("role","img");c.setAttribute("aria-label","メイジ "+key+" 損傷段階 "+level);return c;
 }
 async function mageCutinAsset(name,key){
- if(name==='メイジ'&&key==='magePierce')return loadMagePierceArt();
+ if(name==='メイジ'&&key==='magePierce'){
+  const level=finalDuel?mageWearLevel(battle.grid?.finalWear?.score):0;
+  if(level){try{return cropMageWear(await loadMageWearSheet("magePierce"),level,"灼紅閃");}catch(e){console.warn(e);}}
+  return loadMagePierceArt();
+ }
  if(name==="那由多"&&key==="standing"&&bridge.nayutaKanzashi===false){const art=await loadDetailedSpec(detailedCutinSpec(name),name);if(art)return art;throw Error("那由多・かんざし前の立ち絵を読み込めません");}
  const level=finalDuel&&name==="メイジ"?mageWearLevel(battle.grid?.finalWear?.score):0;
  if(level&&["standing","charge","rush","fire"].includes(key)){
@@ -3936,7 +3940,7 @@ function loadMageStanceArt(stance){
 let magePierceArt=null;
 function loadMagePierceArt(){
  if(magePierceArt)return magePierceArt;
- const p=new Promise((resolve,reject)=>{const im=new Image();im.alt="灼紅砲・収束";im.decoding="async";const timeout=setTimeout(()=>reject(Error("収束砲画像の読み込み時間切れ")),12000);im.onload=()=>{clearTimeout(timeout);resolve(im)};im.onerror=()=>{clearTimeout(timeout);reject(Error("収束砲画像の読み込み失敗"))};im.src=new URL("./story-assets/mage-pierce-1231.jpg",location.href).href;});
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.alt="灼紅閃";im.decoding="async";const timeout=setTimeout(()=>reject(Error("灼紅閃画像の読み込み時間切れ")),12000);im.onload=()=>{clearTimeout(timeout);resolve(im)};im.onerror=()=>{clearTimeout(timeout);reject(Error("灼紅閃画像の読み込み失敗"))};im.src=new URL("./story-assets/mage-shakukousen0101.webp",location.href).href;});
  magePierceArt=p;p.catch(()=>{if(magePierceArt===p)magePierceArt=null});return p;
 }
 function preloadCutinArt(){
@@ -4006,6 +4010,7 @@ function prepareFinaleAssets(retry=false){
  if(finalDuel){
   warmTimelineMontage(retry);
   for(const key of ["standing","charge","rush","fire"])track("wear:"+key,()=>loadMageWearSheet(key));
+  if(magePierceEnabled("メイジ","player")){track("wear:magePierce",()=>loadMageWearSheet("magePierce"));track("cutin:メイジ:magePierce",()=>loadMagePierceArt());}
   for(const path of new Set([ALGENON_FINAL_ART,ALGENON_SPEECH_ART,ALGENON_RUSH_ATLAS,ALGENON_MAGE_TRANSITIONS,...ALGENON_RUSH_ASSETS,"./story-assets/algenon-final-bite-balanced-1227.webp?v=1227"]))warm(path);
   for(const path of ["../v1.6.54/sprite-art/active-chibi-mage.webp","../v1.6.54/sprite-art/mage-field-idle-walk.webp","../v1.6.54/sprite-art/active-chibi-victory-mage.webp","../v1.6.52/sprite-art/mage-redrawn-stand.webp","../v1.6.52/sprite-art/mage-redrawn-actions.webp","../v1.6.52/sprite-art/algernon-redrawn-stand.webp","../v1.6.52/sprite-art/algernon-redrawn-actions.webp"])warm(path);
   warmMemorySpec(detailedCutinSpec("メイジ"),retry);
@@ -6627,7 +6632,7 @@ const { chooseHellorAction }=use("battle/hellor-ai.js");
 const { ENEMY_TACTICS, chooseEnemyTactic }=use("battle/grid-tactics.js");
 
 const COMMANDS = Object.freeze({
-  magePierce:{id:"magePierce",name:"灼紅砲・収束",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
+  magePierce:{id:"magePierce",name:"灼紅閃",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
   stanceAttack:{name:"攻の構え",tc:1,impact:1,sc:1,level:0},
   stanceNeutral:{name:"中の構え",tc:1,impact:1,sc:1,level:0},
   stanceGuard:{name:"守の構え",tc:1,impact:1,sc:1,level:0},
