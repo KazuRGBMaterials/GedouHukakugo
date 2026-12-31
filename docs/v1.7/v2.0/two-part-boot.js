@@ -6976,7 +6976,7 @@ function paintExecutivesAftermath(t){
   ctx.imageSmoothingEnabled=true;
   const alive=executiveAftermathCast.slice(beat.index).sort((a,b)=>a.y-b.y);
   for(const member of alive){const current=member===active;if(current&&beat.explode&&burst>=170)continue;
-   ctx.fillStyle='rgba(13,8,15,.30)';ctx.beginPath();ctx.ellipse(member.x,member.y+1,member.h*.19,3,0,Math.PI*2);ctx.fill();drawExecutiveBody(member,age,current);
+   ctx.fillStyle='rgba(13,8,15,.30)';ctx.beginPath();ctx.ellipse(member.x,member.y+1,member.h*.19,3,0,0,Math.PI*2);ctx.fill();drawExecutiveBody(member,age,current);
   }
   drawAftermathMage(65,172,133);
   if(beat.explode&&burst>=0){if(!reduced)drawExecutiveBurst(active.x,active.y-active.h*.53,burst,active.h/105);if(reduced||burst<EXEC_BURST_MS)playExecutiveBlast(beat.index);}
