@@ -4576,23 +4576,58 @@ let ac,audible=readAudioPreference(),mode='',pos=61,dest=61,travel=null,night=fa
 const storyMusic=window.GedouStoryMusic?.createStoryMusic();
 const silentOpening=ririOpening?null:window.GedouOpeningMontage;
 let altTimer=0,altAudio=null,shortOPPlayed=false,accidentPlayed=false;
+// The missing-persons coda has no music. Continuous, non-tonal broadcast static
+// is scoped to this visit (including the final still), and follows the sound setting.
+let umiEndingVisit=null,umiNoiseSource=null,umiNoiseResume=null;
+const umiCodaActive=()=>!!(umiEndingVisit&&!umiEndingVisit.done&&umiEndingVisit.state===state);
+function stopUmiNoise(){
+ const src=umiNoiseSource;umiNoiseSource=null;
+ if(src){try{src.stop();}catch{}try{src.disconnect();}catch{}}
+}
+function syncUmiNoise(){
+ if(!umiCodaActive()||!audible||document.hidden){stopUmiNoise();return;}
+ if(umiNoiseSource)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac??=new C();
+  if(ac.state!=='running'){
+   if(umiNoiseResume)return;
+   const visit=umiEndingVisit;
+   umiNoiseResume=Promise.resolve(ac.resume()).then(()=>{umiNoiseResume=null;if(umiEndingVisit===visit&&ac.state==='running')syncUmiNoise();},()=>{umiNoiseResume=null;});
+   return;
+  }
+  const rate=ac.sampleRate,duration=4,length=Math.round(rate*duration),buffer=ac.createBuffer(1,length,rate),samples=buffer.getChannelData(0);
+  let seed=70831,low=0,previous=0;
+  for(let i=0;i<length;i++){
+   const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const n=seed/2147483648-1;low+=.16*(n-low);
+   const band=(n-low)*.64+(n-previous)*.13;previous=n;
+   // Irregular short bursts resemble a failing radio signal rather than a musical pulse.
+   const burst=.53+.28*Math.pow(Math.sin(Math.PI*(t*3+.18*Math.sin(t*6.1))),2)+.14*Math.pow(Math.sin(t*13.7),8);
+   const seam=Math.min(1,i/(rate*.012),(length-1-i)/(rate*.012));
+   samples[i]=band*burst*.31*seam;
+  }
+  const source=ac.createBufferSource();source.buffer=buffer;source.loop=true;
+  source.connect(ac.destination);source.start();umiNoiseSource=source;
+ }catch(error){console.warn('Umi coda static unavailable',error);}
+}
 function syncStoryAudio(){
  audible=readAudioPreference();$('sound').textContent=audible?'音 ON':'音 OFF';$('sound').title='音 ON/OFF (F9)';$('sound').setAttribute('aria-pressed',String(audible));if(!audible){stopFestivalFirework();stopInvasionCrash();stopOilPurchase();}
  {const selection=selectedMusic();gameDirector.music.select(selection,audible&&(!hundredThemeActive()||!hundredThemePaused)&&(!rozaJoinBattleActive()||!rozaJoinThemePaused));}
  if(mode==='opening-montage'){silentOpening?.sound(audible);if(altAudio){altAudio.muted=!audible;if(audible&&altAudio.paused&&!document.hidden)altAudio.play().catch(()=>{});else if(!audible)altAudio.pause();}}
   const movie=$('mage-extinction-video');if(movie)movie.muted=!audible;
-  updateRainMusic();
+  updateRainMusic();syncUmiNoise();
  }
 function unlockStoryAudio(){
  if(audible!==readAudioPreference())syncStoryAudio();
  if(!audible||document.hidden)return;
+ if(umiCodaActive()){syncUmiNoise();return;}
  try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){ac??=new Context();if(ac.state!=='running')ac.resume().then(()=>{if(rainMusicStarted)updateRainMusic();}).catch(()=>{});}}catch{}
  if(mode==='opening-montage'){silentOpening?.sound(true);if(altAudio?.paused){altAudio.muted=false;altAudio.play().catch(()=>{});}}
  else if(rainMusicStarted)startRainMusic();else storyMusic?.retry(true);
  if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();
 }
 
-function note(f,d=.14,time=0){if(audible&&ac?.state==='running')window.GedouStoryEffects.note(ac,ac.destination,f,d,time);}
+function note(f,d=.14,time=0){if(!umiCodaActive()&&audible&&ac?.state==='running')window.GedouStoryEffects.note(ac,ac.destination,f,d,time);}
 // One-shot generated impact/crash. No external audio dependency; respect sound toggle.
 // Original one-shot fireworks: rising whistle, rounded boom, then scattered crackles.
 const festivalFireworkLine='街路｜夜空に音が響いた。';
@@ -4650,8 +4685,8 @@ function storyAudioGesture(event){
  unlockStoryAudio();
 }
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,storyAudioGesture,{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
-window.addEventListener('pagehide',()=>{stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopUmiNoise();stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);altAudio?.pause();pauseRainTrack();}else{syncStoryAudio();if(isInvasionCrashScene())invasionCrash();oilPurchaseCue();if(altAudio&&audible)altAudio.play().catch(()=>{});}});
+window.addEventListener('pagehide',()=>{stopUmiNoise();stopFestivalFirework();stopInvasionCrash();stopOilPurchase();gameDirector.music.pause();silentOpening?.sound(false);pauseRainTrack();});
  window.addEventListener('storage',e=>{if(e.key===audioPreference||e.key===null)syncStoryAudio();});
 window.addEventListener('pageshow',()=>syncStoryAudio());
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -4794,7 +4829,7 @@ let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
 function patzeApproachField(){return mode==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜');}
-function selectedMusic(){if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};
+function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==='bad-ending')return badEndingWindEnabled?{cue:'badEndingWind',volume:.72}:{cue:null,volume:0};
  // Use the author's own humming melody, not a quotation from any other song.
  if(patzeApproachField()||mode==='dialogue'&&state?.c===10&&['smile','light'].includes(patzeEndBeat(10,state.i))||mode==='dialogue'&&state?.c===10&&patzeEndBeat(10,state.i)==='exhausted'&&patzeHummingStarted){
   const d=resolvedMedia('bgm');return {cue:d.bgm==='mute'||patzeHummingCut?null:'humming',volume:d.volume/100};
@@ -6907,9 +6942,8 @@ function paintKowloonLastStand(t){
  return true;
 }
 
-// Silent second-route coda: use the author's existing missing-persons motion study,
-// then hold the new illustration. No new dialogue, no change to timeline/save indices.
-let umiEndingVisit=null;
+// Second-route coda: missing-persons motion study followed by the still, with static only.
+// No new dialogue, no change to timeline/save indices.
 function playUmiEndingCoda(){
  if(umiEndingVisit?.state===state)return umiEndingVisit.done===false;
  const visit=umiEndingVisit={state,done:false};
@@ -6927,7 +6961,7 @@ function playUmiEndingCoda(){
  next.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2;';
  overlay.append(movie,picture,next);document.body.append(overlay);main.inert=true;
  let finalShown=false,closed=false,fallback;
- const finish=()=>{if(closed)return;closed=true;clearTimeout(fallback);movie.pause();movie.removeAttribute('src');movie.load();overlay.remove();main.inert=false;visit.done=true;if(state===visit.state)show();};
+ const finish=()=>{if(closed)return;closed=true;clearTimeout(fallback);movie.pause();movie.removeAttribute('src');movie.load();overlay.remove();main.inert=false;visit.done=true;stopUmiNoise();if(state===visit.state)show();};
  const reveal=()=>{if(finalShown||closed)return;finalShown=true;clearTimeout(fallback);movie.pause();movie.hidden=true;picture.style.opacity='1';next.hidden=false;next.focus();};
  next.addEventListener('click',finish,{once:true});
  movie.addEventListener('ended',reveal,{once:true});movie.addEventListener('error',reveal,{once:true});
