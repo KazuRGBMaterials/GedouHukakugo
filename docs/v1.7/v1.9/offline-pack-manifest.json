@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-eb373fd1-rainhildasplit0101",
+  "id": "v19-f19cb1cc-shrinenarr0101",
   "timelineRev": 82,
-  "source": "eb373fd12a8259a735464d635dab33a09b460bd1",
+  "source": "f19cb1cce7b41c5fd1bd971ad5f862399ecd11b1",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6421,8 +6421,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "1e4a5e1743407b7a5801ac5f7f510aedb64b6d5a",
-      "size": 682111
+      "sha": "fb2d1f1df6ead8ba18cd424a42b3be9a3ade04a7",
+      "size": 682153
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6436,13 +6436,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "a1d8bf70747ae44658539668532944c9cca69494",
-      "size": 14436
+      "sha": "74d4cc86a4a9f7470940ead35e899c0678b65700",
+      "size": 14432
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "eae4e7fb10b3ea885c3b5d67a5fad9722f112e67",
-      "size": 27930
+      "sha": "83f2321b77fcd1bd8d1f58e4aabbdcedabb83ab5",
+      "size": 27926
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
