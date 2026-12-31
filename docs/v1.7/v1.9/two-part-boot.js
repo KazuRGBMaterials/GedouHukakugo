@@ -7106,7 +7106,7 @@ function show(){
   if(rainRoute&&state.c===14&&playUmiEndingCoda())return;
   if(trialMode){trialEnd();return;}
   if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';chapterEndPanel({title:'私たちの世界',heading:'次章　日はまた昇る',label:'第二部　決戦を終えて'});$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
- if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
+ if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1><span lang="en">Thank you for playing.</span>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
   clear('end');cover.innerHTML='<strong>CHAPTER '+num(shown.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+shown.title+'</h1><span>'+shown.english+'</span>'
  const final=state.c===data.length-1
  if(final){state.complete=true;
