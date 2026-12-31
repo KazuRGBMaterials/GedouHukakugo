@@ -6895,12 +6895,12 @@ const KOWLOON_STRIKE_MS=1850;
 // dialogue gets a new right-facing Mage and an eight-frame metallic burst.
 const EXEC_DEFEAT_MS=2050,EXEC_BURST_START=760,EXEC_BURST_MS=1080;
 const executiveAftermathCast=Object.freeze([
- {name:'ギルバート',file:'recast-executive-01.webp',x:164,y:172,h:104,sfx:'31_explosion_metal.wav'},
- {name:'ピークス',file:'recast-executive-04.webp',x:251,y:172,h:106,sfx:'32_final_collision.wav'},
- {name:'グスタフ',file:'recast-martial-officer.webp',x:339,y:172,h:110,sfx:'30_explosion_heavy.wav'},
- {name:'六式',file:'recast-executive-02.webp',x:199,y:116,h:80,sfx:'31_explosion_metal.wav'},
- {name:'ヴェノム',file:'recast-executive-03.webp',x:278,y:116,h:82,sfx:'30_explosion_heavy.wav'},
- {name:'九龍',file:'recast-executive-05.webp',x:359,y:121,h:86,sfx:'32_final_collision.wav'}
+ {name:'ギルバート',file:'recast-executive-01.webp',x:143,y:172,h:94,sfx:'31_explosion_metal.wav'},
+ {name:'ピークス',file:'recast-executive-04.webp',x:190,y:172,h:94,sfx:'32_final_collision.wav'},
+ {name:'グスタフ',file:'recast-martial-officer.webp',x:237,y:172,h:99,sfx:'30_explosion_heavy.wav'},
+ {name:'六式',file:'recast-executive-02.webp',x:283,y:171,h:88,sfx:'31_explosion_metal.wav'},
+ {name:'ヴェノム',file:'recast-executive-03.webp',x:329,y:172,h:91,sfx:'30_explosion_heavy.wav'},
+ {name:'九龍',file:'recast-executive-05.webp',x:374,y:171,h:91,sfx:'32_final_collision.wav'}
 ]);
 const executiveAftermathImages=new Map(),executiveSoundBuffers=new Map();
 let executiveSoundEpoch=-1,executiveSoundSource=null;
