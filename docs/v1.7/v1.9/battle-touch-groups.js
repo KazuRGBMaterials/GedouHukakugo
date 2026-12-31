@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouBattleTouchGroups=api;})(globalThis,()=>{
 'use strict';
 const DEFINITIONS=Object.freeze([
- {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire'},
+ {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
  {key:'magnet',label:'磁力',down:'magnet',right:'repel'}
@@ -132,6 +132,7 @@ const ICONS={
  wait:'M5 4h14M5 20h14M7 4v4l5 4 5-4V4M7 20v-4l5-4 5 4v4',
  quick:'M5 19l3-3m0 0 2 2m-2-2 9-10 2-1-1 3-10 10',
  heavy:'M3 16l7-7m-2-3 7-3 5 5-3 7-4-4m-6 8 4-4',
+ magePierce:'M3 18L21 6M3 12L15 6M9 21L21 9',
  fire:'M12 21c-5 0-8-3-8-7 0-3 2-5 4-7 0 3 2 4 2 4 3-5 3-8 3-8 5 4 7 7 7 11 0 4-3 7-8 7z',
  guard:'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z',
  dodge:'M3 15h12m-5-5 6 5-6 5M17 4l4 4-4 4',
@@ -294,10 +295,10 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   Object.assign(chart.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
   if(!wheel){briefChart=chart;briefTimer=win.setTimeout(clearBriefChart,1600);}
  }
- for(const id of ['quick','heavy','fire']){
+ for(const id of ['quick','heavy','fire','magePierce']){
   buttons.get(id)?.addEventListener('click',()=>showColorChart(),true);
  }
- for(const [id,b] of buttons){if(!['quick','heavy','fire'].includes(id))b.addEventListener('click',clearBriefChart,true);}
+ for(const [id,b] of buttons){if(!['quick','heavy','fire','magePierce'].includes(id))b.addEventListener('click',clearBriefChart,true);}
  win.addEventListener('gedou-viewport-reset',clearBriefChart);
  win.addEventListener('resize',clearBriefChart);
  function showWheel(group,x,y){

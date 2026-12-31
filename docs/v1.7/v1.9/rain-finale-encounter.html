@@ -1608,7 +1608,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:no-preference){.final-supply-cast canvas{animation:supply-arrival .35s ease-out both}.final-supply-cast canvas:last-child{animation-delay:.09s}@keyframes supply-arrival{from{transform:translateX(-24px);opacity:.35}to{transform:translateX(0);opacity:1}}}
 </style>
 <script src="../../v1.9/battle-face-belt.js?v=direct1"></script>
-<script src="../../v1.9/battle-touch-groups.js?v=aszx1231"></script>
+<script src="../../v1.9/battle-touch-groups.js?v=magepierce1231"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1672,8 +1672,10 @@ const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
 const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
-const allowsCommand=(name,id)=>mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&Number(parent.shakudo.c)>=10);
+const allowsCommand=(name,id)=>id==="magePierce"?magePierceEnabled(name):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
+ if(action?.commandId==="magePierce"){if(magePierceEnabled(name))return false;action.status="stopped";return true;}
  if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
  if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest")return rejectUnauthorizedAction(name,action);
  if(allowsCommand(name,action.commandId))return false;
@@ -1686,6 +1688,7 @@ function rainBloodScene(){
 function rozaFinalScene(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.c===11&&['私たちの世界','わたしたちの世界'].includes(b.scenarioTitle);}
 function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.revisit&&b.nayutaTrained===true;}
 function originalCharacterCommand(name,id,base){
+ if(name==="メイジ"&&id==="magePierce")return {...base,id};
  let command=baseCharacterCommand(name,id,base);
  if(name==='那由多'&&id==='quick')command={...command,name:'ビンタ'};
  if(name==='那由多'&&id==='heavy')command={...command,nayutaEmbers:true};
@@ -1780,7 +1783,7 @@ function characterCommand(name,id,base,side){
  return rozaGroundMastery&&name==='ロザ'&&authorPartySides.has(side)&&spec.damage>0&&spec.color?{...spec,level:Math.max(ROZA_GROUND_TECH_LEVEL,spec.level??0)}:spec;
 }
 const moveNames={
- メイジ:{fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
+ メイジ:{magePierce:'灼紅砲・収束',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'居合い',jumpSlash:'落月斬'},
  那由多:{quick:'ビンタ',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
@@ -2021,9 +2024,9 @@ const advanceBattle = withWaitHealthRecovery(advanceCoreBattle, {
 });
 
 const el = id => document.getElementById(id);
-const labels = { climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
+const labels = { magePierce:"収束", climb:"跳上", magnet:'磁力', quick: "通常", heavy: "強打", fire: "火炎", guard: "防御", dodge: "回避", jump: "ジャンプ", jumpSlash: "空中斬り" };
 const colorNames = { yellow: "黄", blue: "青", red: "赤" };
-const windups = { quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
+const windups = { magePierce:"熱量収束中", quick: "踏み込み", heavy: "振りかぶり", fire: "詠唱中", jumpSlash: "空中で構え" };
 const bridge=parent.shakudo;
 if(bridge?.networkView&&new URL(location.href).searchParams.get("networkView")!==bridge.networkView)return;
 const [boss,enemyHP,lineup,total,special]=bridge.event;
@@ -2704,7 +2707,14 @@ function warmHarvestArt(){
 }
 const readyImage=im=>!!(im?.complete&&im.naturalWidth);
 const cutinFlags=()=>({rainBlood:rainBloodScene(),rozaFinal:rozaFinalScene(),nayutaTrained:nayutaTrained()});
+let magePierceArt=null;
+function loadMagePierceArt(){
+ if(magePierceArt)return magePierceArt;
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.alt="灼紅砲・収束";im.decoding="async";const timeout=setTimeout(()=>reject(Error("収束砲画像の読み込み時間切れ")),12000);im.onload=()=>{clearTimeout(timeout);resolve(im)};im.onerror=()=>{clearTimeout(timeout);reject(Error("収束砲画像の読み込み失敗"))};im.src=new URL("./story-assets/mage-pierce-1231.jpg",location.href).href;});
+ magePierceArt=p;p.catch(()=>{if(magePierceArt===p)magePierceArt=null});return p;
+}
 function preloadCutinArt(){
+ if(magePierceEnabled("メイジ"))loadMagePierceArt().catch(()=>{});
  warmHarvestArt();
  const active=new Set([...roster,...encounterArtNames,...Object.keys(versusRoster).map(actorName)]);
  preloadCutins(active,cutinFlags());
@@ -2866,10 +2876,10 @@ function presentBattleTick(processed,done){
    label.style.cssText="position:absolute;bottom:7%;color:#fff1bb;text-shadow:0 2px 6px #000,0 2px 25px #b93422;font:800 clamp(20px,5vw,56px) system-ui;text-align:center";
    stage.append(label);display(stage);later(show,1200);return;
   }
-  const name=actorName(entry.side),plan=cutinPlan(name,entry.id,cutinFlags(),entry.attack);
+  const name=actorName(entry.side),plan=entry.id==="magePierce"&&name==="メイジ"?{standing:"standing",skill:"magePierce"}:cutinPlan(name,entry.id,cutinFlags(),entry.attack);
   if(plan){
    display(message(name+'：カットイン準備中'));
-   const [standing,special]=await Promise.allSettled([loadCutinAsset(name,plan.standing),plan.skill?loadCutinAsset(name,plan.skill):Promise.resolve(null)]);
+   const [standing,special]=await Promise.allSettled([loadCutinAsset(name,plan.standing),plan.skill==="magePierce"?loadMagePierceArt():plan.skill?loadCutinAsset(name,plan.skill):Promise.resolve(null)]);
    if(!valid()){discard();return;}
    const a=standing.status==='fulfilled'?standing.value:null,b=special.status==='fulfilled'?special.value:null;
    const showSpecial=()=>{if(!b){display(message(name+'：指定技画像を読み込めませんでした'));later(show,400);return;}display(b);b.animate?.([{transform:'translateX(35%)',opacity:.35},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'});later(show,650);};
@@ -3368,6 +3378,7 @@ function render(processed) {
     if(caption.firstChild.nodeValue!==commandName)caption.firstChild.nodeValue=commandName;
     if(caption.lastElementChild.hidden===hasChargeMark)caption.lastElementChild.hidden=!hasChargeMark;
     caption.classList.toggle("has-charge-mark",hasChargeMark);
+    if(id==="magePierce")button.title="直線6マス、射線上の敵を貫通。扇状の灼紅砲とは別の高威力技。";
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+c.damage:""}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
       if(!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
@@ -4035,6 +4046,7 @@ const { chooseHellorAction }=use("battle/hellor-ai.js");
 const { ENEMY_TACTICS, chooseEnemyTactic }=use("battle/grid-tactics.js");
 
 const COMMANDS = Object.freeze({
+  magePierce:{id:"magePierce",name:"灼紅砲・収束",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
   quick: { name: "通常攻撃", tc: 2, impact: 1, sc: 2, level: 1, color: "yellow", damage: 12 },
   heavy: { name: "強打", tc: 3, impact: 3, sc: 3, level: 2, color: "blue", damage: 24 },
   fire: { name: "火炎", tc: 5, impact: 3, sc: 4, level: 3, color: "red", damage: 26 },
