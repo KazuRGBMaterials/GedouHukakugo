@@ -1672,7 +1672,7 @@ const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
 const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
-const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&Number(parent.shakudo.c)>=10);
+const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true);
 const allowsCommand=(name,id)=>id==="magePierce"?magePierceEnabled(name):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action)=>{
  if(action?.commandId==="magePierce"){if(magePierceEnabled(name))return false;action.status="stopped";return true;}

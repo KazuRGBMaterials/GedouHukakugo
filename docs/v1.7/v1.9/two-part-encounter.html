@@ -1767,7 +1767,7 @@ function mageStanceHit(battle,hit){
  const f=(typeof hit.from==="string"&&actorName(hit.from)==="メイジ"&&!mageBalanceLost(battle,hit.from)?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&actorName(hit.to)==="メイジ"&&!mageBalanceLost(battle,hit.to)?mageStanceFactor(battle[hit.to]?.mageStance):1);
  if(f!==1){hit.damage=Math.max(1,Math.round(hit.damage*f));hit.mageStanceFactor=f;}
 }
-const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&Number(parent.shakudo.c)>=10);
+const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true);
 const allowsCommand=(name,id,battle,side)=>id==="magePierce"?magePierceEnabled(name):!mageAzureCommand(name,id)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action,battle,side)=>{
  if(action?.commandId==="magePierce"){if(magePierceEnabled(name))return false;action.status="stopped";return true;}
