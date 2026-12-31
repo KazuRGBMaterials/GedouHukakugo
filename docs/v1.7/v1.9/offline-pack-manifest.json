@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-7a1cbf17-playtimecredits0101",
+  "id": "v19-76bcc6e2-mageundershirt0101",
   "timelineRev": 82,
-  "source": "7a1cbf17fadfe515e2d01f86702b82bc6fc0678e",
+  "source": "76bcc6e280679995f3b1d95a6c537d2c64c92041",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5256,8 +5256,8 @@
     },
     {
       "path": "v1.7/v1.9/portrait-studio.js",
-      "sha": "e6753bee101278f9f2c6f962cdc4f64263cfb54f",
-      "size": 24469
+      "sha": "e513bbd56bcbe6c09f8e253d351bce54db21158f",
+      "size": 25279
     },
     {
       "path": "v1.7/v1.9/rain-bun-field.js",
@@ -6155,6 +6155,11 @@
       "sha": "cf89be497dc3fa50554c50d47f77f619fcecec09"
     },
     {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/mage-undershirt-faces-0101.webp",
+      "sha": "1f2004f3730134fa46af699a7af83e6925d2b56d",
+      "size": 207114
+    },
+    {
       "path": "v1.7/v1.9/story-assets/portrait-studio/nayuta-farewell-1231.webp",
       "sha": "474c05ac592f3458fc363d7b5e36023b952ce76e",
       "size": 82600
@@ -6431,8 +6436,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "78c41afbb9e8917fce3fcd837443ac741820c153",
-      "size": 685080
+      "sha": "7fce39e1e2ec5c0b4c10d88cd49fab0266022602",
+      "size": 685880
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6446,13 +6451,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "fb9118eeb37b3a328fc9b9eafaf0780846b044a0",
-      "size": 15342
+      "sha": "820e9146d2a11878380af295d5345de8a98fde0a",
+      "size": 15341
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "93d5d29048af4181660767e15705efd6d39048a1",
-      "size": 27937
+      "sha": "23d9fc01e99dfdaf74a54a6f8358ed1f5af956a6",
+      "size": 27936
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
