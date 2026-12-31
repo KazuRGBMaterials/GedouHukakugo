@@ -6222,7 +6222,10 @@ function cast(t){
   // In Awakening and two-person Azure Seeker dialogue, Mage faces Rain with his entire current body, including after the scarf is equipped.
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
   const postwarRozaFacesRain=mode==='dialogue'&&c===11&&n==='ロザ'&&rozaWhiteHairActive()&&names.length===2&&names[0]==='ロザ'&&names[1]==='レイン';
-  const turnAway=postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  // Author: the year-later pair looks right; keep both looking toward Nayuta throughout her farewell.
+  const epilogueLookAt=data[14].events.indexOf('ロザ｜レインの背中、こんなに小さかったっけ。'),epilogueLookEnd=data[14].events.indexOf(nayutaFarewellExit);
+  const epilogueFacesRight=mode==='dialogue'&&c===14&&epilogueLookAt>=0&&epilogueLookEnd>=epilogueLookAt&&state.i>=epilogueLookAt&&state.i<=epilogueLookEnd&&['ロザ','レイン'].includes(n);
+  const turnAway=epilogueFacesRight||postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
