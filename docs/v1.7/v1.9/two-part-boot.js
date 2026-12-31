@@ -4901,7 +4901,20 @@ const gunHoldLine=()=>state?.c===4&&(line===gunDrawLine||data[4].events[state.i]
 const num=n=>String(n).padStart(2,'0')
 function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s.i)&&s.i>=0&&s.i<=data[s.c].events.length&&Array.isArray(s.lost)}
 function read(){try{return gate.read(localStorage)}catch{return null}}
+// Cumulative foreground story play time, independent of scene indices and branch saves.
+let playClockAt=performance.now(),playClockActive=false,playClockPending=0;
+function isTimedPlay(){return !trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
+function playClockTick(force=false){
+ const now=performance.now(),delta=Math.max(0,Math.min(30000,now-playClockAt));playClockAt=now;
+ if(playClockActive)playClockPending+=delta;playClockActive=isTimedPlay();
+ if(force||playClockPending>=10000){const ms=Math.floor(playClockPending);if(ms>0&&gate.addPlayTime(localStorage,ms))playClockPending-=ms;}
+}
+setInterval(()=>playClockTick(false),1000);
+document.addEventListener('visibilitychange',()=>playClockTick(true));
+window.addEventListener('pagehide',()=>playClockTick(true));
+function claimYardPlayTime(token){if(!token)return;try{const key='gedou.shakudo.playtime.prologue.'+token,ms=Number(sessionStorage.getItem(key)||0);if(Number.isSafeInteger(ms)&&ms>0&&gate.addPlayTime(localStorage,ms))sessionStorage.removeItem(key);}catch{}}
 function save(){
+ if(!trialMode)playClockTick(true);
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
  if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
  if(preview||draftMode||!fullRun){$('save').textContent='本編の記録は変わりません';return;}
@@ -5178,6 +5191,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ playClockTick(true);
  resetStoryCanvas();
  if(m==='dialogue'||m==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜')){patzeHummingStarted=false;patzeHummingCut=false;}
  if(m!=='bad-ending'){defeatMovieCleanup?.();badEndingWindEnabled=false;}
@@ -5197,7 +5211,7 @@ function clear(m,{keepStage=false}={}){
  art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -6453,6 +6467,7 @@ function chapterEndPanel({title,heading,label,reflection=null,chapter=state.c,pa
  if(reflection){$('reflection-memory').textContent=reflection[0];$('reflection-thought').textContent=reflection[1];}
 }
 function trialEnd(){
+ if(routePart()==='rain'&&state.c===14&&umiEndingVisit?.done){finishRainMusic();clear('end');cover.innerHTML='<h1 lang="en">END</h1><span lang="en">Thank you for playing.</span>';panel('<div class="row" id="nav"></div>');$('nav').append(btn('試遊一覧へ',trialMenu,true));return;}
  finishRainMusic();const g=trialGroupFor(routePart(),state.c),i=trialGroups.indexOf(g),next=trialGroups[i+1];
  const reflection=routePart()==='mage'?mageReflections[state.c]:null;
  clear('end');
@@ -7106,7 +7121,7 @@ function show(){
   if(rainRoute&&state.c===14&&playUmiEndingCoda())return;
   if(trialMode){trialEnd();return;}
   if(rainRoute&&state.c===11){finishRainMusic();clear('end');cover.innerHTML='<strong>私たちの世界</strong><h1>地上決戦</h1>';chapterEndPanel({title:'私たちの世界',heading:'次章　日はまた昇る',label:'第二部　決戦を終えて'});$('nav').append(btn('次章へ',()=>{state.c=14;state.i=0;state.point=0;show()},true));return;}
- if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<strong>END</strong><h1>日はまた昇る</h1><span lang="en">Thank you for playing.</span>';panel('<label>灼道　終</label><h2>日はまた昇る</h2><div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
+ if(rainRoute&&state.c===14){finishRainMusic();state.complete=true;const ok=gate.finishRain(localStorage,state,c.events.length);clear('end');cover.innerHTML='<h1 lang="en">END</h1><span lang="en">Thank you for playing.</span>';panel('<div class="row" id="nav"></div>'+(ok?'':'<p>第二部のクリア記録を保存できませんでした。</p>'));$('nav').append(btn('表題へ',rainTitle,true));if(!ok)$('nav').append(btn('保存を再試行',()=>{state.complete=false;show()}));return;}
   clear('end');cover.innerHTML='<strong>CHAPTER '+num(shown.id)+'</strong><h1 style="font-size:clamp(20px,5vw,43px)">'+shown.title+'</h1><span>'+shown.english+'</span>'
  const final=state.c===data.length-1
  if(final){state.complete=true;
@@ -7836,7 +7851,7 @@ if(trialMode){
   if(view==='gallery'){gallery();}
   else if(view==='travel'){if(revisitPlaces().length){mode='title';travelMenu();}else{rainTitle();return;}}
   else if(fullRun)show();else{rainTitle();return;}
- }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){fullRun=true;begin(1,false,0);}
+ }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){claimYardPlayTime(finaleParams.get('run'));fullRun=true;begin(1,false,0);}
  else{rainTitle();return;}
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
 

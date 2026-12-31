@@ -60,16 +60,16 @@
   if(s.finalBitePresented===true)clean.finalBitePresented=true;
   return clean;
  }
- function empty(){return {schema:SCHEMA,cleared:false,progress:null,rainProgress:null,rainCleared:false,savedAt:null}}
+ function empty(){return {schema:SCHEMA,cleared:false,progress:null,rainProgress:null,rainCleared:false,savedAt:null,totalPlayMs:0}}
  function validateRecord(r){
   if(!model||!r||r.schema!==SCHEMA||typeof r.cleared!=='boolean')return null;
   const p=r.progress===null?null:progress(r.progress);
   if(r.progress!==null&&!p)return null;
   const rain=r.rainProgress==null?null:progress(r.rainProgress);
   if(r.rainProgress!=null&&(!rain||!model.rainChapters.has(rain.c)))return null;
-  return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null};
+  return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null,totalPlayMs:Number.isSafeInteger(r.totalPlayMs)&&r.totalPlayMs>=0?r.totalPlayMs:0};
  }
- function blockedByNewerSave(storage){if(!offline)return false;try{const raw=storage.getItem(SAVE);if(!raw)return false;const r=JSON.parse(raw);return [r?.progress,r?.rainProgress].some(s=>Number(s?.timelineRev)>73);}catch{return true;}}
+ function blockedByNewerSave(storage){if(!offline)return false;try{const raw=storage.getItem(SAVE);if(!raw)return false;const r=JSON.parse(raw);return [r?.progress,r?.rainProgress].some(s=>Number(s?.timelineRev)>(model?.revision??73));}catch{return true;}}
  function record(storage){if(blockedByNewerSave(storage))return empty();
   if(!model)return empty();
   // Invalid or unreadable newer data never hides an intact older save. Reading
@@ -79,6 +79,8 @@
  }
  function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
  function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
+ function addPlayTime(storage,ms){if(!model||!Number.isSafeInteger(ms)||ms<=0||ms>604800000||blockedByNewerSave(storage))return false;const r=record(storage);r.totalPlayMs=Math.min(Number.MAX_SAFE_INTEGER,r.totalPlayMs+ms);return write(storage,r);}
+ function formatPlayTime(ms){const sec=Math.floor(Math.max(0,Number(ms)||0)/1000),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;return h+'時間'+String(m).padStart(2,'0')+'分'+String(s).padStart(2,'0')+'秒';}
  function read(storage){return record(storage).progress}
  function cleared(storage){return record(storage).cleared}
  function start(session,token){if(offline&&blockedByNewerSave(localStorage))return false;try{session.setItem(RUN,token);return true}catch{return false}}
@@ -89,6 +91,6 @@
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- return Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave});
+ return Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});
 });
 

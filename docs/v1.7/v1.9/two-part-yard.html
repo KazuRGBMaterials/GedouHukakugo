@@ -101,7 +101,12 @@
 <section class="dialog"><div role="status" aria-live="polite"><img id="riri-warning-face" class="riri-warning-face" src="./courtyard-sprites/riri-alert-face.webp" alt="険しい顔の吏理" hidden><p class="who" id="who"></p><p class="line" id="line"></p></div>
 <button type="button" id="cinema-next" hidden>次へ　›</button><small class="onlypc">操作：方向キーで移動　Shiftでダッシュ　Xで話す（画面A）　Aで投げる（画面Y）</small></section>
 <footer><a href="./two-part-index.html">正式トップへ</a><a id="skip-final-yard" href="./two-part-story.html">導入を飛ばして覚醒へ</a><a href="../v1.6.55/riri-prologue.html">一枚絵版を見る</a><a href="../v1.6.55/riri-play.html">変更前の試遊版</a><a id="alternate-art" href="?art=classic">前の絵柄で遊ぶ</a></footer></main>
-<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardclosing1231#awakening':'./two-part-story.html?rev=yardclosing1231&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+<script src="./festival-story-music.js?v=herocues1226"></script><script>const yardParams=new URLSearchParams(location.search);const yardTrial=yardParams.get('view')==='trial';const yardQA=path=>{const u=new URL(path,location.href);if(yardParams.get('qa')==='1')u.searchParams.set('qa','1');return u.href;};const yardRunToken=yardParams.get('run')||'';
+let yardClockAt=performance.now(),yardClockActive=false,yardClockKey='';
+try{if(!yardTrial&&yardRunToken&&sessionStorage.getItem('gedou.shakudo.production.v1.9.two-part.run.v1'+(yardParams.get('qa')==='1'?'.qa':''))===yardRunToken){yardClockKey='gedou.shakudo.playtime.prologue.'+yardRunToken;yardClockActive=!document.hidden;}}catch{}
+function yardClockTick(){const now=performance.now(),ms=Math.floor(Math.max(0,Math.min(30000,now-yardClockAt)));yardClockAt=now;if(yardClockActive&&yardClockKey&&ms>0){try{sessionStorage.setItem(yardClockKey,String((Number(sessionStorage.getItem(yardClockKey))||0)+ms));}catch{}}yardClockActive=!!yardClockKey&&!document.hidden;}
+setInterval(yardClockTick,1000);document.addEventListener('visibilitychange',yardClockTick);window.addEventListener('pagehide',yardClockTick);
+const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardclosing1231#awakening':'./two-part-story.html?rev=playtimecredits0101&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -410,7 +415,7 @@ function revealOmen(t){
  phase='shadow';finishAt=t+1500;interfaceUpdate();
 }
 function beginDark(t){phase='dark';finishAt=t+3500;$('field').classList.add('black');$('riri-warning-face').hidden=true;$('yard-closing-line').hidden=false;say('','');interfaceUpdate();}
-function leaveYard(){if(leavingYard)return;leavingYard=true;location.assign(finalStoryURL);}
+function leaveYard(){if(leavingYard)return;yardClockTick();leavingYard=true;location.assign(finalStoryURL);}
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
 function say(w,t){$('who').textContent=w;$('line').textContent=t}
