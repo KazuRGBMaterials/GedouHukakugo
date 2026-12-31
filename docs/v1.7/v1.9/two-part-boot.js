@@ -6065,8 +6065,8 @@ function paintHomeRaid(t){
  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
 }
 
-const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp',wasteland:'epilogue-wasteland-1231.webp',hildaBuzz:'epilogue-hilda-buzz-0101.webp'};
-const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2],wasteland:['wasteland',0]};
+const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp',wasteland:'epilogue-wasteland-1231.webp',hildaBuzz:'epilogue-hilda-buzz-0101.webp',departDogs:'epilogue-roza-depart-koro-family-0101.webp'};
+const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['departDogs',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2],wasteland:['wasteland',0]};
 const epilogueAtlases=new Map();
 function epilogueHistoryBeat(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
@@ -6077,7 +6077,7 @@ function epilogueHistoryBeat(){
 function epilogueStillScene(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
  const beat=epilogueHistoryScenes.get(data[14].events[state.i]);
- return beat==='nina'?{file:'epilogue-nina-child-1231',caption:'ニナが小さな子の手を引いて歩く遠景'}:beat==='hilda'?{file:'epilogue-hilda-village-1231',caption:'荒野から人里へと降りていくヒルダ'}:beat==='dawn'?{file:'epilogue-true-dawn-1231',caption:'赤銅色の地平線に昇る、待ち望んだ暁の光'}:null;
+ return beat==='nina'?{file:'epilogue-nina-child-1231',caption:'ニナが小さな子の手を引いて歩く遠景'}:beat==='hilda'?{file:'epilogue-hilda-village-dog-0101',caption:'犬とともに荒野から人里へと降りていくヒルダ'}:beat==='dawn'?{file:'epilogue-true-dawn-1231',caption:'赤銅色の地平線に昇る、待ち望んだ暁の光'}:null;
 }
 function epilogueAtlas(group){
  if(!epilogueAtlases.has(group)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/'+epilogueAtlasFiles[group],location.href).href;epilogueAtlases.set(group,im);}
@@ -6120,13 +6120,15 @@ function paintEpilogueHistory(t){
  const fixedFrame=beat==='shrine'?(rowText.startsWith('地上｜レインは、剣をこの地に残すことにした。')?2:/^住人[AB]｜/.test(rowText)?1:null):beat==='depart'&&rowText.startsWith('地上｜送り出すレイン')?2:null;
  const oneRow=group==='notice'||group==='wasteland';
  const frame=fixedFrame??(beat==='wasteland'?(age<1600?0:age<3200?1:2):(age<850?0:age<1750?1:2));
- const w=im.naturalWidth/3,h=im.naturalHeight/(oneRow?1:3);
+ const w=im.naturalWidth/3,h=im.naturalHeight/(group==='departDogs'?2:oneRow?1:3);
+ const departureFrame=group==='departDogs'?(fixedFrame===2?5:Math.min(5,Math.floor(age/430))):null;
+ const col=departureFrame===null?frame:departureFrame%3,drawRow=departureFrame===null?row:Math.floor(departureFrame/3);
  ctx.save();
  try{
   ctx.imageSmoothingEnabled=true;ctx.fillStyle='#100f16';ctx.fillRect(0,0,400,204);
   // Preserve the authored frame aspect, no stretching or scale jumps.
   const scale=Math.min(400/w,204/h),dw=w*scale,dh=h*scale;
-  ctx.drawImage(im,frame*w,row*h,w,h,(400-dw)/2,(204-dh)/2,dw,dh);
+  ctx.drawImage(im,col*w,drawRow*h,w,h,(400-dw)/2,(204-dh)/2,dw,dh);
  }finally{ctx.restore();}
  return true;
 }
@@ -7034,8 +7036,8 @@ function paintKowloonLastStand(t){
  return true;
 }
 
-// Second-route coda: missing-persons motion study followed by the still, with static only.
-// No new dialogue, no change to timeline/save indices.
+// Second-route coda: missing-persons motion study, Ukai's two final lines, and END. Static only.
+// No new timeline or save indices.
 function playUmiEndingCoda(){
  if(umiEndingVisit?.state===state)return umiEndingVisit.done===false;
  const visit=umiEndingVisit={state,done:false};
@@ -7051,11 +7053,16 @@ function playUmiEndingCoda(){
  movie.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07090e;';
  const next=document.createElement('button');next.type='button';next.className='gold';next.textContent='次へ　›';next.hidden=true;
  next.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2;';
- overlay.append(movie,picture,next);document.body.append(overlay);main.inert=true;
+ const caption=document.createElement('div');caption.hidden=true;caption.setAttribute('aria-live','polite');
+ caption.style.cssText='position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px));border:1px solid rgba(215,181,136,.45);padding:12px 16px;background:rgba(8,13,22,.82);border-radius:6px;color:#f7e5c8;box-sizing:border-box;max-width:900px;margin:0 auto;font-size:clamp(16px,2.1vw,26px);line-height:1.6;';
+ const captionName=document.createElement('strong');captionName.textContent='ウカイ';captionName.style.cssText='display:block;color:#d8b47c;font-size:.85em;margin-bottom:4px;';
+ const captionText=document.createElement('div');caption.append(captionName,captionText);
+ const words=['リタ……四谷先輩……','待ってろよ…………俺が助けに行くから……'];let wordAt=0;
+ overlay.append(movie,picture,caption,next);document.body.append(overlay);main.inert=true;
  let finalShown=false,closed=false,fallback;
  const finish=()=>{if(closed)return;closed=true;clearTimeout(fallback);movie.pause();movie.removeAttribute('src');movie.load();overlay.remove();main.inert=false;visit.done=true;stopUmiNoise();if(state===visit.state)show();};
- const reveal=()=>{if(finalShown||closed)return;finalShown=true;clearTimeout(fallback);movie.pause();movie.hidden=true;picture.style.opacity='1';next.hidden=false;next.focus();};
- next.addEventListener('click',finish,{once:true});
+ const reveal=()=>{if(finalShown||closed)return;finalShown=true;clearTimeout(fallback);movie.pause();movie.hidden=true;picture.style.opacity='1';captionText.textContent=words[0];caption.hidden=false;next.hidden=false;next.focus();};
+ next.addEventListener('click',()=>{if(!finalShown||closed)return;if(wordAt+1<words.length){wordAt++;captionText.textContent=words[wordAt];return;}finish();});
  movie.addEventListener('ended',reveal,{once:true});movie.addEventListener('error',reveal,{once:true});
  if(puppetMotion.matches)reveal();else{movie.src=new URL('./story-assets/umi-missing-report-motion-1231.mp4',location.href).href;fallback=setTimeout(reveal,9500);try{Promise.resolve(movie.play()).catch(reveal);}catch{reveal();}}
  return true;
