@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-74ed4d18-umistatic1231",
+  "id": "v19-66e902d9-hildavillage1231",
   "timelineRev": 81,
-  "source": "74ed4d185e7a7551c01980446e69563ca007393d",
+  "source": "66e902d96aa29f3dc3ec5f010f96f821481adf21",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5840,6 +5840,11 @@
       "sha": "e179cc75ad2594d6cd9672d584efd1e00a11e9e9"
     },
     {
+      "path": "v1.7/v1.9/story-assets/epilogue-hilda-village-1231.webp",
+      "sha": "3d364ca4f8e2790de081199635e91af3b2da144b",
+      "size": 461674
+    },
+    {
       "path": "v1.7/v1.9/story-assets/epilogue-history-family-1231.webp",
       "sha": "0b0dc2b2f941817a39a7e0473dc8c69848a8ee3c",
       "size": 329952
@@ -6401,8 +6406,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "70c9b950d83417255ec34c1883d0e73835bfd40a",
-      "size": 674424
+      "sha": "0309b2383492cbd075d1af6d535bc573a664c85a",
+      "size": 674816
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6416,13 +6421,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "973b619ce4e5e7245d3cf9ccf34c39631b95a3ab",
-      "size": 14431
+      "sha": "c10f79798fd249b274001e23206484573555f1fb",
+      "size": 14434
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "0a3942e66812562672dab2514b2678dbfc762166",
-      "size": 27922
+      "sha": "0ca08c2d8efb6fc5410fd270e3793072cc08728b",
+      "size": 27925
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
