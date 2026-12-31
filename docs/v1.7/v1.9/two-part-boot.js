@@ -6177,7 +6177,8 @@ function cast(t){
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   // In Awakening and two-person Azure Seeker dialogue, Mage faces Rain with his entire current body, including after the scarf is equipped.
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
-  const turnAway=(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  const postwarRozaFacesRain=mode==='dialogue'&&c===11&&n==='ロザ'&&rozaWhiteHairActive()&&names.length===2&&names[0]==='ロザ'&&names[1]==='レイン';
+  const turnAway=postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
