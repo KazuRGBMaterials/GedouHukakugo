@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-76bcc6e2-mageundershirt0101",
+  "id": "v19-bba4a153-scenealign0101",
   "timelineRev": 82,
-  "source": "76bcc6e280679995f3b1d95a6c537d2c64c92041",
+  "source": "bba4a153794aaf8ca8263d3acf5a7f7aa6c2e0ca",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6436,8 +6436,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "7fce39e1e2ec5c0b4c10d88cd49fab0266022602",
-      "size": 685880
+      "sha": "0ceec841f8f721f0eab32fcc03dc91adec68b86e",
+      "size": 686252
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6451,13 +6451,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "820e9146d2a11878380af295d5345de8a98fde0a",
-      "size": 15341
+      "sha": "b8660d3662e2e69427d57b80145e2374e6d2004a",
+      "size": 15337
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "23d9fc01e99dfdaf74a54a6f8358ed1f5af956a6",
-      "size": 27936
+      "sha": "38044c9651ea91a42ade71e1517df5c9f39815d5",
+      "size": 27932
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
