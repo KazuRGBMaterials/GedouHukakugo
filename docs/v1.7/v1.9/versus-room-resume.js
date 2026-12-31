@@ -33,12 +33,13 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   if(away)status(awayText);
  }
  function clearClock(s){clearTimeout(s.timer);s.timer=null;engine.clearFieldInput?.();}
+ function emitHost(s){if(active===s&&!s.leaving)try{onState(s.state,s);}catch(e){status('対戦画面の更新エラー：'+e.message);}}
  function publish(s,strict=false,emit=true){
   if(active!==s||!s.host||!s.state||!s.connected||s.leaseLost)return strict?Promise.reject(Error("通信が切断されています")):Promise.resolve(false);
   const payload=JSON.stringify(s.state);
   if(payload.length>120000){status("同期データが大きすぎます");return strict?Promise.reject(Error("同期データが大きすぎます")):Promise.resolve(false);}
-  if(emit&&!s.leaving)onState(s.state,s);
   const value={revision:s.state.revision,payload,updatedAt:api.serverTimestamp()};
+  if(emit)emitHost(s);
   const task=s.tail.catch(()=>{}).then(async()=>{
    if(active!==s||!s.connected||s.leaseLost)return false;
    // Never overwrite a newer checkpoint with an old queued write after reconnect.
@@ -48,6 +49,8 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
      if(prior?.ownerLease&&prior.ownerLease!==s.ownerLease&&!(s.takeoverRevision===prior.revision&&s.takeoverLease===prior.ownerLease))return;
      if(previous&&Number.isSafeInteger(previous.revision)&&previous.revision>=value.revision){
       if(previous.revision===value.revision&&previous.payload===value.payload)return previous;
+      // An already acknowledged newer snapshot of this same host is not a lost lease.
+      if(previous.revision>value.revision&&prior?.ownerLease===s.ownerLease)return previous;
       return;
      }
      return value;
@@ -137,13 +140,14 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   }
   async function drain(){
    if(s.draining){s.drainAgain=true;return;}
+   if(s.preparing||s.transitioning)return;
    if(active!==s||s.leaving||s.leaseLost||!s.connected||!present(s)||!host)return;
    s.draining=true;
    try{
     do{
      s.drainAgain=false;
      const pending=[...s.pending.values()].sort((a,b)=>a.id.localeCompare(b.id));
-     const processed=[];
+     const processed=[];let returned=false;
      for(const {sender,id,input} of pending){
       if(active!==s||s.leaving||!s.connected)return;
       const key=sender+"/"+id;
@@ -151,26 +155,29 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
       // Commands queued during a host absence are acknowledged but never replayed.
       if(running(s)&&!s.members[sender]){const latest=await api.get(ref(code,"members"));s.members=latest.val()||{};}
       const canApply=running(s);
-      const accepted=canApply&&!!s.members[sender]&&applyIntent(s.state,sender,input,s.members);
+      const phase=s.state.phase;
+      const accepted=canApply&&!returned&&!!s.members[sender]&&applyIntent(s.state,sender,input,s.members);
+      if(accepted&&phase!=='lobby'&&s.state.phase==='lobby'){returned=true;s.transitioning=true;}
       s.state.acks??={};
       s.state.acks[sender]={id,accepted,message:accepted?(s.state.feedback[sender]||"入力を受理しました"):(!canApply?awayText:(s.state.feedback[sender]||"参加者登録が確認できません"))};
       s.state.revision++;s.seen.add(key);processed.push(key);
      }
      if(processed.length){
       s.state.transportSeen=[...s.seen].slice(-256);
-      const ok=await publish(s,true,!s.leaving);
+      const ok=await publish(s,true,!s.leaving&&!returned);
       if(!ok)return;
+      if(returned){s.transitioning=false;emitHost(s);}
       for(const key of processed){if(active!==s||s.leaving||!s.connected)return;await api.remove(ref(code,"inputs/"+key));s.pending.delete(key);}
      }
     }while(s.drainAgain&&active===s&&!s.leaving&&s.connected);
    }catch(e){error(e);}
-   finally{s.draining=false;}
+   finally{s.draining=false;s.transitioning=false;}
   }
   const clock=()=>{
    s.timer=null;
    if(active!==s||s.leaving)return;
    if(s.resuming){void finishResume();schedule(400);return;}
-   if(!running(s)){if(!document.hidden)schedule(400);return;}
+   if(!running(s)||s.preparing||s.transitioning){if(!document.hidden)schedule(400);return;}
    if(s.pending.size)void drain();
    let delay=1600;
    if(tickBattle(s.state,s.members)){
@@ -233,7 +240,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    visibility();
    let fieldDirty=false,fieldPublishing=false;
    s.fieldTimer=setInterval(()=>{
-    if(!running(s))return;
+    if(!running(s)||s.preparing||s.transitioning)return;
     if(!s.state.field){fieldDirty=false;return;}
     if(engine.tickField?.(s.state,s.members))fieldDirty=true;
     if(!fieldDirty||fieldPublishing)return;
@@ -320,9 +327,14 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   if(s.leaving||s.leaseLost||!s.connected||!s.registered||s.state.hostAway||s.resuming||!present(s)||(!s.host&&s.awaitingHost))throw Error(awayText);
   const input=cleanIntent(raw);if(!input)throw Error("不正な入力");
   if(s.host){
-   const accepted=applyIntent(s.state,uid,input,s.members);
-   if(!(accepted&&s.state.field&&["landing","reserve"].includes(input.kind)))await publish(s,true);
-   return {accepted,local:true};
+   if(s.preparing||s.transitioning)throw Error("対戦の切替中です。少しお待ちください");
+   const returning=input.kind==="shift"&&input.x===19;
+   if(returning)s.transitioning=true;
+   try{
+    const accepted=applyIntent(s.state,uid,input,s.members);
+    if(!(accepted&&s.state.field&&["landing","reserve"].includes(input.kind)))await publish(s,true,!returning);
+    return {accepted,local:true};
+   }finally{if(returning){s.transitioning=false;emitHost(s);}}
   }
   const node=api.push(ref(s.code,"inputs/"+uid));
   try{await stage("ゲスト操作送信（beltRooms/inputs）",()=>api.set(node,{...input,at:api.serverTimestamp()}));}
@@ -338,14 +350,14 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
  }
  async function prepare(options){
   const s=active;if(!s?.host||!running(s))throw Error("ホストの接続を確認してください");
-  if(s.preparing||s.state.phase!=="lobby")throw Error("ロビーに戻ってから開始してください");
+  if(s.preparing||s.transitioning||s.state.phase!=="lobby")throw Error("ロビーに戻ってから開始してください");
   if(Object.keys(s.members).length<2)throw Error("2人以上が接続すると開始できます");
   s.preparing=true;
   try{
    if(!await prepareBattle(s.state,s.members,uid,options))throw Error("対戦を開始できませんでした。ロビーで設定を確認してください");
    if(active!==s||s.leaving)throw new DOMException("ルームを退出しました","AbortError");
-   void publish(s);
-  }finally{s.preparing=false;}
+   await publish(s,true,false);
+  }finally{s.preparing=false;emitHost(s);}
  }
  async function start(){
   const s=active;if(!s?.host||!running(s))throw Error("ホストの接続を確認してください");
