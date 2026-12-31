@@ -5879,6 +5879,45 @@ function paintFarewellFoxFire(ctx,cx,feet,width,age,reduced){
  for(let j=0;j<13;j++){const a=j*2.399+phase*.45,dy=(j*13+phase*11)%87,px=Math.sin(a)*(38+dy/5),py=-17-dy;ctx.fillStyle=j%3===0?'#fff2ad':'#ff9a43';ctx.beginPath();ctx.arc(px,py,j%3===0?1.6:1,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
+// Author: a happy airborne farewell. Reuse Nayuta's approved smiling one-tail victory poses.
+const nayutaFarewellFlightImage=new Image();
+nayutaFarewellFlightImage.decoding='async';
+nayutaFarewellFlightImage.src=new URL('../v1.6.54/sprite-art/nayuta-one-tail-victory.webp',location.href).href;
+const NAYUTA_FAREWELL_FLIGHT_MS=2100;
+function nayutaFarewellFlightPose(age,reduced){
+ const t=Math.max(0,Math.min(NAYUTA_FAREWELL_FLIGHT_MS,age));
+ const p=Math.max(0,(t-360)/(NAYUTA_FAREWELL_FLIGHT_MS-360)),q=p*p*(3-2*p);
+ const rise=Math.min(1,t/390);
+ return {dx:205*q,dy:-24*rise-64*q,frame:t<150?0:t<310?1:[2,3,4,3][Math.floor((t-310)/150)%4],alpha:reduced||t>=NAYUTA_FAREWELL_FLIGHT_MS?0:1,phase:t/105};
+}
+function paintNayutaFarewellFlight(ctx,cx,feet,width,height,age,reduced){
+ const p=nayutaFarewellFlightPose(age,reduced);if(!p.alpha)return;
+ const im=nayutaFarewellFlightImage;trackStoryImage(im);
+ if(im.naturalWidth!==768||im.naturalHeight!==144)return;
+ const k=Math.min(width/80,height/88),ramp=Math.min(1,age/200);
+ ctx.save();ctx.translate(cx+p.dx,feet+p.dy);ctx.scale(k,k);
+ const spiral=(front)=>{
+  ctx.save();ctx.globalAlpha=ramp;ctx.lineCap='round';ctx.lineJoin='round';
+  for(let j=0;j<2;j++){
+   for(let a=0;a<90;a++){
+    const u=a/90,v=(a+1)/90,theta=p.phase+u*5*Math.PI+j*Math.PI,next=p.phase+v*5*Math.PI+j*Math.PI;
+    if((Math.cos(theta)>0)!==front)continue;
+    const ax=Math.sin(theta)*(40-14*u),ay=-5-u*93,bx=Math.sin(next)*(40-14*v),by=-5-v*93;
+    ctx.strokeStyle=j?'rgba(255,194,70,.88)':'rgba(255,77,12,.97)';ctx.lineWidth=j?2.5:5;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    ctx.strokeStyle='#fff2a6';ctx.lineWidth=1.2;ctx.stroke();
+   }
+  }
+  ctx.restore();
+ };
+ // Back coils, airborne laughing sprite, then front coils: a real encircling helix rather than a flat glow.
+ spiral(false);ctx.save();ctx.scale(-1,1);ctx.imageSmoothingEnabled=false;
+ const centers=[72,62,61,62,61];
+ ctx.drawImage(im,p.frame*128,0,128,144,-centers[p.frame],-118,128,144);ctx.restore();spiral(true);
+ ctx.save();ctx.globalAlpha=ramp;
+ for(let j=0;j<14;j++){const a=p.phase+j*2.399,dy=(j*11+p.phase*5)%94;ctx.fillStyle=j%3===0?'#fff3be':'#ff7930';ctx.beginPath();ctx.arc(Math.sin(a)*(32+dy/9),-8-dy,j%3===0?1.8:1.2,0,Math.PI*2);ctx.fill();}
+ ctx.restore();ctx.restore();
+}
 function patzeMageMotion(age){
  const kf=[
  [0,81,125,0],[480,145,119,0],[920,184,102,1],[1400,182,50,2],[1580,91,64,4],[1820,55,123,3],
@@ -6162,6 +6201,7 @@ function cast(t){
     ctx.fillText(mode==='dialogue'?storyMemoryText(n):n,cx,y+h-5,w-4);ctx.restore();return;
    }
   }
+  if(farewellDeparture&&n==='那由多'){paintNayutaFarewellFlight(ctx,x+w/2,y+h-17,w*dialogueWidth(n),(h-17)*dialogueHeight(n),departAge,puppetMotion.matches);return;}
   if(departure&&n==='那由多'&&departP>=1)return;
   const warningP=n==='追手'&&warningExit?warningExitProgress(t-puppetStart,puppetMotion.matches):0;
   const flee=n==='追手'&&fleeingPursuer&&!puppetMotion.matches?Math.max(0,Math.min(1,(t-puppetStart-420)/900)):0;
