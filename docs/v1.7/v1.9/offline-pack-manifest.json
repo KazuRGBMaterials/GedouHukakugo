@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-f19cb1cc-shrinenarr0101",
+  "id": "v19-90b44a00-koroumi0101",
   "timelineRev": 82,
-  "source": "f19cb1cce7b41c5fd1bd971ad5f862399ecd11b1",
+  "source": "90b44a007a8d22f8b611c41a4157b55677450ce8",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5850,6 +5850,11 @@
       "size": 461674
     },
     {
+      "path": "v1.7/v1.9/story-assets/epilogue-hilda-village-dog-0101.webp",
+      "sha": "a7807920fd06bcf0020e8933b0f45bf716e34096",
+      "size": 461430
+    },
+    {
       "path": "v1.7/v1.9/story-assets/epilogue-history-family-1231.webp",
       "sha": "0b0dc2b2f941817a39a7e0473dc8c69848a8ee3c",
       "size": 329952
@@ -5878,6 +5883,11 @@
       "path": "v1.7/v1.9/story-assets/epilogue-nina-child-1231.webp",
       "sha": "9f37a9b8007ce54f91eb940d1e8f13260f7a0e42",
       "size": 407652
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-roza-depart-koro-family-0101.webp",
+      "sha": "33fa87bb000e620893255aeeed7aff45a849db1e",
+      "size": 534030
     },
     {
       "path": "v1.7/v1.9/story-assets/epilogue-true-dawn-1231.webp",
@@ -6421,8 +6431,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "fb2d1f1df6ead8ba18cd424a42b3be9a3ade04a7",
-      "size": 682153
+      "sha": "48cd761b75b29d93769c6f2f78b04074234b1648",
+      "size": 683552
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6436,13 +6446,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "74d4cc86a4a9f7470940ead35e899c0678b65700",
-      "size": 14432
+      "sha": "cd916209fa0f702c09aabdb24e67185fd451ebdc",
+      "size": 14429
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "83f2321b77fcd1bd8d1f58e4aabbdcedabb83ab5",
-      "size": 27926
+      "sha": "a2843bcdd945de94855ce0a51546885effeeed28",
+      "size": 27923
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
