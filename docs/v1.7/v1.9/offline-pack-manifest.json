@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-35abd99f-nayusmile1231",
+  "id": "v19-06078961-notice1231",
   "timelineRev": 81,
-  "source": "35abd99f9cb8bfed22b838bb54922535c5b0569b",
+  "source": "060789617a9ffbb3b1a850c85ea7cdcd4bbc4b4b",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5840,6 +5840,31 @@
       "sha": "e179cc75ad2594d6cd9672d584efd1e00a11e9e9"
     },
     {
+      "path": "v1.7/v1.9/story-assets/epilogue-history-family-1231.webp",
+      "sha": "0b0dc2b2f941817a39a7e0473dc8c69848a8ee3c",
+      "size": 329952
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-history-journey-1231.webp",
+      "sha": "a8b33809bb222e22ce5f31858241d3d485f3567d",
+      "size": 351734
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-history-legacy-1231.webp",
+      "sha": "3e3cbcb43acb531590d70bef803659126df9b254",
+      "size": 309732
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp",
+      "sha": "1d030b59247b226bb9825be7e6812de9e641b6fd",
+      "size": 376200
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-history-notice-1231.webp",
+      "sha": "9213793554c7c5bdf40afef416b43a3a31b1c247",
+      "size": 159346
+    },
+    {
       "path": "v1.7/v1.9/story-assets/event-mage.webp",
       "size": 157396,
       "sha": "f3643317ea26be014a4b97542e371a21d789af64"
@@ -5898,6 +5923,11 @@
       "path": "v1.7/v1.9/story-assets/mage-collapse-1229.webp",
       "size": 108582,
       "sha": "548e27bc496c7c5c370018be92a8e3ed2f3bdd9f"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/mage-pierce-1231.jpg",
+      "sha": "7bb0b56bce757c4f5cc156b13fb318180b52fb0b",
+      "size": 716395
     },
     {
       "path": "v1.7/v1.9/story-assets/mage-runway-glide-1227.webp",
@@ -6085,6 +6115,11 @@
       "sha": "cf89be497dc3fa50554c50d47f77f619fcecec09"
     },
     {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/nayuta-farewell-1231.webp",
+      "sha": "474c05ac592f3458fc363d7b5e36023b952ce76e",
+      "size": 82600
+    },
+    {
       "path": "v1.7/v1.9/story-assets/portrait-studio/portraits-01.webp",
       "size": 179026,
       "sha": "e1965904a9cd876bbf1c60d4701d086cfe488b7f"
@@ -6163,6 +6198,21 @@
       "path": "v1.7/v1.9/story-assets/portrait-studio/portraits-roza-natural.webp",
       "size": 102200,
       "sha": "88859b20c319103f7b923727b5e4995b1a23a028"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-neutral-1231.webp",
+      "sha": "73e474a2fc08442ea7892c8504c8b4a9ebd73a18",
+      "size": 109038
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-smile-1231.webp",
+      "sha": "216a96ff56448a989ddcd76a79a43fe7bb13ae9e",
+      "size": 102428
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-worried-1231.webp",
+      "sha": "bfa00493f753c2ee040b272c593ba7c5ea729bd9",
+      "size": 95216
     },
     {
       "path": "v1.7/v1.9/story-assets/rain-hellor-confrontation-1227.webp",
@@ -6245,6 +6295,11 @@
       "sha": "7fced663864f9fa65d5d157b94c9e1241574665d"
     },
     {
+      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp",
+      "sha": "7d284396baa5db8c10435c57a4e091c6f1a8d6ae",
+      "size": 99582
+    },
+    {
       "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-dialogue-v2-no-kanzashi.webp",
       "size": 92130,
       "sha": "f4123e77c9987f9366d4a2166dd05e7044580e28"
@@ -6253,6 +6308,11 @@
       "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-dialogue-v2.webp",
       "size": 34706,
       "sha": "0c4bd372e1ccbead6eda182f3855ed2bd52a9f65"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-field-short-1231.webp",
+      "sha": "abfff0c5438ad188223b6d67686e0deabfc8fcd4",
+      "size": 423886
     },
     {
       "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-field-v2-no-kanzashi.webp",
@@ -6273,6 +6333,11 @@
       "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder.webp",
       "size": 51136,
       "sha": "14103004bfe0c9949d94e616ef7adb65a75b468c"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/roza-white-dialogue-1231.webp",
+      "sha": "c607d805477ab9869bd97d3c00aac76f9bc0ad16",
+      "size": 24834
     },
     {
       "path": "v1.7/v1.9/story-assets/six-executive-faces.webp",
@@ -6321,8 +6386,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "b4f12f4687be75079f43055e008c6026bc3b3459",
-      "size": 671657
+      "sha": "8f8bf8518ffa28472409b803e05772bce50d63e7",
+      "size": 671577
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6336,13 +6401,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "8a825436eb21b6854d7f4da610501cc8781a3e37",
-      "size": 14431
+      "sha": "4ec257df4b3b1664ad86405159482c3d299856fe",
+      "size": 14428
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "07b199026951b4fb16d6e9a90aa9c0fe671e1942",
-      "size": 27922
+      "sha": "75dbbc907c74f286932e1139294abb6adede3eaa",
+      "size": 27919
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
@@ -6358,61 +6423,6 @@
       "path": "v1.7/v1.9/yard-nameless-pov.webp",
       "size": 357314,
       "sha": "1d2b12ebb3f27eedb1e1effbf3eaf907f643f6fb"
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp",
-      "sha": "7d284396baa5db8c10435c57a4e091c6f1a8d6ae",
-      "size": 99582
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-field-short-1231.webp",
-      "sha": "abfff0c5438ad188223b6d67686e0deabfc8fcd4",
-      "size": 423886
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/mage-pierce-1231.jpg",
-      "sha": "7bb0b56bce757c4f5cc156b13fb318180b52fb0b",
-      "size": 716395
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/portrait-studio/nayuta-farewell-1231.webp",
-      "sha": "474c05ac592f3458fc363d7b5e36023b952ce76e",
-      "size": 82600
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/roza-white-dialogue-1231.webp",
-      "sha": "c607d805477ab9869bd97d3c00aac76f9bc0ad16",
-      "size": 24834
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-neutral-1231.webp",
-      "sha": "73e474a2fc08442ea7892c8504c8b4a9ebd73a18",
-      "size": 109038
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-smile-1231.webp",
-      "sha": "216a96ff56448a989ddcd76a79a43fe7bb13ae9e",
-      "size": 102428
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-worried-1231.webp",
-      "sha": "bfa00493f753c2ee040b272c593ba7c5ea729bd9",
-      "size": 95216
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/epilogue-history-family-1231.webp",
-      "sha": "0b0dc2b2f941817a39a7e0473dc8c69848a8ee3c",
-      "size": 329952
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/epilogue-history-journey-1231.webp",
-      "sha": "a8b33809bb222e22ce5f31858241d3d485f3567d",
-      "size": 351734
-    },
-    {
-      "path": "v1.7/v1.9/story-assets/epilogue-history-legacy-1231.webp",
-      "sha": "3e3cbcb43acb531590d70bef803659126df9b254",
-      "size": 309732
     }
   ]
 }
