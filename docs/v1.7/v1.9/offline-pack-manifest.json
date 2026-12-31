@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-b762b94f-nayutameal1231",
+  "id": "v19-c552e1ce-rozashorthair1231",
   "timelineRev": 78,
-  "source": "b762b94f7f5fa992f7ae0412da5a4d6e375d8e22",
+  "source": "c552e1ce31e04883b438b6464947d2f11b8b8b8f",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4936,8 +4936,8 @@
     },
     {
       "path": "v1.7/v1.9/field-sound-fit.html",
-      "size": 287069,
-      "sha": "4dd16544e9f96d878c9318507b34159294e19c15"
+      "size": 287116,
+      "sha": "983729da8c8927a95f80d3051b7bcfb2ec0a452a"
     },
     {
       "path": "v1.7/v1.9/field-story-bodies.js",
@@ -4946,8 +4946,8 @@
     },
     {
       "path": "v1.7/v1.9/field-story-fit.html",
-      "size": 299176,
-      "sha": "a9d003056bac32816c898165166850625f2b8f6b"
+      "size": 299215,
+      "sha": "16d76a144f08086bcc9caca22113a7d1f482567a"
     },
     {
       "path": "v1.7/v1.9/final-horizon-field.js",
@@ -5196,8 +5196,8 @@
     },
     {
       "path": "v1.7/v1.9/nayuta-dialogue-scene.js",
-      "size": 5745,
-      "sha": "035de4a30be92d0e3459753dfd4cb82318c7437a"
+      "size": 5737,
+      "sha": "b7d1f3239f70fb9dfe7ccf955f874e4a092e3357"
     },
     {
       "path": "v1.7/v1.9/nayuta-duel-theme.mp3",
@@ -6341,8 +6341,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "size": 27928,
-      "sha": "f7b7a678475881ce18cba47d55d2dcad22d26c1e"
+      "size": 27922,
+      "sha": "2ce7c9a62cc707dfa0494b361231c6cb6dd7b377"
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
@@ -6358,6 +6358,16 @@
       "path": "v1.7/v1.9/yard-nameless-pov.webp",
       "size": 357314,
       "sha": "1d2b12ebb3f27eedb1e1effbf3eaf907f643f6fb"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp",
+      "sha": "7d284396baa5db8c10435c57a4e091c6f1a8d6ae",
+      "size": 99582
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/roza-nayuta-shoulder-field-short-1231.webp",
+      "sha": "abfff0c5438ad188223b6d67686e0deabfc8fcd4",
+      "size": 423886
     }
   ]
 }
