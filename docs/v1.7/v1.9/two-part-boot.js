@@ -4432,7 +4432,7 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
 
 // Author: visualize the same ground history as the Algenon monitor using sprite atlases.
 // Add only the epilogue's Rain-route scenes; preserve previous canonical rows and saved event identities.
-const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","wasteland"],["遠景｜ニナが小さな子の手を引いている。","nina"],["地平線｜日が、昇る。","dawn"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
+const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","wasteland"],["遠景｜ニナが小さな子の手を引いている。","nina"],["遠景｜別の道で、ヒルダが荒野から街へ歩いていく。","hilda"],["地平線｜日が、昇る。","dawn"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
 {
  const c=data[14],old=c.events.slice(),insertions=[["ロザ｜何やってんだよ……早く帰ってこいよ","地上｜窓辺の灯りは、まだ消えなかった。",["レイン"],"wait"],["時系列｜後の戦争","地上｜小さなヒルダは、父のもとへ駆けていった。",["ロザ","レイン","ヒルダ（幼少期）"],"play"],["時系列｜さらに年月が流れて","地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人B｜こちらの剣も、お持ちになりますか。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜レインの生涯が終わり、長い時が過ぎた","地上｜ヒルダは、年老いた母の手を握った。",["レイン","ヒルダ","テイマー","那由多"],"bedside"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","地上｜ヒルダは二人の墓に花を手向けた。",["ヒルダ","テイマー"],"graves"]];
  const byIndex=new Map();
@@ -6011,12 +6011,14 @@ const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depa
 const epilogueAtlases=new Map();
 function epilogueHistoryBeat(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
- const beat=epilogueHistoryScenes.get(data[14].events[state.i]);return beat==='nina'||beat==='dawn'?null:beat||null;
+ const beat=epilogueHistoryScenes.get(data[14].events[state.i]);return ['nina','hilda','dawn'].includes(beat)?null:beat||null;
 }
+// Author 2026-12-31: Hilda later expanded farmland and distanced humankind from famine.
+// Small cultivated plots beside the wilderness foreshadow that future, without adding dialogue.
 function epilogueStillScene(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
  const beat=epilogueHistoryScenes.get(data[14].events[state.i]);
- return beat==='nina'?{file:'epilogue-nina-child-1231',caption:'ニナが小さな子の手を引いて歩く遠景'}:beat==='dawn'?{file:'epilogue-true-dawn-1231',caption:'赤銅色の地平線に昇る、待ち望んだ暁の光'}:null;
+ return beat==='nina'?{file:'epilogue-nina-child-1231',caption:'ニナが小さな子の手を引いて歩く遠景'}:beat==='hilda'?{file:'epilogue-hilda-village-1231',caption:'荒野から人里へと降りていくヒルダ'}:beat==='dawn'?{file:'epilogue-true-dawn-1231',caption:'赤銅色の地平線に昇る、待ち望んだ暁の光'}:null;
 }
 function epilogueAtlas(group){
  if(!epilogueAtlases.has(group)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/'+epilogueAtlasFiles[group],location.href).href;epilogueAtlases.set(group,im);}
