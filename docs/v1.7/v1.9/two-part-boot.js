@@ -6335,7 +6335,9 @@ function cast(t){
   // Author: the year-later pair looks right; keep both looking toward Nayuta throughout her farewell.
   const epilogueLookAt=data[14].events.indexOf('ロザ｜レインの背中、こんなに小さかったっけ。'),epilogueLookEnd=data[14].events.indexOf(nayutaFarewellExit);
   const epilogueFacesRight=mode==='dialogue'&&c===14&&epilogueLookAt>=0&&epilogueLookEnd>=epilogueLookAt&&state.i>=epilogueLookAt&&state.i<=epilogueLookEnd&&['ロザ','レイン'].includes(n);
-  const turnAway=epilogueFacesRight||postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  const proposalStart=data[14].events.indexOf('ロザ｜……レイン。'),proposalEnd=data[14].events.indexOf('レイン｜……ありがとう……\nでも、ごめんなさい。');
+  const proposalRozaRight=mode==='dialogue'&&c===14&&n==='ロザ'&&names.length===2&&names[0]==='ロザ'&&names[1]==='レイン'&&proposalStart>=0&&proposalEnd>=proposalStart&&state.i>=proposalStart&&state.i<=proposalEnd;
+  const turnAway=proposalRozaRight||epilogueFacesRight||postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
@@ -7186,9 +7188,8 @@ function show(){
   const sceneLabel=(b||'').replace(/\s*／\s*/g,'／\n');
   if(sceneLabel!==b){say.textContent=sceneLabel;say.style.whiteSpace='pre-line';}
   if(!earthOpening&&!shelterOpening){cover.innerHTML='<h1 style="font-size:clamp(16px,4vw,26px);line-height:1.6;white-space:pre-line"></h1>';cover.querySelector('h1').textContent=sceneLabel;}
-  // The Awakening shelter shot uses the ordinary message lane, not a centered title.
-  // Other chronological title cards retain their intentional typography.
-  if(!shelterOpening){say.style.textAlign='center';say.style.letterSpacing='.06em';}
+  // Keep the reserved portrait lane, but align every chronology card with ordinary dialogue text.
+  say.style.textAlign='left';say.style.textIndent='0';say.style.letterSpacing='normal';
  }
  if(kind==='?'){
  if(state.c===13&&l===algenonOfferChoice){
