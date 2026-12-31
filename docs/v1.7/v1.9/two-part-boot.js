@@ -4021,7 +4021,7 @@ const groundAfterRozaRows=[
  const c=data[11],at=c.events.length;
  if(c.events.at(-1)!=='敵｜死神を欺きやがった！')throw Error('地上決戦の終端が見つかりません');
  c.events.push(...groundAfterRozaRows);c.origin.push(...groundAfterRozaRows.map(()=>null));
- c.directions.push(...groundAfterRozaRows.map((row,j)=>window.GedouDirection.normalize(({2:{expression:'smile',facePortrait:'rain-bun-smile'},8:{expression:'sad',facePortrait:'nayuta-more-3'},9:{expression:'smile',facePortrait:'roza-natural-3'},10:{expression:'surprise',facePortrait:'nayuta-early-1'},11:{expression:'smile',facePortrait:'nayuta-early-3'}}[j])||(row.startsWith('ロザ｜')?{expression:'neutral',facePortrait:'roza-base-1'}:{expression:'neutral'}))));
+ c.directions.push(...groundAfterRozaRows.map((row,j)=>window.GedouDirection.normalize(({2:{expression:'smile',facePortrait:'rain-bun-smile'},6:{expression:'sad',facePortrait:'nayuta-more-3'},8:{expression:'sad',facePortrait:'nayuta-more-3'},9:{expression:'smile',facePortrait:'roza-natural-3'},10:{expression:'surprise',facePortrait:'nayuta-early-1'},11:{expression:'smile',facePortrait:'nayuta-early-3'}}[j])||(row.startsWith('ロザ｜')?{expression:'neutral',facePortrait:'roza-base-1'}:{expression:'neutral'}))));
  if(Array.isArray(c.battleRules))c.battleRules.push(...groundAfterRozaRows.map(()=>null));
  groundAfterRozaRows.forEach((_,j)=>{c.timelineCast[at+j]=j>=6?['ロザ','那由多']:j?['ロザ','レイン']:[];if(c.corpusSources)c.corpusSources[at+j]='author-20261229-ground-aftermath';});
  routeRanges.rain[11].at(-1)[1]=c.events.length-1;
@@ -4880,12 +4880,27 @@ function waitForAwakeBed(){
 const sprites=new Map();
 const sourceImages=new Map();
 function sourceImage(file){if(!sourceImages.has(file)){const im=new Image();im.src=file==='hellor'?'../v1.6.2/hellor-character.svg':'../v1.3/art/'+file+'.webp';sourceImages.set(file,im)}return sourceImages.get(file)}
+const rozaWhiteBody=new Image();rozaWhiteBody.decoding='async';rozaWhiteBody.src=new URL('./story-assets/roza-white-dialogue-1231.webp',location.href).href;
+function rozaWhiteHairActive(){
+ if(!rainRoute||mode!=='dialogue'||!state)return false;
+ if(state.c===14)return true;
+ const at=data[11]?.events?.findIndex(row=>row.startsWith('+命を燃やす一撃｜'))??-1;
+ return state.c===11&&at>=0&&state.i>at;
+}
+function drawWhiteRoza(n,cx,feet,width,height,t=performance.now()){
+ if(n!=='ロザ'||!rozaWhiteHairActive())return false;
+ trackStoryImage(rozaWhiteBody);
+ if(rozaWhiteBody.naturalWidth!==192||rozaWhiteBody.naturalHeight!==220)return true;
+ const k=Math.min(width/146,height/190),sy=k*(puppetMotion.matches?1:1+Math.sin(t/920+2.2)*.009);
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaWhiteBody,cx-96*k,feet-209*sy,192*k,220*sy);ctx.restore();return true;
+}
 const dialogueHeight=n=>n==='那由多'?.8:n==='メイジ'?1.06:1;
 const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
 function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
  if(!maskFace&&(drawDrinkSprite(n,x,y,Math.min(155,scale*116)*dialogueHeight(n))||drawFinalWearSprite(n,x,y,Math.min(155,scale*116))||drawNayutaNineTail(n,x,y,Math.min(155,scale*116))))return;
  if(n==="コロ"&&window.GedouKoroArt?.draw(ctx,x,y,Math.min(48,scale*46),{direction:flip<0?"W":"E"}))return;
  scale*=dialogueHeight(n);
+ if(n==='ロザ'&&!maskFace&&rozaWhiteHairActive()){ctx.save();if(flip>0){ctx.translate(x*2,0);ctx.scale(-1,1);}drawWhiteRoza(n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),t);ctx.restore();return;}
  if(n==='ロザ'&&!maskFace&&state?.c!==14&&window.GedouDedicatedDialogueCast?.hasCanonical(n)){window.GedouDedicatedDialogueCast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,chapter:state?.c??0,facing:flip<0?'W':'E'});return;}
  if(n==='那由多'&&!maskFace&&!nayutaHasKanzashi(data,state)){const cast=window.GedouDedicatedDialogueCast;if(cast?.hasCanonical(n)){cast.draw(ctx,n,x,y,Math.min(120,scale*96),Math.min(155,scale*116),{time:t,nayutaKanzashi:false});return;}}
  if((n!=='那由多'||nayutaHasKanzashi(data,state))&&hasEventSprite(n)){const h=Math.min(155,scale*116),w=h*160/184*dialogueWidth(n)/dialogueHeight(n);if(paintEventSprite(ctx,n,x-w/2,y-h,w,h,t,flip)){if(maskFace){const k=h/184;rect(x-16*k,y-h+19*k,32*k,32*k,'#000');}return;}trackStoryImage(eventSpriteAsset(n));return;}
@@ -4952,7 +4967,8 @@ function faceOf(who){
  const farewellNayutaFace=identity==='那由多'&&rainRoute&&state.c===11&&line==='さようなら、ヘルオル……'?window.GedouPortraitStudio?.spec('nayuta-farewell-1231',identity):null;
  const wornMagePortrait=identity==='メイジ'&&finalMageWearStage(state.c,state.i)===2?finaleMageFace:null;
  const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
- const assigned=farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const whiteRozaFace=identity==='ロザ'&&rozaWhiteHairActive()?window.GedouPortraitStudio?.spec(line==='この通り元気いっぱいだぜ！'||expression==='smile'||expression==='laugh'?'roza-white-smile-1231':'roza-white-neutral-1231',identity):null;
+ const assigned=whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
@@ -6064,7 +6080,7 @@ function cast(t){
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
   const turnAway=(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
-  const dedicated=paired||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
+  const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&data[c].events[state.i]===sistersGreeting?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
    angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
@@ -6417,7 +6433,22 @@ function showOilIris(done){
  };
  raf=requestAnimationFrame(paint);
 }
+function groundAftermathFade(done){
+ if(document.getElementById('ground-aftermath-fade'))return;
+ const overlay=document.createElement('div'),main=document.querySelector('main'),wasInert=main.inert,visit=state,epoch=directionEpoch,reduced=puppetMotion.matches;
+ overlay.id='ground-aftermath-fade';overlay.setAttribute('aria-hidden','true');
+ overlay.style.cssText='position:fixed;inset:0;z-index:3300;background:#000;pointer-events:auto;opacity:0;transition:opacity '+(reduced?0:280)+'ms ease-in-out';
+ (document.fullscreenElement||document.body).append(overlay);main.inert=true;
+ requestAnimationFrame(()=>{overlay.style.opacity='1';});
+ setTimeout(()=>{
+  if(state!==visit||directionEpoch!==epoch){overlay.remove();main.inert=wasInert;return;}
+  done();
+  // Hold black briefly after replacing the next scene, then reveal it.
+  setTimeout(()=>{overlay.style.opacity='0';setTimeout(()=>{overlay.remove();main.inert=wasInert;if(!wasInert)document.querySelector('#nav button:last-child')?.focus({preventScroll:true});},reduced?0:300);},350);
+ },reduced?300:620);
+}
 function forward(afterConnectedMap=false,afterGallery=false,afterAuthorEvents=false){
+ if(document.getElementById('ground-aftermath-fade'))return;
  if(!afterConnectedMap&&!afterGallery&&state.c===7&&data[state.c]?.events[state.i]==='ロザ｜よし、俺がとってやる'&&window.GedouRozaGallery){
   try{if(window.GedouRozaGallery.open({done:()=>forward(false,true),audio:()=>ac,enabled:()=>audible})){
    // Checkpoint the ordinary following dialogue: a reload during this optional game
@@ -6446,6 +6477,7 @@ function forward(afterConnectedMap=false,afterGallery=false,afterAuthorEvents=fa
  if(state.c===0&&state.i===data[0].events.length-2&&silentOpening&&!draftMode&&!preview){
   councilOpeningArmed=true;silentOpening.arm?.(audible);
  }
+ if(rainRoute&&state.c===11&&data[11].events[state.i]===groundAfterRozaRows[3]){groundAftermathFade(()=>{state.i++;state.point=0;show();});return;}
  state.i++;state.point=0;show()
 }
 function runAuthorExtras(list,complete){
@@ -6634,7 +6666,9 @@ function paintKurenAttack(t){
  if(!nayutaNineTailImage.complete||!nayutaNineTailImage.naturalWidth){trackStoryImage(nayutaNineTailImage);return true;}
  ctx.save();try{
   ctx.fillStyle='rgba(28,6,23,.38)';ctx.fillRect(0,0,400,204);
-  sceneSprite('レイン',55,172,.82,1,t);sceneSprite('ロザ',112,172,.92,1,t);
+  const groundCast=window.GedouDedicatedDialogueCast;
+   groundCast?.draw(ctx,'レイン',55,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
+   groundCast?.draw(ctx,'ロザ',112,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
   drawNayutaNineTail('那由多',189,172,140);
   const hx=319+130*q,hy=172-54*Math.sin(Math.PI*q),tilt=1.45*q;
   if(q<.98){ctx.save();ctx.translate(hx,hy);ctx.rotate(tilt);ctx.globalAlpha=1-Math.max(0,(q-.7)/.3);const cast=window.GedouDedicatedDialogueCast;if(!cast?.draw(ctx,'ヘルオル',0,0,116,144,{chapter:11,time:t,facing:'W',reduced:true}))sceneSprite('ヘルオル',0,0,1.15,-1,t);ctx.restore();}
