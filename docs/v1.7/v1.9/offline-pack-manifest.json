@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-422a96b7-victor0101",
+  "id": "v19-ebace3bc-rozaquote0101",
   "timelineRev": 81,
-  "source": "422a96b78923a4227cd56166af49a618c0c66c7d",
+  "source": "ebace3bc7060cef23d8b491a79c04f799a4a2ebc",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6416,8 +6416,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "2e9f1d553ed455431287f3560881667ae51ae16f",
-      "size": 680131
+      "sha": "a3ac890e89f6348b08c8c5a187879dc0e957f49d",
+      "size": 680208
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6431,13 +6431,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "1eb7704a26c5602827ad63dfe7c17f134f8a4af1",
-      "size": 14428
+      "sha": "aff8a3a6a6e318e00d865a249651060e653190a2",
+      "size": 14431
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "b02acfd314cc8103a988293e8bf4ef9ec324703e",
-      "size": 27919
+      "sha": "cdf3a1d4087900058f39ad48e03c5eadca1e2aa9",
+      "size": 27922
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
