@@ -4769,6 +4769,7 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
  if(active&&rainRoute&&state.c===11&&data[11].events[state.i]?.includes('エンジン音が割り込んだ')){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<ROZA_BIKE_MS;}
  if(active&&activeRozaShoulderPat()){const next=$('nav')?.querySelector('button:last-child');if(next)next.disabled=pending||(!puppetMotion.matches&&performance.now()-puppetStart<ROZA_PAT_MS);}
  if(active&&activeKuren()){const age=performance.now()-puppetStart,next=$('nav')?.querySelector('button:last-child');if(!pending&&age>=1750&&!kurenAction.goodbye){kurenAction.goodbye=true;speaker='那由多';line='さようなら、ヘルオル……';const say=$('say');if(say)say.textContent=line;faceOf(speaker);}if(next)next.disabled=pending||age<KUREN_MS;}
+ if(active&&epilogueHistoryBeat()==='play'){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<HILDA_FAMILY_PLAY_MS;}
  if(active&&tamerRescueBeat()==='lift'){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<TAMER_RESCUE_MS;}
  const pebble=active?nanashiPebbleBeat():'';
 
@@ -5879,43 +5880,40 @@ function paintFarewellFoxFire(ctx,cx,feet,width,age,reduced){
  for(let j=0;j<13;j++){const a=j*2.399+phase*.45,dy=(j*13+phase*11)%87,px=Math.sin(a)*(38+dy/5),py=-17-dy;ctx.fillStyle=j%3===0?'#fff2ad':'#ff9a43';ctx.beginPath();ctx.arc(px,py,j%3===0?1.6:1,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-// Author: a happy airborne farewell. Reuse Nayuta's approved smiling one-tail victory poses.
+// Author: Nayuta waves back toward the pair while flying right, surrounded by a faint flame spiral.
 const nayutaFarewellFlightImage=new Image();
 nayutaFarewellFlightImage.decoding='async';
-nayutaFarewellFlightImage.src=new URL('../v1.6.54/sprite-art/nayuta-one-tail-victory.webp',location.href).href;
+nayutaFarewellFlightImage.src=new URL('./story-assets/nayuta-farewell-wave-0101.webp',location.href).href;
 const NAYUTA_FAREWELL_FLIGHT_MS=2100;
 function nayutaFarewellFlightPose(age,reduced){
  const t=Math.max(0,Math.min(NAYUTA_FAREWELL_FLIGHT_MS,age));
  const p=Math.max(0,(t-360)/(NAYUTA_FAREWELL_FLIGHT_MS-360)),q=p*p*(3-2*p);
  const rise=Math.min(1,t/390);
- return {dx:205*q,dy:-24*rise-64*q,frame:t<150?0:t<310?1:[2,3,4,3][Math.floor((t-310)/150)%4],alpha:reduced||t>=NAYUTA_FAREWELL_FLIGHT_MS?0:1,phase:t/105};
+ return {dx:205*q,dy:-24*rise-64*q,frame:[0,1,2,3,2,1][Math.floor(t/145)%6],alpha:reduced||t>=NAYUTA_FAREWELL_FLIGHT_MS?0:1,phase:t/105};
 }
 function paintNayutaFarewellFlight(ctx,cx,feet,width,height,age,reduced){
  const p=nayutaFarewellFlightPose(age,reduced);if(!p.alpha)return;
  const im=nayutaFarewellFlightImage;trackStoryImage(im);
- if(im.naturalWidth!==768||im.naturalHeight!==144)return;
- const k=Math.min(width/80,height/88),ramp=Math.min(1,age/200);
+ if(!im.complete||!im.naturalWidth||im.naturalWidth%4)return;
+ const k=Math.min(width/80,height/88),ramp=Math.min(1,age/220);
  ctx.save();ctx.translate(cx+p.dx,feet+p.dy);ctx.scale(k,k);
  const spiral=(front)=>{
-  ctx.save();ctx.globalAlpha=ramp;ctx.lineCap='round';ctx.lineJoin='round';
-  for(let j=0;j<2;j++){
-   for(let a=0;a<90;a++){
-    const u=a/90,v=(a+1)/90,theta=p.phase+u*5*Math.PI+j*Math.PI,next=p.phase+v*5*Math.PI+j*Math.PI;
-    if((Math.cos(theta)>0)!==front)continue;
-    const ax=Math.sin(theta)*(40-14*u),ay=-5-u*93,bx=Math.sin(next)*(40-14*v),by=-5-v*93;
-    ctx.strokeStyle=j?'rgba(255,194,70,.88)':'rgba(255,77,12,.97)';ctx.lineWidth=j?2.5:5;
-    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-    ctx.strokeStyle='#fff2a6';ctx.lineWidth=1.2;ctx.stroke();
-   }
+  ctx.save();ctx.globalAlpha=ramp*(front?.29:.19);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();let open=false;
+  for(let a=0;a<=108;a++){
+   const u=a/108,theta=p.phase+u*4.6*Math.PI,x=Math.sin(theta)*(34-10*u),y=-7-u*89;
+   if((Math.cos(theta)>0)!==front){open=false;continue;}
+   if(open)ctx.lineTo(x,y);else{ctx.moveTo(x,y);open=true;}
   }
+  ctx.strokeStyle='#ff8a36';ctx.lineWidth=4.2;ctx.shadowColor='#ff561a';ctx.shadowBlur=7;ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#ffdb8b';ctx.lineWidth=1.4;ctx.stroke();
   ctx.restore();
  };
- // Back coils, airborne laughing sprite, then front coils: a real encircling helix rather than a flat glow.
- spiral(false);ctx.save();ctx.scale(-1,1);ctx.imageSmoothingEnabled=false;
- const centers=[72,62,61,62,61];
- ctx.drawImage(im,p.frame*128,0,128,144,-centers[p.frame],-118,128,144);ctx.restore();spiral(true);
- ctx.save();ctx.globalAlpha=ramp;
- for(let j=0;j<14;j++){const a=p.phase+j*2.399,dy=(j*11+p.phase*5)%94;ctx.fillStyle=j%3===0?'#fff3be':'#ff7930';ctx.beginPath();ctx.arc(Math.sin(a)*(32+dy/9),-8-dy,j%3===0?1.8:1.2,0,Math.PI*2);ctx.fill();}
+ spiral(false);
+ const sw=im.naturalWidth/4,sh=im.naturalHeight,dh=112,dw=dh*sw/sh;
+ ctx.imageSmoothingEnabled=true;ctx.drawImage(im,p.frame*sw,0,sw,sh,-dw/2,-112,dw,dh);
+ spiral(true);
+ ctx.save();ctx.globalAlpha=ramp*.26;
+ for(let j=0;j<9;j++){const a=p.phase+j*2.399,dy=(j*11+p.phase*5)%94;ctx.fillStyle=j%3===0?'#ffeaad':'#ff8b39';ctx.beginPath();ctx.arc(Math.sin(a)*(32+dy/9),-8-dy,j%3===0?1.4:.8,0,Math.PI*2);ctx.fill();}
  ctx.restore();ctx.restore();
 }
 function patzeMageMotion(age){
@@ -6045,7 +6043,7 @@ function paintHomeRaid(t){
  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
 }
 
-const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp',wasteland:'epilogue-wasteland-1231.webp'};
+const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp',wasteland:'epilogue-wasteland-1231.webp',hildaBuzz:'epilogue-hilda-buzz-0101.webp'};
 const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2],wasteland:['wasteland',0]};
 const epilogueAtlases=new Map();
 function epilogueHistoryBeat(){
@@ -6065,8 +6063,35 @@ function epilogueAtlas(group){
 }
 // Atlases contain 3 timed frames; finite actions end on the final pose. Ending stills use the full-resolution illustration layer.
 // Keep the ordinary dialogue and controls above the custom canvas, and show the last pose for reduced motion.
+const HILDA_FAMILY_PLAY_MS=5100;
+let hildaBuzzSoundEpoch=-1;
+function hildaFamilyFrame(age,reduced=false){
+ if(reduced)return {group:'hildaBuzz',row:1,col:2};
+ if(age<2100)return {group:'family',row:2,col:age<700?0:age<1400?1:2};
+ const col=age<2700?0:age<3050?1:age<3500?2:age<4100?3:age<4650?4:5;
+ return {group:'hildaBuzz',row:Math.floor(col/3),col:col%3};
+}
+function hildaBuzzFx(){
+ if(!audible||ac?.state!=='running')return;
+ try{const now=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),flutter=ac.createOscillator(),mod=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(133,now);o.frequency.linearRampToValueAtTime(202,now+.18);o.frequency.linearRampToValueAtTime(117,now+.62);
+  f.type='bandpass';f.frequency.setValueAtTime(890,now);f.Q.value=.7;flutter.frequency.value=23;mod.gain.value=.015;flutter.connect(mod);mod.connect(g.gain);
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.043,now+.11);g.gain.linearRampToValueAtTime(.026,now+.37);g.gain.linearRampToValueAtTime(0,now+.67);
+  o.connect(f);f.connect(g);g.connect(ac.destination);o.start(now);flutter.start(now);o.stop(now+.69);flutter.stop(now+.69);
+ }catch(e){console.warn('Hilda insect sound',e);}
+}
+function paintHildaFamily(t){
+ const age=Math.max(0,t-puppetStart),reduced=puppetMotion.matches,pose=hildaFamilyFrame(age,reduced);
+ const family=epilogueAtlas('family'),buzz=epilogueAtlas('hildaBuzz');trackStoryImage(family);trackStoryImage(buzz);
+ if(!family.complete||!family.naturalWidth||!buzz.complete||!buzz.naturalWidth)return true;
+ const im=pose.group==='family'?family:buzz,w=im.naturalWidth/3,h=im.naturalHeight/(pose.group==='family'?3:2),scale=Math.min(400/w,204/h),dw=w*scale,dh=h*scale;
+ ctx.save();try{ctx.imageSmoothingEnabled=true;ctx.fillStyle='#100f16';ctx.fillRect(0,0,400,204);ctx.drawImage(im,pose.col*w,pose.row*h,w,h,(400-dw)/2,(204-dh)/2,dw,dh);}finally{ctx.restore();}
+ if(!reduced&&age>=2700&&age<3250&&hildaBuzzSoundEpoch!==directionEpoch){hildaBuzzSoundEpoch=directionEpoch;hildaBuzzFx();}
+ return true;
+}
 function paintEpilogueHistory(t){
  const beat=epilogueHistoryBeat();if(!beat)return false;
+ if(beat==='play')return paintHildaFamily(t);
  const [group,row]=epilogueBeats[beat],im=epilogueAtlas(group);trackStoryImage(im);
  if(!im.complete||!im.naturalWidth)return true;
  const age=puppetMotion.matches?9999:Math.max(0,t-puppetStart);
@@ -6700,6 +6725,7 @@ function applyDirection(l,say,name,nav){
  name.textContent=storyMemoryText(name.textContent);say.textContent=storyMemoryText(say.textContent);
  const d=currentDirection();if('@!?+%'.includes(l[0]))return;
  art.dataset.camera=d.camera;art.dataset.effect=d.effect;art.style.setProperty('--effect-ms',d.effectMs+'ms');playDirectionSE(d.se);
+ if(epilogueHistoryBeat()==='play'){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;return;}
  if(d.visualOnly){$('line').dataset.visualOnly='true';name.hidden=true;say.hidden=true;$('speaker-picture').hidden=true;const reveal=btn('原文を見る',()=>{say.hidden=!say.hidden;name.hidden=say.hidden||name.hasAttribute('data-anonymous');reveal.textContent=say.hidden?'原文を見る':'原文を隠す';});$('line').append(reveal);}
  const text=say.textContent,chars=Array.from(text),epoch=directionEpoch;
  const beat=activeNayutaRozaBeat();
