@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=80;
+const TIMELINE_REV=81;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1950,7 +1950,7 @@ function applyTimeline(data){
 }
 // A revision uses the exact index table from the canonical storyline, not a guessed cap.
 function timelineSaveMap(s,data,ch){
- const mapping=ch=>(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=79?data[ch]?.rev79Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=78?data[ch]?.rev78Index:null)||(ch===5&&s.timelineRev===77?data[ch]?.rev77Index:null)||(ch===5&&s.timelineRev===76?data[ch]?.rev76Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=67&&s.timelineRev<=75?data[ch]?.rev75Index:null)||(ch===4&&s.timelineRev===74?data[ch]?.rev74Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=58&&s.timelineRev<=74?data[ch]?.rev74Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=46&&s.timelineRev<=73?data[ch]?.rev73Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=60&&s.timelineRev<=72?data[ch]?.rev72Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=64&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===8&&s.timelineRev===70?data[ch]?.rev70Index:null)||legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=69?data[ch]?.rev69Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=33&&s.timelineRev<=68?data[ch]?.rev68Index:null)||(ch===6&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<=67?data[ch]?.rev67Index:null)||(ch===5&&s.timelineRev===66?data[ch]?.rev66Index:null)||(ch===5&&s.timelineRev===65?data[ch]?.rev65Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=57&&s.timelineRev<=64?data[ch]?.rev64Index:null)||(ch===14&&s.timelineRev===63?data[ch]?.rev63Index:null)||(ch===14&&s.timelineRev===62?data[ch]?.rev62Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
+ const mapping=ch=>(ch===14&&s.timelineRev===80?data[ch]?.rev80Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=79?data[ch]?.rev79Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=78?data[ch]?.rev78Index:null)||(ch===5&&s.timelineRev===77?data[ch]?.rev77Index:null)||(ch===5&&s.timelineRev===76?data[ch]?.rev76Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=67&&s.timelineRev<=75?data[ch]?.rev75Index:null)||(ch===4&&s.timelineRev===74?data[ch]?.rev74Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=58&&s.timelineRev<=74?data[ch]?.rev74Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=46&&s.timelineRev<=73?data[ch]?.rev73Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=60&&s.timelineRev<=72?data[ch]?.rev72Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=64&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===8&&s.timelineRev===70?data[ch]?.rev70Index:null)||legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=69?data[ch]?.rev69Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=33&&s.timelineRev<=68?data[ch]?.rev68Index:null)||(ch===6&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<=67?data[ch]?.rev67Index:null)||(ch===5&&s.timelineRev===66?data[ch]?.rev66Index:null)||(ch===5&&s.timelineRev===65?data[ch]?.rev65Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=57&&s.timelineRev<=64?data[ch]?.rev64Index:null)||(ch===14&&s.timelineRev===63?data[ch]?.rev63Index:null)||(ch===14&&s.timelineRev===62?data[ch]?.rev62Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
  return mapping(ch);
 }
@@ -4429,6 +4429,36 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
   routeRanges[part][14]=next;
  }
 }
+
+// Author: visualize the same ground history as the Algenon monitor using sprite atlases.
+// Add only the epilogue's Rain-route scenes; preserve previous canonical rows and saved event identities.
+const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。遠い集落に墓ができた。レインは娘をきつく抱きしめた。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
+{
+ const c=data[14],old=c.events.slice(),insertions=[["ロザ｜何やってんだよ……早く帰ってこいよ","地上｜窓辺の灯りは、まだ消えなかった。",["レイン"],"wait"],["時系列｜後の戦争","地上｜小さなヒルダは、父のもとへ駆けていった。",["ロザ","レイン","ヒルダ（幼少期）"],"play"],["時系列｜さらに年月が流れて","地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人B｜こちらの剣も、お持ちになりますか。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜レインの生涯が終わり、長い時が過ぎた","地上｜ヒルダは、年老いた母の手を握った。",["レイン","ヒルダ","テイマー","那由多"],"bedside"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","地上｜ヒルダは二人の墓に花を手向けた。",["ヒルダ","テイマー"],"graves"]];
+ const byIndex=new Map();
+ for(const [anchor,row,cast,scene] of insertions){
+  const i=old.indexOf(anchor);
+  if(i<0||old.lastIndexOf(anchor)!==i)throw Error('終章の追加場面の位置が見つかりません: '+anchor);
+  if(!byIndex.has(i))byIndex.set(i,[]);byIndex.get(i).push({row,cast,scene});
+ }
+ const order=[],added=[],remap={};
+ for(let i=0;i<old.length;i++){
+  for(const item of byIndex.get(i)||[]){added.push([order.length,item]);order.push({new:item});}
+  remap[i]=order.length;order.push({old:i});
+ }
+ remap[old.length]=order.length;
+ c.rev80Index=remap;
+ for(const key of ['priorIndex',...Array.from({length:79},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap[v]??v]));
+ for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap[i],v]));
+ for(const key of ['events','origin','directions','battleRules'])if(Array.isArray(c[key]))c[key]=order.map(o=>o.new?(key==='events'?o.new.row:key==='directions'?window.GedouDirection.normalize({expression:'neutral',picture:'hide'}):null):c[key][o.old]);
+ for(const [i,item] of added){c.timelineCast[i]=item.cast.slice();if(c.corpusSources)c.corpusSources[i]='author-20261231-epilogue-history-sprites';}
+ for(const part of ['mage','rain']){
+  const visible=new Set(routeRanges[part][14].flatMap(([a,b])=>Array.from({length:b-a+1},(_,j)=>remap[a+j])));
+  if(part==='rain')for(const [i] of added)visible.add(i);
+  const ranges=[];for(const i of [...visible].sort((a,b)=>a-b)){const tail=ranges.at(-1);if(tail&&tail[1]+1===i)tail[1]=i;else ranges.push([i,i]);}routeRanges[part][14]=ranges;
+ }
+}
+
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
  try{
@@ -4968,7 +4998,7 @@ function faceOf(who){
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
  const streetFace=state.c===7&&who==='男A'&&line==='見ろよ、妖狐だぜ'?window.GedouPortraitStudio?.spec('festival-man-a-sneer','男A'):state.c===7&&who==='男B'&&line==='人間ヅラすんなよ'?window.GedouPortraitStudio?.spec('festival-man-b-contempt','男B'):state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
  const silentExecutive=state.c===13&&who==='狭間'&&line.startsWith('九龍（クーロン）は無言');
- if(!who||(streetVoices.has(who)&&!streetFace)||narration.has(who)&&!silentExecutive||'@!?+%'.includes(who[0])||state.lost.includes(who)){
+ if(!who||(state.c===14&&/^住人[AB]$/.test(who))||(streetVoices.has(who)&&!streetFace)||narration.has(who)&&!silentExecutive||'@!?+%'.includes(who[0])||state.lost.includes(who)){
   view.request=null;box.hidden=true;return;
  }
  const council=state.c===0?window.GedouCouncilArt:null;
@@ -5053,7 +5083,7 @@ function portraitContrastScene(ch,i){
 }
 function illustration(){
  const generation=++illustrationGeneration;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.memoryCanvas;
- if(patzeEndBeat(state.c,state.i)){stage.replaceChildren();return;}
+ if(epilogueHistoryBeat()||patzeEndBeat(state.c,state.i)){stage.replaceChildren();return;}
  if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
@@ -5940,10 +5970,43 @@ function paintHomeRaid(t){
  draw('サイボーグ',173,170,156,151,true);
  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
 }
+
+const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',legacy:'epilogue-history-legacy-1231.webp'};
+const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['journey',2],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2]};
+const epilogueAtlases=new Map();
+function epilogueHistoryBeat(){
+ if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
+ return epilogueHistoryScenes.get(data[14].events[state.i])||null;
+}
+function epilogueAtlas(group){
+ if(!epilogueAtlases.has(group)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/'+epilogueAtlasFiles[group],location.href).href;epilogueAtlases.set(group,im);}
+ return epilogueAtlases.get(group);
+}
+// Each atlas is 3 columns by 3 rows, one action per row. Finite actions end on the final pose.
+// Keep the ordinary dialogue and controls above the custom canvas, and show the last pose for reduced motion.
+function paintEpilogueHistory(t){
+ const beat=epilogueHistoryBeat();if(!beat)return false;
+ const [group,row]=epilogueBeats[beat],im=epilogueAtlas(group);trackStoryImage(im);
+ if(!im.complete||!im.naturalWidth)return true;
+ const age=puppetMotion.matches?9999:Math.max(0,t-puppetStart);
+ const rowText=data[14].events[state.i];
+ const fixedFrame=beat==='shrine'?(rowText.startsWith('レイン｜')?2:/^住人[AB]｜/.test(rowText)?1:null):beat==='depart'&&rowText.startsWith('地上｜送り出すレイン')?2:null;
+ const frame=fixedFrame??(age<850?0:age<1750?1:2);
+ const w=im.naturalWidth/3,h=im.naturalHeight/3;
+ ctx.save();
+ try{
+  ctx.imageSmoothingEnabled=true;ctx.fillStyle='#100f16';ctx.fillRect(0,0,400,204);
+  // Preserve the authored frame aspect, no stretching or scale jumps.
+  const scale=Math.min(400/w,204/h),dw=w*scale,dh=h*scale;
+  ctx.drawImage(im,frame*w,row*h,w,h,(400-dw)/2,(204-dh)/2,dw,dh);
+ }finally{ctx.restore();}
+ return true;
+}
+
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
- if(paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
+ if(paintEpilogueHistory(t)||paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintHomeRaid(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
  if(mode==='dialogue'&&childhoodPlantRecall(c,state.i)){
@@ -6873,7 +6936,7 @@ function show(){
  const part=routePart(),next=routeNext(part,state.c,state.i);
  if(next!==state.i){state.i=next;state.point=0;}
  if(part==='mage'&&state.c===11&&state.i===data[11].events.length){state.c=12;state.i=0;state.point=0;return show();}
- if(part==='mage'&&state.c===13&&state.i===data[13].events.length){state.c=14;state.i=25;state.point=0;return show();}
+ if(part==='mage'&&state.c===13&&state.i===data[13].events.length){state.c=14;state.i=routeRanges.mage[14][0][0];state.point=0;return show();}
  if(rainRoute&&state.c===11&&state.i>=startGround()&&state.i<data[11].events.length&&!rainMusicStarted)startRainMusic();
  }
  const c=data[state.c],l=c.events[state.i],shown=routeDisplay(routePart(),state.c),rp=routeProgress(routePart(),state.c,state.i)
