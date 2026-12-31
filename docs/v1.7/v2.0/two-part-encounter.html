@@ -3895,7 +3895,7 @@ function mageWearLevel(score){return Math.min(4,Math.max(0,Math.ceil((Number(sco
 function loadMageWearSheet(key){
  if(!["standing","charge","rush","fire","magePierce"].includes(key))return Promise.reject(Error("unknown Mage cut-in"));
  if(mageWearArt.has(key))return mageWearArt.get(key);
- const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),45000);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL(key==="magePierce"?"./story-assets/mage-shakukousen-wear0101.webp":"./mage-wear-1226/"+key+".webp",location.href).href;});
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.decoding="async";let timer=setTimeout(()=>reject(Error("Mage wear art timeout")),45000);im.onload=()=>{clearTimeout(timer);resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error("Mage wear art unavailable"));};im.src=new URL(key==="magePierce"?"./story-assets/mage-shakukousen-both-wear0101.webp":"./mage-wear-1226/"+key+".webp",location.href).href;});
  mageWearArt.set(key,p);p.catch(()=>mageWearArt.delete(key));return p;
 }
 function cropMageWear(im,level,key){
@@ -3940,7 +3940,7 @@ function loadMageStanceArt(stance){
 let magePierceArt=null;
 function loadMagePierceArt(){
  if(magePierceArt)return magePierceArt;
- const p=new Promise((resolve,reject)=>{const im=new Image();im.alt="灼紅閃";im.decoding="async";const timeout=setTimeout(()=>reject(Error("灼紅閃画像の読み込み時間切れ")),12000);im.onload=()=>{clearTimeout(timeout);resolve(im)};im.onerror=()=>{clearTimeout(timeout);reject(Error("灼紅閃画像の読み込み失敗"))};im.src=new URL("./story-assets/mage-shakukousen0101.webp",location.href).href;});
+ const p=new Promise((resolve,reject)=>{const im=new Image();im.alt="灼紅閃";im.decoding="async";const timeout=setTimeout(()=>reject(Error("灼紅閃画像の読み込み時間切れ")),12000);im.onload=()=>{clearTimeout(timeout);resolve(im)};im.onerror=()=>{clearTimeout(timeout);reject(Error("灼紅閃画像の読み込み失敗"))};im.src=new URL("./story-assets/mage-shakukousen-both0101.webp",location.href).href;});
  magePierceArt=p;p.catch(()=>{if(magePierceArt===p)magePierceArt=null});return p;
 }
 function preloadCutinArt(){
