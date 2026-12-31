@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-06078961-notice1231",
+  "id": "v19-83285982-akatsuki1231",
   "timelineRev": 81,
-  "source": "060789617a9ffbb3b1a850c85ea7cdcd4bbc4b4b",
+  "source": "832859829099855b663fe7d21885e93e277bfde3",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5865,6 +5865,21 @@
       "size": 159346
     },
     {
+      "path": "v1.7/v1.9/story-assets/epilogue-nina-child-1231.webp",
+      "sha": "9f37a9b8007ce54f91eb940d1e8f13260f7a0e42",
+      "size": 407652
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-true-dawn-1231.webp",
+      "sha": "8fd34f4aac6131e0a7841d54e299c68f1f7a83c7",
+      "size": 273144
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/epilogue-wasteland-1231.webp",
+      "sha": "78f5eab55e39517e133f3482bd30f905e9f12e51",
+      "size": 303532
+    },
+    {
       "path": "v1.7/v1.9/story-assets/event-mage.webp",
       "size": 157396,
       "sha": "f3643317ea26be014a4b97542e371a21d789af64"
@@ -6386,8 +6401,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "8f8bf8518ffa28472409b803e05772bce50d63e7",
-      "size": 671577
+      "sha": "efaff936d48d5eda77ce3fd3d07a2569b31da5c1",
+      "size": 672450
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6401,13 +6416,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "4ec257df4b3b1664ad86405159482c3d299856fe",
-      "size": 14428
+      "sha": "af0e218ae758c80f4edcf43d25a05fd166f8e470",
+      "size": 14430
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "75dbbc907c74f286932e1139294abb6adede3eaa",
-      "size": 27919
+      "sha": "91d4700496744ff1626ff7da842b415917e6764a",
+      "size": 27921
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
