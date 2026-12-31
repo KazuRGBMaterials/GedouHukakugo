@@ -6805,7 +6805,7 @@ function bindGridMotion(layer, {
         unit.effect.getAnimations?.().forEach(animation => animation.cancel());
       } else if (processed && !motionPreference?.matches) {
         // Keep the base and marker on the committed tile. The pose/VFX carry motion.
-        if (performed && !mood) {
+        if (performed && !mood && !down) {
           const mageCharge=actorName(side)==="メイジ"&&command.commandId==="jump";
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
@@ -7941,4 +7941,4 @@ body.battle-compact #battle-main #grid-viewport{
 }
 </style>
 
-<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=softgrid1231b">
+<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=fallenanchor1231">

@@ -9694,7 +9694,7 @@ function bindGridMotion(layer, {
         unit.effect.getAnimations?.().forEach(animation => animation.cancel());
       } else if (processed && !motionPreference?.matches) {
         // Keep the base and marker on the committed tile. The pose/VFX carry motion.
-        if (performed && !mood) {
+        if (performed && !mood && !down) {
           const mageCharge=actorName(side)==="メイジ"&&command.commandId==="jump";
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
@@ -10956,4 +10956,4 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 @media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>
 
-<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=softgrid1231b"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}</style>
+<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=fallenanchor1231"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}</style>

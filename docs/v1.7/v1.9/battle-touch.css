@@ -723,3 +723,28 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
 @media(max-height:530px) and (pointer:coarse){
  #battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{scale:.78!important;bottom:-10px}
 }
+
+/* Fallen art is centered on the occupied footprint. The standing sole anchor
+   must not be rotated as an independent transform (it swings the translation
+   into the neighbouring tile). Translation, rotation and scale share a
+   single matrix around the center of the fallen sprite. */
+#battle-main #grid-units>.grid-unit:is(.grid-unit-down,[data-authored-action="down"])>.authored-battle-sprite{
+ top:50%!important;left:50%!important;bottom:auto!important;right:auto!important;
+ margin:0!important;translate:none!important;rotate:none!important;scale:none!important;
+ transform:translate(-50%,-50%) rotate(60deg) scale(calc(var(--authored-actor-scale,1) * var(--battle-art-multiplier,1)))!important;
+ transform-origin:50% 50%!important;animation:none!important;
+}
+#battle-main #grid-units>.grid-unit.grid-unit-down>.grid-unit-sprite{
+ --down-legacy-scale:var(--battle-art-multiplier,1);
+ position:absolute!important;top:50%!important;left:50%!important;bottom:auto!important;right:auto!important;
+ margin:0!important;translate:none!important;rotate:none!important;scale:none!important;
+ transform:translate(-50%,-50%) rotate(65deg) scale(var(--down-legacy-scale))!important;
+ transform-origin:50% 50%!important;animation:none!important;
+}
+body.battle-compact #battle-main #grid-units>.grid-unit.grid-unit-down>.grid-unit-sprite{
+ --down-legacy-scale:calc(var(--compact-actor-scale,.78) * var(--battle-art-multiplier,1));
+}
+#battle-main #grid-units>.grid-unit.grid-unit-down[data-dummy-art]>.grid-unit-sprite.is-layered{--down-legacy-scale:.9;scale:none!important;}
+@media(max-height:530px) and (pointer:coarse){
+ #battle-main #grid-units>.grid-unit.grid-unit-down[data-dummy-art]>.grid-unit-sprite.is-layered{--down-legacy-scale:.78;scale:none!important;bottom:auto!important}
+}

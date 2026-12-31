@@ -6876,7 +6876,7 @@ function show(){
  if(state.c===7&&l===festivalFireworkLine)say.textContent='ひゅるるるる、ドーン、パチパチパチ……';
  if(rainRoute&&state.c===11&&l.startsWith('地上｜かつて救われた者たちも'))say.textContent='街の武器屋と研究者が、手を取り合って補給の準備を始めた。\n避難を終えた住人たちも、アンジェとメイと共に地上の戦線へ向かう。';
  if(b?.includes('\n'))say.style.whiteSpace='pre-wrap';
- faceOf(a);if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&(evacBeats.has(l)||streetReflectionRow(l)||streetJoinLine()||homeRaidOrderRow())){illustrationGeneration++;stage.replaceChildren();}else illustration();
+ faceOf(a);if(rainRoute&&state.c===11&&l.startsWith('+九煉宝燈｜')){illustrationGeneration++;stage.replaceChildren();}else if(rainRoute&&state.c===11&&(/エンジン音が割り込んだ|修行へ出ていた那由多が、戦線に戻った/.test(l))){illustrationGeneration++;stage.replaceChildren();groundSound(l);}else if(shelterOpening||state.c===4&&(evacBeats.has(l)||streetReflectionRow(l)||streetJoinLine()||homeRaidOrderRow())){illustrationGeneration++;stage.replaceChildren();}else illustration();
  if(reordered&&state.c===4&&l===storyBeats.rozaRain&&data[4].events[state.i-1]===rainKoroCheck&&!puppetMotion.matches){
   const flash=document.createElement('img');flash.className='memory-flash';flash.src=altAsset('riri-shields-rain');flash.alt='';art.append(flash);
   flash.addEventListener('animationend',()=>flash.remove(),{once:true});setTimeout(()=>flash.remove(),950);
@@ -6955,7 +6955,7 @@ function show(){
  }else if(kind==='+'){
  name.textContent='ACTION';
  if(state.c===10&&params[0]==='機能を火に焚べる')say.textContent=params[1]||'メイジは防護機能の一部を犠牲に出力をあげた。';
- if(state.c===11&&params[0]==='九煉宝燈')nav.append(btn(params[0],()=>beginKurenAttack(nav,name,say),true));
+ if(state.c===11&&params[0]==='九煉宝燈'){name.hidden=false;illustrationGeneration++;stage.replaceChildren();beginKurenAttack(nav,name,say);}
  else nav.append(btn(params[0],()=>{note(120,.7);forward()},true))
  }else if(kind==='%'){
   // The final duel owns sacrifice state. Keep timeline markers/old save indices intact.
