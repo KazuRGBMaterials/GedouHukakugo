@@ -7,7 +7,7 @@ const point=p=>({x:p.x,y:p.y,span:p.span||1});
 const dedupe=xs=>[...new Map((xs||[]).filter(valid).map(p=>[p.x+','+p.y,point(p)])).values()];
 function kind(actor,id,spec={}){
  const n=String(spec.name||'');
- if(id==='magePierce'||/灼紅閃|レーザー|コアショット|十二星の奔流|光線/.test(n))return 'beam';
+ if((actor==='レイン'&&id==='heavy')||id==='magePierce'||/灼紅閃|レーザー|コアショット|十二星の奔流|光線/.test(n))return 'beam';
  if(actor==='那由多'&&(/九煉宝燈/.test(n)))return 'vortex';
  if(spec.nayutaEmbers||spec.nayutaPalm||spec.area==='fox'||spec.area==='mageFan'||/火炎|灼紅砲|狐火|炎|紅蓮掌|キャンドル/.test(n))return 'flame';
  if(spec.pattern==='giantSweep'||/剣|斬|居合|一閃|瞬命|刀|十三連/.test(n)||actor==='ロザ'||actor==='タチバナ'||actor==='ナナシ')return 'slash';

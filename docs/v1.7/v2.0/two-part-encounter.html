@@ -13,7 +13,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
-<script src="../../v2.0/battle-field-vfx.js?v=0101" data-optional="true"></script>
+<script src="../../v2.0/battle-field-vfx.js?v=kind0101" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
    allocated iframe box so the toolbar and last grid row never share space. */
@@ -8017,7 +8017,7 @@ function advanceGrid(battle, tick) {
     // Presentation exceptions alone must never change an attack.
     try{
       const coverage=!!(command.pattern||command.nayutaEmbers||['mageFan','mageRush','fox'].includes(command.area)||command.area==='ray'&&!command.concentrated||action.commandId==='fire'&&!command.range);
-      const card=window.GedouFieldVfx?.record(battle,side,action,command,targets,coverage?attackPreviewCells(battle,side,action):[],coverage,tick,actorName(side));
+      const card=window.GedouFieldVfx?.record(battle,side,action,{...command,name:skill(side,action.commandId,command.name)},targets,coverage?attackPreviewCells(battle,side,action):[],coverage,tick,actorName(side));
       if(card)visualAttacks.push(card);
     }catch(e){console.warn('Battle field VFX geometry:',e);}
 
