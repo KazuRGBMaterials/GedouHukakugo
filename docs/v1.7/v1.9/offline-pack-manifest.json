@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-bba4a153-scenealign0101",
+  "id": "v19-d2761440-rainstance0101",
   "timelineRev": 82,
-  "source": "bba4a153794aaf8ca8263d3acf5a7f7aa6c2e0ca",
+  "source": "d2761440a68e46c30888c7d57a315979caec9d06",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6300,6 +6300,11 @@
       "sha": "3531a57bf483759af0ced955e375ec3e45339a00"
     },
     {
+      "path": "v1.7/v1.9/story-assets/rain-proposal-downcast-0101.webp",
+      "sha": "ba553ef54f03de1ee0fa0af69f48ddc2b97084ed",
+      "size": 60258
+    },
+    {
       "path": "v1.7/v1.9/story-assets/rescue-cyborg-1228.webp",
       "size": 199512,
       "sha": "44a64d944b794a6172e79a45c3e828096335be43"
@@ -6426,8 +6431,8 @@
     },
     {
       "path": "v1.7/v1.9/story-dedicated-cast.js",
-      "size": 36745,
-      "sha": "c7c51563e86c57a5e2bdf8e43f5d8a6ae6f76cb0"
+      "size": 37280,
+      "sha": "dcf6890ff161862b6733a278febf31b35d69d241"
     },
     {
       "path": "v1.7/v1.9/story-sound-effects.js",
@@ -6436,8 +6441,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "0ceec841f8f721f0eab32fcc03dc91adec68b86e",
-      "size": 686252
+      "sha": "8941a7de29d4dc274396fc7083d84ebd487c9c84",
+      "size": 686403
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6451,13 +6456,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "b8660d3662e2e69427d57b80145e2374e6d2004a",
+      "sha": "8dabaa0b6ba89058c7a51de08f1633f2cde96331",
       "size": 15337
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "38044c9651ea91a42ade71e1517df5c9f39815d5",
-      "size": 27932
+      "sha": "4d3251b26f02c96cacf629eed81d297034b294ee",
+      "size": 27934
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
