@@ -3048,7 +3048,7 @@ if(awakeningMode!=='original'){
   data[1].directions[i]=window.GedouDirection.normalize({...data[1].directions[i],effect:'dim'});
  }
 }
-const firstScarfLines=["レイン｜これ、首に巻いて。見た目はただのマフラーだけど、それ自体がバリアなの。", "メイジ｜何を動力にしている？", "レイン｜あなたの中のワームよ。膨大な生体エネルギーを変換して、身体の周りに防壁を張るの。", "外縁｜メイジは、差し出された赤いマフラーを首に巻いた。"];
+const firstScarfLines=["レイン｜これ、首に巻いて。見た目はただのマフラーだけど、それ自体がバリアなの。", "メイジ｜何を動力にしている？", "レイン｜あなたの中のワームよ。\n膨大な生体エネルギーを変換して、身体の周りに防壁を張るの。", "外縁｜メイジは、差し出された赤いマフラーを首に巻いた。"];
 const scarfPutOn=firstScarfLines[3];
 narration.add('外縁');
 {
