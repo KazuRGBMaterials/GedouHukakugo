@@ -306,13 +306,14 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   }
   throw Error("ルームを作成できません");
  }
- async function join(raw,label){
+ async function join(raw,label,{hostResume=true}={}){
   const code=normalizeRoomCode(raw);if(!code)throw Error("招待コードは12文字です");
   await leave();
   const snap=await stage("ルーム確認（beltRooms/meta 読込）",()=>api.get(ref(code,"meta")));
   if(!snap.exists())throw Error("ルームが見つかりません");
   const meta=snap.val();if(!["coop","versus"].includes(meta.mode))throw Error("不正なルーム");
   if(meta.owner===uid){
+   if(!hostResume)throw Error("ホストと同じ認証IDのため参加できません。対戦参加者として再接続してください");
    const members=(await stage("ホスト接続確認",()=>api.get(ref(code,"members")))).val()||{};
    const value=(await stage("保存された対戦の読込",()=>api.get(ref(code,"state")))).val();
    const restored=parseState(value,meta);

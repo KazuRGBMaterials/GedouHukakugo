@@ -16,7 +16,7 @@
 <label>マップJSONの取り込み（エディター作成データも可）<input id="arena-import" type="file" accept=".json,application/json"></label>
 <div id="arena-editor" hidden><label>マップ名<input id="arena-name" maxlength="100"></label><small id="arena-id"></small><div class="arena-row"><label>横<input id="arena-w" type="number" min="6" max="24"></label><label>縦<input id="arena-h" type="number" min="5" max="24"></label><button id="arena-resize" type="button">サイズ変更</button></div><p><small>マスをタップ：床 ⇄ 壁</small></p><div id="arena-grid"></div><div class="arena-row"><button id="arena-save" type="button">保存して選択</button><button id="arena-cancel" type="button">キャンセル</button></div></div></div>
 <details id="growth-box"><summary>本編の成長データ（任意）</summary><label>セーブの種類<select id="growth-route"><option value="mage">本編（メイジ）</option><option value="rain">第二部（レイン）</option></select></label><div class="arena-row"><button id="growth-read" type="button">本編から読込</button><button id="growth-export" type="button">成長JSON書出</button><button id="growth-reset" type="button">解除</button></div><label>成長データJSON<input id="growth-import" type="file" accept=".json,application/json"></label><div id="growth-state">成長データなし</div><small>現行本編の成長はEXP記録のみです。Lv・能力上昇は未実装のため、戦力は変わりません。本編セーブは変更しません。</small></details><p id="arena-message" role="status"></p></section>
-<section id="network-room"><label>プレイヤー名<input id="net-name" maxlength="16" value="プレイヤー" autocomplete="nickname"></label><label>招待コード<input id="net-code" maxlength="12" placeholder="12文字" autocapitalize="characters"></label><div class="netrow"><button id="net-create">ルーム作成</button><button id="net-join">参加／復帰</button><button id="net-resume" type="button" hidden>前回の部屋に復帰</button><button id="net-leave" disabled>退出</button></div><p id="net-status" role="status">ルームを作成するか招待コードで参加してください。</p><div id="net-invite" hidden><label>招待URL<input id="net-url" readonly></label><button id="net-copy">招待URLをコピー／共有</button></div><p id="net-members"></p></section>
+<section id="network-room"><label>プレイヤー名<input id="net-name" maxlength="16" value="プレイヤー" autocomplete="nickname"></label><label>招待コード<input id="net-code" maxlength="12" placeholder="12文字" autocapitalize="characters"></label><div class="netrow"><button id="net-create">ルーム作成</button><button id="net-join">参加</button><button id="net-resume" type="button" hidden>前回の部屋に復帰</button><button id="net-leave" disabled>退出</button></div><p id="net-status" role="status">ルームを作成するか招待コードで参加してください。</p><div id="net-invite" hidden><label>招待URL<input id="net-url" readonly></label><button id="net-copy">招待URLをコピー／共有</button></div><p id="net-members"></p></section>
 <section id="net-config" hidden aria-label="通信対戦の設定">
  <p>全員が対戦形式・人数・CPU枠を変更できます。人のキャラとHPは自分で設定します。空いた枠はCPUです。4対4とバトルロイヤルは最大8人。フィールド戦とマス目戦は同じ部屋で遊べます。試合から「同じ部屋のロビーへ」で戻り、「次の試合の戦場」を切り替えてください。招待コードは変わりません。ホストが一時退出した場合は試合を停止し、同じ端末・ブラウザの「前回の部屋に復帰」で続きから再開できます。</p>
  <div class="net-grid">
@@ -51,7 +51,8 @@ import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVers
 import {localArena,expFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=1";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.0/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
-import {createVersusRoom} from "../v2.0/versus-room-resume.js?v=rematchhp1231";
+import {createVersusRoom} from "../v2.0/versus-room-resume.js?v=distinctdevices0101";
+import {createGuestGateway,connectVersusParticipant} from "../v2.0/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.0/versus-lobby-v19.js?v=hp5001231";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
 import {ACTIONS,makeField,advanceField} from "../v2.0/versus-arena-engine.js?v=6";
@@ -162,7 +163,7 @@ function start(){
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
 
-const gateway=createFirebaseGateway(),protocol='gedou-versus-11-stable-field-1656';
+const gateway=createFirebaseGateway(),guestGateway=createGuestGateway(),protocol='gedou-versus-11-stable-field-1656';
 const characters=groups.flatMap(([,names])=>names);
 const posIndex=Object.fromEntries(characters.map((v,i)=>[v,i]));
 let room=null,connection=null,session=null,members={},latest=null,netPort=null,loading=false,connecting=false,preparing=false,returningToLobby=false,fieldView=null,viewKey='',lobbyRenderKey='',lastPending=null,cancelFrameWait=null;
@@ -501,10 +502,10 @@ function onSnapshot(state,info){
 async function connectNetwork(kind){
  if(connecting||room)return;fieldAudio.arm();connecting=true;updateNetworkUI();networkStatus('Firebaseに接続しています…');
  try{
-  connection=await gateway.connect('realtime');
+  connection=await connectVersusParticipant({gateway,guestGateway,kind,rawCode:$('net-code').value});
   room=createVersusRoom({connection,engine,onState:onSnapshot,onMembers:(rows,info)=>{members=rows;session=info;updateNetworkUI();},onStatus:networkStatus});
   const saved=readHostResume();if(kind==='resume'&&(!saved||saved.uid!==connection.uid))throw Error('同じホストの認証情報が見つかりません。元の端末・ブラウザで復帰してください。');
-  const code=kind==='create'?await room.create('versus',$('net-name').value):await room.join($('net-code').value,$('net-name').value);
+  const code=kind==='create'?await room.create('versus',$('net-name').value):await room.join($('net-code').value,$('net-name').value,{hostResume:kind==='resume'});
   session=room.getSession();rememberHost(session);const u=new URL(location.href);u.searchParams.set('room',code);history.replaceState(null,'',u);
  }catch(e){await room?.leave();room=null;session=null;latest=null;members={};networkStatus(e.message);}
  finally{connecting=false;updateNetworkUI();}
