@@ -4401,7 +4401,7 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
 {
  const c=data[11],anchor='ロザ｜だいぶ視力が落ちているけど、失明は免れたんだ。',at=c.events.indexOf(anchor)+1;
  if(at<=0||c.events[at]!=='那由多｜ロザ……ロザは大丈夫だよね？')throw Error('決戦後の視力の会話が見つかりません');
- const row='ロザ｜……けど、もう戦うのは無理だな。\nヴェルトールの野郎も因果なき災厄も壊滅したんだ、狙ってくるやつらも、もういないだろうけど。';
+ const row='ロザ｜……けど、もう戦うのは無理だな。\nヴィクトールの野郎も因果なき災厄も壊滅したんだ、狙ってくるやつらも、もういないだろうけど。';
  const remap=i=>i>=at?i+1:i,oldLen=c.events.length,cast=(c.timelineCast[at-1]||['ロザ','那由多']).slice();
  c.rev78Index=Object.fromEntries(Array.from({length:oldLen+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:77},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
@@ -6286,7 +6286,7 @@ function cast(t){
   const paired=isPerch&&shoulderLanded&&window.GedouNayutaScene?.drawShoulder(ctx,x+w/2,soles,{age:rideAge,reduced:puppetMotion.matches,landing,adultHeight:perch.adultHeight});
   // In Awakening and two-person Azure Seeker dialogue, Mage faces Rain with his entire current body, including after the scarf is equipped.
   const awakeningMageRight=n==='メイジ'&&names.indexOf('レイン')>i&&(cue==='mage-awakening'||c===2&&names.length===2);
-  const postwarRozaFacesRain=mode==='dialogue'&&c===11&&n==='ロザ'&&rozaWhiteHairActive()&&names.length===2&&names[0]==='ロザ'&&names[1]==='レイン';
+  const postwarRozaFacesRain=mode==='dialogue'&&c===11&&n==='ロザ'&&rozaWhiteHairActive()&&names.length===2&&names[0]==='ロザ'&&['レイン','那由多'].includes(names[1]);
   // Author: the year-later pair looks right; keep both looking toward Nayuta throughout her farewell.
   const epilogueLookAt=data[14].events.indexOf('ロザ｜レインの背中、こんなに小さかったっけ。'),epilogueLookEnd=data[14].events.indexOf(nayutaFarewellExit);
   const epilogueFacesRight=mode==='dialogue'&&c===14&&epilogueLookAt>=0&&epilogueLookEnd>=epilogueLookAt&&state.i>=epilogueLookAt&&state.i<=epilogueLookEnd&&['ロザ','レイン'].includes(n);
