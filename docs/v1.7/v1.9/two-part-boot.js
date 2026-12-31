@@ -2920,7 +2920,7 @@ const rev15Rows={
    [
     "地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。",
     "地上｜送り出すレインには、得体の知れない不安があった。",
-    "地上｜ロザは帰らなかった。遠い集落に墓ができた。レインは娘をきつく抱きしめた。"
+    "地上｜ロザは帰らなかった。"
    ],
    [
     "レイン",
@@ -4432,7 +4432,7 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
 
 // Author: visualize the same ground history as the Algenon monitor using sprite atlases.
 // Add only the epilogue's Rain-route scenes; preserve previous canonical rows and saved event identities.
-const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。遠い集落に墓ができた。レインは娘をきつく抱きしめた。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
+const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
 {
  const c=data[14],old=c.events.slice(),insertions=[["ロザ｜何やってんだよ……早く帰ってこいよ","地上｜窓辺の灯りは、まだ消えなかった。",["レイン"],"wait"],["時系列｜後の戦争","地上｜小さなヒルダは、父のもとへ駆けていった。",["ロザ","レイン","ヒルダ（幼少期）"],"play"],["時系列｜さらに年月が流れて","地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人B｜こちらの剣も、お持ちになりますか。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜レインの生涯が終わり、長い時が過ぎた","地上｜ヒルダは、年老いた母の手を握った。",["レイン","ヒルダ","テイマー","那由多"],"bedside"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","地上｜ヒルダは二人の墓に花を手向けた。",["ヒルダ","テイマー"],"graves"]];
  const byIndex=new Map();
@@ -5971,8 +5971,8 @@ function paintHomeRaid(t){
  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
 }
 
-const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',legacy:'epilogue-history-legacy-1231.webp'};
-const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['journey',2],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2]};
+const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp'};
+const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2]};
 const epilogueAtlases=new Map();
 function epilogueHistoryBeat(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
@@ -5992,7 +5992,7 @@ function paintEpilogueHistory(t){
  const rowText=data[14].events[state.i];
  const fixedFrame=beat==='shrine'?(rowText.startsWith('レイン｜')?2:/^住人[AB]｜/.test(rowText)?1:null):beat==='depart'&&rowText.startsWith('地上｜送り出すレイン')?2:null;
  const frame=fixedFrame??(age<850?0:age<1750?1:2);
- const w=im.naturalWidth/3,h=im.naturalHeight/3;
+ const w=im.naturalWidth/3,h=im.naturalHeight/(group==='notice'?1:3);
  ctx.save();
  try{
   ctx.imageSmoothingEnabled=true;ctx.fillStyle='#100f16';ctx.fillRect(0,0,400,204);
