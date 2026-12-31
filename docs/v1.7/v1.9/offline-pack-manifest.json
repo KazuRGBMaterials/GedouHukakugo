@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-ebace3bc-rozaquote0101",
-  "timelineRev": 81,
-  "source": "ebace3bc7060cef23d8b491a79c04f799a4a2ebc",
+  "id": "v19-eb373fd1-rainhildasplit0101",
+  "timelineRev": 82,
+  "source": "eb373fd12a8259a735464d635dab33a09b460bd1",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5256,8 +5256,8 @@
     },
     {
       "path": "v1.7/v1.9/portrait-studio.js",
-      "sha": "7e33b1d831e17a5348462c39e9e4488936753933",
-      "size": 24225
+      "sha": "e6753bee101278f9f2c6f962cdc4f64263cfb54f",
+      "size": 24469
     },
     {
       "path": "v1.7/v1.9/rain-bun-field.js",
@@ -6230,6 +6230,11 @@
       "sha": "88859b20c319103f7b923727b5e4995b1a23a028"
     },
     {
+      "path": "v1.7/v1.9/story-assets/portrait-studio/rain-bun-downcast-0101.webp",
+      "sha": "28038039497fab8db0fbc2f2bdbaff5a7dd60300",
+      "size": 67176
+    },
+    {
       "path": "v1.7/v1.9/story-assets/portrait-studio/roza-white-neutral-1231.webp",
       "sha": "73e474a2fc08442ea7892c8504c8b4a9ebd73a18",
       "size": 109038
@@ -6416,8 +6421,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "a3ac890e89f6348b08c8c5a187879dc0e957f49d",
-      "size": 680208
+      "sha": "1e4a5e1743407b7a5801ac5f7f510aedb64b6d5a",
+      "size": 682111
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6431,13 +6436,13 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "aff8a3a6a6e318e00d865a249651060e653190a2",
-      "size": 14431
+      "sha": "a1d8bf70747ae44658539668532944c9cca69494",
+      "size": 14436
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "cdf3a1d4087900058f39ad48e03c5eadca1e2aa9",
-      "size": 27922
+      "sha": "eae4e7fb10b3ea885c3b5d67a5fad9722f112e67",
+      "size": 27930
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
