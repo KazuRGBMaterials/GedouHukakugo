@@ -4811,6 +4811,8 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
   if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-puppetStart<PATZE_ANIM_MS[finale];
  }
  if(active&&state.c===13&&data[13].events[state.i]===kowloonLastStrikeLine){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<KOWLOON_STRIKE_MS;}
+ const execDuration=active?executiveAftermathDuration(state.c,state.i):0;
+ if(execDuration){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<execDuration;}
  const collapse=active?returnedMageBeat():'';
  if(collapse){const next=$('nav')?.querySelector('button:last-child'),elapsed=performance.now()-puppetStart;if(collapse==='fall'){if(next&&!puppetMotion.matches)next.disabled=pending||elapsed<MAGE_COLLAPSE_MS;}else{const chars=Array.from(MAGE_LAST_TEXT),n=pending?0:Math.min(chars.length,Math.max(0,Math.floor((elapsed-MAGE_LAST_DELAY)/MAGE_LAST_CHAR_MS)+1)),say=$('say'),text=chars.slice(0,n).join('');if(say&&say.textContent!==text)say.textContent=text;if(next)next.disabled=pending||n<chars.length;}}
  if(active&&rainRoute&&state.c===11&&data[11].events[state.i]?.includes('エンジン音が割り込んだ')){const next=$('nav')?.querySelector('button:last-child');if(next&&!puppetMotion.matches)next.disabled=pending||performance.now()-puppetStart<ROZA_BIKE_MS;}
@@ -6178,7 +6180,7 @@ function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
  if(epilogueStillScene())return;
- if(paintEpilogueHistory(t)||paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
+ if(paintEpilogueHistory(t)||paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintExecutivesAftermath(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintHomeRaid(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
  if(mode==='dialogue'&&childhoodPlantRecall(c,state.i)){
@@ -6889,6 +6891,100 @@ function waitForCouncilFace(name){
 const kowloonLastStrikeLine='狭間｜倒れたはずの最後の一人が、執念の一撃を放つ。';
 const kowloonImpactLine='狭間｜その一撃はメイジに命中した。';
 const KOWLOON_STRIKE_MS=1850;
+// The six executives retain their own battle sprites. Only this post-battle
+// dialogue gets a new right-facing Mage and an eight-frame metallic burst.
+const EXEC_DEFEAT_MS=2050,EXEC_BURST_START=760,EXEC_BURST_MS=1080;
+const executiveAftermathCast=Object.freeze([
+ {name:'ギルバート',file:'recast-executive-01.webp',x:164,y:172,h:104,sfx:'31_explosion_metal.wav'},
+ {name:'ピークス',file:'recast-executive-04.webp',x:251,y:172,h:106,sfx:'32_final_collision.wav'},
+ {name:'グスタフ',file:'recast-martial-officer.webp',x:339,y:172,h:110,sfx:'30_explosion_heavy.wav'},
+ {name:'六式',file:'recast-executive-02.webp',x:199,y:116,h:80,sfx:'31_explosion_metal.wav'},
+ {name:'ヴェノム',file:'recast-executive-03.webp',x:278,y:116,h:82,sfx:'30_explosion_heavy.wav'},
+ {name:'九龍',file:'recast-executive-05.webp',x:359,y:121,h:86,sfx:'32_final_collision.wav'}
+]);
+const executiveAftermathImages=new Map(),executiveSoundBuffers=new Map();
+let executiveSoundEpoch=-1,executiveSoundSource=null;
+function aftermathImage(path){
+ if(!executiveAftermathImages.has(path)){const im=new Image();im.decoding='async';im.src=new URL(path,location.href).href;executiveAftermathImages.set(path,im);}
+ const im=executiveAftermathImages.get(path);trackStoryImage(im);return im;
+}
+function executiveAftermathBeat(ch,i){
+ if(ch!==13||!Number.isInteger(i))return null;
+ const row=data[13]?.events[i]||'';
+ if(row.startsWith('幹部｜俺たちが……たった一人'))return {index:0,explode:true};
+ if(row.startsWith('後継機｜馬鹿なァ！'))return {index:1,explode:true};
+ if(row==='武人｜お見事')return {index:2,explode:false};
+ if(row.startsWith('狭間｜武人はニヤリ'))return {index:2,explode:true};
+ if(row.startsWith('幹部｜バトルレコードヲ'))return {index:3,explode:true};
+ if(row.startsWith('幹部｜クソァ！'))return {index:4,explode:true};
+ return null;
+}
+function executiveAftermathDuration(ch,i){const beat=executiveAftermathBeat(ch,i);return beat?.explode?EXEC_DEFEAT_MS:ch===13&&data[13]?.events[i]===kowloonImpactLine?1600:0;}
+function warmExecutiveBlastSound(){
+ if(!ac)return;
+ for(const file of new Set(executiveAftermathCast.map(e=>e.sfx))){
+  if(executiveSoundBuffers.has(file))continue;
+  executiveSoundBuffers.set(file,{buffer:null});
+  fetch(new URL('./sfx/metal-impact-1229/'+file,location.href)).then(r=>{if(!r.ok)throw Error('SFX unavailable');return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(buffer=>{executiveSoundBuffers.get(file).buffer=buffer;}).catch(()=>{});
+ }
+}
+function playExecutiveBlast(index){
+ if(executiveSoundEpoch===directionEpoch||!audible||document.hidden||!ac||ac.state!=='running')return;
+ executiveSoundEpoch=directionEpoch;
+ const file=executiveAftermathCast[index]?.sfx,buffer=executiveSoundBuffers.get(file)?.buffer;
+ if(!buffer){nanashiStompFx(true,index);return;}
+ try{
+  executiveSoundSource?.stop();const src=ac.createBufferSource(),gain=ac.createGain(),now=ac.currentTime;
+  src.buffer=buffer;src.playbackRate.value=[1,0.96,1.02,1.06,1.03,.98][index]||1;
+  gain.gain.setValueAtTime(.82,now);gain.gain.setValueAtTime(.82,now+.9);gain.gain.linearRampToValueAtTime(.001,now+1.25);
+  src.connect(gain).connect(ac.destination);src.start(now,0,Math.min(buffer.duration,1.35));executiveSoundSource=src;
+ }catch(e){nanashiStompFx(true,index);}
+}
+function drawAftermathMage(cx,feet,height){
+ const im=aftermathImage('./story-assets/mage-worn-right-0101.webp');
+ if(!im.complete)return false;
+ if(!im.naturalWidth){ctx.save();ctx.translate(cx*2,0);ctx.scale(-1,1);drawWornBody(0,cx,feet,height);ctx.restore();return true;}
+ const width=height*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,cx-width/2,feet-height,width,height);return true;
+}
+function drawExecutiveBody(member,age,active){
+ const im=aftermathImage('../v1.6.54/sprite-art/'+member.file);
+ if(!im.complete||!im.naturalWidth)return;
+ const cw=im.naturalWidth/4,ch=im.naturalHeight/2,k=member.h/(ch*.81);
+ const tremble=active&&!puppetMotion.matches?Math.sin(age/48)*1.1:0;
+ // West-facing, separated visual bodies; floor anchor is fixed throughout the collapse.
+ ctx.save();ctx.translate(member.x+tremble,member.y);ctx.rotate(active?Math.min(.075,Math.max(0,age-180)/900*.075):0);
+ ctx.drawImage(im,2*cw,ch,cw,ch,-cw*k/2,-ch*.83*k,cw*k,ch*k);ctx.restore();
+}
+function drawExecutiveBurst(cx,cy,age,scale=1){
+ const im=aftermathImage('./story-assets/executive-burst-0101.webp');
+ if(age<0||age>=EXEC_BURST_MS||!im.complete||!im.naturalWidth)return;
+ const frame=Math.min(7,Math.floor(age/(EXEC_BURST_MS/8))),cw=im.naturalWidth/4,ch=im.naturalHeight/2,size=150*scale;
+ ctx.save();ctx.globalAlpha=age>800?Math.max(.0,(EXEC_BURST_MS-age)/(EXEC_BURST_MS-800)):1;
+ ctx.drawImage(im,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,cx-size/2,cy-size/2,size,size);ctx.restore();
+}
+function paintExecutivesAftermath(t){
+ if(mode!=='dialogue'||state?.c!==13)return false;
+ const beat=executiveAftermathBeat(state.c,state.i);if(!beat)return false;
+ warmExecutiveBlastSound();
+ const active=executiveAftermathCast[beat.index],reduced=puppetMotion.matches;
+ const age=reduced?EXEC_DEFEAT_MS:Math.max(0,t-puppetStart),burst=beat.explode?age-EXEC_BURST_START:-1;
+ // Preload each surviving character and both effect images for the current row.
+ aftermathImage('./story-assets/mage-worn-right-0101.webp');if(beat.explode)aftermathImage('./story-assets/executive-burst-0101.webp');
+ for(const member of executiveAftermathCast.slice(beat.index))aftermathImage('../v1.6.54/sprite-art/'+member.file);
+ ctx.save();try{
+  if(!reduced&&burst>=0&&burst<220){const q=(1-burst/220)*2.6;ctx.translate(Math.sin(burst/12)*q,Math.cos(burst/17)*q);}
+  ctx.imageSmoothingEnabled=true;
+  const alive=executiveAftermathCast.slice(beat.index).sort((a,b)=>a.y-b.y);
+  for(const member of alive){const current=member===active;if(current&&beat.explode&&burst>=170)continue;
+   ctx.fillStyle='rgba(13,8,15,.30)';ctx.beginPath();ctx.ellipse(member.x,member.y+1,member.h*.19,3,0,Math.PI*2);ctx.fill();drawExecutiveBody(member,age,current);
+  }
+  drawAftermathMage(65,172,133);
+  if(beat.explode&&burst>=0){if(!reduced)drawExecutiveBurst(active.x,active.y-active.h*.53,burst,active.h/105);if(reduced||burst<EXEC_BURST_MS)playExecutiveBlast(beat.index);}
+  ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.shadowColor='#080913';ctx.shadowBlur=4;ctx.fillStyle='#ffe5c3';ctx.fillText(storyMemoryText('メイジ'),65,187);
+  if(!beat.explode||burst<0)ctx.fillText(active.name,active.x,active.y+12);
+ }finally{ctx.restore();}
+ return true;
+}
 const finaleWornAtlas=new Image();finaleWornAtlas.decoding='async';finaleWornAtlas.src=new URL('./story-assets/finale-worn-sprites-1229.webp',location.href).href;
 const finaleWornFaceURL=new URL('./story-assets/finale-worn-faces-1229.webp',location.href).href;
 const finaleMageFace={src:finaleWornFaceURL,width:704,height:352,x:0,y:0,w:352,h:352};
@@ -7062,8 +7158,12 @@ function paintKowloonLastStand(t){
   // Leave the two bodies readable throughout the attack rather than using a floating portrait alone.
   ctx.fillStyle='rgba(9,5,19,.45)';ctx.fillRect(0,0,400,204);
   if(!reduced&&hit&&age<1230){const a=(1-(age-1050)/180)*3;ctx.translate(Math.sin(age/14)*a,Math.cos(age/19)*a);}
-  drawWornBody(hit?1:0,mageX,172,148);
-  drawWornBody(age<600?3:age<1280?4:5,strikeX,172,148);
+  if(hit)drawWornBody(1,mageX,172,148);else drawAftermathMage(mageX,172,140);
+  const impactAge=reduced?1600:Math.max(0,t-puppetStart);
+  if(impact){warmExecutiveBlastSound();aftermathImage('./story-assets/executive-burst-0101.webp');
+   if(impactAge<400)drawWornBody(5,strikeX,172,148);
+   if(impactAge>=250){if(!reduced)drawExecutiveBurst(strikeX,118,impactAge-250,1.05);if(reduced||impactAge<250+EXEC_BURST_MS)playExecutiveBlast(5);}
+  }else drawWornBody(age<600?3:age<1280?4:5,strikeX,172,148);
   // Brief close-up of the visibly battered executive, in addition to the full action.
   if(!impact&&!reduced&&age>=125&&age<565){
    const im=artworkImage(finaleKowloonFace);trackStoryImage(im);
@@ -7075,7 +7175,7 @@ function paintKowloonLastStand(t){
    ctx.strokeStyle='#fff2c8';ctx.globalAlpha=q;ctx.lineWidth=1.5;for(let j=0;j<10;j++){const a=j*2.399;ctx.beginPath();ctx.moveTo(143+Math.cos(a)*5,106+Math.sin(a)*5);ctx.lineTo(143+Math.cos(a)*(15+24*(1-q)),106+Math.sin(a)*(15+24*(1-q)));ctx.stroke();}ctx.globalAlpha=1;
   }
   if(!impact&&!reduced&&hit&&kowloonImpactSoundEpoch!==directionEpoch){kowloonImpactSoundEpoch=directionEpoch;nanashiStompFx(false,1);note(92,.12);}
-  ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#080913';ctx.shadowBlur=4;ctx.fillStyle='#ffe5c3';ctx.fillText(storyMemoryText('メイジ'),mageX,187);ctx.fillText('九龍',strikeX,187);
+  ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#080913';ctx.shadowBlur=4;ctx.fillStyle='#ffe5c3';ctx.fillText(storyMemoryText('メイジ'),mageX,187);if(!impact||impactAge<250)ctx.fillText('九龍',strikeX,187);
  }finally{ctx.restore();}
  return true;
 }
