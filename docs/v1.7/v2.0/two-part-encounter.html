@@ -1640,7 +1640,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 @media(prefers-reduced-motion:reduce){#battle-main .grid-unit::before{transition:none}}
 </style>
 <link rel="stylesheet" href="../../v1.6.38/battle-visual-hd.css?v=1">
-<script src="../../v2.0/author-battle-data.js?v=partyhp1231" data-optional="true"></script>
+<script src="../../v2.0/author-battle-data.js?v=balance0101" data-optional="true"></script>
 
 <style>
 #battle-cutin .twelve-star-veil{width:100%;height:100%;display:grid;place-items:center;font:bold clamp(20px,5vw,48px) serif;color:white;text-shadow:0 2px 8px #000;background:repeating-linear-gradient(118deg,#fff 0 2%,#878aff 3% 6%,#1a194f 9% 13%,#c0d8ff 14% 15%);box-shadow:inset 0 0 90px #fff}
@@ -1813,7 +1813,7 @@ function originalCharacterCommand(name,id,base){
  }
  if(name==='パッツェ'){
   const beams=id==='quick'?1:id==='heavy'?3:id==='fire'?6:0;
-  if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
+  if(beams)return {...command,name:beams===6?'リップルレーザー':beams===3?'レーザー（3基集中）':'レーザー（1基）',range:12,area:'ray',concentrated:true,beams,damage:beams===3?20:Math.round(9*Math.pow(1.35,beams-1)),...(id==='fire'?{tc:7,impact:6,sc:4}:{} )};
  }
  if(name==='レイン'&&id==='analyzer'){
   const blood=rainBloodScene();
@@ -1822,7 +1822,7 @@ function originalCharacterCommand(name,id,base){
  return command;
 }
 const ROZA_READ_BONUS=8;
-const MAGE_CHARGE_DAMAGE=1.5, MAGE_CHARGE_GUARD_FACTOR=.30;
+const MAGE_CHARGE_DAMAGE=1.7, MAGE_CHARGE_GUARD_FACTOR=.30;
 const mageChargeAttack=id=>id==="quick"||id==="heavy"||id==="jumpSlash";
 const mageChargeNow=(battle,side)=>actorName(side)==="メイジ"&&battle[side]?.hp>0?battle[side].mageChargeState??null:null;
 function mageChargeBefore(battle,side,impact=Infinity){
@@ -1869,6 +1869,10 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
+ // Standard versus pacing only; campaign, practice and canonical/story-strength builds retain their authored costs.
+ const balancedVersus=parent.shakudo.freeVersus===true&&!parent.shakudo.practice&&parent.shakudo.versusCanonical?.[side]!==true;
+ if(balancedVersus&&name==='ロザ'&&(id==='heavy'||id==='fire'))d={...d,sc:1.5};
+ if(balancedVersus&&name==='レイン'&&id==='heavy')d={...d,sc:4};
  const variant=versusVariant(name,side),strength=window.GedouMageProgression.strength(name,variant,parent.shakudo.versusCanonical?.[side]===true);
  if(variant==='final'&&name==='アルゲノン'&&d.damage>0){const labels={quick:'剣撃',heavy:'ブーンサテライト',fire:'十二星の奔流'};d={...d,name:labels[id]||d.name,...(id==='heavy'?{area:'ray',range:6}:{} )};}
  const power=parent.shakudo.freeVersus?parent.shakudo.versusPower?.[side]:null;
@@ -5774,7 +5778,7 @@ function render(processed) {
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
     }
     if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目で力溜め完了。通常の被弾では中断されません。溜めは通常攻撃・強打・突撃の発動で消費します。";
-    if(chargedAttack)button.title="威力1.5倍。予約ではなく発動時に溜めを消費。";
+    if(chargedAttack)button.title=`威力${MAGE_CHARGE_DAMAGE}倍。予約ではなく発動時に溜めを消費。`;
     if(id==="guard"&&actorName(controlled)==="メイジ"){
       if(chargedGuard)button.children[1].textContent+= " · 70%軽減";
       button.title=chargedGuard?"この力溜めで最初の防御を強化。攻撃に使える溜めは残る。":"防御で攻撃用の溜めは消費しません。";

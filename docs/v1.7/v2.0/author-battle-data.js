@@ -51,7 +51,7 @@
   レイン:Object.freeze({quick:11,heavy:28,fire:23,jumpSlash:16}),
   ロザ:Object.freeze({quick:6,heavy:8,fire:9,jumpSlash:16}),
   那由多:Object.freeze({quick:1,heavy:1,fire:66,jumpSlash:1}),
-  パッツェ:Object.freeze({quick:9,heavy:16,fire:40,jumpSlash:24})
+  パッツェ:Object.freeze({quick:9,heavy:20,fire:40,jumpSlash:24})
  });
  function defaultPower(name,cmd){return (defaults[name]||defaults.general)[cmd];}
  function attackLabel(name,cmd){return profiles[name]?.[cmd]||labels[cmd];}
