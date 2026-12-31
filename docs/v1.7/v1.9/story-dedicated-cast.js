@@ -6,6 +6,7 @@
  const pierrotFacing=['S','SE','E','NE','N','NW','W','SW'];
  const rainBunBodyPack={file:'../rain-bun/dialogue-body.webp'},rainBunWeaponPack={file:'../rain-bun/dialogue-weapon.webp'};
  const rainBareBodyPack={file:'../rain-bun/dialogue-body-no-ornament-1231.png'},rainBareProtectPack={file:'rain-hellor-no-ornament-1231.png'};
+ const rainDowncastPack={file:'rain-proposal-downcast-0101.webp'};
  let trackingFrame=false;const frameImages=new Set();
  function beginFrame(){frameImages.clear();trackingFrame=true;}
  function endFrame(){trackingFrame=false;return [...frameImages];}
@@ -269,6 +270,13 @@
    return true;
   }
   if(Object.hasOwn(lecturerSlots,name))return drawLecturer(ctx,name,cx,feet,width,height);
+  if(name==='レイン'&&action==='rain-proposal-downcast'){
+   const im=imageFor(rainDowncastPack);if(!im.complete||im.naturalWidth!==512||im.naturalHeight!==768)return false;
+   // Match the neutral standing art's feet, height and unarmed silhouette.
+   const k=Math.min(width/146,height/190),dh=180*k,dw=dh*253/658;
+   ctx.save();try{ctx.imageSmoothingEnabled=true;ctx.drawImage(im,126,42,253,658,cx-dw/2,feet-dh,dw,dh);}finally{ctx.restore();}
+   return true;
+  }
   if(name==='レイン'&&(action==='rain-turn-right'||action==='rain-look-right')){
    // Keep the exact dialogue body, size and clothes when turning toward the pursuer.
    const im=imageFor(rainBunBodyPack);
