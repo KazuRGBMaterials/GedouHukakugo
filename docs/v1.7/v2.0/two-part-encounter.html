@@ -2529,7 +2529,7 @@ const timelineMontage=Object.freeze([
  ['17a','吏理の眠る装置',780],
  ['18-field-survey-hats','レインとジオの調査',600],
  ['19','レインとM-AGE',760]
- ].map(([file,alt,ms])=>({path:'../v1.6.54/opening-assets/'+file+'.webp',alt,ms,phase:'past'})),
+ ].map(([file,alt,ms])=>({path:file==='14'?'./story-assets/14-no-riri-1231.webp':'../v1.6.54/opening-assets/'+file+'.webp',alt,ms,phase:'past'})),
  ...[
  ['story-assets/awakening-bed.webp','覚醒',850],
  ['story-assets/opening-cut-03-scarf.webp','赤いマフラー',740],
