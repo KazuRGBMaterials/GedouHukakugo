@@ -1,3 +1,4 @@
+import {metalEffects,metalEffectPath} from './metal-effects-catalog.js?v=metal32-1231';
 import {frictionWave,hundredImpactWave} from './hundred-rush-fx.js?v=hundredbasu1230';
 import {bossScore,renderBossWave} from '../v1.4/battle-music.js';
 import {scoreNames,scoreFor,scoreURL} from '../v1.4/field-music.js';
@@ -5,6 +6,7 @@ import {createBattleAudio,victoryFanfare} from '../v1.6.54/battle-audio.js';
 const $=id=>document.getElementById(id),player=$('player'),empty=new Audio(),se=createBattleAudio(empty,{victoryEffect:victoryFanfare});
 const wav=bytes=>URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
 const generated=new Map(),active=new Set(),storyOutputs=new Set();let selected=null,current=null,token=0,fxEpoch=0,finaleSe=null,finaleLoad=null,storyContext=null;
+let metalPreview=null,metalSerial=0;
 let seekLoaded=false,seekPreview=null,manualLoopTail=false;
 const describe=(s,bad=false)=>{$('now').textContent=s;$('now').classList.toggle('error',bad)};
 const volume=()=>Number($('volume').value)/100,seVolume=()=>Number($('se-volume').value)/100;
@@ -41,7 +43,7 @@ player.addEventListener('loadedmetadata',()=>{seekLoaded=true;showSeek()});
 for(const ev of ['durationchange','timeupdate','seeking','seeked','play','pause','ended'])player.addEventListener(ev,showSeek);
 for(const ev of ['emptied','loadstart','error'])player.addEventListener(ev,resetSeek);
 showSeek();
-function stopEffects(){fxEpoch++;se.stopEffects();finaleSe?.stopEffects();for(const a of active){a.pause();a.removeAttribute('src');}active.clear();for(const g of storyOutputs){try{g.disconnect()}catch{}}storyOutputs.clear()}
+function stopEffects(){fxEpoch++;stopMetal(true);se.stopEffects();finaleSe?.stopEffects();for(const a of active){a.pause();a.removeAttribute('src');}active.clear();for(const g of storyOutputs){try{g.disconnect()}catch{}}storyOutputs.clear()}
 function halt(rewind){token++;seekPreview=null;player.pause();if(rewind){manualLoopTail=false;try{player.currentTime=0}catch{}}stopEffects();showSeek();}
 async function playTrack(track){
  if(!track)return;const changed=selected?.id!==track.id;selected=track;if(changed)resetSeek();$('play').disabled=false;
@@ -93,6 +95,29 @@ for(const [file,label] of [['dash','ダッシュ'],['jump','ジャンプ'],['lan
 // Use the actual game sound engines (including the special finale cues) without loading their sound at startup.
 function effectButton(group,id,label,action){const b=document.createElement('button');b.textContent=label;b.dataset.effect=id;b.onclick=async()=>{const epoch=fxEpoch;try{await action(epoch);if(epoch===fxEpoch)describe('効果音：'+label)}catch(e){if(epoch===fxEpoch)describe('効果音再生失敗：'+e.message,true)}};$(group).append(b);}
 function fileEffect(path,scale=1){const a=new Audio(new URL(path,location.href));a.volume=seVolume()*scale;active.add(a);a.addEventListener('ended',()=>active.delete(a),{once:true});return a.play().catch(e=>{active.delete(a);throw e});}
+// Original December 29 WAVs. No synthesis, normalization, or re-encoding.
+// Only the chosen effect is loaded; repeat taps restart that effect alone.
+function stopMetal(showStatus=false){
+ metalSerial++;
+ if(metalPreview){metalPreview.pause();active.delete(metalPreview);metalPreview.removeAttribute('src');metalPreview=null;}
+ if(showStatus)$('metal-now').textContent='試聴停止';
+}
+async function playMetal(effect,button){
+ stopMetal();const owner=metalSerial,label=effect.id+' '+effect.label;
+ for(const b of document.querySelectorAll('#metal-effects button[data-metal-id]'))b.classList.toggle('selected',b===button);
+ const a=new Audio(new URL(metalEffectPath(effect.id),location.href));a.volume=seVolume();metalPreview=a;active.add(a);
+ $('metal-now').textContent='読込中：'+label;
+ a.addEventListener('ended',()=>{active.delete(a);if(owner===metalSerial){metalPreview=null;$('metal-now').textContent='試聴終了：'+label;}},{once:true});
+ try{await a.play();if(owner!==metalSerial)return;$('metal-now').textContent='試聴中：'+label;describe('効果音：'+label);}
+ catch(e){active.delete(a);if(owner===metalSerial){metalPreview=null;$('metal-now').textContent='再生できません：'+label;describe('効果音再生失敗：'+e.message,true);}}
+}
+for(const effect of metalEffects){
+ const n=Number(effect.id),group=n<=8?'metal-swing':n<=18?'metal-clash':n<=26?'metal-armor':'metal-blast';
+ const b=document.createElement('button');b.type='button';b.dataset.metalId=effect.id;b.title=effect.description;b.setAttribute('aria-label',effect.id+' '+effect.label);
+ const num=document.createElement('span'),name=document.createElement('span');num.className='metal-number';num.textContent=effect.id;name.className='metal-name';name.textContent=effect.label;
+ b.append(num,name);b.onclick=()=>playMetal(effect,b);$(group).append(b);
+}
+$('metal-stop').onclick=()=>{stopMetal(true);};
 // Preview the same original PCM used by the live rush, respecting the SE volume.
 for(const [id,label] of [['creak','百の影・金属の軋み'],['rattle','百の影・ガガガッ'],['drill','百の影・ドリル状の摩擦'],['grind','百の影・重い摩擦'],['gigi','百の影・ギギッ']]){
  effectButton('field-effects','hundred-friction-'+id,label,()=>{const key='hundred-friction-'+id;let url=generated.get(key);if(!url){url=wav(frictionWave(id));generated.set(key,url);}return fileEffect(url,.75);});
