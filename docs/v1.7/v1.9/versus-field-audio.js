@@ -9,9 +9,9 @@ function volumes(){try{const p=JSON.parse(localStorage.getItem('gedo-field-audio
 const fieldKey='gedou.versus.field.audio',gridKey='gedo-field-sound-enabled-v1';
 function enabledPreference(){try{const main=localStorage.getItem(gridKey);return main===null?localStorage.getItem(fieldKey)!=='off':main!=='off'}catch{return true}}
 export function makeArenaAudio(button,{win=window,doc=document}={}){
- let enabled=enabledPreference(),match=null,bgm=null,objectURL=null,currentToken=null,lastEvent=0,generation=0,blocked=false,suspended=false,finished=false,ctx=null,playPending=null;
+ let enabled=enabledPreference(),match=null,bgm=null,objectURL=null,currentToken=null,matchTrackLabel='',lastEvent=0,generation=0,blocked=false,suspended=false,finished=false,ctx=null,playPending=null;
  const gain=volumes(),buffers=new Map(),samples=new Map(),effects=new Set();
- const refresh=()=>{button.hidden=!match;button.setAttribute('aria-pressed',String(enabled));button.textContent=!enabled?'音 OFF':blocked?'音 ON（タップ）':'音 ON';button.title=blocked?'操作すると音声を有効化できます / F9でON/OFF':'フィールド戦のBGM・効果音 (F9)';};
+ const refresh=()=>{button.hidden=!match;button.setAttribute('aria-pressed',String(enabled));button.textContent=!enabled?'音 OFF':blocked?'音 ON（タップ）':'音 ON';button.title=blocked?'操作すると音声を有効化できます / F9でON/OFF':(matchTrackLabel?'BGM：'+matchTrackLabel+' / F9でON/OFF':'フィールド戦のBGM・効果音 (F9)');};
  const soundPath=kind=>path(FX[kind]);
  function buffer(kind){if(!ctx)return null;const file=FX[kind];if(!buffers.has(file))buffers.set(file,win.fetch(path(file)).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>null));return buffers.get(file);}
  function arm(){if(!enabled)return;try{const C=win.AudioContext||win.webkitAudioContext;if(C&&!ctx)ctx=new C();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(ctx)for(const k of Object.keys(FX))buffer(k);}catch{}}
@@ -26,10 +26,10 @@ export function makeArenaAudio(button,{win=window,doc=document}={}){
   playPending=promise;promise.then(()=>{if(ticket!==generation)return;blocked=false;refresh();},()=>{if(ticket!==generation||!bgm?.paused)return;blocked=true;refresh();}).finally(()=>{if(playPending===promise)playPending=null;});
  }
  function gesture(event){if(event&&(!event.isTrusted||event.repeat||event.key==='F9'||event.target===button||button.contains?.(event.target)||event.type==='pointerdown'&&event.pointerType==='touch'))return;if(!match||!enabled)return;arm();tryBgm(true);}
- function stop(){generation++;playPending=null;stopEffects();if(bgm){bgm.pause();bgm.removeAttribute('src');bgm.load?.();}bgm=null;if(objectURL){win.URL.revokeObjectURL(objectURL);objectURL=null;}match=null;currentToken=null;lastEvent=0;suspended=finished=blocked=false;refresh();}
- function begin(name,token){if(match&&currentToken===token)return;stop();enabled=enabledPreference();match=name||'荒野・追跡を振り切れ';currentToken=token;generation++;gain.bgm=volumes().bgm;gain.sfx=volumes().sfx;let url=home;
-  try{if(match==='ラボ・歩行試験')url=lab;else if(match==='居住区')url=home;else{const score=scoreFor(scoreNames.includes(match)?match:'荒野・追跡を振り切れ');if(score){objectURL=scoreURL(score,win);url=objectURL;}}}catch{url=home;}
-  bgm=new win.Audio(url);bgm.preload='auto';bgm.loop=true;bgm.playsInline=true;bgm.volume=gain.bgm*.92;bgm.addEventListener('error',()=>{if(bgm?.src===url&&!finished){blocked=true;refresh();}});refresh();if(enabled){arm();tryBgm();}
+ function stop(){generation++;playPending=null;stopEffects();if(bgm){bgm.pause();bgm.removeAttribute('src');bgm.load?.();}bgm=null;if(objectURL){win.URL.revokeObjectURL(objectURL);objectURL=null;}match=null;matchTrackLabel='';currentToken=null;lastEvent=0;suspended=finished=blocked=false;refresh();}
+ function begin(name,token,selectedTrack=null){if(match&&currentToken===token)return;stop();enabled=enabledPreference();match=name||'荒野・追跡を振り切れ';currentToken=token;matchTrackLabel=selectedTrack?.label||'';generation++;gain.bgm=volumes().bgm;gain.sfx=volumes().sfx;let url=home;
+  try{if(selectedTrack?.url)url=selectedTrack.url;else if(match==='ラボ・歩行試験')url=lab;else if(match==='居住区')url=home;else{const score=scoreFor(scoreNames.includes(match)?match:'荒野・追跡を振り切れ');if(score){objectURL=scoreURL(score,win);url=objectURL;}}}catch{url=home;}
+  bgm=new win.Audio(url);bgm.preload='auto';bgm.loop=true;bgm.playsInline=true;bgm.volume=gain.bgm*.92;bgm.addEventListener('error',()=>{if(bgm?.src===url&&!finished){if(selectedTrack?.url){url=new URL('../battle/battle-loop.wav',import.meta.url).href;matchTrackLabel='通常戦闘（代替曲）';selectedTrack=null;bgm.src=url;bgm.load?.();tryBgm();}else{blocked=true;refresh();}}});refresh();if(enabled){arm();tryBgm();}
  }
  function sync(field,{paused=false,active=null}={}){if(!match||!field)return;
   const nowSuspended=paused||doc.hidden;if(nowSuspended!==suspended){suspended=nowSuspended;if(suspended){generation++;playPending=null;bgm?.pause();stopEffects();}else{arm();tryBgm();}}
