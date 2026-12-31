@@ -7036,25 +7036,73 @@ function beginKurenAttack(nav,name,say){
  kurenAction={epoch:directionEpoch,goodbye:false,sounded:false};puppetStart=performance.now();speaker='那由多';line='九煉宝燈ッ！';name.textContent=speaker;say.textContent=line;faceOf(speaker);note(145,.35);
  nav.replaceChildren(btn('次へ　›',forward,true));nav.lastElementChild.disabled=true;
 }
+// Layered cylindrical flame: depth separates the back of each spiral from its bright front.
+function paintKurenVortex(age,q,front){
+ const clamp=v=>Math.max(0,Math.min(1,v)),charge=clamp(age/530),release=clamp((age-650)/310),fade=1-clamp((age-1790)/610);
+ const a=charge*fade;if(a<.015)return;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ const ring=(point,count,alpha,width)=>{
+  if(alpha<.012)return;
+  let run=[];
+  const stroke=()=>{
+   if(run.length<2){run=[];return;}
+   ctx.beginPath();ctx.moveTo(run[0].x,run[0].y);for(let j=1;j<run.length;j++)ctx.lineTo(run[j].x,run[j].y);
+   ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.strokeStyle='rgba(255,49,8,'+(alpha*.30)+')';ctx.lineWidth=width*2.35;ctx.stroke();
+   ctx.strokeStyle='rgba(255,106,17,'+(alpha*.77)+')';ctx.lineWidth=width*1.08;ctx.stroke();
+   ctx.strokeStyle='rgba(255,209,67,'+(alpha*.94)+')';ctx.lineWidth=width*.56;ctx.stroke();
+   ctx.strokeStyle='rgba(255,249,181,'+(alpha*.78)+')';ctx.lineWidth=Math.max(.65,width*.16);ctx.stroke();run=[];
+  };
+  for(let j=0;j<=count;j++){const p=point(j/count);if((p.depth>=0)===front)run.push(p);else stroke();}stroke();
+ };
+ const time=age*.010;
+ // Nine-tail caster: fire climbs in stacked revolving ribbons, behind and in front of the tails.
+ for(let k=0;k<3;k++){
+  ring(u=>{
+   const theta=u*Math.PI*5.8-time+k*Math.PI*2/3,r=(25+24*charge)*(1-.40*u)+5*Math.sin(u*15+time+k);
+   return {x:189+Math.cos(theta)*r,y:160-u*112+Math.sin(theta)*12,depth:Math.sin(theta)};
+  },108,a*(front?.71:.48)*(1-release*.2),front?4.0:3.7);
+ }
+ if(release>.006){
+  // Expanding, horizontal fire tornado directed toward the enemy, not nine straight beams.
+  const reach=48+release*183,spread=19+release*42;
+  for(let k=0;k<4;k++)ring(u=>{
+   const theta=u*Math.PI*9.0-time+k*Math.PI/2;
+   const envelope=(.33+.67*Math.sin(Math.PI*Math.min(1,u*.85)))*(1-.28*q);
+   const r=spread*envelope*(.84+.14*Math.sin(theta*2+u*12));
+   return {x:206+reach*u+Math.cos(theta)*r*.24,y:111-7*Math.sin(u*Math.PI)+Math.sin(theta)*r,depth:Math.cos(theta)};
+  },144,a*release*(front?.80:.57),front?5.7:4.5);
+  for(let j=0;j<42;j++){
+   const u=(j*.173+age*.00085)%1,theta=j*2.399+time*1.4+u*18;
+   if((Math.cos(theta)>=0)!==front)continue;
+   const x=206+reach*u,y=110+Math.sin(theta)*(spread*(.4+.65*u)+j%5),flicker=.52+.48*Math.sin(time*1.3+j);
+   ctx.globalAlpha=a*release*(.3+.6*flicker);ctx.fillStyle=j%4===0?'#fff3a6':'#ff8b22';
+   ctx.beginPath();ctx.ellipse(x,y,1.0+j%3*.65,2+j%4,.7+theta,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.restore();
+}
 function paintKurenAttack(t){
  if(!activeKuren())return false;
  const age=puppetMotion.matches?KUREN_MS:Math.max(0,t-puppetStart),q=Math.max(0,Math.min(1,(age-650)/1420)),impact=age>=650;
  if(!nayutaNineTailImage.complete||!nayutaNineTailImage.naturalWidth){trackStoryImage(nayutaNineTailImage);return true;}
  ctx.save();try{
   ctx.fillStyle='rgba(28,6,23,.38)';ctx.fillRect(0,0,400,204);
+  if(!puppetMotion.matches&&age<2400){
+   const glow=Math.min(1,age/500)*(1-Math.max(0,Math.min(1,(age-1790)/610)));
+   ctx.save();ctx.globalCompositeOperation='screen';
+   const flare=ctx.createRadialGradient(219+50*q,107,7,219+50*q,107,113);
+   flare.addColorStop(0,'rgba(255,174,42,'+(.28*glow)+')');flare.addColorStop(.44,'rgba(239,67,11,'+(.23*glow)+')');flare.addColorStop(1,'rgba(250,64,5,0)');
+   ctx.fillStyle=flare;ctx.fillRect(132,0,268,204);ctx.restore();
+   paintKurenVortex(age,q,false);
+  }
   const groundCast=window.GedouDedicatedDialogueCast;
-   groundCast?.draw(ctx,'レイン',55,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
-   groundCast?.draw(ctx,'ロザ',112,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
+  groundCast?.draw(ctx,'レイン',55,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
+  groundCast?.draw(ctx,'ロザ',112,172,110,141,{chapter:11,time:t,reduced:puppetMotion.matches});
   drawNayutaNineTail('那由多',189,172,140);
   const hx=319+130*q,hy=172-54*Math.sin(Math.PI*q),tilt=1.45*q;
   if(q<.98){ctx.save();ctx.translate(hx,hy);ctx.rotate(tilt);ctx.globalAlpha=1-Math.max(0,(q-.7)/.3);const cast=window.GedouDedicatedDialogueCast;if(!cast?.draw(ctx,'ヘルオル',0,0,116,144,{chapter:11,time:t,facing:'W',reduced:true}))sceneSprite('ヘルオル',0,0,1.15,-1,t);ctx.restore();}
-  if(impact&&q<1){
-   const alpha=Math.max(0,1-q),phase=age/85;ctx.globalCompositeOperation='screen';
-   const flare=ctx.createRadialGradient(274+40*q,108,4,274+40*q,108,100);flare.addColorStop(0,'rgba(255,225,142,'+(.68*alpha)+')');flare.addColorStop(.45,'rgba(250,76,22,'+(.50*alpha)+')');flare.addColorStop(1,'rgba(250,64,5,0)');ctx.fillStyle=flare;ctx.fillRect(175,8,225,188);
-   for(let j=0;j<9;j++){const reach=Math.min(430,230+q*185+j*4),y=88+j*9,wave=Math.sin(phase+j*.9)*15;ctx.strokeStyle=j%3===0?'rgba(255,244,169,'+alpha+')':'rgba(255,91,33,'+alpha+')';ctx.lineWidth=j%3===0?3:7;ctx.beginPath();ctx.moveTo(197,110);ctx.quadraticCurveTo(250,y-24+wave,reach,y+wave);ctx.stroke();}
-   for(let j=0;j<40;j++){const x=230+(j*39.7+age*.24)%190,y=18+(j*23.2+age*.08)%150;ctx.fillStyle=j%4===0?'#fff0ae':'rgba(255,109,35,'+alpha+')';ctx.fillRect(x,y,2+(j%3),3);}
-   ctx.globalCompositeOperation='source-over';
-  }
+  if(!puppetMotion.matches&&age<2400)paintKurenVortex(age,q,true);
   if(impact&&!kurenAction.sounded){kurenAction.sounded=true;nanashiStompFx(false,1);note(80,.16);}
  }finally{ctx.restore();}return true;
 }
