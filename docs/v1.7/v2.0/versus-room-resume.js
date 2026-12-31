@@ -29,7 +29,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
  function showGuest(s){
   if(active!==s||!s.state||s.leaving)return;
   const away=!s.connected||(s.membersReady&&!present(s))||s.awaitingHost||!!s.state.hostAway;
-  onState({...s.state,hostAway:away},s);
+  try{onState({...s.state,hostAway:away},s);}catch(e){status('参加者の画面更新エラー：'+e.message);}
   if(away)status(awayText);
  }
  function clearClock(s){clearTimeout(s.timer);s.timer=null;engine.clearFieldInput?.();}
@@ -44,7 +44,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    if(active!==s||!s.connected||s.leaseLost)return false;
    // Never overwrite a newer checkpoint with an old queued write after reconnect.
    if(typeof api.runTransaction==="function"){
-    const result=await api.runTransaction(ref(s.code,"state"),previous=>{
+    const result=await bounded(api.runTransaction(ref(s.code,"state"),previous=>{
      const prior=previous?parseState(previous,s.meta):null;
      if(prior?.ownerLease&&prior.ownerLease!==s.ownerLease&&!(s.takeoverRevision===prior.revision&&s.takeoverLease===prior.ownerLease))return;
      if(previous&&Number.isSafeInteger(previous.revision)&&previous.revision>=value.revision){
@@ -54,10 +54,10 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
       return;
      }
      return value;
-    },{applyLocally:false});
+    },{applyLocally:false}),5500);
     if(!result.committed)throw Error("新しい同期状態が存在します。ルームに再参加してください");
     s.takeoverRevision=null;s.takeoverLease=null;
-   }else await api.set(ref(s.code,"state"),value);
+   }else await bounded(api.set(ref(s.code,"state"),value),5500);
    return true;
   });
   s.tail=task;
@@ -90,7 +90,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
   if(s.host&&s.state&&s.connected&&!s.leaseLost&&!s.state.hostAway){s.state.hostAway=true;s.state.revision++;void publish(s,false,false);}
  }
  async function enter(code,meta,label,host,restored=null){
-  const s={code,meta,host,state:host?(restored?clone(restored):lobby(meta.mode)):null,members:{},membersReady:false,unsubs:[],timer:null,fieldTimer:null,tail:Promise.resolve(),seen:new Set(restored?.transportSeen||[]),pending:new Map(),draining:false,drainAgain:false,connected:true,resuming:!!(host&&restored),leaving:false,awaitingHost:false,missingRevision:-1,registered:false,registration:null,leaseStamp:null,leaseLost:false,initialized:false,label:memberLabel(label),ownerLease:host?newLease():null,takeoverRevision:restored?.revision??null,takeoverLease:restored?.ownerLease??null};
+  const s={code,meta,host,state:host?(restored?clone(restored):lobby(meta.mode)):null,members:{},membersReady:false,unsubs:[],timer:null,fieldTimer:null,tail:Promise.resolve(),seen:new Set(restored?.transportSeen||[]),pending:new Map(),draining:false,drainAgain:false,connected:true,resuming:!!(host&&restored),leaving:false,awaitingHost:false,missingRevision:-1,lastStateAt:0,guestRefreshing:false,registered:false,registration:null,leaseStamp:null,leaseLost:false,initialized:false,label:memberLabel(label),ownerLease:host?newLease():null,takeoverRevision:restored?.revision??null,takeoverLease:restored?.ownerLease??null};
   if(host)s.state.ownerLease=s.ownerLease;
   const member=ref(code,"members/"+uid);
   active=s;
@@ -124,6 +124,25 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     if(!previous&&s.resuming)void finishResume();
    }
   },error));
+  // Reapply the latest server state even if the realtime listener missed a notification.
+  // Same-revision redraws recover views after Safari has suspended a tab.
+  function acceptGuestState(value,force=false){
+   if(active!==s||s.leaving||host)return false;
+   const next=parseState(value,meta);
+   if(!next){if(value)status("対戦バージョンまたは同期データが異なります");return false;}
+   if(next.revision<(s.state?.revision??-1))return false;
+   if(next.revision===(s.state?.revision??-1)&&!force)return false;
+   s.lastStateAt=Date.now();s.state=next;
+   if(present(s)&&s.awaitingHost&&!next.hostAway&&next.revision>s.missingRevision)s.awaitingHost=false;
+   showGuest(s);return true;
+  }
+  async function refreshGuestState(){
+   if(host||active!==s||s.leaving||!s.connected||document.hidden||s.guestRefreshing)return;
+   s.guestRefreshing=true;
+   try{const snap=await bounded(api.get(ref(code,"state")),4500);if(active===s&&!s.leaving&&s.connected)acceptGuestState(snap.val(),true);}
+   catch(e){if(active===s&&!s.leaving&&s.connected)status("画面の再同期を待っています");}
+   finally{s.guestRefreshing=false;}
+  }
   let repairing=false;
   async function repairPresence(){
    if(repairing||s.leaseLost||active!==s||s.leaving||!s.connected)return;
@@ -238,26 +257,28 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    window.addEventListener("pagehide",pagehide);window.addEventListener("pageshow",pageshow);
    s.unsubs.push(()=>{document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",pagehide);window.removeEventListener("pageshow",pageshow);});
    visibility();
-   let fieldDirty=false,fieldPublishing=false;
+   let fieldDirty=false,fieldPublishing=false,lastFieldAck=0,lastFieldAttempt=0;
    s.fieldTimer=setInterval(()=>{
     if(!running(s)||s.preparing||s.transitioning)return;
     if(!s.state.field){fieldDirty=false;return;}
     if(engine.tickField?.(s.state,s.members))fieldDirty=true;
-    if(!fieldDirty||fieldPublishing)return;
-    fieldDirty=false;fieldPublishing=true;
-    void publish(s).finally(()=>{fieldPublishing=false;});
+    if(!fieldDirty&&s.state.field.phase==='finished')return;
+    const now=Date.now();
+    // A missed final movement update must be retried even when the player stops.
+    // Heartbeats keep the participant view recoverable while idle.
+    if(fieldPublishing||now-lastFieldAttempt<90||(!fieldDirty&&now-lastFieldAck<1000))return;
+    if(!fieldDirty)s.state.revision++;
+    fieldDirty=false;fieldPublishing=true;lastFieldAttempt=now;
+    void publish(s).then(ok=>{if(ok)lastFieldAck=Date.now();else fieldDirty=true;}).finally(()=>{fieldPublishing=false;});
    },100);
   }else{
    s.initialized=true;
-   s.unsubs.push(api.onValue(ref(code,"state"),snap=>{
-    if(active!==s||s.leaving)return;
-    const data=snap.val();const next=parseState(data,meta);
-    if(!next){if(data)status("対戦バージョンまたは同期データが異なります");return;}
-    if(next.revision<(s.state?.revision??-1))return;
-    s.state=next;
-    if(present(s)&&s.awaitingHost&&!next.hostAway&&next.revision>s.missingRevision)s.awaitingHost=false;
-    showGuest(s);
-   },error));
+   s.unsubs.push(api.onValue(ref(code,"state"),snap=>acceptGuestState(snap.val(),true),error));
+   // WebKit may suspend JS/network callbacks while an iPhone changes tabs or locks.
+   const guestVisible=()=>{if(!document.hidden){showGuest(s);void refreshGuestState();}};
+   document.addEventListener("visibilitychange",guestVisible);window.addEventListener("pageshow",guestVisible);
+   s.unsubs.push(()=>{document.removeEventListener("visibilitychange",guestVisible);window.removeEventListener("pageshow",guestVisible);});
+   s.fieldTimer=setInterval(()=>{if(s.state?.phase!=="lobby"&&Date.now()-s.lastStateAt>3500)void refreshGuestState();},1500);
   }
   // Firebase disconnect removes presence. Re-register on the same UID after the
   // transport reconnects, and restore the last server checkpoint before resuming.
@@ -285,7 +306,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
      else{
       // A guest's own reconnection does not require the still-present host to publish.
       if(present(s)&&s.state&&!s.state.hostAway)s.awaitingHost=false;
-      showGuest(s);
+      showGuest(s);void refreshGuestState();
      }
     }catch(e){error(e);}
    })();

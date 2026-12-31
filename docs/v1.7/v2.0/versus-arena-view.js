@@ -36,9 +36,13 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
   lastTick=f.tick;return mirror;
  }
  if(scene){ground=document.createElement('canvas');ground.width=width;ground.height=height;const g=ground.getContext('2d');try{if(!paintCinematicField(g,scene))drawCampaignGround(g,scene)}catch{drawCampaignGround(g,scene)}}
+ let visualWarning=false;
+ function optionalVisual(fn){ctx.save();try{return fn();}catch(e){if(!visualWarning){visualWarning=true;console.warn('対戦演出を一時省略して描画を継続',e);}return false;}finally{ctx.restore();}}
  function frame(ts){
-  if(!state)return;
-  const {field,roster}=state;const shared=getLocalSkills(field)||(field.storyEvents?mirrorFor(field):null);
+  id=0;if(!state)return;
+  // Schedule before drawing: one failing effect must not permanently stop the guest renderer.
+  id=requestAnimationFrame(frame);
+  const {field,roster}=state;const shared=getLocalSkills(field)||optionalVisual(()=>field.storyEvents?mirrorFor(field):null);
   if(ground)ctx.drawImage(ground,0,0);else{ctx.fillStyle='#16272b';ctx.fillRect(0,0,WIDTH,HEIGHT);
   ctx.strokeStyle='#203638';ctx.lineWidth=1;
   for(let x=20;x<WIDTH;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,HEIGHT);ctx.stroke();}
@@ -56,19 +60,19 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
   for(const q of field.shots||[]){
    ctx.fillStyle=q.kind==='shot'?'#fff7b0':q.kind==='fox'?'#82eaff':'#ff8946';ctx.beginPath();ctx.arc(q.x,q.y-12,q.kind==='shot'?3:6,0,Math.PI*2);ctx.fill();
   }
-  shared?.draw(ctx,ts);
+  if(shared)optionalVisual(()=>shared.draw(ctx,ts));
   const chars=Object.entries(field.p).filter(([,p])=>p.hp>0).sort(([,a],[,b])=>a.y-b.y);
   for(const [side,p] of chars){
    const a=last[side]??={x:p.x,y:p.y};
    a.x+=(p.x-a.x)*.28;a.y+=(p.y-a.y)*.28;
    const x=a.x,y=a.y,moving=Math.hypot(p.x-x,p.y-y)>.9,t=moving?ts/1000:null,pose=moving?1:0,jump=p.diveTime?globalThis.GedouFieldProfile.jumpHeight*p.diveTime/globalThis.GedouFieldProfile.rozaDiveDuration:p.air?globalThis.GedouFieldProfile.jumpHeight*Math.sin((p.air/Math.ceil(globalThis.GedouFieldProfile.jumpSeconds/.1))*Math.PI):0;
-   const row=roster[side],own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
+   const row=roster[side]||{},own=activeSide?activeSide(state,self)===side:row.uid===self,team=side.startsWith('enemy')?'#ff988b':'#82c9e3';
    if(!warm.has(p.character)){warm.add(p.character);bodies.ensure(p.character);storyBodies.ensure(p.character);}
    ctx.save();ctx.fillStyle='#081216aa';ctx.beginPath();ctx.ellipse(x,y,18,6,0,0,Math.PI*2);ctx.fill();
    if(own){ctx.strokeStyle='#ffe499';ctx.stroke();}
    ctx.restore();
    const w=scene?44:32,h=scene?62:45,left=x-w/2,top=y-h-jump;
-   if(!(shared?.drawActor(ctx,side,x,y,h,-jump)||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+   if(!(shared&&optionalVisual(()=>shared.drawActor(ctx,side,x,y,h,-jump))||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
         (p.character==='コロ'&&window.GedouKoroArt?.draw(ctx,x,y-jump,h*.62,{direction:p.face}))||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
@@ -83,8 +87,8 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
    ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillStyle=own?'#ffe499':'#fff';
    ctx.fillText(p.character+(p.barrier?.bp?' BP'+Math.ceil(p.barrier.bp):'')+(row.uid?'':' CPU'),x,labelY-4);
   }
-  id=requestAnimationFrame(frame);
+  canvas.dataset.renderedRevision=String(state.revision??'');canvas.dataset.renderedTick=String(field.tick??'');
  }
- return {display(next){if(state?.round!==next.round){for(const k of Object.keys(last))delete last[k];mirror=null;mirrorField=null;lastEvent=0;}state=next;if(!id)id=requestAnimationFrame(frame);},
+ return {display(next){if(state?.round!==next.round){for(const k of Object.keys(last))delete last[k];mirror=null;mirrorField=null;lastEvent=0;}state=next;canvas.dataset.syncRevision=String(next.revision??'');canvas.dataset.syncTick=String(next.field?.tick??'');if(!id)id=requestAnimationFrame(frame);},
  clear(){cancelAnimationFrame(id);id=0;state=null;}};
 }
