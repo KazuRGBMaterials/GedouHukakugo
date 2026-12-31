@@ -2130,8 +2130,19 @@ const characterSelect = el("next-character");
 const layerPortrait = createLayeredSpriteRenderer();
 const authoredFallback=new Map();
 const battleArtAliases=new Map([["CAGE","ＣＡＧＥ"],["M-AGE","メイジ"],["MAGE","メイジ"],["那由他","那由多"],["カクリ","空絶のカクリ"]]);
+const authoredDummyArtCache=new Map();
+function authoredDummyGraphics(name){
+ if(authoredDummyArtCache.has(name))return authoredDummyArtCache.get(name);
+ const test=name==="テストダミー";
+ const file=test?"recast-test-dummy-redraw-battle.webp":"recast-practice-dummy-redraw-battle.webp";
+ // The narrow profile of the wooden target can vanish at small phone sizes.
+ // Use the nearest three-quarter angle for the two sideways directions.
+ const art={mode:"layered",dummyArt:true,width:88,height:99,columns:4,rows:2,directionFrames:test?[0,1,2,3,4,5,6,7]:[0,1,1,3,4,5,7,7],order:["cast"],layers:{cast:new URL("../v1.6.54/sprite-art/"+file,location.href).href}};
+ authoredDummyArtCache.set(name,art);return art;
+}
 const actorVisual = (side, state) => {
-  if((practice||jessicaLesson)&&side==='enemy')return dummyGraphics();
+  const actor=actorName(side);
+  if((practice||jessicaLesson)&&side==='enemy'||["練習ダミー","テストダミー","訓練用ダミー","訓練ダミー","練習用ダミー","訓練用のダミー"].includes(actor))return authoredDummyGraphics(actor==="テストダミー"?actor:"練習ダミー");
   if(practice&&side==='player'&&practice.character?.graphics){const g=practice.character.graphics;return {mode:"layered",width:g.width,height:g.height,columns:4,rows:2,order:["cast"],layers:{cast:g.src}};}
   const who=actorName(side);
   if(isPierrotArm(side))return pierrotArmArt;
@@ -6713,6 +6724,7 @@ function bindGridMotion(layer, {
 
       const isHellor = freeVersus ? actorName(side)==="ヘルオル" : battle.grid.enemyType === "hellor" && FOE_SIDES.includes(side);
       const graphics = visualFor(side, battle);
+      node.toggleAttribute("data-dummy-art",!!graphics?.dummyArt);
       node.dataset.actor=actorName(side);node.dataset.gridCell=cellName(cell);
       node.toggleAttribute("data-magnet-mark",hasLiveMagneticMark(battle,side));
       if(side==="enemy"&&cageShieldCycle&&battle.phase!=="finished"){
@@ -6745,7 +6757,7 @@ function bindGridMotion(layer, {
       const poseHeading=mood==='cheer'?victoryHeading(namedActor):null;
       node.dataset.victory=poseHeading?'pose':mood;
       const presentation=spriteContext(side);
-      const authoredOn=!!presentation.enabled;
+      const authoredOn=!!presentation.enabled&&!graphics?.dummyArt;
       const down=battle[side].hp===0||(presentation.cage&&side==="enemy"&&battle.outcome==="中枢停止");
       const hurt=processed&&battle.lastHits[side]?.tick===battle.tick&&battle.lastHits[side].damage>0;
       const releasedFox=processed&&side==="enemy"&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&battle[side].hp>0;
@@ -7917,4 +7929,4 @@ body.battle-compact #battle-main #grid-viewport{
 }
 </style>
 
-<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=spread1230">
+<link rel="stylesheet" href="../../v1.9/battle-touch.css?v=softgrid1231">

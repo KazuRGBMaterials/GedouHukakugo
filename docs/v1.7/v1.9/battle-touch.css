@@ -690,3 +690,36 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
 #battle-main .grid-cell[data-keyboard-cursor]{outline:3px dashed #ffe9a0;outline-offset:-4px;box-shadow:inset 0 0 12px #edd26a75!important;z-index:1}
 #battle-main .grid-cell[data-keyboard-cursor="target"]{outline-color:#ff9a92;box-shadow:inset 0 0 12px #e16d6d85!important}
 #battle-main .grid-cell[data-keyboard-cursor]::after{content:"";position:absolute;inset:14%;border:1px solid currentColor;pointer-events:none}
+
+/* 12/31: Keep tactical information legible, but let the authored scenery and characters lead. */
+#battle-main #grid-board .grid-cell .grid-cell-coord{
+ opacity:.42!important;background:transparent!important;box-shadow:none!important;
+ color:#fff9e7;text-shadow:0 1px 2px #1a271a80!important;font-weight:600;
+}
+#battle-main #grid-board .grid-cell .grid-cell-main{
+ opacity:.53!important;background:rgba(10,20,22,.16)!important;box-shadow:none!important;
+ text-shadow:0 1px 2px #101513b0!important;font-weight:650;
+}
+#battle-main #grid-board .grid-cell:not(.terrain-high):not(.terrain-wall):not(.terrain-slope):not(.grid-booked){
+ border-right-color:rgba(23,40,30,.13)!important;border-bottom-color:rgba(23,40,30,.13)!important;
+}
+#battle-main #grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-controlled):not(.grid-aimed):not(.grid-targetable):not(.grid-impact-target):not(.grid-landing-option):not(.grid-landing-selected):not(.grid-climb):not([data-keyboard-cursor]):not(.grid-booked):not(:focus-visible){
+ outline:1px solid rgba(160,240,212,.27)!important;outline-offset:-2px;
+}
+#battle-main #grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-controlled):not(.grid-aimed):not(.grid-targetable):not(.grid-impact-target):not(.grid-landing-option):not(.grid-landing-selected):not(.grid-climb):not([data-keyboard-cursor]):not(.grid-booked)::after{
+ background-color:rgba(109,228,185,.045);
+}
+/* A full-height, physical target using its reviewed directional atlas, not an overlay canvas. */
+#battle-main #grid-units>.grid-unit[data-dummy-art]{
+ align-self:stretch;justify-self:stretch;margin:0!important;overflow:visible;
+}
+#battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{
+ position:absolute;left:50%;bottom:-12px;top:auto;margin-left:-44px;
+ max-width:none!important;max-height:none!important;
+ scale:.9!important;transform-origin:bottom center;
+ visibility:visible!important;z-index:3;--unit-tint:brightness(1);
+}
+#battle-main #grid-units>.grid-unit[data-dummy-art] .sprite-part{image-rendering:auto!important;}
+@media(max-height:530px) and (pointer:coarse){
+ #battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{scale:.78!important;bottom:-10px}
+}
