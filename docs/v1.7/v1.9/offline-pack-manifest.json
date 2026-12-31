@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-66e902d9-hildavillage1231",
+  "id": "v19-b0889f1b-epilogueface0101",
   "timelineRev": 81,
-  "source": "66e902d96aa29f3dc3ec5f010f96f821481adf21",
+  "source": "b0889f1ba51d3001dd0f751828856e13bfb3fd90",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6406,8 +6406,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "0309b2383492cbd075d1af6d535bc573a664c85a",
-      "size": 674816
+      "sha": "2bd49045531f0e1d7a8c02b7f26e890a9582194c",
+      "size": 675310
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6421,12 +6421,12 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "c10f79798fd249b274001e23206484573555f1fb",
+      "sha": "a64fefc572ae878f36e334badb1e02ce10c8ae95",
       "size": 14434
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "0ca08c2d8efb6fc5410fd270e3793072cc08728b",
+      "sha": "e66da18d5e810ea75f6bfd52141c3237d86bd437",
       "size": 27925
     },
     {
