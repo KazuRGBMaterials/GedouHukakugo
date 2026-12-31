@@ -4535,8 +4535,14 @@ function mageBeforeScarf(chapter,i){
  if(chapter?.id===1)return true;
  if(chapter?.id!==2)return false;
  const equipped=chapter.events.indexOf(scarfPutOn);
- const start=chapter.events.indexOf(firstScarfLines[0]);
- return equipped>start&&i>=start&&i<equipped;
+ return equipped>=0&&i>=0&&i<equipped;
+}
+// The bed portrait belongs only to the actual bedside conversation.
+// The post-examination Mage wears a plain undershirt until the scarf is equipped.
+function mageUndershirtPortraitId(chapter,i,line){
+ if(chapter?.id===1){const walked=chapter.events.findIndex(e=>e.startsWith('@ラボ・歩行試験｜'));if(walked<0||i<=walked)return '';}
+ else if(chapter?.id!==2||!mageBeforeScarf(chapter,i))return '';
+ return /[？?]$/.test(line||'')?'mage-undershirt-question-0101':/記憶を検索|……メイジ。/.test(line||'')?'mage-undershirt-thoughtful-0101':'mage-undershirt-neutral-0101';
 }
 function beforeMageNaming(chapter,i){
  if(chapter?.id!==1)return false;
@@ -5080,6 +5086,8 @@ function faceOf(who){
  const executiveFace=executiveName?window.GedouExecutiveCast?.portrait(executiveName):null;
  const identity=identityFor(who),expression=expressionForScene(identity,line);
  const requestedPortrait=currentDirection().facePortrait;
+ const undershirtId=identity==='メイジ'?mageUndershirtPortraitId(data[state.c],state.i,line):'';
+ const undershirtFace=undershirtId?window.GedouPortraitStudio?.spec(undershirtId,identity):null;
  const safeRozaPortrait=identity==='ロザ'&&rozaRetortLine()?'roza-comic-1':identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
  const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===8&&line==='ん？なんか言った？')||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?(window.GedouPortraitStudio?.spec('roza-base-1',identity)??gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line))):null;
  // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
@@ -5101,12 +5109,12 @@ function faceOf(who){
  const wornMagePortrait=identity==='メイジ'&&finalMageWearStage(state.c,state.i)===2?finaleMageFace:null;
  const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
  const whiteRozaFace=identity==='ロザ'&&rozaWhiteHairActive()?(state.c===11&&line.startsWith('……けど、もう戦うのは無理だな。')?window.GedouPortraitStudio?.spec('roza-white-worried-1231',identity):window.GedouPortraitStudio?.spec(line==='この通り元気いっぱいだぜ！'||expression==='smile'||expression==='laugh'?'roza-white-smile-1231':'roza-white-neutral-1231',identity)):null;
- const assigned=whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
- const standard=instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const assigned=undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
  const mobFace=mobKind?{src:new URL("../v1.6.54/mob-assets/"+mobKind+".webp",location.href).href,width:768,height:576,x:54,y:0,w:84,h:84,transparent:true}:null;
- const spec=executiveFace??assigned??standard??mobFace;
+ const spec=undershirtId?undershirtFace:executiveFace??assigned??standard??mobFace;
  if(!spec){view.request=null;view.shown=null;box.replaceChildren();box.hidden=true;return;}
  const src=spec.src;
  const label=council?.label(who)??storyMemoryText(speakerLabel(data[state.c],state.i,who));
@@ -5114,7 +5122,7 @@ function faceOf(who){
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
  if(view.request?.key===key)return;
  const request={key};view.request=request;
- if(box.firstElementChild?.alt!==label)box.hidden=true;
+ if(box.firstElementChild?.alt!==label||undershirtId)box.hidden=true;
  const prepared=assigned?null:council?.preparePortrait(who);
  // Reuse decoded art only for the selected source. A high-priority face must
  // not inherit the old atlas image while receiving the new portrait crop.
