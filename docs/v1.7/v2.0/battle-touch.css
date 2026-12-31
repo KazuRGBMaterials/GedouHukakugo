@@ -1,0 +1,750 @@
+
+/* v2.0: actual CSS touch targets, no synthetic or widened hit-test events.
+   Keep the board and timeline layout; only the control region grows or scrolls. */
+@media (max-width:600px), (pointer:coarse), (max-height:530px) {
+ body.battle-compact #battle-main { --fit-command-target:46px; --touch-primary:46px; }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands,
+ body.battle-compact #battle-main .battle-skill-sheet #commands {
+   gap:4px;grid-auto-rows:var(--fit-command-target);
+   overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+   -webkit-overflow-scrolling:touch;align-content:start;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands>button,
+ body.battle-compact #battle-main .battle-skill-sheet #commands>button {
+   min-height:var(--fit-command-target);height:var(--fit-command-target);
+   box-sizing:border-box;padding:3px 2px;gap:2px;font-size:12px;line-height:1.12;
+   border-radius:5px;touch-action:manipulation;
+ }
+ body.battle-compact #battle-main #commands>button>.command-cost-compact {
+   font-size:9px;line-height:10px;
+ }
+ body.battle-compact #battle-main #commands>button>.command-name.has-charge-mark {
+   font-size:11px;line-height:1.15;
+ }
+ body.battle-compact #battle-main #commands>button[data-tight-command-name]>.command-name {
+   font-size:clamp(8px,2.6vw,12px);
+ }
+ @supports(font-size:1cqi){
+   body.battle-compact #battle-main #commands>button[data-tight-command-name]>.command-name{
+     font-size:min(12px,calc(100cqi / var(--command-name-glyphs,8.4)));
+   }
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+   height:auto;min-height:var(--touch-primary);gap:4px;align-items:stretch;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls>button,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>button{
+   min-height:var(--touch-primary);height:var(--touch-primary);min-width:44px;
+   padding:3px 5px;font-size:12px;line-height:1.15;touch-action:manipulation;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>.controls>#start,
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>#start{
+   font-size:14px;font-weight:750;
+ }
+ body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls>.battle-skill-menu{
+   inline-size:auto;max-width:none;align-self:stretch;font-size:13px;
+ }
+ body.battle-compact #battle-main .battle-compact-sheet[open]{
+   overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands{
+   grid-template-columns:repeat(auto-fit,minmax(90px,1fr));height:auto;
+ }
+ body.battle-compact #battle-main .battle-compact-sheet>header button,
+ body.battle-compact #battle-main #interrupt-actions>button,
+ body.battle-compact #battle-main #interrupt-move>button{
+   min-height:44px;min-width:44px;touch-action:manipulation;
+ }
+ #battle-main :is(#commands,.controls,#interrupt-actions,#interrupt-move) button:active:not(:disabled){
+   filter:brightness(1.35);box-shadow:inset 0 0 0 2px #fff7;
+ }
+ @media (max-width:559px) and (min-height:336px) {
+   body.battle-compact #battle-main:not(.battle-snug)>#commands{
+     grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,var(--fit-command-target));
+     height:calc(2 * var(--fit-command-target) + 4px);max-height:calc(2 * var(--fit-command-target) + 4px);
+   }
+ }
+ @media(max-width:559px) and (min-height:201px) {
+   body.battle-compact #battle-main.battle-snug{
+     grid-template-rows:28px var(--touch-primary) 22px minmax(0,1fr) auto;
+   }
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     min-width:0;max-width:100%;height:var(--touch-primary);
+   }
+ }
+ @media (orientation:landscape) and (min-width:560px){
+   body.battle-compact #battle-main:not(.battle-snug)>#commands{
+     min-height:0;max-height:100%;overflow-y:auto;align-self:stretch;
+     grid-auto-rows:var(--fit-command-target);
+   }
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+     align-self:stretch;
+   }
+ }
+ /* Unusually short embedded panes retain reachable controls rather than
+    sacrificing the entire board. The skill sheet still uses 46px targets. */
+ @media (max-height:200px){
+   body.battle-compact #battle-main{--touch-primary:36px;}
+   body.battle-compact #battle-main.battle-snug .battle-snug-tray>.controls{
+     max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+   }
+ }
+}
+
+
+/* v2.0 flick controls: the original command nodes remain the single source of truth. */
+#battle-main #commands[data-gesture-layout="true"]>button[data-gesture-member="true"]{display:none!important}
+#battle-main #commands>button.battle-gesture-group[hidden],#battle-main .battle-gesture-toggle[hidden]{display:none!important}
+#battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group {
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+ box-sizing:border-box;min-height:64px;height:64px;padding:3px 5px;gap:1px;
+ border:1px solid #728a98;border-radius:7px;background:linear-gradient(#253b4b,#172b37);color:#e9f5ff;
+ touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;text-align:left;
+}
+#battle-main .gesture-group-heading {font:700 10px/11px system-ui;color:#a7c4d9;text-align:left;flex:none;}
+#battle-main .gesture-group-options{display:grid;gap:1px;min-width:0;}
+#battle-main .gesture-option{display:flex;align-items:center;gap:3px;min-width:0;line-height:12px;font-size:11px;font-weight:650;border-radius:3px;}
+#battle-main .gesture-arrow{color:#dbeaf5;width:12px;text-align:center;flex:none;}
+#battle-main .gesture-name{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+#battle-main .gesture-option.yellow{color:#ffe298}
+#battle-main .gesture-option.blue{color:#b6dbff}
+#battle-main .gesture-option.red{color:#ffb8ad}
+#battle-main .gesture-option[data-unavailable="true"]{opacity:.38;}
+#battle-main .battle-gesture-group[data-gesture-preview="tap"] .gesture-option[data-direction="tap"],
+#battle-main .battle-gesture-group[data-gesture-preview="right"] .gesture-option[data-direction="right"],
+#battle-main .battle-gesture-group[data-gesture-preview="up"] .gesture-option[data-direction="up"]{background:#ffffff27;outline:1px solid #f7df8e}
+#battle-main .battle-gesture-toggle{flex:none;white-space:nowrap;font-size:11px;touch-action:manipulation;}
+#battle-main #commands[data-gesture-layout="true"]{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:64px;gap:4px;align-content:start;}
+#battle-main #commands[data-gesture-layout="true"]>button:not(.battle-gesture-group){min-height:64px;height:64px;}
+@media(max-width:600px),(pointer:coarse),(max-height:530px){
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"]{
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,64px);
+  grid-auto-rows:64px;height:132px;max-height:132px;overflow-y:auto;gap:4px;overscroll-behavior:contain;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-gesture-layout="true"]{
+  grid-template-columns:repeat(auto-fit,minmax(100px,1fr));grid-auto-rows:64px;height:auto;max-height:none;gap:4px;
+ }
+ body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button:not(.battle-gesture-group){
+  min-height:64px;height:64px;line-height:1.2;font-size:12px;
+ }
+ body.battle-compact #battle-main .battle-gesture-toggle{min-width:44px;padding-inline:3px;}
+ @media(orientation:landscape) and (min-width:560px){
+  body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"]{
+   grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:64px;height:auto;max-height:100%;
+   min-height:0;overflow-y:auto;align-self:stretch;
+  }
+ }
+}
+
+/* Compass placement: icons are in the same physical direction as the gesture. */
+#battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group{
+ min-height:76px;height:76px;display:grid;grid-template-rows:minmax(0,1fr) 10px;
+ grid-template-columns:minmax(0,1fr);gap:0;padding:2px 3px;
+}
+#battle-main .gesture-group-heading{grid-area:2/1;text-align:center;font-size:9px;line-height:10px;}
+#battle-main .gesture-group-options{
+ grid-area:1/1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-rows:repeat(2,minmax(0,1fr));gap:1px;align-items:stretch;
+}
+#battle-main .gesture-option{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-height:0;font-size:9px;line-height:10px;}
+#battle-main .gesture-option[data-direction="up"]{grid-area:1/2;}
+#battle-main .gesture-option[data-direction="left"]{grid-area:2/1;}
+#battle-main .gesture-option[data-direction="tap"]{grid-area:2/2;border:1px solid #6f95ae66;background:#2b4c62;}
+#battle-main .gesture-option[data-direction="right"]{grid-area:2/3;}
+#battle-main .gesture-icon-row{display:flex;align-items:center;justify-content:center;gap:0;max-width:100%;height:15px;flex:none;}
+#battle-main .gesture-arrow{font:700 9px/12px system-ui;width:9px;}
+#battle-main .gesture-icon{width:15px;height:15px;flex:none;overflow:visible;}
+#battle-main .gesture-name{max-width:100%;font-size:9px;line-height:10px;}
+#battle-main .battle-gesture-group[data-gesture-preview="left"] .gesture-option[data-direction="left"]{background:#ffffff27;outline:1px solid #f7df8e}
+#battle-main #commands[data-gesture-layout="true"]{grid-auto-rows:76px;}
+#battle-main #commands[data-gesture-layout="true"]>button:not(.battle-gesture-group){min-height:76px;height:76px;}
+@media(max-width:600px),(pointer:coarse),(max-height:530px){
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"]{
+  grid-template-rows:repeat(2,76px);grid-auto-rows:76px;height:156px;max-height:156px;
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-gesture-layout="true"]{grid-auto-rows:76px;}
+ body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button:not(.battle-gesture-group){min-height:76px;height:76px;}
+ @media(orientation:landscape) and (min-width:560px){
+  body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"]{
+   grid-template-rows:none;grid-auto-rows:76px;height:auto;max-height:100%;
+  }
+ }
+}
+
+/* The larger radial guide appears immediately on touch-down; only a directional
+   release can activate a command. The guide is never an independent hit target. */
+#battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group{
+ grid-template-rows:minmax(0,1fr);position:relative;min-height:76px;height:76px;
+}
+#battle-main .gesture-group-heading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;line-height:12px;z-index:1;white-space:nowrap;pointer-events:none;color:#f4eddc;}
+#battle-main .gesture-group-options{grid-area:1/1;grid-template-rows:repeat(3,minmax(0,1fr));}
+#battle-main .gesture-option[data-direction="down"]{grid-area:3/2;}
+#battle-main .gesture-option[data-direction="up"]{grid-area:1/2;}
+#battle-main .gesture-option[data-direction="left"]{grid-area:2/1;}
+#battle-main .gesture-option[data-direction="right"]{grid-area:2/3;}
+#battle-main .battle-gesture-group[data-gesture-preview="down"] .gesture-option[data-direction="down"]{background:#ffffff27;outline:1px solid #f7df8e}
+.battle-gesture-wheel{
+ position:fixed;z-index:2147483644;box-sizing:border-box;display:grid;pointer-events:none;
+ grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+ background:#142732f5;border:2px solid #b7d7ea;border-radius:16px;padding:3px;gap:2px;
+ color:#f0f5ff;box-shadow:0 6px 20px #000a;isolation:isolate;user-select:none;
+}
+.gesture-wheel-center{grid-area:2/2;display:grid;place-content:center;text-align:center;font:700 11px/1.1 system-ui;white-space:pre-line;color:#dceaf4}
+.gesture-wheel-option{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:7px;gap:1px;min-width:0;min-height:0;text-align:center;background:#243e4e;border:1px solid #57758b;}
+.gesture-wheel-option[data-direction="up"]{grid-area:1/2}.gesture-wheel-option[data-direction="down"]{grid-area:3/2}
+.gesture-wheel-option[data-direction="left"]{grid-area:2/1}.gesture-wheel-option[data-direction="right"]{grid-area:2/3}
+.gesture-wheel-option[data-unavailable="true"]{opacity:.4}
+.gesture-wheel-option.yellow{color:#ffe298}.gesture-wheel-option.blue{color:#b6dbff}.gesture-wheel-option.red{color:#ffb8ad}
+.gesture-wheel-icon{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;font:700 13px/1 system-ui}
+.gesture-wheel-icon svg{width:20px;height:20px;flex:none}
+.gesture-wheel-name{font:650 11px/1.05 system-ui;overflow-wrap:anywhere;max-width:100%}
+.battle-gesture-wheel[data-gesture-preview="up"] [data-direction="up"],.battle-gesture-wheel[data-gesture-preview="down"] [data-direction="down"],
+.battle-gesture-wheel[data-gesture-preview="left"] [data-direction="left"],.battle-gesture-wheel[data-gesture-preview="right"] [data-direction="right"]{
+ outline:2px solid #ffe1a3;background:#38586b;filter:brightness(1.25)
+}
+@media(max-height:150px){.gesture-wheel-icon svg{width:12px;height:12px}.gesture-wheel-name,.gesture-wheel-center{font-size:9px}}
+
+/* Keep only frequently used actions in the main compact controls.
+   The reset is reachable under 詳細; fire shift appears only when it can act. */
+body.battle-compact #battle-main[data-touch-secondary-ready]:not(.battle-snug)>.controls>#reset,
+body.battle-compact #battle-main[data-touch-secondary-ready]:not(.battle-snug)>.controls>#shift:disabled{display:none!important;}
+#battle-main .touch-secondary-proxy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0;}
+#battle-main .touch-secondary-proxy>b{grid-column:1/-1;font-size:12px;}
+#battle-main .touch-secondary-proxy>button{min-height:44px;touch-action:manipulation;}
+#battle-main.battle-snug .touch-secondary-proxy,#battle-main .touch-secondary-proxy[hidden]{display:none!important;}
+
+/* The older compact cockpit clamps direct button spans to two lines. Compass
+   containers are not captions; explicitly restore their grid formatting. */
+body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group>.gesture-group-options{
+ display:grid;overflow:visible;-webkit-line-clamp:unset;min-width:0;
+ grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+}
+body.battle-compact #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group>.gesture-group-heading{
+ display:block;overflow:visible;-webkit-line-clamp:unset;
+}
+
+/* Rare commands live behind the existing battle detail menu, without removing
+   their original handlers or changing availability. */
+body.battle-compact #battle-main[data-touch-secondary-ready] button[data-back-command="true"]{display:none!important}
+body.battle-compact #battle-main[data-touch-secondary-ready]>.page-header .battle-compact-tools button[aria-label="割り込み行動"]{display:none!important}
+body.battle-compact #battle-main[data-touch-secondary-ready]>.page-header .battle-compact-tools button[aria-label="戦闘メニュー"]{min-width:52px;padding-inline:4px;}
+body.battle-compact #battle-main[data-touch-secondary-ready] .touch-secondary-proxy:not([hidden]){
+ display:grid!important;order:-2;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px;
+ border:1px solid #607e91;border-radius:7px;background:#1b2e3b;
+}
+body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-sheet-body>#interrupt-panel{order:-1;}
+#battle-main .touch-secondary-proxy .battle-gesture-toggle{grid-column:1/-1;min-height:44px;text-align:center;}
+@media(max-width:559px) and (min-height:336px){
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-gesture-layout="true"][data-gesture-rows="1"]{
+  grid-template-rows:76px;height:76px;max-height:76px;
+ }
+}
+
+
+/* v2.0 map-first cockpit: one row of real 44px touch targets; the full radial
+   legend is drawn only while the finger is down and takes no layout space. */
+#battle-main .battle-round-icon{display:none}
+@media (min-width:0px){
+ body.battle-compact #battle-main #commands[data-round-mode="true"]{
+  --round-size:44px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"],
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-round-mode="true"]{
+  display:flex;flex-wrap:nowrap;justify-content:safe center;align-items:center;
+  grid-template-columns:none;grid-template-rows:none;grid-auto-rows:auto;
+  gap:4px;padding:0 2px;margin:0;min-height:0;
+  box-sizing:border-box;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"]{
+  height:var(--round-size);max-height:var(--round-size);
+ }
+ /* Higher specificity also overrides the previous one/two-row gesture sizing. */
+ body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"][data-gesture-rows]{
+  height:var(--round-size);max-height:var(--round-size);
+ }
+ body.battle-compact #battle-main .battle-skill-sheet #commands[data-round-mode="true"]{
+  flex-wrap:wrap;height:auto;max-height:none;overflow:visible;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is(.battle-gesture-group,[data-round-icon]){
+  position:relative;display:flex;flex:0 0 var(--round-size);align-items:center;justify-content:center;
+  box-sizing:border-box;min-width:var(--round-size);max-width:var(--round-size);width:var(--round-size);
+  min-height:var(--round-size);max-height:var(--round-size);height:var(--round-size);
+  padding:0;gap:0;border:1px solid #91b3c5;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 40% 30%,#304859,#182630 76%);
+  color:#e4f4ff;box-shadow:inset 0 0 0 2px #101c2955;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is(.battle-gesture-group,[data-round-icon])>span,
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon]>small{
+  display:none!important;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button>.battle-round-icon{
+  display:block;width:25px;height:25px;flex:none;pointer-events:none;
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="attack"]{
+  color:#ffd49d;border-color:#db9955;background:radial-gradient(circle at 40% 30%,#684936,#30221e 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="defense"]{
+  color:#a8dcff;border-color:#75b4e5;background:radial-gradient(circle at 40% 30%,#335774,#192635 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="motion"]{
+  color:#a7edcc;border-color:#80bea6;background:radial-gradient(circle at 40% 30%,#34594f,#1d302c 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="magnet"]{
+  color:#dec1ff;border-color:#a589cb;background:radial-gradient(circle at 40% 30%,#51416d,#292136 76%);
+ }
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].yellow{color:#ffe298;border-color:#ddad50}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].blue{color:#b6dbff;border-color:#76b8eb}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-round-icon].red{color:#ffb8ad;border-color:#d67667}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:disabled{opacity:.38}
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button:not(.battle-gesture-group):not([data-round-icon]){
+  flex:0 0 auto;width:auto;min-width:68px;height:var(--round-size);min-height:var(--round-size);max-height:var(--round-size);
+  padding:2px 5px;font-size:11px;line-height:1.1;
+ }
+ /* Start and undo are still plainly labelled; do not reserve an empty row. */
+ body.battle-compact #battle-main:has(#commands[data-round-mode="true"]){--touch-primary:36px;}
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations{
+  grid-template-rows:36px;min-height:36px;
+ }
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations>#start,
+ body.battle-compact #battle-main:not(.battle-snug)> .controls.local-reservations>#undo-reservation{
+  height:36px;min-height:36px;
+ }
+ @media (orientation:landscape) and (min-width:560px){
+  body.battle-compact #battle-main:not(.battle-snug)>#commands[data-round-mode="true"][data-gesture-rows]{
+   flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;
+   height:auto;max-height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
+  }
+ }
+}
+
+@media(min-width:0px){
+ body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="two"]{
+  color:#f0e1a1;border-color:#c8b572;background:radial-gradient(circle at 40% 30%,#58503a,#29271d 76%);
+ }
+}
+
+
+/* Map-first floating dock and a continuous full-width time belt. */
+body.battle-compact #battle-main .battle-compact-belt:not([hidden]){
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;
+ min-height:0!important;height:auto!important;max-height:34dvh;overflow-y:auto!important;
+ align-self:stretch;touch-action:pan-y;overscroll-behavior:contain;
+}
+body.battle-compact #battle-main .compact-belt-row[data-repeat="true"]{display:none!important}
+body.battle-compact #battle-main .compact-belt-row{grid-template-columns:43px minmax(0,1fr)!important}
+body.battle-compact #battle-main[data-floating-commands="true"]{position:relative;--touch-primary:36px;}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"][data-gesture-rows]{
+ position:absolute;z-index:45;grid-area:auto!important;inset:auto 5px auto auto;
+ top:var(--floating-bottom,75%);transform:translateY(-100%);
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+ width:max-content;max-width:calc(100% - 10px);height:auto;max-height:none;min-height:0;
+ padding:0;margin:0;gap:4px;overflow:visible;pointer-events:none;
+ background:none;border:0;box-shadow:none;touch-action:none;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button{
+ pointer-events:auto;touch-action:none;background-color:#152838b8;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button:is(.battle-gesture-group,[data-round-icon]){
+ background:rgba(24,43,56,.75);box-shadow:0 2px 6px #0007,inset 0 0 0 2px #15273855;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button[data-gesture-pressed="true"]{background:#20394b;}
+body.battle-compact #battle-main[data-floating-commands="true"] .battle-skill-menu{display:none!important}
+body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:29px 36px 22px minmax(0,1fr) auto;
+ grid-template-areas:"header" "control" "status" "field" "belt";
+}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ grid-template-rows:28px 36px auto minmax(0,1fr) auto;
+ grid-template-areas:"header header" "status control" "vitals vitals" "field field" "belt belt";
+}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug>.battle-snug-tray:not([hidden]){display:contents}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-status{grid-area:status}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-compact-vitals{grid-area:vitals}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{grid-area:control}
+body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-compact-belt{grid-area:belt}
+@media(orientation:landscape) and (min-width:560px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:29px 36px minmax(0,1fr) auto;
+  grid-template-areas:"header header" "status control" "field field" "belt belt";
+ }
+}
+@media(max-height:335px){
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+  grid-template-rows:25px 30px auto minmax(0,1fr) auto;
+ }
+ body.battle-compact #battle-main .battle-compact-belt:not([hidden]){max-height:29dvh}
+}
+
+/* Keep enough travel on both sides of the floating control for two consecutive
+   flicks, including a rightward second choice on a physical phone edge. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"][data-gesture-rows]{
+ right:clamp(42px,14vw,64px);max-width:calc(100% - clamp(52px,16vw,74px));
+}
+
+/* A single shared time axis: faces mark actions and move left as time passes.
+   The original full per-person rail remains one tap away. */
+body.battle-compact #battle-main .battle-compact-belt[data-face-belt-mode]{
+ position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) 27px!important;
+ align-items:center;gap:2px;overflow:visible!important;padding:1px 2px;
+}
+.face-belt-rail{display:grid;grid-template-columns:repeat(var(--face-belt-columns,12),minmax(0,1fr));width:100%;gap:0;min-width:0;}
+.face-belt-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:0;gap:0;border:0;border-right:1px solid #5c78803f;border-radius:0;background:transparent;color:#d4e6ed;height:35px;min-height:35px;touch-action:manipulation;}
+.face-belt-slot[data-next="true"]{border-left:1px solid #ffce83;background:#cc9e5522;}
+.face-belt-tick{font:700 9px/10px system-ui;color:#a9c3d5;white-space:nowrap;}
+.face-belt-avatars{width:100%;height:24px;display:flex;align-items:center;justify-content:center;position:relative;overflow:visible;}
+.face-belt-avatar{position:relative;display:grid;place-content:center;box-sizing:border-box;width:23px;height:23px;min-width:0;flex:0 0 23px;overflow:hidden;border:2px solid #90c6d5;border-radius:50%;background:#273b4b;color:white;font:700 10px/1 system-ui;box-shadow:0 1px 3px #000a;}
+.face-belt-avatar+.face-belt-avatar{margin-left:-13px}
+.face-belt-avatar[data-team="enemy"]{box-shadow:0 0 0 1px #ef899a,0 1px 3px #000a;}
+.face-belt-avatar.yellow{border-color:#f4be4e}.face-belt-avatar.red{border-color:#ff634f}.face-belt-avatar.blue,.face-belt-avatar.movement-slot{border-color:#6fbfff}.face-belt-avatar.interrupt-slot{border-color:#e8d6ff}
+.face-belt-sprite{position:absolute;left:50%;top:0;transform-origin:top center;pointer-events:none;background-repeat:no-repeat;}
+.face-belt-sprite>.sprite-part{position:absolute;inset:0;pointer-events:none;}
+.face-belt-count{position:absolute;right:0;bottom:-1px;z-index:2;font:700 8px/9px system-ui;color:#ffe5b6;background:#1b2631;border-radius:3px;border:1px solid #f3c080;}
+.face-belt-toggle{width:26px;padding:1px 0;min-height:26px;line-height:1.1;font-size:9px;touch-action:manipulation;}
+.face-belt-detail{width:100%;min-width:0;max-height:30dvh;overflow-y:auto;touch-action:pan-y;}
+[data-face-belt-mode="faces"]>.face-belt-detail,[data-face-belt-mode="detail"]>.face-belt-rail{display:none!important}
+.face-belt-popup{position:absolute;bottom:calc(100% + 4px);left:0;right:0;z-index:80;padding:6px;border:1px solid #8faabb;border-radius:5px;background:#102230f2;color:#edf4f7;font:11px/1.35 system-ui;max-height:35dvh;overflow:auto;}
+.face-belt-popup button{float:right;min-height:28px;font-size:11px;}
+@media(max-width:360px){.face-belt-avatar{width:20px;height:20px;flex-basis:20px}.face-belt-avatar+.face-belt-avatar{margin-left:-12px}}
+
+.face-belt-marker{position:absolute;right:0;bottom:0;font:700 8px/9px system-ui;color:#fff6c9;background:#13212cdd;text-shadow:0 1px 1px #000;z-index:3}
+
+/* Round icons stay compact but show a two-character category caption. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"]>button.battle-gesture-group>.gesture-group-heading{
+ display:block!important;position:absolute;inset:auto 0 3px;transform:none;
+ width:100%;text-align:center;color:currentColor;font:700 9px/10px system-ui;
+ pointer-events:none;white-space:nowrap;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands[data-round-mode="true"]>button.battle-gesture-group>.battle-round-icon{
+ width:21px;height:21px;transform:translateY(-4px);
+}
+
+/* Contextual, non-interactive color matchup reminder; no layout row is added. */
+.battle-color-guide{position:fixed;z-index:2147483645;display:block;box-sizing:border-box;padding:2px;border:1px solid #a5b7c4aa;background:#14232ddd;border-radius:9px;pointer-events:none;user-select:none;box-shadow:0 2px 8px #0006}
+.battle-color-guide svg{width:100%;height:100%;display:block;pointer-events:none}
+
+/* Keep the art visible through every floating combat command and opened wheel.
+   The background, not the text/icon opacity, is what changes. */
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button,
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button:is(.battle-gesture-group,[data-round-icon]){
+ background:rgba(20,36,48,.36);box-shadow:0 1px 3px #0004;
+ border-color:#a8c5d6b3;text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button[data-gesture-pressed="true"]{
+ background:rgba(32,57,75,.48);
+}
+body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button>.battle-round-icon{
+ filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000);
+}
+.battle-gesture-wheel{
+ background:rgba(20,39,50,.24);border-color:#b7d7eaa0;box-shadow:0 3px 10px #0003;
+}
+.gesture-wheel-option{background:rgba(31,53,67,.34);border-color:#8ba9bb88;}
+.gesture-wheel-name,.gesture-wheel-center,.gesture-wheel-icon{
+ text-shadow:0 1px 2px #000,0 0 3px #000,0 0 4px #000;
+}
+.gesture-wheel-icon svg{filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000)}
+.battle-gesture-wheel[data-gesture-preview="up"] [data-direction="up"],
+.battle-gesture-wheel[data-gesture-preview="down"] [data-direction="down"],
+.battle-gesture-wheel[data-gesture-preview="left"] [data-direction="left"],
+.battle-gesture-wheel[data-gesture-preview="right"] [data-direction="right"]{
+ background:rgba(56,88,107,.48);filter:none;
+}
+.battle-color-guide{background:rgba(15,28,39,.66);box-shadow:0 1px 4px #0005;}
+.battle-color-guide svg text{paint-order:stroke;stroke:#08131a;stroke-width:.6px;stroke-linejoin:round}
+.battle-color-guide svg text[fill="#172333"]{stroke:none}
+
+/* A real gap around the press point: cards are absolutely positioned by
+   viewport geometry, never by a compact 3x3 grid under the finger. */
+.battle-gesture-wheel[data-spread="true"]{display:block;background:none;border:0;box-shadow:none;padding:0;border-radius:0;overflow:visible;pointer-events:none}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option{position:absolute;box-sizing:border-box;margin:0;min-width:0;min-height:0;max-width:none;max-height:none;pointer-events:none;background:rgba(31,53,67,.35);border:1px solid #91abc6a8}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-center{position:absolute;transform:translate(-50%,-50%);width:88px;min-height:35px;pointer-events:none;white-space:pre-line;font-size:10px}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option .gesture-wheel-icon{font-size:12px;gap:3px}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option .gesture-wheel-icon svg{width:19px;height:19px}
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="up"] [data-direction="up"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="down"] [data-direction="down"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="left"] [data-direction="left"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="right"] [data-direction="right"]{background:rgba(56,88,107,.48)}
+
+@media(hover:hover) and (pointer:fine){#commands>button.battle-gesture-group[data-face-key]::after{content:attr(data-face-key);position:absolute;right:4px;top:2px;font:700 9px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}}
+
+
+/* Landscape cockpit: put the two top strips on one row, keep the whole action
+   belt below the field, and size the painted fighters independently of short tiles. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:530px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){
+  grid-template-columns:minmax(0,1.25fr) minmax(190px,.75fr);
+  grid-template-rows:32px minmax(0,auto) minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status status" "field field" "belt belt";
+  gap:2px 4px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+  grid-template-columns:minmax(0,1.25fr) minmax(190px,.75fr);
+  grid-template-rows:32px minmax(0,auto) auto minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status status" "vitals vitals" "field field" "belt belt";
+  gap:2px 4px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header{
+  height:32px;min-height:32px;max-height:32px;min-width:0;overflow:hidden;gap:3px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header h1{font-size:11px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ body.battle-compact #battle-main[data-floating-commands="true"] :is(.page-header button,.battle-compact-tools button){min-height:29px;height:29px;padding:1px 5px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{
+  grid-area:control;display:flex!important;justify-content:flex-end;align-items:center;
+  width:100%;height:32px;min-height:32px;max-height:32px;gap:4px;padding:0;margin:0;overflow:visible;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .controls :is(#start,#undo-reservation){
+  flex:0 1 clamp(78px,15vw,116px);width:auto;min-width:64px;height:30px;min-height:30px;max-height:30px;
+  padding:2px 6px;font-size:11px;line-height:1.1;white-space:nowrap;grid-area:auto;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.battle-status,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-status{
+  grid-area:status;min-height:0;height:auto;max-height:24px;margin:0;padding:0 2px;
+  line-height:12px;font-size:10px;overflow:auto;white-space:normal;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel{gap:1px;padding:2px;--fit-warning:13px;--fit-log:22px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel #grid-threat{max-height:13px;height:13px;flex-basis:13px;line-height:12px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel #grid-threat:empty{display:none;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals{min-height:0;gap:2px;margin:0;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals .compact-vitals-team{
+  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .battle-compact-vitals .compact-vitals-card{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:1px;height:13px;min-height:13px;max-height:13px;
+  padding:0 2px;font-size:9px;line-height:11px;overflow:hidden;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .compact-vitals-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .compact-vitals-hp{flex:none;font-size:8px;white-space:nowrap;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel .battle-log-bar{height:22px;min-height:22px;flex-basis:22px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] #battle-log-open{height:22px;min-height:22px;min-width:52px;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.grid-panel .battle-compact-inline-feedback:empty{display:none!important;}
+ /* A little picture headroom above the top row, not an enlarged hitbox.
+    Keep the final duel's bespoke monitor/crop and its camera math intact. */
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{
+  box-sizing:border-box;padding-top:16px;overflow:hidden;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit{
+  --compact-actor-scale:.70;z-index:var(--landscape-unit-depth,2);overflow:visible;pointer-events:none;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit:not([data-span="2"]):not([data-span="3"]){
+  --grid-foot-y:78%;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit:is([data-grid-cell="A1"],[data-grid-cell="B1"],[data-grid-cell="C1"],[data-grid-cell="D1"],[data-grid-cell="E1"],[data-grid-cell="F1"],[data-grid-cell="G1"],[data-grid-cell="H1"],[data-grid-cell="I1"],[data-grid-cell="J1"],[data-grid-cell="K1"],[data-grid-cell="L1"],[data-grid-cell="M1"],[data-grid-cell="N1"],[data-grid-cell="O1"]):not([data-span="2"]):not([data-span="3"]){
+  --compact-actor-scale:.52;
+ }
+ /* Keep existing 44px circular flick buttons, wheel and targeting in place. */
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:300px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug){grid-template-rows:28px minmax(0,auto) minmax(0,1fr) auto;}
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{grid-template-rows:28px minmax(0,auto) auto minmax(0,1fr) auto;}
+ body.battle-compact #battle-main[data-floating-commands="true"]>.page-header,
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug)>.controls,
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.controls{height:28px;min-height:28px;max-height:28px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .controls :is(#start,#undo-reservation){height:27px;min-height:27px;max-height:27px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{padding-top:10px;}
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active) .grid-units>.grid-unit{--compact-actor-scale:.58;}
+}
+
+/* Pending gesture only: an inert transparent ghost over the existing belt.
+   The original reserved cells remain intact until the original click handler runs. */
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview]{position:relative;--reservation-ghost:#8dadbb;}
+#battle-main [data-reservation-preview-color="yellow"]{--reservation-ghost:#fbd16e!important}
+#battle-main [data-reservation-preview-color="blue"]{--reservation-ghost:#78bdff!important}
+#battle-main [data-reservation-preview-color="red"]{--reservation-ghost:#ff8b80!important}
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview]::after{
+ content:attr(data-reservation-preview);position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+ box-sizing:border-box;pointer-events:none;border:1px dashed var(--reservation-ghost);border-radius:2px;
+ background:color-mix(in srgb,var(--reservation-ghost) 48%,transparent);color:#fff;opacity:.76;
+ text-shadow:0 1px 2px #0a141d,0 0 2px #0a141d;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+}
+#battle-main :is(.beat,.compact-belt-beat,.face-belt-slot)[data-reservation-preview-impact="true"]::after{
+ color:#fff9d3;opacity:.88;font-weight:900;border-style:dashed;box-shadow:inset 0 0 2px var(--reservation-ghost);
+}
+#battle-main .compact-belt-beat[data-reservation-preview]::after{font-size:9px;letter-spacing:0;overflow:hidden;}
+#battle-main .face-belt-slot[data-reservation-preview]::after{inset:10px 0 0;font-size:12px;border-radius:3px;}
+@supports not (background:color-mix(in srgb, red 50%, transparent)){
+ #battle-main [data-reservation-preview]::after{background:#8dadbb77}
+ #battle-main [data-reservation-preview-color="yellow"]::after{background:#fbd16e77}
+ #battle-main [data-reservation-preview-color="blue"]::after{background:#78bdff77}
+ #battle-main [data-reservation-preview-color="red"]::after{background:#ff8b8077}
+}
+
+/* Emergency barrier release is a defensive control, not a disabled grey card.
+   This is a UI-only blue tint; no command colour/affinity rule is changed. */
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-command-id="emergency"][data-unavailable="false"]{
+ background:rgba(35,92,154,.56);border:1px solid #8dceff;color:#d9f3ff;box-shadow:inset 0 0 0 1px #b9e8ff42,0 0 6px #74b9f244;
+}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-command-id="emergency"][data-unavailable="true"]{
+ background:rgba(31,53,67,.32);border-color:#8192a1;box-shadow:none;opacity:.38;
+}
+#battle-main .gesture-option[data-command-id="emergency"][data-unavailable="false"]{color:#d3edff;background:#27538688;border:1px solid #8dceff;}
+#battle-main #commands>#emergency-dodge:not(:disabled){color:#d9f3ff;border-color:#8dceff;background:rgba(35,92,154,.56);}
+#battle-main #commands>#emergency-dodge:disabled{opacity:.38;}
+
+/* Very short landscape: keep the complete belt, but place the compact status
+   and HP cards next to the battlefield instead of consuming its row budget. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:300px){
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug{
+  grid-template-columns:minmax(155px,.34fr) minmax(0,1fr);
+  grid-template-rows:28px 26px minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status field" "vitals field" "belt belt";
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-status{
+  height:26px;min-height:0;max-height:26px;align-self:start;white-space:normal;overflow:auto;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray>.battle-compact-vitals{
+  align-self:start;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:min-content;max-height:100%;overflow:auto;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray .compact-vitals-team{
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:minmax(0,1fr);gap:1px;
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray .compact-vitals-card{padding:0 2px;font-size:9px;}
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug .battle-snug-tray .compact-vitals-hp{font-size:8px;}
+}
+
+/* Short edge cards still line up with the selected button's real axis. */
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"]{gap:0;padding:1px 2px;}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"] .gesture-wheel-icon{font-size:10px;gap:2px;line-height:1;}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"] .gesture-wheel-icon svg{width:12px;height:12px;}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"] .gesture-wheel-name{font-size:10px;line-height:1;max-width:100%;overflow-wrap:anywhere;}
+#battle-main .gesture-option[data-direction="upLeft"]{grid-area:1/1}
+#battle-main .gesture-option[data-direction="upRight"]{grid-area:1/3}
+#battle-main .gesture-option[data-direction="downLeft"]{grid-area:3/1}
+#battle-main .gesture-option[data-direction="downRight"]{grid-area:3/3}
+#battle-main .battle-gesture-group[data-gesture-preview="upLeft"] .gesture-option[data-direction="upLeft"],
+#battle-main .battle-gesture-group[data-gesture-preview="upRight"] .gesture-option[data-direction="upRight"],
+#battle-main .battle-gesture-group[data-gesture-preview="downLeft"] .gesture-option[data-direction="downLeft"],
+#battle-main .battle-gesture-group[data-gesture-preview="downRight"] .gesture-option[data-direction="downRight"]{background:#ffffff27;outline:1px solid #f7df8e;}
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="upLeft"] [data-direction="upLeft"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="upRight"] [data-direction="upRight"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="downLeft"] [data-direction="downLeft"],
+.battle-gesture-wheel[data-spread="true"][data-gesture-preview="downRight"] [data-direction="downRight"]{background:rgba(56,88,107,.48);outline:2px solid #ffe1a3;}
+
+/* Desktop board has a deliberate maximum width; mobile controls retain their
+   real 44px hit targets and the belt stays one uninterrupted rail. */
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){
+ body.battle-compact #battle-main[data-floating-commands="true"]{width:100%;max-width:1240px!important;margin-inline:auto}
+ body.battle-compact #battle-main[data-floating-commands="true"] .grid-layout:not(.field-monitor-active)>#grid-viewport{
+  width:100%;max-width:min(100%,calc(var(--gedou-visible-height,100dvh)*1.02));margin-inline:auto;align-self:center
+ }
+}
+@media(orientation:landscape) and (min-width:560px) and (min-height:301px) and (max-height:530px){
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)){
+  grid-template-columns:minmax(185px,.52fr) minmax(0,1fr);
+  grid-template-rows:32px 26px minmax(0,1fr) auto;
+  grid-template-areas:"header control" "status field" "vitals field" "belt belt";
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)) .battle-snug-tray>.battle-status{
+  height:26px;min-height:0;max-height:26px;align-self:start;white-space:normal;overflow:auto
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)) .battle-snug-tray>.battle-compact-vitals{
+  align-self:start;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:min-content;max-height:100%;overflow:auto
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)) .battle-snug-tray .compact-vitals-team{
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:minmax(0,1fr);gap:2px
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)) .battle-snug-tray .compact-vitals-card{
+  padding:1px 3px;font-size:10px;height:18px;min-height:18px;max-height:18px;line-height:15px
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"].battle-snug:not(:has(.field-monitor-active)) .battle-snug-tray .compact-vitals-hp{font-size:9px}
+}
+
+/* Normal short landscape: HP lives in the panel in this mode, rather than the
+   very-short-screen tray. Give it a side lane instead of stealing board rows. */
+@media(orientation:landscape) and (min-width:560px) and (min-height:301px) and (max-height:530px){
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel{
+  display:grid;grid-template-columns:minmax(185px,.52fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"threat threat" "vitals board" "log log";
+  gap:2px 5px;align-items:stretch
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel>#grid-threat{grid-area:threat}
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel>.battle-compact-vitals{
+  grid-area:vitals;align-self:start;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:min-content;max-height:100%;overflow:auto
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel>.grid-layout{
+  grid-area:board;min-width:0;min-height:0;align-self:stretch
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel>.battle-log-bar{grid-area:log}
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel>:is(#grid-result,.battle-compact-inline-feedback){grid-column:1/-1}
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel .compact-vitals-team{
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:minmax(0,1fr);gap:2px
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel .compact-vitals-card{
+  padding:1px 3px;font-size:10px;height:18px;min-height:18px;max-height:18px;line-height:15px
+ }
+ body.battle-compact #battle-main[data-floating-commands="true"]:not(.battle-snug):not([data-fixed-intro]):not(:has(.field-monitor-active))>.grid-panel .compact-vitals-hp{font-size:9px}
+}
+
+/* Keyboard-only guidance and cursor overlays. They do not alter hitboxes. */
+.battle-keyboard-help{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:900px) and (min-height:600px){
+ #battle-main .battle-keyboard-help{display:block;flex:1 1 auto;min-width:0;text-align:center;font:600 11px/1.3 system-ui;color:#b9d3df;white-space:normal}
+ #battle-main .battle-keyboard-help[data-keyboard-active]{color:#fff2ad}
+}
+#battle-main .grid-cell[data-keyboard-cursor]{outline:3px dashed #ffe9a0;outline-offset:-4px;box-shadow:inset 0 0 12px #edd26a75!important;z-index:1}
+#battle-main .grid-cell[data-keyboard-cursor="target"]{outline-color:#ff9a92;box-shadow:inset 0 0 12px #e16d6d85!important}
+#battle-main .grid-cell[data-keyboard-cursor]::after{content:"";position:absolute;inset:14%;border:1px solid currentColor;pointer-events:none}
+
+/* 12/31: Keep tactical information legible, but let the authored scenery and characters lead. */
+#battle-main #grid-board .grid-cell .grid-cell-coord{
+ opacity:.42!important;background:transparent!important;box-shadow:none!important;
+ color:#fff9e7;text-shadow:0 1px 2px #1a271a80!important;font-weight:600;
+}
+#battle-main #grid-board .grid-cell .grid-cell-main{
+ opacity:.53!important;background:rgba(10,20,22,.16)!important;box-shadow:none!important;
+ text-shadow:0 1px 2px #101513b0!important;font-weight:650;
+}
+#battle-main #grid-board .grid-cell:not(.terrain-high):not(.terrain-wall):not(.terrain-slope):not(.grid-booked){
+ border-right-color:rgba(23,40,30,.13)!important;border-bottom-color:rgba(23,40,30,.13)!important;
+}
+#battle-main #grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-controlled):not(.grid-aimed):not(.grid-targetable):not(.grid-impact-target):not(.grid-landing-option):not(.grid-landing-selected):not(.grid-climb):not([data-keyboard-cursor]):not(.grid-booked):not(:focus-visible){
+ outline:1px solid rgba(160,240,212,.27)!important;outline-offset:-2px;
+}
+#battle-main #grid-board .grid-cell:not(:disabled):not(.grid-danger):not(.grid-controlled):not(.grid-aimed):not(.grid-targetable):not(.grid-impact-target):not(.grid-landing-option):not(.grid-landing-selected):not(.grid-climb):not([data-keyboard-cursor]):not(.grid-booked)::after{
+ background-color:rgba(109,228,185,.045);
+}
+/* A full-height, physical target using its reviewed directional atlas, not an overlay canvas. */
+#battle-main #grid-units>.grid-unit[data-dummy-art]{
+ align-self:stretch;justify-self:stretch;margin:0!important;overflow:visible;
+}
+#battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{
+ position:absolute;left:50%;bottom:-12px;top:auto;margin-left:-44px;translate:none;
+ max-width:none!important;max-height:none!important;
+ scale:.9!important;transform-origin:bottom center;
+ visibility:visible!important;z-index:3;--unit-tint:brightness(1);
+}
+#battle-main #grid-units>.grid-unit[data-dummy-art] .sprite-part{image-rendering:auto!important;}
+@media(max-height:530px) and (pointer:coarse){
+ #battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{scale:.78!important;bottom:-10px}
+}
+
+/* Fallen art is centered on the occupied footprint. The standing sole anchor
+   must not be rotated as an independent transform (it swings the translation
+   into the neighbouring tile). Translation, rotation and scale share a
+   single matrix around the center of the fallen sprite. */
+#battle-main #grid-units>.grid-unit:is(.grid-unit-down,[data-authored-action="down"])>.authored-battle-sprite{
+ top:50%!important;left:50%!important;bottom:auto!important;right:auto!important;
+ margin:0!important;translate:none!important;rotate:none!important;scale:none!important;
+ transform:translate(-50%,-50%) rotate(60deg) scale(calc(var(--authored-actor-scale,1) * var(--battle-art-multiplier,1)))!important;
+ transform-origin:50% 50%!important;animation:none!important;
+}
+#battle-main #grid-units>.grid-unit.grid-unit-down>.grid-unit-sprite{
+ --down-legacy-scale:var(--battle-art-multiplier,1);
+ position:absolute!important;top:50%!important;left:50%!important;bottom:auto!important;right:auto!important;
+ margin:0!important;translate:none!important;rotate:none!important;scale:none!important;
+ transform:translate(-50%,-50%) rotate(65deg) scale(var(--down-legacy-scale))!important;
+ transform-origin:50% 50%!important;animation:none!important;
+}
+body.battle-compact #battle-main #grid-units>.grid-unit.grid-unit-down>.grid-unit-sprite{
+ --down-legacy-scale:calc(var(--compact-actor-scale,.78) * var(--battle-art-multiplier,1));
+}
+#battle-main #grid-units>.grid-unit.grid-unit-down[data-dummy-art]>.grid-unit-sprite.is-layered{--down-legacy-scale:.9;scale:none!important;}
+@media(max-height:530px) and (pointer:coarse){
+ #battle-main #grid-units>.grid-unit.grid-unit-down[data-dummy-art]>.grid-unit-sprite.is-layered{--down-legacy-scale:.78;scale:none!important;bottom:auto!important}
+}
