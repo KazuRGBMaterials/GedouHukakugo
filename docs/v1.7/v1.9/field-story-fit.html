@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#101a20" />
   <script src="../v1.6.54/mob-art.js"></script>
   <script src="./koro-scene-art.js?v=attickoro1231"></script>
-  <script src="../v1.9/nayuta-dialogue-scene.js?v=kanzashi1227"></script>
+  <script src="../v1.9/nayuta-dialogue-scene.js?v=rozashort1231"></script>
   <script src="../v1.6.54/author-field-data.js?v=1"></script>
   
   <base href="../" /><link rel="stylesheet" href="./v1.9/page-viewport.css?v=fullcompact1231"><script defer src="./v1.9/page-viewport.js?v=fullcompact1231"></script>
@@ -831,7 +831,7 @@ function drawCast(ctx,player,options={}){
    ctx.restore();
   }
   return drawn;
- }else if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx,walking?t:null,false,options.combatPose===true)&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx,null,false,options.combatPose===true);
+ }else if(!frameFor(heroName,player.facing,pose,x,y,w,h,ctx,walking?t:null,false,options.combatPose===true&&!(carryingKoro&&heroName==='ロザ'))&&pose!==0)frameFor(heroName,player.facing,0,x,y,w,h,ctx,null,false,options.combatPose===true);
  if(carryingKoro&&!window.GedouKoroArt?.draw(ctx,x+w*.565,y+h*.41,h*.52,{carried:true}))frameFor('コロ',player.facing,0,x+w*.25,y-h*.22,w*.63,h*.63,ctx);
 
  return true;
