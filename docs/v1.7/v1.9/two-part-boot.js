@@ -7069,9 +7069,9 @@ function playUmiEndingCoda(){
  finishRainMusic();clear('end');art.hidden=true;
  const main=document.querySelector('main');
  const overlay=document.createElement('section');overlay.id='umi-ending-coda';
- overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','宇海');
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','最後の場面');
  overlay.style.cssText='position:fixed;inset:0;z-index:3000;background:#07090e;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
- const picture=document.createElement('img');picture.alt='失踪者情報を見て拳を握る宇海';
+ const picture=document.createElement('img');picture.alt='失踪者情報を見て拳を握る青年';
  picture.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07090e;opacity:0;';
  picture.decoding='async';picture.src=new URL('./story-assets/umi-missing-report-clench-1231.webp',location.href).href;
  const movie=document.createElement('video');movie.muted=true;movie.defaultMuted=true;movie.playsInline=true;movie.setAttribute('playsinline','');movie.preload='auto';movie.controls=false;
@@ -7080,8 +7080,7 @@ function playUmiEndingCoda(){
  next.style.cssText='position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:2;';
  const caption=document.createElement('div');caption.hidden=true;caption.setAttribute('aria-live','polite');
  caption.style.cssText='position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px));border:1px solid rgba(215,181,136,.45);padding:12px 16px;background:rgba(8,13,22,.82);border-radius:6px;color:#f7e5c8;box-sizing:border-box;max-width:900px;margin:0 auto;font-size:clamp(16px,2.1vw,26px);line-height:1.6;';
- const captionName=document.createElement('strong');captionName.textContent='ウカイ';captionName.style.cssText='display:block;color:#d8b47c;font-size:.85em;margin-bottom:4px;';
- const captionText=document.createElement('div');caption.append(captionName,captionText);
+ const captionText=document.createElement('div');caption.append(captionText);
  const words=['リタ……四谷先輩……','待ってろよ…………俺が助けに行くから……'];let wordAt=0;
  overlay.append(movie,picture,caption,next);document.body.append(overlay);main.inert=true;
  let finalShown=false,closed=false,fallback;
