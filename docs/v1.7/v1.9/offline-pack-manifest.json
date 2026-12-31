@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-8d13e544-nayutafly0101",
+  "id": "v19-c058c821-hildawave0101",
   "timelineRev": 81,
-  "source": "8d13e5447b6a9bdcb4b730aaa3c8381a3b997fe8",
+  "source": "c058c821e4550958de7e5cc71a081252d565f5ac",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5840,6 +5840,11 @@
       "sha": "e179cc75ad2594d6cd9672d584efd1e00a11e9e9"
     },
     {
+      "path": "v1.7/v1.9/story-assets/epilogue-hilda-buzz-0101.webp",
+      "sha": "065c082556cff0fb6407eeecb13d86888daab6dd",
+      "size": 517148
+    },
+    {
       "path": "v1.7/v1.9/story-assets/epilogue-hilda-village-1231.webp",
       "sha": "3d364ca4f8e2790de081199635e91af3b2da144b",
       "size": 461674
@@ -6018,6 +6023,11 @@
       "path": "v1.7/v1.9/story-assets/nayuta-aftermath-atlas.webp",
       "size": 86020,
       "sha": "29df8e72ca63e98a336784fc0d75a7fe8d080fea"
+    },
+    {
+      "path": "v1.7/v1.9/story-assets/nayuta-farewell-wave-0101.webp",
+      "sha": "0f9673291e4237ff6ac86e6556b6b1956f5484c1",
+      "size": 205380
     },
     {
       "path": "v1.7/v1.9/story-assets/nayuta-memory-pout.webp",
@@ -6406,8 +6416,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "6ded4796c53472b30116ae69714105aa88d6baf4",
-      "size": 677795
+      "sha": "7fff087a98913efbd5642fa6cf9c26239f00f3e0",
+      "size": 680109
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6421,12 +6431,12 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "96566b1f0d03c5c328a7da6da225ce36b42766ec",
+      "sha": "c027f6d3db6010f6774b1e9721c9c9df2171bd52",
       "size": 14431
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "a7ace6874dbbefd61d0d944f7459bf04b664b87a",
+      "sha": "50b329712d5329409b993ea61c9264ff706544ce",
       "size": 27922
     },
     {
