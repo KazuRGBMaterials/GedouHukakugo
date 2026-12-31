@@ -1,3 +1,5 @@
+import './rpg-growth.js?v=0101';
+const RPG=globalThis.GedouRpgGrowth;
 // Versus-only strength policy, independent of the story save and UI.
 // Source: composed story events at v2.0, two-part-boot.js; encounter HP and hit
 // adjustments in two-part-encounter.html. When multiple authored fights exist,
@@ -41,13 +43,9 @@ export function storyPower(character){return own(STORY_POWER,character)?STORY_PO
 export function specialPower(character,variant){const p=own(SPECIAL_POWER,variant)?SPECIAL_POWER[variant]:null;return p?.baseCharacter===character?p:null;}
 export const manualHP=n=>Number.isFinite(Number(n))&&Number(n)>0?Math.max(1,Math.min(500,Math.round(Number(n)))):100;
 export const validExp=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e9?Math.floor(n):0;
-// 本編のセーブにはEXPのみが記録され、レベル/能力値成長はまだ無い。
-// New versus-only rule: every 50 saved EXP adds 10 HP, up to +100;
-// ordinary versus maximum HP remains 500. No in-story data is modified.
-export function savedGrowth(exp){
- const xp=validExp(exp),tier=Math.min(10,Math.floor(xp/50));
- return {exp:xp,tier,bonusHp:tier*10};
-}
+// Transfer the same campaign level/HP curve; old EXP-only JSON is still valid.
+export const expFromTier=tier=>RPG.threshold(Math.max(1,Math.min(10,1+Math.floor(Number(tier)||0))));
+export function savedGrowth(exp,character){const xp=validExp(exp),level=RPG.level(xp),tier=level-1;return {exp:xp,level,tier,bonusHp:RPG.hpBonus(character,level)};}
 // Explicit modes only. Unsupported story entries fall back to manual, rather
 // than fabricating stats. The explicit special variant takes priority.
 export function resolveVersusPower(character,{mode='manual',hp=100,exp=0,variant=''}={}){
@@ -59,8 +57,8 @@ export function resolveVersusPower(character,{mode='manual',hp=100,exp=0,variant
    if(story)return {...story,mode:'story',exp:xp,baseHp,bonusHp:0};
  }
  if(mode==='save'){
-   const g=savedGrowth(xp);
-   return {mode:'save',hp:manualHP(baseHp+g.bonusHp),attackMultiplier:1,source:'対戦限定：50 EXPごとにHP＋10（最大＋100）',baseHp,...g};
+   const g=savedGrowth(xp,character);
+   return {mode:'save',hp:manualHP(baseHp+g.bonusHp),attackMultiplier:1,source:'本編と同じLv・HP成長',baseHp,...g};
  }
  return {mode:'manual',hp:baseHp,attackMultiplier:1,source:mode==='story'?'本編戦闘データなし':'手動設定',baseHp,exp:xp,bonusHp:0};
 }

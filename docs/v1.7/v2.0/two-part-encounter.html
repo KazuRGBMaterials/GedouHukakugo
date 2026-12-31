@@ -12,6 +12,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
+<script src="../../v2.0/rpg-growth.js?v=0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=kind0101" data-optional="true"></script>
 <script>
@@ -1668,7 +1669,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=direct1"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=magepierce1231"></script>
+<script src="../../v2.0/battle-touch-groups.js?v=growth0101"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1771,8 +1772,13 @@ function mageStanceHit(battle,hit){
  if(f!==1){hit.damage=Math.max(1,Math.round(hit.damage*f));hit.mageStanceFactor=f;}
 }
 const magePierceEnabled=(name,side)=>name==="メイジ"&&(['late','burn'].includes(versusVariant(name,side))||!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true));
-const allowsCommand=(name,id,battle,side)=>id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const RPG=window.GedouRpgGrowth;
+const growthSkill=id=>Object.hasOwn(RPG.UNLOCKS,id||"");
+function rpgProfile(name,side){const b=parent.shakudo;if(!RPG.HEROES.includes(name))return null;if(b.freeVersus){const p=b.versusPower?.[side];return p?.mode==="save"?{name,level:p.level||1,exp:p.exp||0,bonusHp:p.bonusHp||0,techniques:p.techniques||{}}:null;}return b.rpgProgressEnabled&&authorPartySides.has(side)?RPG.info(b.growth,name):null;}
+const rpgSkillAllowed=(name,id,side)=>!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&RPG.unlocked(name,id,rpgProfile(name,side)?.level||1);
+const allowsCommand=(name,id,battle,side)=>growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action,battle,side)=>{
+ if(growthSkill(action?.commandId)){if(rpgSkillAllowed(name,action.commandId,side))return false;action.status="stopped";return true;}
  if(action?.commandId==="magePierce"){if(magePierceEnabled(name,side))return false;action.status="stopped";return true;}
  if(action&&(!mageAzureCommand(name,action.commandId,side)||action.interrupt&&!mageAzureInterrupt(name,action.interrupt,side))){action.status="stopped";return true;}
  if(isMageStanceCommand(action?.commandId)){if(mageStanceEnabled(name,battle,side))return false;action.status='stopped';return true;}
@@ -1792,6 +1798,7 @@ const CENTAUR='ケンタウロス型サイボーグ';
 const centaurEncounter=!!centaurRules?.encounter(parent.shakudo);
 const rushActor=name=>name==='メイジ'||name===CENTAUR;
 function originalCharacterCommand(name,id,base){
+ if(growthSkill(id)){const rapid=id==="growthQuick",n=RPG.skillName(name,id)||base.name;const tune=name==="ロザ"?(rapid?{tc:1,impact:1,sc:1.5,damage:6,level:3}:{tc:2,impact:2,sc:2,damage:12,level:4}):name==="レイン"?(rapid?{damage:10,range:8}:{damage:22,range:8}):name==="那由多"?(rapid?{damage:6}:{damage:12}):(rapid?{damage:10}:{damage:23});return {...base,...tune,id,name:n};}
  if(name==="メイジ"&&id==="magePierce")return {...base,id};
  let command=baseCharacterCommand(name,id,base);
  if(name===CENTAUR&&id==="jumpSlash"&&centaurRules)return centaurRules.command(command,id);
@@ -1903,6 +1910,8 @@ function characterCommand(name,id,base,side){
  if(rozaGroundMastery&&name==='ロザ'&&authorPartySides.has(side)&&d.damage>0&&d.color)d={...d,level:Math.max(ROZA_GROUND_TECH_LEVEL,d.level??0)};
  // Chapter 10's single physical-function sacrifice is not the later memory system.
  if(chapterTen==='secondWave'&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
+ const profile=rpgProfile(name,side);if(profile&&d.damage>0&&RPG.TECHS.includes(id)&&d.color)d={...d,level:RPG.techniqueLevel(d.level,profile.techniques[id]||0)};
+ if(d.damage>0&&d.color)d={...d,level:Math.min(5,d.level||0)};
  return d;
 }
 const moveNames={
@@ -1960,7 +1969,7 @@ function mageRushPath(from,to){
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
 const openingTorrentLocked=b=>isFinalDuel(parent.shakudo)&&!b.grid?.algenonOpeningReady;
-function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&(isFinalDuel(parent.shakudo)||versusVariant(name,side)==='final')){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(growthSkill(id))return RPG.skillName(name,id)||fallback;if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&(isFinalDuel(parent.shakudo)||versusVariant(name,side)==='final')){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -2846,6 +2855,7 @@ if(six){addFighterPanel("enemy5","enemy2");addFighterPanel("enemy6","enemy2")}
 sizeField.value=team.length+':'+Math.min(4,Number(total));
 enemyChoiceField.selectedOptions[0].textContent=boss;
 if(six)sizeField.selectedOptions[0].textContent="1対6";
+let growthUsageBattle=null,growthUses={},growthRewarded=false;
 let battle = newBattle();
 let controlled = "player";
 let targets = {};
@@ -3162,6 +3172,7 @@ function newBattle() {
     state.player.emergencyDodgesUsed=EMERGENCY_DODGE_LIMIT;
     state.events.unshift("機能を火に焚べた。メイジの攻撃力が1.8倍になった。HP "+cost+" 消費／バリア開放不能。");
   }
+  if(!freeVersus&&!fieldEncounter)for(const id of PARTY_SIDES){const a=state[id],g=rpgProfile(actorName(id),id);if(a&&g){a.maxHp+=g.bonusHp;a.hp+=g.bonusHp;}}
   if(burnFight)initializeFinalBurn(state);
   if(finalSupplyEnabled&&rainBloodScene()){
     initializeRainFinalBattle(state);
@@ -5236,6 +5247,8 @@ function emitBattleEffects(){
  const hits=(battle.grid?.roundHits||[]).filter(h=>h.tick===battle.tick).map(h=>({from:h.from,to:h.to,damage:h.damage,evading:h.evading,color:h.attack?.color,actor:actorName(h.from)}));
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
+function addGrowthTick(b,processed){if(growthUsageBattle!==b){growthUsageBattle=b;growthUses={};growthRewarded=false;}if(!bridge.rpgProgressEnabled||freeVersus||jessicaLesson)return;for(const [side,a] of Object.entries(processed||{})){const name=actorName(side);if(!PARTY_SIDES.includes(side)||!RPG.HEROES.includes(name)||!RPG.TECHS.includes(a?.commandId)||a.interrupt||a.status!=="resolved"||a.impact!==b.tick)continue;const row=growthUses[name]??={};row[a.commandId]=Math.min(10000,(row[a.commandId]||0)+1);}
+ if(b.phase!=="finished"||growthRewarded||!(b.outcome==="勝利"||b.outcome==="中枢停止"))return;growthRewarded=true;if(fieldEncounter)return;const result=bridge.commitGrowth?.(growthUses,PARTY_SIDES.filter(id=>b[id]).map(actorName));if(result?.awarded){b.events.unshift("戦闘経験値 ＋"+result.awarded+" EXP");for(const r of result.changes||[])if(r.to>r.from||r.mastered.length||r.learned.length)b.events.unshift(r.name+(r.to>r.from?" Lv"+r.from+" → "+r.to+"　HP＋"+r.hp:"")+(r.learned.length?"　習得："+r.learned.join("・"):"")+(r.mastered.length?"　技の熟練度上昇":""));}}
 function stepBattle() {
   if(!openingTorrentLocked(battle)&&!battle.grid?.finalBiteReady)prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
@@ -5257,6 +5270,7 @@ function stepBattle() {
     paused=true;visibilityPause=false;remaining=intervalMs;
     audio.setMusic(false,{rewind:false});
   }
+  addGrowthTick(battle,processed);
   updateHearing();
   // Training success is a celebration, not an ordinary delayed result cue. Start immediately before the return control can be used.
   if(jessicaLesson&&battle.phase==="finished"&&battle.outcome==="勝利"&&!jessicaFanfarePlayed){jessicaFanfarePlayed=true;audio.setMusic(false);playBattleTransition("victory");}
@@ -5461,7 +5475,7 @@ function renderParty() {
     const inactive = !actor?.hp || battle.phase === "finished";
     mode.disabled = inactive||onlineMode||freeVersus||nayutaIntroLocked();
     selector.disabled = inactive||!canControl(side);
-    selector.textContent=name;
+    const g=actor&&rpgProfile(actorName(side),side);selector.textContent=name+(g?" Lv"+g.level:"");if(g)selector.title=g.exp+" EXP"+(g.level<10?" ／ 次Lv "+RPG.threshold(g.level+1)+" EXP":" ／ MAX");
     mode.textContent = actor?.automatic ? "AUTO" : "手動";
     mode.setAttribute("aria-pressed", String(!!actor?.automatic));
     mode.setAttribute("aria-label", `${name}の自動操作`);
@@ -5607,7 +5621,7 @@ function renderBattleIntroQuip(){
   }else if(note.textContent!==value)note.textContent=value;
   note.hidden=false;
 }
-function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp};}
+function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp,techUses:growthUsageBattle===battle?growthUses:{}};}
 function render(processed) {
   rememberFinalBurnRetry(battle,bridge);
   publishFieldResult();
@@ -5767,9 +5781,10 @@ function render(processed) {
     if(tightName)caption.style.setProperty("--command-name-glyphs",String([...commandName].length+.4));else caption.style.removeProperty("--command-name-glyphs");
     if(id==="magePierce")button.title="直線6マス、射線上の敵を貫通。扇状の灼紅砲とは別の高威力技。";
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+Math.round(c.damage*(battle[controlled].finalBurnPower||1)):""}`;
-    if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash"].includes(id)){
+    if(c.damage>0&&RPG.TECHS.includes(id)&&!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
+    if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash","growthQuick","growthHeavy"].includes(id)){
       if(!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
-      button.title=`見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
+      button.title=`見切り斬り：同じ★枠で有利な色・技Lv差1以内で敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}。`;
     }
     if(id==="finalFight"){button.children[1].textContent="3枠 ★3 · 最後の攻防";button.title="残された力を振り絞って戦う。";}
     if(id==="finalBite"){button.children[1].textContent="3枠 ★3 · 最後の一撃";button.title=forgottenCombatText(battle,"残された力でアルゲノンに食らいつく。");}
@@ -5796,8 +5811,9 @@ function render(processed) {
       button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
-    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・同等以上の技Lvで敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
-    button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`;
+    if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・技Lv差1以内で敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
+    button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`+(c.damage&&RPG.TECHS.includes(id)?` Lv${c.level}`:"");
+    const progress=rpgProfile(actorName(controlled),controlled);if(progress&&RPG.TECHS.includes(id)){const uses=progress.techniques[id]||0;const next=c.level>=5?null:RPG.MASTERY.find(n=>n>uses);button.title+=(button.title?"\n":"")+"熟練 "+uses+"回"+(next?" ／ 次の上昇 "+next+"回":" ／ 技Lv"+c.level+"（MAX）");}
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
     const slotBlocked=manual&&button.disabled&&reservationSlotShortage(battle,controlled,id);
@@ -6468,7 +6484,7 @@ function attackPreviewCells(battle,side,action){
   }
   if(action.commandId==="fire")return fireCells(from,grid);
   if(action.commandId==="jumpSlash")return target&&jumpLanding(battle,side,target,from,action.landing,action.manualLanding)?footprint(grid[target]):[];
-  if(action.commandId==="heavy"||action.commandId==="quick")return footprint(from).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(from,p));
+  if(["heavy","quick","growthQuick","growthHeavy"].includes(action.commandId))return footprint(from).flatMap(p=>cellsAround(p,nearOffsets,grid)).filter(p=>!overlap(from,p));
   return [];
 }
 function enemyThreats(battle,perspective="player"){
@@ -6637,6 +6653,8 @@ const { chooseHellorAction }=use("battle/hellor-ai.js");
 const { ENEMY_TACTICS, chooseEnemyTactic }=use("battle/grid-tactics.js");
 
 const COMMANDS = Object.freeze({
+  growthQuick:{id:"growthQuick",name:"牽制技",tc:2,impact:1,sc:2.5,level:2,color:"yellow",damage:10},
+  growthHeavy:{id:"growthHeavy",name:"速攻技",tc:3,impact:2,sc:3.5,level:3,color:"blue",damage:23},
   magePierce:{id:"magePierce",name:"灼紅閃",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
   stanceAttack:{name:"攻の構え",tc:1,impact:1,sc:1,level:0},
   stanceNeutral:{name:"中の構え",tc:1,impact:1,sc:1,level:0},
@@ -7112,13 +7130,7 @@ function attackAt(action, tick) {
   return command?.damage ? command : null;
 }
 
-function winsClash(a, b) {
-  if(!a?.color||!b?.color)return false;
-  // A master of this duel can overcome the ordinary color disadvantage through a clear technique-level gap.
-  if(a.tachibanaMastery&&a.level>=b.level+2)return true;
-  if(b.tachibanaMastery&&b.level>=a.level+2)return false;
-  return a.color === b.color ? a.level >= b.level + 2 : advantage[a.color] === b.color && a.level >= b.level;
-}
+function winsClash(a,b){return RPG.clash(a,b)==="win";}
 
 function colorMultiplier(attack, targetCommand) {
   if (!targetCommand?.color) return 1;
@@ -7756,7 +7768,8 @@ function resolveGridClashes(battle, sides, attacks, actions) {
       const b=attacks.get(other);
       if(!b||!opposingSides(battle,side).includes(other))continue;
       if(centaurPairs.some(p=>p.side===side&&p.other===other||p.side===other&&p.other===side))continue;
-      if(a.targets.includes(other)&&winsClash(a.command,b.command))recordWin(side,other);
+      if(a.targets.includes(other)&&b.targets.includes(side)&&RPG.clash(a.command,b.command)==="tie"){recordWin(side,other);recordWin(other,side);}
+      else if(a.targets.includes(other)&&winsClash(a.command,b.command))recordWin(side,other);
       else if(b.targets.includes(side)&&winsClash(b.command,a.command))recordWin(other,side);
     }
   }
@@ -8442,9 +8455,11 @@ function advanceBattle(battle) {
   };
   const playerAttack = chargeAttack("player",playerAction);
   const enemyAttack = chargeAttack("enemy",enemyAction);
+  const tied=!!(playerAttack&&enemyAttack&&RPG.clash(playerAttack,enemyAttack)==="tie");
   const playerWon = !!(playerAttack && enemyAttack && winsClash(playerAttack, enemyAttack));
   const enemyWon = !!(playerAttack && enemyAttack && winsClash(enemyAttack, playerAttack));
-  if (playerWon || enemyWon) {
+  if(tied){playerAction.status=enemyAction.status="stopped";event(battle,"技が相殺された。");}
+  else if (playerWon || enemyWon) {
     const loser = playerWon ? enemyAction : playerAction;
     loser.status = "stopped";
     event(battle, `${readableName[playerWon ? "player" : "enemy"]}がインパクトを合わせ、相手の技を潰した。`,playerWon?"player":"enemy",true);
@@ -8454,9 +8469,9 @@ function advanceBattle(battle) {
 
   const effects = [
     { side: "player", actor: battle.player, action: playerAction,
-      hit: assessHit(playerWon ? null : enemyAttack, playerAction, tick, enemyWon) },
+      hit: assessHit(playerWon||tied ? null : enemyAttack, playerAction, tick, enemyWon) },
     { side: "enemy", actor: battle.enemy, action: enemyAction,
-      hit: assessHit(enemyWon ? null : playerAttack, enemyAction, tick, playerWon) }
+      hit: assessHit(enemyWon||tied ? null : playerAttack, enemyAction, tick, playerWon) }
   ];
   for (const { side, actor, action, hit } of effects) {
     if(hit)mageStanceHit(battle,Object.assign(hit,{from:side==='player'?'enemy':'player',to:side}));
@@ -9775,6 +9790,7 @@ function bindGridMotion(layer, {
       }:facing;
       const copiedMotion=performed&&authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,namedActor,command.commandId)?.motion:null;
       let artAction=down?"down":releasedFox?"fireBoss":performed?(copiedMotion||command.commandId):hurt?"hit":moved?"move":null;
+      if(artAction==="growthQuick")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";
       if(namedActor==="メイジ"){
         if(artAction==="jump")artAction="charge";
         if(artAction==="jumpSlash")artAction="rush";

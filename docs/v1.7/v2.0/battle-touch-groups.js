@@ -5,7 +5,7 @@ const DEFINITIONS=Object.freeze([
  {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
- {key:'magnet',label:'磁力',down:'magnet',right:'repel'}
+ {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy'}
 ]);
 const CARDINAL_DIRECTIONS=['down','right','up','left'];
 const DIAGONAL_DIRECTIONS=['downRight','upRight','upLeft','downLeft'];
@@ -93,7 +93,7 @@ function classify(dx,dy,allowDiagonal=false){
 const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
  const entries=DIRECTIONS.flatMap(k=>{const id=def[k],b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
- if(entries.length<(def.key==='defense'?1:2))return null;
+ if(entries.length<(['defense','magnet'].includes(def.key)?1:2))return null;
  const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
  const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};
  // Defense is muscle-memory based, not attack-affinity based. Keep empty
@@ -188,7 +188,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   card.dataset.gestureGroup=def.key;card.dataset.faceKey=PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
   const cap=doc.createElement('span');cap.className='gesture-group-heading';cap.textContent=def.label;
   const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);const icon=makeIcon(doc,def.down);icon.classList.add('battle-round-icon');card.append(icon);
-  const group={def,card,body,routes:null,key:'',gesture:null,ignoreClickUntil:0};
+  const group={def,card,body,cap,routes:null,key:'',gesture:null,ignoreClickUntil:0};
   groups.push(group);
   const anchor=buttons.get(def.down);commands.insertBefore(card,anchor);
   card.addEventListener('pointerdown',e=>{
@@ -392,6 +392,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    const routeChanged=g.routes&&JSON.stringify(g.routes.ids)!==JSON.stringify(live?.ids);
    if(routeChanged&&session?.group?.def===g.def)closeTwo();
    g.routes=use?live:null;
+   if(g.def.key==='magnet')g.cap.textContent=live&&Object.values(live.ids).some(id=>/^growth/.test(id))?'技巧':'磁力';
    for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&Object.values(live).includes(b))b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
    g.card.hidden=!use||mode==='two';
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;

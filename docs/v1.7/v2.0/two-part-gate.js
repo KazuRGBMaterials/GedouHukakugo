@@ -56,6 +56,7 @@
   }
   if(s.lostEpisodes!==undefined){if(!Array.isArray(s.lostEpisodes)||s.lostEpisodes.some(x=>!Number.isInteger(x)||x<1||x>11))return null;clean.lostEpisodes=[...new Set(s.lostEpisodes)];}
   if(s.finalBurnRainLosses!==undefined){if(!Number.isInteger(s.finalBurnRainLosses)||s.finalBurnRainLosses<0||s.finalBurnRainLosses>2)return null;clean.finalBurnRainLosses=s.finalBurnRainLosses;}
+  if(s.growth!==undefined){const growth=globalThis.GedouRpgGrowth;if(growth)clean.growth=growth.normalize(s.growth);else if(s.growth&&typeof s.growth==='object'&&!Array.isArray(s.growth)&&JSON.stringify(s.growth).length<=180000)clean.growth=JSON.parse(JSON.stringify(s.growth));}
   if(s.giftConsumed===true)clean.giftConsumed=true;
   if(s.finalBitePresented===true)clean.finalBitePresented=true;
   return clean;

@@ -16,7 +16,7 @@
 <label>マップJSONの取り込み（エディター作成データも可）<input id="arena-import" type="file" accept=".json,application/json"></label>
 <div id="arena-editor" hidden><label>マップ名<input id="arena-name" maxlength="100"></label><small id="arena-id"></small><div class="arena-row"><label>横<input id="arena-w" type="number" min="6" max="24"></label><label>縦<input id="arena-h" type="number" min="5" max="24"></label><button id="arena-resize" type="button">サイズ変更</button></div><p><small>マスをタップ：床 ⇄ 壁</small></p><div id="arena-grid"></div><div class="arena-row"><button id="arena-save" type="button">保存して選択</button><button id="arena-cancel" type="button">キャンセル</button></div></div></div>
 <p id="arena-message" role="status"></p></section>
-<details id="growth-box"><summary>本編の成長データ（任意）</summary><label>セーブの種類<select id="growth-route"><option value="mage">本編（メイジ）</option><option value="rain">第二部（レイン）</option></select></label><div class="arena-row"><button id="growth-read" type="button">本編から読込</button><button id="growth-export" type="button">成長JSON書出</button><button id="growth-reset" type="button">解除</button></div><label>成長データJSON<input id="growth-import" type="file" accept=".json,application/json"></label><div id="growth-state">成長データなし</div><small>対戦限定で50 EXPごとにHP＋10（最大＋100、通常HP上限500）。読み込んだ後、キャラ選択の「強さ」でセーブ準拠を選択してください。本編セーブは変更しません。</small></details><p id="growth-message" role="status"></p>
+<details id="growth-box"><summary>本編の成長データ（任意）</summary><label>セーブの種類<select id="growth-route"><option value="mage">本編（メイジ）</option><option value="rain">第二部（レイン）</option></select></label><div class="arena-row"><button id="growth-read" type="button">本編から読込</button><button id="growth-export" type="button">成長JSON書出</button><button id="growth-reset" type="button">解除</button></div><label>成長データJSON<input id="growth-import" type="file" accept=".json,application/json"></label><div id="growth-state">成長データなし</div><small>本編のLv・HP成長を引き継ぎます（通常HP上限500）。1台対戦は技熟練度も反映、通信対戦はLv・HPとLv解放技を反映します。キャラ選択の「強さ」でセーブ準拠を選択してください。</small></details><p id="growth-message" role="status"></p>
 <section id="network-room"><label>プレイヤー名<input id="net-name" maxlength="16" value="プレイヤー" autocomplete="nickname"></label><label>招待コード<input id="net-code" maxlength="12" placeholder="12文字" autocapitalize="characters"></label><div class="netrow"><button id="net-create">ルーム作成</button><button id="net-join">参加</button><button id="net-resume" type="button" hidden>前回の部屋に復帰</button><button id="net-leave" disabled>退出</button></div><p id="net-status" role="status">ルームを作成するか招待コードで参加してください。</p><div id="net-invite" hidden><label>招待URL<input id="net-url" readonly></label><button id="net-copy">招待URLをコピー／共有</button></div><p id="net-members"></p></section>
 <section id="net-config" hidden aria-label="通信対戦の設定">
  <p>全員が対戦形式・人数・CPU枠を変更できます。人のキャラとHPは自分で設定します。空いた枠はCPUです。4対4とバトルロイヤルは最大8人。フィールド戦とマス目戦は同じ部屋で遊べます。試合から「同じ部屋のロビーへ」で戻り、「次の試合の戦場」を切り替えてください。招待コードは変わりません。ホストが一時退出した場合は試合を停止し、同じ端末・ブラウザの「前回の部屋に復帰」で続きから再開できます。</p>
@@ -45,11 +45,11 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/two-part-gate.js?v=playtimecredits0101"></script><script src="../v2.0/two-part-boot.js?v=battlebalance0101" data-save-model-only></script><script type="module">
+<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/rpg-growth.js?v=0101"></script><script src="../v2.0/two-part-gate.js?v=growth0101"></script><script src="../v2.0/two-part-boot.js?v=rpgrowth0101" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.0/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.0/versus-field-audio.js?v=versusmusic1231";
 import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.0/versus-music.js?v=alltracks0101";
-import {localArena,expFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=variants0101";
+import {localArena,expFor,masteryFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=growth0101";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.0/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "../v2.0/versus-room-resume.js?v=sync0101";
@@ -62,7 +62,7 @@ import {makeFieldControls} from "../v2.0/versus-arena-controls.js?v=shakukousen0
 import {makeFieldView} from "../v2.0/versus-arena-view.js?v=shakukousen0101";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v2.0/versus-picker.js?v=variants0101";
-import {storyPower,specialPower,resolveVersusPower,savedGrowth} from "../v2.0/versus-story-power.js?v=variants0101";
+import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.0/versus-story-power.js?v=growth0101";
 'use strict';
 const $=id=>document.getElementById(id);
 const selectAudio=makeSelectAudio($('setup'),$('select-audio'));
@@ -93,9 +93,9 @@ const heroGrowth=new Set(['メイジ','レイン','ロザ','那由多','パッ�
 function powerChoices(who,variant){if(!who||who===RANDOM)return [];const choices=[['manual','通常（手動HP）']];if(heroGrowth.has(who))choices.push(['save','セーブ準拠（EXP成長）']);if(specialPower(who,variant)||storyPower(who))choices.push(['story','本編準拠']);return choices;}
 function normalizedPower(who,variant,mode){const choices=powerChoices(who,variant);return choices.some(x=>x[0]===mode)?mode:specialPower(who,variant)?'story':'manual';}
 function resolvedPower(who,variant,mode,hp,exp){return resolveVersusPower(who,{mode:normalizedPower(who,variant,mode),hp,exp,variant:mode==='story'?variant:''});}
-function configuredRow(row,variant,mode,exp=0){const who=row.character,v=validVariant(who,variant),powerMode=normalizedPower(who,v,mode),power=resolvedPower(who,v,powerMode,row.hp,exp);return {...row,variant:v,powerMode,power,baseHp:row.hp,hp:power.hp,exp:power.exp,attackMultiplier:power.attackMultiplier};}
+function configuredRow(row,variant,mode,exp=0){const who=row.character,v=validVariant(who,variant),powerMode=normalizedPower(who,v,mode),basePower=resolvedPower(who,v,powerMode,row.hp,exp),power={...basePower,techniques:powerMode==='save'&&row.growthTier===undefined?masteryFor(who):{}};return {...row,variant:v,powerMode,power,baseHp:row.hp,hp:power.hp,exp:power.exp,attackMultiplier:power.attackMultiplier};}
 function bridgePower(rows){return {versusVariants:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.variant])),versusCanonical:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.powerMode==='story'])),versusPower:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.power]))};}
-function powerNote(who,v,mode,hp,exp){if(!who||who===RANDOM)return '';const actualMode=normalizedPower(who,v,mode),p=resolvedPower(who,v,actualMode,hp,exp);return actualMode==='story'?'HP '+p.hp+' ／ 攻撃補正 ×'+p.attackMultiplier+'（'+p.source+'）':actualMode==='save'?'EXPからHP '+p.baseHp+' → '+p.hp+'（対戦限定）':'HP '+p.hp+' ・通常上限500';}
+function powerNote(who,v,mode,hp,exp){if(!who||who===RANDOM)return '';const actualMode=normalizedPower(who,v,mode),p=resolvedPower(who,v,actualMode,hp,exp);return actualMode==='story'?'HP '+p.hp+' ／ 攻撃補正 ×'+p.attackMultiplier+'（'+p.source+'）':actualMode==='save'?'Lv'+p.level+' ／ HP '+p.baseHp+' → '+p.hp:'HP '+p.hp+' ・通常上限500';}
 const variantPacket=(variant,target='')=>envelope(11,variantCodes.indexOf(variant),target);
 const powerPacket=(mode,who,target='')=>envelope(12,mode==='story'?1:mode==='save'?2+savedGrowth(expFor(who)).tier:0,target);
 const picker=createVersusPicker($('versus-picker'),[['抽選',[RANDOM]],...groups]);
@@ -175,7 +175,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=battlebalance0101&t='+Date.now();
+ $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=rpgrowth0101&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -301,7 +301,7 @@ function syncPicker(){
    setVariant:(who,v)=>{if(!variantChoices(who).some(x=>x[0]===v))return;if(net)void sendNetwork(variantPacket(v,target));else{localVariants[id]=v;delete localPower[id];}},
    powerChoices:who=>powerChoices(who,variantFor(who)),getPower:modeFor,
    setPower:(who,mode)=>{if(net)void sendNetwork(powerPacket(mode,who,target));else localPower[id]=mode;},
-   powerNote:(who,mode)=>powerNote(who,variantFor(who),mode,net?clampVersusHP(opts?.hp):clampVersusHP(localHP[id]),net?50*(opts?.growthTier||0):expFor(who))};
+   powerNote:(who,mode)=>powerNote(who,variantFor(who),mode,net?clampVersusHP(opts?.hp):clampVersusHP(localHP[id]),net?expFromTier(opts?.growthTier||0):expFor(who))};
  }),net?'net':'local');
 }
 function updateNetworkUI(){
@@ -366,16 +366,16 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=battlebalance0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=rpgrowth0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
-const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard'];
+const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy'];
 function encodeVersusCommand(i){const k=extraGridCommands.indexOf(i.command);return i.kind==='reserve'&&k>=0?{kind:'shift',x:8,y:k,target:i.target||''}:i;}
 function decodeVersusCommand(i){return i.kind==='shift'&&i.x===8&&extraGridCommands[i.y]?{...i,kind:'reserve',command:extraGridCommands[i.y],x:-1,y:-1}:i;}
 function cleanIntent(raw){
  const kind=raw?.kind,command=String(raw?.command||'');
  if(!['reserve','shift','target','landing','interrupt'].includes(kind))return null;
- if(kind==='reserve'&&!['move','climb','quick','heavy','fire','guard','dodge','jump','jumpSlash','analyzer','barrier','magnet','repel','wait','magePierce','stanceAttack','stanceNeutral','stanceGuard'].includes(command))return null;
+ if(kind==='reserve'&&!['move','climb','quick','heavy','fire','guard','dodge','jump','jumpSlash','analyzer','barrier','magnet','repel','wait','magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy'].includes(command))return null;
  if(kind==='interrupt'&&(!['guard','dodge','move','counter','disrupt','cover'].includes(command)||!Number.isSafeInteger(raw.tick)||raw.tick<1))return null;
  const x=Number.isInteger(raw.x)&&raw.x>=0&&raw.x<=30?raw.x:-1,y=Number.isInteger(raw.y)&&raw.y>=0&&raw.y<=30?raw.y:-1;
  if((kind==='landing'||command==='move'||command==='climb')&&(x<0||y<0))return null;
@@ -387,7 +387,7 @@ const engine={
  lobby:mode=>({schemaVersion:1,protocol,mode,phase:'lobby',revision:0,round:0,control:null,paused:false,hostAway:false,settings:{...settings(),musicMode:'random',musicChoice:'normal'},roster:{},feedback:{},acks:{},battle:null,field:null,musicTrack:null}),
  async prepareBattle(state,rows,owner){
   if(state.phase!=='lobby'||Object.keys(rows).length<2)return false;
-  const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,baseRoster=buildRoster(resolveNetworkSettings(state.settings,rows,owner),rows,owner),roster=Object.fromEntries(Object.entries(baseRoster).map(([id,r])=>[id,configuredRow(r,r.variant,r.powerMode,r.growthTier*50)])),musicTrack=resolveVersusMusic(state.settings,roster,rule,layout(state.settings).slots);
+  const nextRound=state.round+1,ownerRoom=room,rule=state.settings.rule,baseRoster=buildRoster(resolveNetworkSettings(state.settings,rows,owner),rows,owner),roster=Object.fromEntries(Object.entries(baseRoster).map(([id,r])=>[id,configuredRow(r,r.variant,r.powerMode,expFromTier(r.growthTier))])),musicTrack=resolveVersusMusic(state.settings,roster,rule,layout(state.settings).slots);
   if(state.settings.stage==='field'){
    const choice=campaignChoices[state.settings.arena],arena=choice?arenaFor(choice,Object.keys(roster)):null;
    const field=makeField(roster,rule,arena);
