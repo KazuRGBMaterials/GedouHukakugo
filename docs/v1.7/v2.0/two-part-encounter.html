@@ -13,6 +13,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
+<script src="../../v2.0/battle-field-vfx.js?v=0101" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
    allocated iframe box so the toolbar and last grid row never share space. */
@@ -7421,7 +7422,7 @@ function planGridActor(battle, side) {
     if(warning){
       const danger=new Set(stagePatternCells(grid,warning.patternOrigin,warning.spec).map(cellName)),from=grid[side];
       const safe=[];
-      for(let y=0;y<grid.rows;y++)for(let x=0;x<grid.columns;x++)if(!danger.has(cellName({x,y})))safe.push({x,y});
+      for(let y=0;y<(grid.rows??5);y++)for(let x=0;x<(grid.columns??5);x++)if(!danger.has(cellName({x,y})))safe.push({x,y});
       if(danger.has(cellName(from))){
         const remaining=p=>Math.min(...safe.map(q=>distance(p,q)));
         const next=pierrotSteps.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
@@ -7845,6 +7846,7 @@ function spawnPierrotArm(battle,tick){
   reportGrid(battle,`ピエロの腕が${cellName(cell)}に出現！`);
 }
 function advanceGrid(battle, tick) {
+  battle.grid.fieldVfx=[];
   if(openingTorrentLocked(battle)){
     const grid=battle.grid;
     grid.roundHits=[];
@@ -7895,7 +7897,7 @@ function advanceGrid(battle, tick) {
   // leave the body on the map. Only an actual subsequent attack hit removes it.
   const fallenAtStart=new Set(gridSides(battle).filter(id=>battle[id].hp===0&&battle.grid[id]&&!battle.grid[id].retired));
   const actions = Object.fromEntries(sides.map(side => [side, activeAction(battle[side], tick)]));
-  const attacks = new Map();
+  const attacks = new Map(), visualAttacks=[];
   const wearReleases=[];
   const pendingEmbers=[];
   if(cageShieldCycle&&battle.enemy.hp>0){
@@ -8011,6 +8013,14 @@ function advanceGrid(battle, tick) {
     if(finalBurnState(battle)?.duel)wearReleases.push({side,damage:command.damage??0});
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
+    // Capture the authoritative impact geometry before post-impact movement and retirement.
+    // Presentation exceptions alone must never change an attack.
+    try{
+      const coverage=!!(command.pattern||command.nayutaEmbers||['mageFan','mageRush','fox'].includes(command.area)||command.area==='ray'&&!command.concentrated||action.commandId==='fire'&&!command.range);
+      const card=window.GedouFieldVfx?.record(battle,side,action,command,targets,coverage?attackPreviewCells(battle,side,action):[],coverage,tick,actorName(side));
+      if(card)visualAttacks.push(card);
+    }catch(e){console.warn('Battle field VFX geometry:',e);}
+
     if (targets.length||foxRelease||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
     else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}：射程内に敵がいないため外れた。`,side,false);
   }
@@ -8027,6 +8037,7 @@ function advanceGrid(battle, tick) {
     }
   }
   const { stopped, wins } = resolveGridClashes(battle, sides, attacks, actions);
+  battle.grid.fieldVfx=visualAttacks.filter(e=>!stopped.has(e.side));
   const punch=actions.enemy;
   if(chapterTen==="kakuri"&&punch?.spec?.name==="盾撃"&&punch.impact===tick&&punch.status==="pending"&&!stopped.has("enemy")){
     battle.grid.kakuriRecoveryFrom=tick+1;
@@ -8219,6 +8230,9 @@ function advanceGrid(battle, tick) {
       battle.grid.nayutaBlastTick=tick;
       battle.grid.nayutaBlastOrigin={...blastForecast.origin};
       battle.grid.nayutaBlastAim={...blastForecast.aim};
+      try{const grid=battle.grid,area=[];for(let y=0;y<grid.rows;y++)for(let x=0;x<grid.columns;x++){const p={x,y};if(!nayutaSafe(p,grid,tick,grid.nayutaBlastOrigin,grid.nayutaBlastAim))area.push(p);}
+        const card=window.GedouFieldVfx?.record(battle,'enemy',{commandId:'fire',patternOrigin:grid.nayutaBlastOrigin},nayutaBlastSpec,[],area,true,tick,'那由多');if(card)grid.fieldVfx.push(card);
+      }catch(e){console.warn('Foxtail fire VFX:',e);}
       reportGrid(battle,nayutaPattern(tick)==='corners'?'那由多の大規模火炎！　戦場を炎が埋め尽くす！':'那由多の前方へ超高火力の炎が放たれた！');
       for(const side of [...sides,...fallenAtStart]){if(teamOf(side)!=='player'||nayutaSafe(battle.grid[side],battle.grid,tick,battle.grid.nayutaBlastOrigin,battle.grid.nayutaBlastAim))continue;
         const hit=assessHit(nayutaBlastSpec,actions[side],tick,false);
@@ -8257,6 +8271,7 @@ function advanceGrid(battle, tick) {
     event(battle,`${fighterName(battle,side)}が追撃を受け、戦闘フィールドから消えた。`,side,false);
   }
   battle.grid.roundHits = hits;
+  for(const card of battle.grid.fieldVfx||[])card.impactCells=hits.filter(h=>h.from===card.side&&!h.evading&&(h.damage>0||(h.absorbed||0)>0)).map(h=>({...battle.grid[h.to]})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   for (const side of sides) {
     const actor = battle[side];
     const action = actions[side];
@@ -8758,6 +8773,7 @@ function bindBattleGrid({
   const playfield = document.getElementById("grid-playfield");
   const viewport = document.getElementById("grid-viewport");
   const cells = [];
+  let fieldFx=null;try{fieldFx=window.GedouFieldVfx?.bind(playfield,board,()=>cells,()=>document.documentElement.hasAttribute("data-burn-vision"));}catch(e){console.warn("Field VFX setup:",e);}
   let selectionPulse=null;
   function showSelectionPulse(cell,kind){
     if(!cell||!currentColumns||!currentRows)return;
@@ -9051,6 +9067,7 @@ function bindBattleGrid({
     result.textContent = forgottenCombatText(battle,battle.grid.notice);
     result.dataset.battleTone=perspectiveTone(battle,controlled,battle.grid.noticeTone);
     renderMotion(battle, processed);
+    try{fieldFx?.play(battle,processed);}catch(e){console.warn('Field VFX:',e);}
   };
 }
 

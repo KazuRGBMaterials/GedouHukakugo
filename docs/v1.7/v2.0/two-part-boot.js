@@ -4908,7 +4908,7 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=depth1230')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=shakukousenboth0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=depth1230')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=fieldvfx0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -7064,14 +7064,24 @@ function paintKurenVortex(age,q,front){
   },108,a*(front?.71:.48)*(1-release*.2),front?4.0:3.7);
  }
  if(release>.006){
-  // Expanding, horizontal fire tornado directed toward the enemy, not nine straight beams.
+  // Nine distinct rotating columns leave the caster in a three-by-three wave.
   const reach=48+release*183,spread=19+release*42;
-  for(let k=0;k<4;k++)ring(u=>{
-   const theta=u*Math.PI*9.0-time+k*Math.PI/2;
-   const envelope=(.33+.67*Math.sin(Math.PI*Math.min(1,u*.85)))*(1-.28*q);
-   const r=spread*envelope*(.84+.14*Math.sin(theta*2+u*12));
-   return {x:206+reach*u+Math.cos(theta)*r*.24,y:111-7*Math.sin(u*Math.PI)+Math.sin(theta)*r,depth:Math.cos(theta)};
-  },144,a*release*(front?.80:.57),front?5.7:4.5);
+  for(let k=0;k<9;k++){
+   const row=k%3,col=Math.floor(k/3),delay=col*82+row*34,progress=clamp((age-650-delay)/440);
+   if(progress<=0)continue;
+   const cx=190+progress*(51+col*48)+q*(91+11*col),cy=108+(row-1)*(10+17*progress)+Math.sin(time*.74+k)*5;
+   const radius=(7+10*progress)*(1-.18*q),height=(26+28*progress)*(1-.15*q),theta0=time*1.2+k*.90;
+   const strength=a*progress*(front?.94:.66);
+   // Each flame vortex has its own hot central streak and two interleaving curls.
+   if(!front){
+    const halo=ctx.createRadialGradient(cx,cy,1,cx,cy,Math.max(3,radius*1.95));
+    halo.addColorStop(0,'rgba(255,153,34,'+(strength*.30)+')');halo.addColorStop(.5,'rgba(255,63,8,'+(strength*.18)+')');halo.addColorStop(1,'rgba(255,40,0,0)');ctx.fillStyle=halo;ctx.fillRect(cx-radius*2.5,cy-height*.65,radius*5,height*1.3);
+   }
+   for(let curl=0;curl<2;curl++)ring(u=>{
+    const theta=u*Math.PI*5.1-theta0+curl*Math.PI,rad=radius*(.38+.62*Math.sin(Math.PI*u*.82))*(1+.10*Math.sin(theta*2));
+    return {x:cx+Math.cos(theta)*rad+u*progress*8,y:cy+height*(.51-u)+Math.sin(theta)*rad*.29,depth:Math.sin(theta)};
+   },66,strength,front?3.8:3.1);
+  }
   for(let j=0;j<42;j++){
    const u=(j*.173+age*.00085)%1,theta=j*2.399+time*1.4+u*18;
    if((Math.cos(theta)>=0)!==front)continue;
