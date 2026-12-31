@@ -6715,7 +6715,7 @@ function finalMageWearStage(ch,i){
 }
 function nayutaNineTailScene(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==11)return false;
- const rows=data[11].events,begin=rows.findIndex(e=>e.startsWith('野狐の影｜九つの尾が空を覆う。')),end=rows.findIndex((e,i)=>i>begin&&e==='時系列｜翌日　／　地上');
+ const rows=data[11].events,begin=rows.findIndex(e=>e.startsWith('那由多｜ロザ、レイン、水臭いじゃない')),end=rows.findIndex((e,i)=>i>begin&&e==='時系列｜翌日　／　地上');
  return begin>=0&&end>begin&&state.i>=begin&&state.i<end;
 }
 function drawNayutaNineTail(name,cx,feet,height){
