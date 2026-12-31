@@ -7069,8 +7069,8 @@ function paintKurenVortex(age,q,front){
   for(let k=0;k<9;k++){
    const row=k%3,col=Math.floor(k/3),delay=col*82+row*34,progress=clamp((age-650-delay)/440);
    if(progress<=0)continue;
-   const cx=190+progress*(51+col*48)+q*(91+11*col),cy=108+(row-1)*(10+17*progress)+Math.sin(time*.74+k)*5;
-   const radius=(7+10*progress)*(1-.18*q),height=(26+28*progress)*(1-.15*q),theta0=time*1.2+k*.90;
+   const cx=190+progress*(40+col*51)+q*(67+9*col),cy=108+(row-1)*(12+39*progress)+Math.sin(time*.74+k)*3;
+   const radius=(6+10*progress)*(1-.15*q),height=(21+19*progress)*(1-.10*q),theta0=time*1.2+k*.90;
    const strength=a*progress*(front?.94:.66);
    // Each flame vortex has its own hot central streak and two interleaving curls.
    if(!front){
@@ -7080,7 +7080,18 @@ function paintKurenVortex(age,q,front){
    for(let curl=0;curl<2;curl++)ring(u=>{
     const theta=u*Math.PI*5.1-theta0+curl*Math.PI,rad=radius*(.38+.62*Math.sin(Math.PI*u*.82))*(1+.10*Math.sin(theta*2));
     return {x:cx+Math.cos(theta)*rad+u*progress*8,y:cy+height*(.51-u)+Math.sin(theta)*rad*.29,depth:Math.sin(theta)};
-   },66,strength,front?3.8:3.1);
+   },66,strength,front?2.9:2.5);
+   // Flame tongues ride the rings so the nine streams read as burning vortices, not neon springs.
+   for(let j=0;j<8;j++){
+    const u=(j*.127+age*.0011)%1,th=u*Math.PI*5.1-theta0,rad=radius*(.38+.62*Math.sin(Math.PI*u*.82));
+    if((Math.sin(th)>=0)!==front)continue;
+    const x=cx+Math.cos(th)*rad+u*progress*8,y=cy+height*(.51-u)+Math.sin(th)*rad*.29;
+    const drift=-Math.sin(th)*4,flame=(5+7*progress)*(1-.55*u);
+    ctx.fillStyle='rgba(255,65,10,'+(strength*.52)+')';ctx.beginPath();
+    ctx.moveTo(x-3,y+3);ctx.bezierCurveTo(x-5,y-2,x+drift-3,y-flame*.58,x+drift,y-flame);
+    ctx.bezierCurveTo(x+drift+1,y-flame*.46,x+5,y-2,x+3,y+3);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,191,46,'+(strength*.74)+')';ctx.beginPath();ctx.moveTo(x-1.8,y+1);ctx.quadraticCurveTo(x-2,y-flame*.38,x+drift*.75,y-flame*.72);ctx.quadraticCurveTo(x+3,y-1,x+1.8,y+1);ctx.closePath();ctx.fill();
+   }
   }
   for(let j=0;j<42;j++){
    const u=(j*.173+age*.00085)%1,theta=j*2.399+time*1.4+u*18;
