@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-2f2c546b-rozafacing1231",
+  "id": "v19-57991923-metal32-1231",
   "timelineRev": 81,
-  "source": "2f2c546bb50791f31afc063cf7bbd00e32bc9579",
+  "source": "57991923fde0ababf01e5ed8489cfe160b7eeb73",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6336,8 +6336,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "46bfc49839a644da9cfb1e601d81b80f6feb16e0",
-      "size": 14429
+      "sha": "e10604dd81f4520a2600219467de237417ffe7e0",
+      "size": 14432
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
