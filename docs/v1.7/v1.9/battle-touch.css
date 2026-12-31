@@ -714,7 +714,7 @@ body.battle-compact #battle-main[data-floating-commands="true"]>#commands>button
  align-self:stretch;justify-self:stretch;margin:0!important;overflow:visible;
 }
 #battle-main #grid-units>.grid-unit[data-dummy-art]>.grid-unit-sprite.is-layered{
- position:absolute;left:50%;bottom:-12px;top:auto;margin-left:-44px;
+ position:absolute;left:50%;bottom:-12px;top:auto;margin-left:-44px;translate:none;
  max-width:none!important;max-height:none!important;
  scale:.9!important;transform-origin:bottom center;
  visibility:visible!important;z-index:3;--unit-tint:brightness(1);
