@@ -3214,8 +3214,16 @@ const ririOpening=reordered;
  // The intervening memory-loss row remains visible, and old save indices stay intact.
  const skipFinalBiteNarration=(c,i)=>c===13&&state?.c===13&&state.finalBitePresented===true&&finalBiteMovedRows.has(data[c].events[i]);
  const skipNayutaPreBattleNarration=(c,i)=>c===5&&data[c]?.events[i]==='荒野｜那由多が炎を放とうとした瞬間、レインの銃撃が出鼻をくじいた。レインはメイジとロザに目配せした。'&&data[c]?.events[i+1]?.startsWith('!那由多｜');
- // Defer the two early Roza lines; keep the source rows and save indices reversible.
- const skipDeferredAuthorRows=(c,i)=>(c===4&&['ロザ｜……まさか、俺んちか？','ロザ｜ダメだ、もう帰れない……'].includes(data[4]?.events[i]))||(c===8&&['ロザ｜姐さん……こんなかよわい背をしてたのか','ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……'].includes(data[c]?.events[i]))||(c===9&&data[c]?.events[i]==='前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。')||(c===11&&data[11]?.events[i]==='ロザ｜もふもふだ……（ゴクリ）いや、いかん！')||(c===14&&i>data[14].events.indexOf('メイジ｜戦わないと')&&i<data[14].events.findIndex(e=>e.startsWith('荒野｜砂の上に横たわるメイジの傍らに'))&&['暗転｜　','時系列｜その後　／　荒野'].includes(data[14].events[i]));
+ // Author 2027-01-01: reserve the six Roza output-limit scenes for later reuse. Keep source rows/indexes intact.
+ const deferredRozaOutputRows=new Set([
+  "+命を燃やす一撃｜ロザ　／　出力限界",
+  "敵｜きさま！　まだ生に執着するか！　潔く死ねい！",
+  "ロザ｜……当たり前だろうがッ！",
+  "ロザ｜怖いさ。でも、ここで逃げ出してこいつらを失うのはもっと怖いんだ。",
+  "地上｜白くなった髪。レインの手の中で、ロザの指が、わずかに握り返した。",
+  "敵｜死神を欺きやがった！"
+]);
+ const skipDeferredAuthorRows=(c,i)=>(c===11&&deferredRozaOutputRows.has(data[c]?.events[i]))||(c===4&&['ロザ｜……まさか、俺んちか？','ロザ｜ダメだ、もう帰れない……'].includes(data[4]?.events[i]))||(c===8&&['ロザ｜姐さん……こんなかよわい背をしてたのか','ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……'].includes(data[c]?.events[i]))||(c===9&&data[c]?.events[i]==='前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。')||(c===11&&data[11]?.events[i]==='ロザ｜もふもふだ……（ゴクリ）いや、いかん！')||(c===14&&i>data[14].events.indexOf('メイジ｜戦わないと')&&i<data[14].events.findIndex(e=>e.startsWith('荒野｜砂の上に横たわるメイジの傍らに'))&&['暗転｜　','時系列｜その後　／　荒野'].includes(data[14].events[i]));
  const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i++;return i;};
  const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
@@ -4477,6 +4485,15 @@ const hildaSilentBuzzRow='地上｜（無言のアニメーション）';
   if(part==='rain')visible.add(at);
   const ranges=[];for(const i of [...visible].sort((a,b)=>a-b)){const tail=ranges.at(-1);if(tail&&tail[1]+1===i)tail[1]=i;else ranges.push([i,i]);}routeRanges[part][14]=ranges;
  }
+}
+// Keep these archived events available to the editor, but not to the playable route or skill-demo list.
+{
+ const ranges=[];
+ for(const [a,b] of routeRanges.rain[11])for(let i=a;i<=b;i++){
+  if(deferredRozaOutputRows.has(data[11].events[i]))continue;
+  const tail=ranges.at(-1);if(tail&&tail[1]===i-1)tail[1]=i;else ranges.push([i,i]);
+ }
+ routeRanges.rain[11]=ranges;
 }
 let selectedScenario=null;
 if(!selectedScenario&&draftMode&&!authorMode&&new URLSearchParams(location.search).get('author')!=='1'){
