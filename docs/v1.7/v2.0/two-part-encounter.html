@@ -1056,6 +1056,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
             <span id="battle-art-loading" role="status" hidden>キャラクター画像を読み込み中…</span>
             <div id="grid-board" class="grid-board" aria-label="戦場 5列5行"></div>
             <div id="grid-units" class="grid-units" aria-hidden="true"></div>
+            <div id="hit-forecast-notice" role="status" aria-live="polite" hidden></div>
 <section id="nayuta-opening-dialog" role="group" aria-label="那由多の戦闘前会話" aria-live="polite" aria-atomic="true" hidden><div id="nayuta-opening-face" role="img" aria-label="那由多"></div><div><h2>那由多</h2><p id="nayuta-opening-line"></p></div></section>
 <section hidden id="jessica-lesson-dialog" role="group" aria-label="ジェシカの戦闘訓練">
  <div class="jessica-lesson-portrait"><canvas id="jessica-lesson-face" width="256" height="256" aria-label="ジェシカ"></canvas></div>
@@ -1677,7 +1678,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=rainvictorybounds1231',location.href);
+   const url=new URL('./battle-deps.js?v=compactstamina0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -2153,6 +2154,20 @@ const authoredOpening=!freeVersus&&!fieldEncounter&&!parent.shakudo.revisit?
    parent.shakudo.c===4&&parent.shakudo.event[0]==="追手"&&roster[1]==="ロザ"?
     {delayBySide:{enemy2:centaurEncounter?0:1},opener:{side:"enemy",command:"heavy",target:"ally"},hint:"青の★にロザの黄色「一閃」を合わせると、見切り斬り。"}:null):null;
 const BATTLE_LOG_LIMIT=96;
+function trackBattleTone(battle,message,side,benefit){
+ if(!side||typeof benefit!=="boolean")return;
+ battle.eventTones=[{message,side,benefit},...(battle.eventTones||[])].slice(0,BATTLE_LOG_LIMIT);
+}
+function perspectiveTone(battle,viewer,meta){
+ if(!meta?.side)return "";
+ const same=battle.grid?.versusMode==="ffa"?meta.side===viewer:meta.side===viewer||(/^(player|ally)/.test(meta.side)&&/^(player|ally)/.test(viewer))||(/^enemy/.test(meta.side)&&/^enemy/.test(viewer));
+ return same===meta.benefit?"good":"bad";
+}
+function battleLogRows(battle,viewer){
+ const records=new Map();
+ for(const row of battle.eventTones||[]){if(!row?.message)continue;const queue=records.get(row.message)||[];queue.push(row);records.set(row.message,queue);}
+ return (battle.events||[]).map(message=>{const meta=records.get(message)?.shift();return {message,meta,tone:perspectiveTone(battle,viewer,meta)};});
+}
 const stagedStory=!freeVersus&&!practice&&!fieldEncounter&&!parent.shakudo.revisit;
 const tachibanaDuel=stagedStory&&parent.shakudo.c===7&&parent.shakudo.event[0]==='タチバナ'&&parent.shakudo.event[2]==='メイジ'&&Number(parent.shakudo.event[3])===1&&parent.shakudo.event[4]==='tachibana-duel';
 const TACHIBANA_FINISH_TICK=18;
@@ -2455,7 +2470,7 @@ const {
 }=use("battle/rules.js");
 const { createBattleAudio }=use("battle/audio.js");
 const { victoryFanfare,createVictoryGate }=use("next/battle/victory-fanfare.js");
-const { MOVE, cellName, gridSides, targetFor, teamOf, PARTY_SIDES, FOE_SIDES, normalizeGridSize, plannedPosition, settleGridSpawnsOrFallback }=use("battle/grid-rules.js");
+const { MOVE, cellName, gridSides, targetFor, teamOf, PARTY_SIDES, FOE_SIDES, normalizeGridSize, plannedPosition, settleGridSpawnsOrFallback, plannedImpactBattle, attackPreviewCells, attackTargets, footprint }=use("battle/grid-rules.js");
 const {FOE_SIDES:uiFoes}=use("battle/grid-rules.js");
 
 const { bindBattleFullscreen }=use("battle/fullscreen.js");
@@ -2479,16 +2494,21 @@ const [boss,enemyHP,lineup,total,special]=bridge.event;
 el("battle-main").toggleAttribute("data-fixed-intro",jessicaLesson);
 const battleLogDialog=el("battle-log-dialog"),latestBattleLog=el("battle-log-latest");
 function renderBattleLog(){
-  const latest=forgottenCombatText(battle,battle.events[0]||"戦闘ログなし");
-  if(latestBattleLog.textContent!==latest)latestBattleLog.textContent=latest;
+  const rows=battleLogRows(battle,controlled).map(row=>{
+    const own=row.meta?.side===controlled;
+    const team=row.meta?.side&&(battle.grid?.versusMode!=="ffa"&&teamOf(row.meta.side)===teamOf(controlled));
+    const prefix=freeVersus&&row.meta?(own?"自分：":team?"味方：":"相手："):"";
+    return {text:prefix+forgottenCombatText(battle,row.message),tone:row.tone};
+  });
+  const latest=rows[0]||{text:"戦闘ログなし",tone:""};
+  if(latestBattleLog.textContent!==latest.text)latestBattleLog.textContent=latest.text;
+  latestBattleLog.dataset.battleTone=latest.tone;
   el("battle-log-open").disabled=battle.events.length<2;
   if(!battleLogDialog.open)return;
-  const list=el("battle-log"),older=battle.events.slice(1).map(text=>forgottenCombatText(battle,text));
-  const key=JSON.stringify(older);
+  const list=el("battle-log"),older=rows.slice(1),key=JSON.stringify(older);
   if(list.dataset.key===key)return;
   list.dataset.key=key;
-  const rows=older.map(text=>{const p=document.createElement("p");p.textContent=text;return p;});
-  list.replaceChildren(...rows);
+  list.replaceChildren(...older.map(row=>{const p=document.createElement("p");p.textContent=row.text;p.dataset.battleTone=row.tone;return p;}));
 }
 el("battle-log-open").onclick=()=>{if(battleLogDialog.open)return;battleLogDialog.showModal();renderBattleLog();};
 el("battle-log-close").onclick=()=>battleLogDialog.close();
@@ -3561,12 +3581,57 @@ function proposedReservation(state,side,id,target){
  return ok?actor.actions.find(a=>a.id===state.nextId)||null:null;
 }
 let reservationPreviewIntent=null,previewNodes=new Set(),previewFrame=0,previewBelt=null,previewBeltObserver=null;
+let forecastMarkers=new Set(),queuedForecast=null,heldForecast=null,queuedForecastKey="",queuedForecastWasIn=null,queuedForecastEnteredUntil=0,heldForecastKey="",heldForecastWasIn=null;
+function hitForecast(state,side,action){
+ if(!state.grid||!action?.spec?.damage||!state[side]?.hp)return null;
+ const projected=plannedImpactBattle(state,action);
+ const hits=attackTargets(projected,side,action).filter(id=>!action.interrupt||id===action.targetSide);
+ return {cells:attackPreviewCells(projected,side,action),hitCells:hits.flatMap(id=>projected.grid[id]?footprint(projected.grid[id]):[]),hits};
+}
+function showHitForecast(){
+ const n=el("hit-forecast-notice"),current=heldForecast||queuedForecast;if(!n)return;
+ const message=current?.message||"";
+ if(n.textContent!==message)n.textContent=message;n.hidden=!message;
+ n.dataset.battleTone=current?.tone||"";
+}
+function refreshQueuedForecast(){
+ if(!battle.grid||battle.phase==="finished"||cutinActive||!battle[controlled]?.hp){queuedForecast=null;queuedForecastKey="";queuedForecastWasIn=null;showHitForecast();return;}
+ const action=battle[controlled].actions.filter(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact>battle.tick).sort((a,b)=>a.impact-b.impact)[0];
+ if(!action){queuedForecast=null;queuedForecastKey="";queuedForecastWasIn=null;showHitForecast();return;}
+ const key=controlled+":"+action.id,forecast=hitForecast(battle,controlled,action),inRange=!!forecast?.hits.length;
+ if(queuedForecastKey!==key){queuedForecastKey=key;queuedForecastWasIn=null;queuedForecastEnteredUntil=0;}
+ if(inRange&&queuedForecastWasIn===false)queuedForecastEnteredUntil=Date.now()+2500;
+ if(!inRange)queuedForecastEnteredUntil=0;
+ queuedForecastWasIn=inRange;
+ const name=actionTitle(battle,controlled,action);
+ queuedForecast=!inRange?{tone:"bad",message:name+"：射程内に敵がいません"}:Date.now()<queuedForecastEnteredUntil?{tone:"good",message:name+"：射程内に敵が入りました"}:null;
+ showHitForecast();
+}
+function paintHitForecast(action,side){
+ const f=hitForecast(battle,side,action);if(!f){heldForecast=null;showHitForecast();return;}
+ const key=side+":"+action.commandId,inRange=f.hits.length>0;
+ if(key!==heldForecastKey){heldForecastKey=key;heldForecastWasIn=null;}
+ heldForecast={tone:inRange?"good":"bad",message:inRange?(heldForecastWasIn===false?"射程内に敵が入りました":"HIT予定：★"+action.impact+"枠"):(heldForecastWasIn===true?"敵が射程外へ移動しました":"射程内に敵がいません")};
+ heldForecastWasIn=inRange;
+ const cells=new Map(f.cells.map(p=>[cellName(p),{...p,hit:false}]));
+ for(const p of f.hitCells)cells.set(cellName(p),{...p,hit:true});
+ const board=el("grid-board"),columns=battle.grid.columns??5;
+ for(const p of cells.values()){
+  const tile=board.children[p.y*columns+p.x];if(!tile)continue;
+  const mark=document.createElement("span");mark.className="reservation-hit-tile"+(p.hit?" hit":"");
+  mark.setAttribute("aria-hidden","true");mark.textContent=p.hit?"HIT":"";
+  tile.append(mark);forecastMarkers.add(mark);
+ }
+ showHitForecast();
+}
 function eraseReservationPreview(){
  for(const node of previewNodes){node.removeAttribute("data-reservation-preview");node.removeAttribute("data-reservation-preview-color");node.removeAttribute("data-reservation-preview-impact");}
  previewNodes.clear();
+ for(const n of forecastMarkers)n.remove();forecastMarkers.clear();
+ heldForecast=null;
 }
 function clearReservationPreview(){
- reservationPreviewIntent=null;eraseReservationPreview();
+ reservationPreviewIntent=null;eraseReservationPreview();heldForecastKey="";heldForecastWasIn=null;showHitForecast();
  if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;}
 }
 function paintReservationPreview(){
@@ -3577,11 +3642,12 @@ function paintReservationPreview(){
  if(cutinActive||battle.phase==="finished"||intent.side!==controlled||document.hidden||(dialog&&!dialog.contains(el("commands")))){clearReservationPreview();return;}
  const {id,side}=intent;
  const button=id==="emergency"?emergencyDodge:buttons.get(id);
- if(!button||button.disabled||button.dataset.reservationBlock||button.hidden||!canControl(side)||!isManual(battle,side))return;
+ if(!button||button.disabled||button.dataset.reservationBlock||button.hidden||!canControl(side)||!isManual(battle,side)){showHitForecast();return;}
  const prior=targets[side],allow=fallenTargets[side]===prior&&battle[prior]?.hp===0;
  const target=battle.grid?targetFor(battle,side,prior,undefined,allow):prior;
  const action=proposedReservation(battle,side,id,target);
- if(!action)return;
+ if(!action){showHitForecast();return;}
+ paintHitForecast(action,side);
  const track=el(side+"-belt"),compact=document.querySelector('.compact-belt-row[data-side="'+side+'"] .compact-belt-beats');
  const faces=document.querySelector(".face-belt-rail"),title=action.interrupt?"割":actionTitle(battle,side,action);
  const color=lostColorVision(battle)?"neutral":action.interrupt==="dodge"?"blue":(action.spec?.color??COMMANDS[action.commandId]?.color??"neutral");
@@ -5171,6 +5237,7 @@ function stepBattle() {
     el("battle-main").dataset.finalSupply=supply.wave===3?"delivered":"wave-"+supply.wave;
     battle.events.unshift((supply.wave===3?"アンジェ「みんな避難させたよ！」 アンジェ・メイ・コロの補給。HP・ST回復。":supply.wave===1?"武器屋・研究者からの補給。ST回復。":"親子と避難民からの支援。HP・ST回復。")+(supply.received.some(a=>a.revived)?"倒れていた仲間はHP半分で復帰した。":"")+
       (supply.hp?" HP ＋"+supply.hp:"")+(supply.stamina?" ST ＋"+supply.stamina:""));
+    trackBattleTone(battle,battle.events[0],"player",true);
     battle.events.length=Math.min(battle.events.length,BATTLE_LOG_LIMIT);
     if(supply.received.some(a=>a.revived)){delete battle.grid.rainChainPlan;delete battle.grid.rainChainHint;}
     planEnemy(battle);
@@ -5534,7 +5601,7 @@ function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResul
 function render(processed) {
   rememberFinalBurnRetry(battle,bridge);
   publishFieldResult();
-  if(cutinActive){clearReservationPreview();return;}
+  if(cutinActive){queuedForecast=null;clearReservationPreview();return;}
   renderBattleIntroQuip();
   if(onlineMode){controlled=onlineActive&&battle[onlineActive]?onlineActive:onlineSide||"player";}
   else if (!battle[controlled]?.hp) {
@@ -5543,6 +5610,7 @@ function render(processed) {
   const sides = battle.grid ? gridSides(battle) : ["player", "enemy"];
   for (const side of sides) {
     const markedBy=Object.keys(battle.grid?.magneticMarks??{}).filter(id=>battle[id]?.hp&&battle.grid.magneticMarks[id]?.[side]);
+    el(`${side}-resources`).dataset.staminaCap=String(actorStaminaCap(battle[side]));
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
     if(battle[side].giftStunUntil>battle.tick)el(`${side}-resources`).textContent+=` · 硬直${battle[side].giftStunUntil-battle.tick}T`;
      const shield=barrierFor(battle[side],battle.tick);
@@ -5794,6 +5862,7 @@ function render(processed) {
   algenonBurnUI?.update();
   renderBattleLog();
   applyForgottenLabels(battle,el("battle-main"));
+  refreshQueuedForecast();
   if(reservationPreviewIntent){paintReservationPreview();scheduleReservationPreview();}
 }
 
@@ -7059,14 +7128,16 @@ function assessHit(attack, targetAction, tick, clashWin) {
     clashWin, evading, multiplier, guardFactor, damage };
 }
 
-function event(battle, message) {
+function event(battle, message, side=null, benefit=null) {
   battle.events.unshift(message);
   battle.events.length = Math.min(battle.events.length, BATTLE_LOG_LIMIT);
+  trackBattleTone(battle,message,side,benefit);
 }
 
-function reportGrid(battle, message) {
+function reportGrid(battle, message, side=null, benefit=null) {
   battle.grid.notice = `${battle.tick}枠目 · ${message}`;
-  event(battle, message);
+  battle.grid.noticeTone=side&&typeof benefit==="boolean"?{side,benefit}:null;
+  event(battle,message,side,benefit);
 }
 
 function fighterName(battle, side) {
@@ -7623,7 +7694,7 @@ function completeMageCharge(battle,side,action,tick) {
   if(!action?.spec?.mageCharge||action.impact!==tick||action.status!=="resolved"||!actor.hp)return;
   actor.mageChargeState={guardReady:true};
   battle.grid?.mageCutins?.push({side,tick,id:"jump"});
-  event(battle,`${fighterName(battle,side)}：力溜め完了。突撃を予約できる。`);
+  event(battle,`${fighterName(battle,side)}：力溜め完了。突撃を予約できる。`,side,true);
 }
 function completeMageStance(battle,side,action,tick){
  const actor=battle[side],to=action?.spec?.mageStanceTo;
@@ -7715,14 +7786,14 @@ function resolveGridClashes(battle, sides, attacks, actions) {
     for(const target of a.targets){
       const foe=attacks.get(target);
       if(!foe||stopped.has(target)||advantage[a.command.color]!==foe.command.color||!(a.command.level<foe.command.level))continue;
-      event(battle,`${fighterName(battle,side)}は技量差で${fighterName(battle,target)}の技を潰せなかった（Lv${a.command.level} 対 Lv${foe.command.level}）。`);
+      event(battle,`${fighterName(battle,side)}は技量差で${fighterName(battle,target)}の技を潰せなかった（Lv${a.command.level} 対 Lv${foe.command.level}）。`,side,false);
     }
   }
   for(const [side,targets] of wins){
     const protectedIds=new Set();
     for(const loser of targets)for(const target of attacks.get(loser)?.targets??[])if(target!==side)protectedIds.add(target);
     const protection=protectedIds.size?"（"+[...protectedIds].map(id=>fighterName(battle,id)).join("・")+"への攻撃も不発）":"（発動失敗）";
-    event(battle,`${fighterName(battle,side)}が${[...targets].map(id=>fighterName(battle,id)).join("と")}の技を${typeof tachibanaDuel!=="undefined"&&tachibanaDuel&&side==="enemy"?"技量差で":""}潰した。${protection}`);
+    event(battle,`${fighterName(battle,side)}が${[...targets].map(id=>fighterName(battle,id)).join("と")}の技を${typeof tachibanaDuel!=="undefined"&&tachibanaDuel&&side==="enemy"?"技量差で":""}潰した。${protection}`,side,true);
   }
   battle.grid.centaurClashes=centaurPairs.filter(p=>wins.get(p.side)?.has(p.other));
   return { stopped, wins };
@@ -7824,8 +7895,8 @@ function advanceGrid(battle, tick) {
   const pendingEmbers=[];
   if(cageShieldCycle&&battle.enemy.hp>0){
     const phase=cageShieldAt(tick),previous=cageShieldAt(tick-1);
-    if(phase.open&&!previous.open)event(battle,`ＣＡＧＥの盾が開いた！ ${phase.end}枠目まで集中攻撃の好機。`);
-    else if(!phase.open&&previous.open)event(battle,`ＣＡＧＥの盾が閉じた。次の開放は${phase.start}枠目。`);
+    if(phase.open&&!previous.open)event(battle,`ＣＡＧＥの盾が開いた！ ${phase.end}枠目まで集中攻撃の好機。`,"player",true);
+    else if(!phase.open&&previous.open)event(battle,`ＣＡＧＥの盾が閉じた。次の開放は${phase.start}枠目。`,"player",false);
   }
   for(const side of sides)if(rejectAction(actorName(side),actions[side],battle,side))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
   // Impact resolves before damage in this slot. Each living teammate owns
@@ -7838,7 +7909,7 @@ function advanceGrid(battle, tick) {
       battle[id].barrier={hp:BARRIER_HP,through:tick+BARRIER_SLOTS-1};
       protectedSides.add(id);
     }
-    reportGrid(battle,`${fighterName(battle,side)}の高域バリア！ 味方それぞれにHP${BARRIER_HP}（${BARRIER_SLOTS}枠）。`);
+    reportGrid(battle,`${fighterName(battle,side)}の高域バリア！ 味方それぞれにHP${BARRIER_HP}（${BARRIER_SLOTS}枠）。`,side,true);
   }
   battle.grid.barrierFlash=protectedSides.size?{tick,sides:[...protectedSides]}:null;
   // Emergency movement resolves simultaneously before normal attacks.
@@ -7855,10 +7926,10 @@ function advanceGrid(battle, tick) {
    if(!isMagneticAction(kind)||!allowsCommand(actorName(side),kind,battle,side)||a.status!=="pending"||a.impact!==tick)continue;
    const label=kind==="repel"?"磁力排斥":"磁力引き寄せ",target=a.targetSide;
    if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリア開放で${label}を回避！`);continue;}
-   if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`);continue;}
+   if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`,side,false);continue;}
    const damage=nanashiMagnetDamage(actorName(side)),response=actions[target];
    if(damage&&response?.commandId==="dodge"&&!response.interrupt&&response.impact===tick){
-    reportGrid(battle,`${fighterName(battle,target)}が${label}を回避！`);continue;
+    reportGrid(battle,`${fighterName(battle,target)}が${label}を回避！`,target,true);continue;
    }
    const from={...battle.grid[target]},to=magneticDestination(battle,side,target,kind);
    if(damage)magneticHits.push({side,target,command:{...a.spec,name:label,area:"magnetic",damage}});
@@ -7890,7 +7961,7 @@ function advanceGrid(battle, tick) {
       battle.grid.analysis??={};
       battle.grid.analysis[target]=tick+duration;
     }
-    reportGrid(battle,`${actionTitle(battle,side,a)}：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${duration}ターン）！`);
+    reportGrid(battle,`${actionTitle(battle,side,a)}：${fighterName(battle,target)}の弱点を解析。味方全員のクリティカル有効（${duration}ターン）！`,side,true);
   }
   const mudSides=new Set(gridSides(battle).filter(id=>footprint(battle.grid[id]).some(p=>terrainKind(battle.grid,p)==="mud")));
   // Guard's first activation spends only its own bonus, regardless of how
@@ -7900,7 +7971,7 @@ function advanceGrid(battle, tick) {
     if(!charge?.guardReady||a?.interrupt||a?.commandId!=="guard"||a.status!=="pending"||a.impact!==tick)continue;
     a.spec={...(a.spec||COMMANDS.guard),id:"guard",mageChargedGuard:true};
     charge.guardReady=false;
-    event(battle,`${fighterName(battle,side)}：力溜めで防御を強化。攻撃用の溜めは保持。`);
+    event(battle,`${fighterName(battle,side)}：力溜めで防御を強化。攻撃用の溜めは保持。`,side,true);
   }
   for (const side of sides) {
     const action = actions[side];
@@ -7918,7 +7989,7 @@ function advanceGrid(battle, tick) {
         const target=targetFor(battle,side,action.targetSide,battle.grid[side],!!action.targetWasFallen);
         if(!charge||!jumpLanding(battle,side,target,battle.grid[side],action.landing,action.manualLanding)){
           action.status="stopped";
-          reportGrid(battle,charge?"突撃の到達地点がふさがった。力溜めは保持。":"力溜めが残っていないため、突撃は発動できなかった。");
+          reportGrid(battle,charge?"突撃の到達地点がふさがった。力溜めは保持。":"力溜めが残っていないため、突撃は発動できなかった。",side,false);
           continue;
         }
       }
@@ -7929,14 +8000,14 @@ function advanceGrid(battle, tick) {
       }
     }
     if(command.centaurRush&&!jumpLanding(battle,side,targetFor(battle,side,action.targetSide,battle.grid[side],!!action.targetWasFallen),battle.grid[side],action.landing,action.manualLanding)){
-      action.status="stopped";reportGrid(battle,"ケンタウロス型の突撃は到達地点がふさがり不発。");continue;
+      action.status="stopped";reportGrid(battle,"ケンタウロス型の突撃は到達地点がふさがり不発。",side,false);continue;
     }
     if(command!==base)action.spec=command;
     if(finalBurnState(battle)?.duel)wearReleases.push({side,damage:command.damage??0});
     const targets = attackTargets(battle, side, action).filter(id=>!action.interrupt||id===action.targetSide);
     const foxRelease=nayuta&&action.commandId==='fire'&&command.area==='fox';
     if (targets.length||foxRelease||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
-    else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}は相手が範囲におらず外れた。`);
+    else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}：射程内に敵がいないため外れた。`,side,false);
   }
 
   if(isFinalDuel(parent.shakudo)){
@@ -7955,14 +8026,14 @@ function advanceGrid(battle, tick) {
   if(chapterTen==="kakuri"&&punch?.spec?.name==="盾撃"&&punch.impact===tick&&punch.status==="pending"&&!stopped.has("enemy")){
     battle.grid.kakuriRecoveryFrom=tick+1;
     battle.grid.kakuriRecoveryThrough=tick+KAKURI_RECOVERY;
-    reportGrid(battle,`盾撃の戻りが遅れた！ 次の${KAKURI_RECOVERY}枠は正面から反撃できる。`);
+    reportGrid(battle,`盾撃の戻りが遅れた！ 次の${KAKURI_RECOVERY}枠は正面から反撃できる。`,"player",true);
   }
   // Even a dodge or a whiff gives the attacker a recovery window. Stopping the
   // punch before it releases is different: no spent motion, so no opening.
   if(cyborgLesson&&punch?.spec?.cyborgHeavy&&punch.status==="pending"&&punch.impact===tick&&!stopped.has("enemy")){
     battle.grid.cyborgOpenFrom=tick+1;
     battle.grid.cyborgOpenThrough=tick+CYBORG_SEAM_TURNS;
-    reportGrid(battle,`${punch.spec.cyborgRush?CYBORG_RUSH_NAME:"装甲拳"}の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`);
+    reportGrid(battle,`${punch.spec.cyborgRush?CYBORG_RUSH_NAME:"装甲拳"}の反動で継ぎ目が露出！ 次の${CYBORG_SEAM_TURNS}枠が反撃の好機。`,"player",true);
   }
   // Displacement is already resolved; apply damage through the standard guard/barrier/HP pass.
   const hits = magneticHits.map(({side,target,command})=>({...assessHit(command,actions[target],tick,false),tick,from:side,to:target}));
@@ -7973,7 +8044,7 @@ function advanceGrid(battle, tick) {
     if(rainFinalFight&&actorName(side)==="那由多"&&actions[side].commandId==="fire"&&nayutaTrained())rainFinalQuote(battle,"那由多",side,"ロザ！つないで！",tick);
     if(command.pattern==="candleEnd"){
       battle.grid.candleReleased=true;battle.grid.candleNextAt=tick+10;battle.grid.candleCutinTick=tick;
-      reportGrid(battle,targets.length?"ピエロのキャンドルエンド！":"ピエロのキャンドルエンド！ 範囲外へ退避した。");
+      reportGrid(battle,targets.length?"ピエロのキャンドルエンド！":"ピエロのキャンドルエンド！ 範囲外へ退避した。",side,!!targets.length);
     }
     if(actorName(side)==='那由多'&&actions[side].commandId==='fire'&&command.area==='fox'){
       battle.grid.nayutaPalmReady??={};
@@ -8023,7 +8094,7 @@ function advanceGrid(battle, tick) {
     if(!intercepted)continue;
     const guarded=assessHit(intercepted.attack,cover,tick,false);
     Object.assign(intercepted,{...guarded,to:side,coveredTo:ally});
-    reportGrid(battle,fighterName(battle,side)+"が"+fighterName(battle,ally)+"を緊急庇護！");
+    reportGrid(battle,fighterName(battle,side)+"が"+fighterName(battle,ally)+"を緊急庇護！",side,true);
   }
   // A guarding front defender may take one direct strike aimed at a nearby ally.
   // Fire is an area attack and cannot be intercepted; the technique costs a guard turn.
@@ -8043,7 +8114,7 @@ function advanceGrid(battle, tick) {
         intercepted.damage = guarded.damage;
         intercepted.guardFactor = guarded.guardFactor;
         intercepted.clashWin = false;
-        reportGrid(battle, `${fighterName(battle, defender)}が${fighterName(battle, originalTarget)}を庇った！`);
+        reportGrid(battle, `${fighterName(battle, defender)}が${fighterName(battle, originalTarget)}を庇った！`,defender,true);
       }
     }
   }
@@ -8058,10 +8129,10 @@ function advanceGrid(battle, tick) {
       const front=(from.x-bossAt.x)*heading.x+(from.y-bossAt.y)*heading.y>0;
       if(kakuriOpen(battle,tick)){
         hit.damage=Math.round(hit.damage*1.35);hit.multiplier*=1.35;
-        event(battle,"盾の戻り際に命中！");
+        event(battle,"盾の戻り際に命中！","player",true);
       }else if(front){
         hit.damage=Math.max(1,Math.round(hit.damage*.55));hit.multiplier*=.55;
-        event(battle,"正面の盾で軽減。側面か盾撃後の隙を狙おう。");
+        event(battle,"正面の盾で軽減。側面か盾撃後の隙を狙おう。","player",false);
       }
     }
     if(analyzed){
@@ -8072,17 +8143,17 @@ function advanceGrid(battle, tick) {
       hit.damage=Math.round(hit.damage*CAGE_OPEN_DAMAGE);hit.multiplier*=CAGE_OPEN_DAMAGE;hit.cageOpening=true;
     }else if(cageHard&&teamOf(hit.to)==="enemy"){
       hit.damage=Math.max(1,Math.round(hit.damage*0.65));hit.multiplier*=0.65;
-      reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！");
+      reportGrid(battle,"ＣＡＧＥの重装甲が攻撃を軽減！","player",false);
     }
     else if(armoredCyborg&&hit.to==="enemy"&&cyborgSeam(battle,tick)){
       hit.damage=Math.round(hit.damage*CYBORG_SEAM_MULTIPLIER);
       hit.multiplier*=CYBORG_SEAM_MULTIPLIER;
       hit.cyborgSeam=true;
-      event(battle,"装甲の継ぎ目に命中！");
+      event(battle,"装甲の継ぎ目に命中！","player",true);
     }else if(armoredCyborg){
       hit.damage=Math.max(1,Math.round(hit.damage*0.25));
       hit.multiplier*=0.25;
-      reportGrid(battle,cyborgLesson?"重装甲で軽減。弱点解析か、装甲拳の後の継ぎ目を狙え！":"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！");
+      reportGrid(battle,cyborgLesson?"重装甲で軽減。弱点解析か、装甲拳の後の継ぎ目を狙え！":"サイボーグの装甲が攻撃を軽減。弱点解析が必要だ！","player",false);
     }
    }
   for(const hit of hits)mageStanceHit(battle,hit);
@@ -8092,7 +8163,7 @@ function advanceGrid(battle, tick) {
     if(!hit.rozaReadCandidate||hit.coveredTo||hit.damage<=0)continue;
     hit.rozaRead=ROZA_READ_BONUS;
     hit.damage+=hit.rozaRead;
-    event(battle,`${fighterName(battle,hit.from)}の見切り斬り！ 固定ダメージ＋${hit.rozaRead}。`);
+    event(battle,`${fighterName(battle,hit.from)}の見切り斬り！ 固定ダメージ＋${hit.rozaRead}。`,hit.from,true);
   }
   // If the player became the last survivor while another Hellor action was
   // already booked, suppress its killing blow and grant the same one-time
@@ -8125,7 +8196,7 @@ function advanceGrid(battle, tick) {
       for(let i=hits.length-1;i>=0;i--)if(hits[i].from==='enemy')hits.splice(i,1);
       if(tick>=16&&(tick-16)%12<=4){
         grid.nayutaCancelledBlast=nayutaChargeEnd(tick);
-        reportGrid(battle,'レインのコアショット！　那由多の大規模火炎を中断した！');
+        reportGrid(battle,'レインのコアショット！　那由多の大規模火炎を中断した！',"player",true);
       }else reportGrid(battle,'レインのコアショット！　那由多が'+(free?'ノックバック':'よろめいた')+'。');
     }
   }
@@ -8151,24 +8222,24 @@ function advanceGrid(battle, tick) {
     }
   }
   for(const hit of hits){if(hit.damage<=0||fallenAtStart.has(hit.to)||!isMagnetic(actorName(hit.from))||!['quick','heavy','jumpSlash'].includes(actions[hit.from]?.commandId))continue;
-   battle.grid.magneticMarks??={};battle.grid.magneticMarks[hit.from]??={};if(!battle.grid.magneticMarks[hit.from][hit.to]){battle.grid.magneticMarks[hit.from][hit.to]=true;reportGrid(battle,`${fighterName(battle,hit.to)}に磁力を付与！`);}
+   battle.grid.magneticMarks??={};battle.grid.magneticMarks[hit.from]??={};if(!battle.grid.magneticMarks[hit.from][hit.to]){battle.grid.magneticMarks[hit.from][hit.to]=true;reportGrid(battle,`${fighterName(battle,hit.to)}に磁力を付与！`,hit.to,false);}
   }
   // An interrupting strike stops a still-winding ordinary technique only after a real hit.
   // A same-slot impact still uses the existing color/level clash system.
   for(const hit of hits){
     const source=actions[hit.from],target=actions[hit.to];
     if(hit.damage>0&&source?.interrupt==="disrupt"&&!target?.interrupt&&target?.status==="pending"&&target.impact>tick){
-      target.status="stopped";reportGrid(battle,fighterName(battle,hit.from)+"が"+fighterName(battle,hit.to)+"の溜め中の技を中断！");
+      target.status="stopped";reportGrid(battle,fighterName(battle,hit.from)+"が"+fighterName(battle,hit.to)+"の溜め中の技を中断！",hit.from,true);
     }
   }
   applyMudDamage(hits,mudSides);
-  if(applyFinalBurnHits(battle,hits))reportGrid(battle,"最後の防壁を貫けない。まだ火に焚べていないものがある。");
+  if(applyFinalBurnHits(battle,hits))reportGrid(battle,"最後の防壁を貫けない。まだ火に焚べていないものがある。","player",false);
   for(const hit of hits){
     const absorbed=absorbBarrier(battle[hit.to],tick,hit.damage);
     if(!absorbed)continue;
     hit.absorbed=absorbed;
     hit.damage-=absorbed;
-    event(battle,`${fighterName(battle,hit.to)}のバリアが${absorbed}ダメージを吸収。`);
+    event(battle,`${fighterName(battle,hit.to)}のバリアが${absorbed}ダメージを吸収。`,hit.to,true);
   }
   rainFinalDefense(battle,hits,actions,tick);
   advanceFinalWear(battle,wearReleases.filter(r=>!stopped.has(r.side)),hits,tick);
@@ -8178,7 +8249,7 @@ function advanceGrid(battle, tick) {
   const removed=new Set(hits.filter(h=>!h.evading&&h.attack?.damage>0&&fallenAtStart.has(h.to)).map(h=>h.to));
   for(const side of removed){
     battle.grid[side]={...battle.grid[side],retired:true};
-    event(battle,`${fighterName(battle,side)}が追撃を受け、戦闘フィールドから消えた。`);
+    event(battle,`${fighterName(battle,side)}が追撃を受け、戦闘フィールドから消えた。`,side,false);
   }
   battle.grid.roundHits = hits;
   for (const side of sides) {
@@ -8189,22 +8260,22 @@ function advanceGrid(battle, tick) {
     for (const { damage, evading, comboBonus, harvestIndex,cyborgRushIndex,attack,from } of incoming) {
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
-        if(!harvestIndex&&!cyborgRushIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`);
+        if(!harvestIndex&&!cyborgRushIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`,side,false);
         if (ordinaryHitCancelsLift(action)) {
           action.status = "stopped";
-          event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`);
+          event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`,side,false);
         }
-      } else if (evading&&!harvestIndex&&!cyborgRushIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`);
+      } else if (evading&&!harvestIndex&&!cyborgRushIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`,side,true);
     }
     const rush=incoming.filter(h=>h.cyborgRushIndex);
     if(rush.length){
       const total=rush.reduce((n,h)=>n+h.damage,0);
-      reportGrid(battle,rush.every(h=>h.evading)?`${fighterName(battle,side)}が${CYBORG_RUSH_NAME}を回避！`:`${CYBORG_RUSH_NAME}：${fighterName(battle,side)}に${rush.length}連撃、合計${total}ダメージ。`);
+      reportGrid(battle,rush.every(h=>h.evading)?`${fighterName(battle,side)}が${CYBORG_RUSH_NAME}を回避！`:`${CYBORG_RUSH_NAME}：${fighterName(battle,side)}に${rush.length}連撃、合計${total}ダメージ。`,side,rush.every(h=>h.evading));
     }
     const sweep=incoming.filter(h=>h.harvestIndex);
     if(sweep.length){
       const total=sweep.reduce((sum,h)=>sum+h.damage,0);
-      reportGrid(battle,sweep.every(h=>h.evading)?`${fighterName(battle, side)}が${NANASHI_HARVEST}を回避！`:`${NANASHI_HARVEST}：${fighterName(battle, side)}に${sweep.length}連撃、合計${total}ダメージ。`);
+      reportGrid(battle,sweep.every(h=>h.evading)?`${fighterName(battle, side)}が${NANASHI_HARVEST}を回避！`:`${NANASHI_HARVEST}：${fighterName(battle, side)}に${sweep.length}連撃、合計${total}ダメージ。`,side,sweep.every(h=>h.evading));
     }
     finishAction(actor, action, tick);
     completeMageCharge(battle,side,action,tick);
@@ -8212,7 +8283,7 @@ function advanceGrid(battle, tick) {
   }
 
   for(const combo of battle.grid.teamCombos)
-    event(battle,`連携技！ ${combo.from.map(id=>fighterName(battle,id)).join(" × ")} → ${fighterName(battle,combo.to)}（+${combo.bonus}）`);
+    event(battle,`連携技！ ${combo.from.map(id=>fighterName(battle,id)).join(" × ")} → ${fighterName(battle,combo.to)}（+${combo.bonus}）`,combo.to,false);
 
    // Progress from actions that actually resolved, not from button presses.
    if(jessicaLesson){
@@ -8262,12 +8333,12 @@ function advanceGrid(battle, tick) {
      const embers=battle.grid.nayutaEmbers;
      for(const side of sides){
        if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
-       if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}がバリア開放で残り火を避けた。`);continue;}
+       if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}がバリア開放で残り火を避けた。`,side,true);continue;}
        const absorbed=absorbBarrier(battle[side],tick,NAYUTA_EMBER_DAMAGE);
        const damage=NAYUTA_EMBER_DAMAGE-absorbed;
        battle[side].hp=Math.max(0,battle[side].hp-damage);
-       if(absorbed)event(battle,`${fighterName(battle,side)}のバリアが残り火を${absorbed}吸収。`);
-       if(damage)event(battle,`${tick}枠目 · 地面の残り火：${fighterName(battle,side)}に ${damage} ダメージ。`);
+       if(absorbed)event(battle,`${fighterName(battle,side)}のバリアが残り火を${absorbed}吸収。`,side,true);
+       if(damage)event(battle,`${tick}枠目 · 地面の残り火：${fighterName(battle,side)}に ${damage} ダメージ。`,side,false);
      }
      for(const [key,lastTick] of Object.entries(embers))if(lastTick<=tick)delete embers[key];
      if(!Object.keys(embers).length)delete battle.grid.nayutaEmbers;
@@ -8312,7 +8383,7 @@ function advanceGrid(battle, tick) {
   // Resolve the last permitted slot normally; a finishing blow in that slot wins.
   if(battle.grid.addedRules?.turnLimit&&tick>=battle.grid.addedRules.turnLimit){
     battle.phase="finished";battle.outcome="敗北";battle.grid.timeExpired=true;
-    reportGrid(battle,"制限枠に到達。時間切れで敗北。");
+    reportGrid(battle,"制限枠に到達。時間切れで敗北。","player",false);
     return;
   }
   if(nayutaLive(battle)&&nayutaWarning(tick)&&(tick-16)%12===0&&battle.grid.nayutaCancelledBlast!==nayutaChargeEnd(tick)){
@@ -8352,7 +8423,7 @@ function advanceBattle(battle) {
   if (playerWon || enemyWon) {
     const loser = playerWon ? enemyAction : playerAction;
     loser.status = "stopped";
-    event(battle, `${readableName[playerWon ? "player" : "enemy"]}がインパクトを合わせ、相手の技を潰した。`);
+    event(battle, `${readableName[playerWon ? "player" : "enemy"]}がインパクトを合わせ、相手の技を潰した。`,playerWon?"player":"enemy",true);
   } else if (playerAttack && enemyAttack) {
     event(battle, "同時にインパクト。双方に攻撃が発生。");
   }
@@ -8369,13 +8440,13 @@ function advanceBattle(battle) {
     const damage = hit?.damage;
     if (damage) {
       actor.hp = Math.max(0, actor.hp - damage);
-      event(battle, `${readableName[side]}に ${damage} ダメージ。`);
+      event(battle, `${readableName[side]}に ${damage} ダメージ。`,side,false);
       if (ordinaryHitCancelsLift(action)) {
         action.status = "stopped";
-        event(battle, `${readableName[side]}のジャンプが中断された。`);
+        event(battle, `${readableName[side]}のジャンプが中断された。`,side,false);
       }
     } else if (hit?.evading) {
-      event(battle, `${readableName[side]}が攻撃を回避した。`);
+      event(battle, `${readableName[side]}が攻撃を回避した。`,side,true);
     }
     if(action?.status==="pending"&&action.impact===tick&&mageChargeAttack(action.commandId)&&mageChargeNow(battle,side))delete actor.mageChargeState;
     finishAction(actor, action, tick);
@@ -8465,6 +8536,7 @@ function withWaitHealthRecovery(advanceCore, {
       const label=side==="player"?"MAGE":side.startsWith("ally")?"味方":side.startsWith("enemy")?"敵":"戦闘者";
       if (Array.isArray(battle.events)){
         battle.events.unshift(`${label}は待機でHPを${recovered}回復。`);
+        trackBattleTone(battle,battle.events[0],side,true);
         battle.events.length=Math.min(BATTLE_LOG_LIMIT,battle.events.length);
       }
     }
@@ -8972,6 +9044,7 @@ function bindBattleGrid({
       ? `${name} ${location}${isHigh(battle.grid,from)?" · 高台":heightTile(battle.grid,from)==="s"?" · 坂道":""}${aiming}${jumpSpot}${fanOriginText}${notice}${battle[controlled].automatic ? " · AUTO" : ` · 移動 SC${MOVE.sc}`}`
       : `${name}は戦闘不能。`;
     result.textContent = forgottenCombatText(battle,battle.grid.notice);
+    result.dataset.battleTone=perspectiveTone(battle,controlled,battle.grid.noticeTone);
     renderMotion(battle, processed);
   };
 }
@@ -10963,4 +11036,19 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 @media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>
 
-<link rel="stylesheet" href="../../v2.0/battle-touch.css?v=fallenanchor1231"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}</style>
+<link rel="stylesheet" href="../../v2.0/battle-touch.css?v=fallenanchor1231"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}
+/* Compact current stamina, same row as HP; no extra height. */
+body.battle-compact #battle-main .compact-vitals-card{gap:0 3px;flex-wrap:nowrap;align-items:center;}
+body.battle-compact #battle-main .compact-vitals-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.battle-compact #battle-main .compact-vitals-st{flex:none;white-space:nowrap;font-size:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:#ffe3a1;line-height:1.1;padding:0 1px 1px;position:relative;background:linear-gradient(to right,#ebc779bb 0 var(--st),#ffffff28 var(--st) 100%) bottom/100% 2px no-repeat;}
+body.battle-compact #battle-main .compact-vitals-st[data-low=true]{color:#ffbb96;}
+@media(max-width:480px){body.battle-compact #battle-main .compact-vitals-card{gap:0 2px;}body.battle-compact #battle-main .compact-vitals-st{font-size:8px;}}
+
+/* Forecast: translucent footprint and stronger HIT badge; no click interception. */
+#battle-main .grid-cell .reservation-hit-tile{position:absolute;inset:1px;z-index:4;display:block;border:1px solid #ffe4a199;background:#e3b45328;border-radius:3px;pointer-events:none;}
+#battle-main .grid-cell .reservation-hit-tile.hit{background:#edb44d38;border:1px solid #ffe4a1;display:flex;align-items:flex-end;justify-content:flex-end;color:#fff0bb;font-weight:800;font-size:clamp(8px,1.6vw,11px);line-height:1;padding:2px;text-shadow:0 1px 2px #121212;}
+#hit-forecast-notice{position:absolute;z-index:25;top:4px;left:50%;transform:translateX(-50%);max-width:95%;width:max-content;text-align:center;color:#f4e5c5;background:#111b24c9;padding:3px 8px;border-radius:4px;font-size:clamp(10px,2.6vw,13px);pointer-events:none;}
+#hit-forecast-notice[hidden]{display:none!important;}
+#battle-main [data-battle-tone="good"]{color:#8ceca4!important;font-weight:800!important;}
+#battle-main [data-battle-tone="bad"]{color:#ff9292!important;font-weight:800!important;}
+</style>
