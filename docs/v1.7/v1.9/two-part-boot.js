@@ -4949,9 +4949,10 @@ function faceOf(who){
  const prisonerFace=identity==='ロザ'&&rozaCaptivityScene(state.c,state.i)?rozaCaptiveFace:null;
  const rescueNayutaId=identity==='那由多'&&state.c===8?(line==='ロザ……？'?'nayuta-more-3':line.startsWith('下がれるわけないでしょ！')?'nayuta-scene-6':''):'';
  const rescueNayutaFace=rescueNayutaId?window.GedouPortraitStudio?.spec(rescueNayutaId,identity):null;
+ const farewellNayutaFace=identity==='那由多'&&rainRoute&&state.c===11&&line==='さようなら、ヘルオル……'?window.GedouPortraitStudio?.spec('nayuta-farewell-1231',identity):null;
  const wornMagePortrait=identity==='メイジ'&&finalMageWearStage(state.c,state.i)===2?finaleMageFace:null;
  const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
- const assigned=rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const assigned=farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
