@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v19-d54cdbbf-shakudoend0101",
+  "id": "v19-7a1cbf17-playtimecredits0101",
   "timelineRev": 82,
-  "source": "d54cdbbfe2a3bc4f359adcb7e2ae0218d7f90efe",
+  "source": "7a1cbf17fadfe515e2d01f86702b82bc6fc0678e",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6431,8 +6431,8 @@
     },
     {
       "path": "v1.7/v1.9/two-part-boot.js",
-      "sha": "0f93411f094f3f4d596b9a93ad8ce432bb50b19f",
-      "size": 683597
+      "sha": "78c41afbb9e8917fce3fcd837443ac741820c153",
+      "size": 685080
     },
     {
       "path": "v1.7/v1.9/two-part-encounter.html",
@@ -6441,23 +6441,23 @@
     },
     {
       "path": "v1.7/v1.9/two-part-gate.js",
-      "size": 9058,
-      "sha": "4912ef25f9f268c0c273ea8bf799126f82f869b5"
+      "size": 9671,
+      "sha": "a58f37b5f70749c4884b5ee7723dbf0dc83ccc82"
     },
     {
       "path": "v1.7/v1.9/two-part-index.html",
-      "sha": "571972938fd267e28bd84468a6af75812e3df7b7",
-      "size": 14432
+      "sha": "fb9118eeb37b3a328fc9b9eafaf0780846b044a0",
+      "size": 15342
     },
     {
       "path": "v1.7/v1.9/two-part-story.html",
-      "sha": "9a3d827dc71013fcd4683700e1578b0096b8ced3",
-      "size": 27926
+      "sha": "93d5d29048af4181660767e15705efd6d39048a1",
+      "size": 27937
     },
     {
       "path": "v1.7/v1.9/two-part-yard.html",
-      "size": 47096,
-      "sha": "0f3756b8f90c54ea133b1905c30590aa83c93dcd"
+      "size": 47971,
+      "sha": "d9d82a972d90dd12b681f86c4507e25edb133025"
     },
     {
       "path": "v1.7/v1.9/wasteland-wind.mp3",
