@@ -3560,7 +3560,7 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
  rows.forEach((_,i)=>{c.timelineCast[at+i]=['メイジ','アルゲノン'];if(c.lateSources)c.lateSources[at+i]='author-20261227-Proxy-war';});
 }
-// Author 12/27: show child and adult Hilda separately in the ending, retaining both ages.
+// Author 12/31: the child walking with Nina is her own child, distinct from adult Hilda.
 {
  const c=data[14],old='遠景｜ニナが小さな子の手を引いている。別の道で、ヒルダが荒野から街へ歩いていく。',at=c.events.indexOf(old);
  if(at<0||c.events.lastIndexOf(old)!==at)throw Error('ヒルダの遠景位置が見つかりません');
@@ -3572,8 +3572,8 @@ const algenonOfferChoice='?私の元に下るか？｜はい｜存外つまら�
  c.events.splice(at,1,...rows);c.origin.splice(at,1,c.origin[at],null);
  c.directions.splice(at,1,window.GedouDirection.normalize({expression:'neutral'}),window.GedouDirection.normalize({expression:'neutral'}));
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,1,null,null);
- c.timelineCast[at]=['ニナ','ヒルダ（幼少期）'];c.timelineCast[at+1]=['ヒルダ'];
- if(c.lateSources){c.lateSources[at]='author-20261227-Hilda-child';c.lateSources[at+1]='author-20261227-Hilda-adult';}
+ c.timelineCast[at]=['ニナ'];c.timelineCast[at+1]=['ヒルダ'];
+ if(c.lateSources){c.lateSources[at]='author-20261231-Nina-child';c.lateSources[at+1]='author-20261227-Hilda-adult';}
 }
 // Author: the anchor is cut and survival declared impossible before the hundred shadows.
 {
@@ -4432,7 +4432,7 @@ function lecturePortrait(name){return Object.hasOwn(lecturerSlots,name)?{src:lec
 
 // Author: visualize the same ground history as the Algenon monitor using sprite atlases.
 // Add only the epilogue's Rain-route scenes; preserve previous canonical rows and saved event identities.
-const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
+const epilogueHistoryScenes=new Map([["地上｜窓辺の灯りは、まだ消えなかった。","wait"],["地上｜小さなヒルダは、父のもとへ駆けていった。","play"],["地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。","shrine"],["住人B｜こちらの剣も、お持ちになりますか。","shrine"],["レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。","shrine"],["地上｜ヒルダは、年老いた母の手を握った。","bedside"],["地上｜ヒルダは二人の墓に花を手向けた。","graves"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","wasteland"],["遠景｜ニナが小さな子の手を引いている。","nina"],["地平線｜日が、昇る。","dawn"],["地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。","birth"],["地上｜結ばれて十年も経たないうちに、ロザは戦争へ向かった。命を燃やす一撃の代償が、身体に残っていた。","depart"],["地上｜送り出すレインには、得体の知れない不安があった。","depart"],["地上｜ロザは帰らなかった。","embrace"],["地上｜二人で笑う日々。作業台の上の、人によく似た輪郭。年老いたレインが、ひとりで椅子に座っている。","work"],["住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。","shrine"]]);
 {
  const c=data[14],old=c.events.slice(),insertions=[["ロザ｜何やってんだよ……早く帰ってこいよ","地上｜窓辺の灯りは、まだ消えなかった。",["レイン"],"wait"],["時系列｜後の戦争","地上｜小さなヒルダは、父のもとへ駆けていった。",["ロザ","レイン","ヒルダ（幼少期）"],"play"],["時系列｜さらに年月が流れて","地上｜ロザの足跡をたどり、レインとヒルダは遠い集落に辿り着いた。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人A｜かつてこの集落を賊の侵略から守ってくれた人の持ち物だそうです。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","住人B｜こちらの剣も、お持ちになりますか。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜さらに年月が流れて","レイン｜……いいえ。それは、ここに置いておいてください。\nきっと、あの人もその方が喜ぶと思うから。",["レイン","ヒルダ（幼少期）","住人A","住人B"],"shrine"],["時系列｜レインの生涯が終わり、長い時が過ぎた","地上｜ヒルダは、年老いた母の手を握った。",["レイン","ヒルダ","テイマー","那由多"],"bedside"],["地上｜二つの墓。風に揺れる草。……それすらない荒野。","地上｜ヒルダは二人の墓に花を手向けた。",["ヒルダ","テイマー"],"graves"]];
  const byIndex=new Map();
@@ -5087,7 +5087,7 @@ function illustration(){
  if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
- const contrast=portraitContrastScene(state.c,state.i);
+ const contrast=portraitContrastScene(state.c,state.i)||epilogueStillScene();
  const alt=altIllustrations.get(state.c+'.'+state.i);
  const spec=contrast?[contrast.file,contrast.caption]:alt?[alt[0],alt[1]]:d.picture==='hide'?null:manual?[d.picture,window.GedouDirection.catalog.pictures[d.picture]]:scenes[state.c+'.'+state.i];
  if(!spec){if(state.c===8&&speaker==='回想'||childhoodPlantRecall(state.c,state.i))art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
@@ -5971,18 +5971,23 @@ function paintHomeRaid(t){
  ctx.save();ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.shadowColor='#101018';ctx.shadowBlur=4;ctx.fillStyle='#ffe9c0';ctx.fillText('サイボーグ',173,187);ctx.font='11px sans-serif';ctx.fillStyle='#d8e0e8';ctx.fillText('追手',318,187);ctx.restore();return true;
 }
 
-const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp'};
-const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2]};
+const epilogueAtlasFiles={family:'epilogue-history-family-1231.webp',journey:'epilogue-history-journey-1231.webp',notice:'epilogue-history-notice-1231.webp',legacy:'epilogue-history-legacy-tamer-nayuta-1231.webp',wasteland:'epilogue-wasteland-1231.webp'};
+const epilogueBeats={wait:['family',0],birth:['family',1],play:['family',2],depart:['journey',0],shrine:['journey',1],embrace:['notice',0],work:['legacy',0],bedside:['legacy',1],graves:['legacy',2],wasteland:['wasteland',0]};
 const epilogueAtlases=new Map();
 function epilogueHistoryBeat(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
- return epilogueHistoryScenes.get(data[14].events[state.i])||null;
+ const beat=epilogueHistoryScenes.get(data[14].events[state.i]);return beat==='nina'||beat==='dawn'?null:beat||null;
+}
+function epilogueStillScene(){
+ if(!rainRoute||mode!=='dialogue'||state?.c!==14)return null;
+ const beat=epilogueHistoryScenes.get(data[14].events[state.i]);
+ return beat==='nina'?{file:'epilogue-nina-child-1231',caption:'ニナが小さな子の手を引いて歩く遠景'}:beat==='dawn'?{file:'epilogue-true-dawn-1231',caption:'赤銅色の地平線に昇る、待ち望んだ暁の光'}:null;
 }
 function epilogueAtlas(group){
  if(!epilogueAtlases.has(group)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/'+epilogueAtlasFiles[group],location.href).href;epilogueAtlases.set(group,im);}
  return epilogueAtlases.get(group);
 }
-// Each atlas is 3 columns by 3 rows, one action per row. Finite actions end on the final pose.
+// Atlases contain 3 timed frames; finite actions end on the final pose. Ending stills use the full-resolution illustration layer.
 // Keep the ordinary dialogue and controls above the custom canvas, and show the last pose for reduced motion.
 function paintEpilogueHistory(t){
  const beat=epilogueHistoryBeat();if(!beat)return false;
@@ -5991,8 +5996,9 @@ function paintEpilogueHistory(t){
  const age=puppetMotion.matches?9999:Math.max(0,t-puppetStart);
  const rowText=data[14].events[state.i];
  const fixedFrame=beat==='shrine'?(rowText.startsWith('レイン｜')?2:/^住人[AB]｜/.test(rowText)?1:null):beat==='depart'&&rowText.startsWith('地上｜送り出すレイン')?2:null;
- const frame=fixedFrame??(age<850?0:age<1750?1:2);
- const w=im.naturalWidth/3,h=im.naturalHeight/(group==='notice'?1:3);
+ const oneRow=group==='notice'||group==='wasteland';
+ const frame=fixedFrame??(beat==='wasteland'?(age<1600?0:age<3200?1:2):(age<850?0:age<1750?1:2));
+ const w=im.naturalWidth/3,h=im.naturalHeight/(oneRow?1:3);
  ctx.save();
  try{
   ctx.imageSmoothingEnabled=true;ctx.fillStyle='#100f16';ctx.fillRect(0,0,400,204);
@@ -6006,6 +6012,7 @@ function paintEpilogueHistory(t){
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
  const c=state?.c||0
+ if(epilogueStillScene())return;
  if(paintEpilogueHistory(t)||paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
  if(paintGeoDiscovery()||paintRehabHand(t))return;
  if(drawEvacuation(t)||paintHomeRaid(t)||paintNanashiStompLead(t)||paintNanashiPebble(t))return;
