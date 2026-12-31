@@ -26,7 +26,11 @@ export function createVersusPicker(root,groups){
  const seats=node('div','vp-seats'),body=node('div','vp-layout'),preview=node('aside','vp-preview'),name=node('h2','vp-current'),figure=node('div','vp-art'),status=node('p','vp-note'),catalog=node('div','vp-catalog'),filter=node('input','vp-search');
  filter.type='search';filter.placeholder='キャラクター名で探す';filter.setAttribute('aria-label','キャラクター名で探す');
  seats.setAttribute('aria-label','選択する対戦枠');status.setAttribute('aria-live','polite');
- preview.append(name,figure,status);body.append(preview,catalog);root.append(seats,filter,body);
+ const sub=node('div','vp-suboptions'),variantToggle=node('button','vp-variant-toggle'),variantList=node('div','vp-variant-list'),powerLabel=node('label','vp-power-label','強さ'),powerSelect=node('select','vp-power-select'),powerNote=node('small','vp-power-note');
+ variantToggle.type='button';variantToggle.setAttribute('aria-expanded','false');variantToggle.setAttribute('aria-label','キャラクターのバージョンを切り替える');
+ variantList.setAttribute('role','group');variantList.setAttribute('aria-label','バージョン選択');variantList.hidden=true;
+ powerSelect.setAttribute('aria-label','キャラクターの強さ');powerLabel.append(powerSelect);sub.append(variantToggle,variantList,powerLabel,powerNote);
+ preview.append(name,figure,status,sub);body.append(preview,catalog);root.append(seats,filter,body);
  const deps=globalThis.GedouBattleDeps,studio=globalThis.GedouPortraitStudio;
  const standing={
   'レイン':'./rain-bun/versus-standing.webp?v=1226',
@@ -42,7 +46,7 @@ export function createVersusPicker(root,groups){
   requestAnimationFrame:window.requestAnimationFrame.bind(window),cancelAnimationFrame:window.cancelAnimationFrame.bind(window)};
  const deck=deps?.createBattleSpriteDeck(document,renderWindow);
  const sprites=new Map(),buttons=new Map(),sections=[];
- let records=[],active='',scope='',shown='',seatKey='';
+ let records=[],active='',scope='',shown='',seatKey='',variantOpen=false,subKey='';
  function cropCanvas(box,full){
   const source=box.querySelector?.('canvas.authored-battle-sprite');
   if(!source||source.hidden||box.dataset.authored!=='true')return false;
@@ -102,7 +106,7 @@ export function createVersusPicker(root,groups){
    btn.onclick=()=>{
     const record=records.find(r=>r.id===active);
     if(!record||record.select.disabled)return;
-    if(record.select.value!==who){record.select.value=who;record.select.dispatchEvent(new Event('change',{bubbles:true}));}
+    if(record.select.value!==who){variantOpen=false;record.select.value=who;record.select.dispatchEvent(new Event('change',{bubbles:true}));}
     draw();
    };
    grid.append(btn);buttons.set(who,btn);
@@ -115,13 +119,16 @@ export function createVersusPicker(root,groups){
  };
  function draw(){
   const record=records.find(r=>r.id===active),who=record?.select.value||'';
-  const key=JSON.stringify(records.map(r=>[r.id,r.label,r.select.value,r.select.disabled,active===r.id]));
+  const selectedVariant=who?record?.getVariant?.(who):null,variants=record?.variantChoices?.(who)||[];
+  const selectedPower=who?record?.getPower?.(who):null,powers=record?.powerChoices?.(who)||[];
+  const variantLabel=variants.find(x=>x[0]===selectedVariant)?.[1]||'';
+  const key=JSON.stringify(records.map(r=>[r.id,r.label,r.select.value,r.select.disabled,active===r.id,r.getVariant?.(r.select.value),r.getPower?.(r.select.value)]));
   if(key!==seatKey){
    seatKey=key;seats.replaceChildren(...records.map(r=>{
-    const b=node('button','vp-seat');b.type='button';b.append(node('small','',r.label),node('strong','',r.select.value));
+    const b=node('button','vp-seat');b.type='button';const v=r.variantChoices?.(r.select.value)?.find(x=>x[0]===r.getVariant?.(r.select.value));b.append(node('small','',r.label),node('strong','',r.select.value));if(v)b.append(node('small','vp-seat-variant',v[1]));
     b.setAttribute('aria-pressed',String(r.id===active));b.setAttribute('aria-label',r.label+' '+r.select.value+'を表示');
     if(r.select.disabled)b.dataset.readonly='true';
-    b.onclick=e=>{active=r.id;draw();if(e.detail===0)seats.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};return b;
+    b.onclick=e=>{if(active!==r.id)variantOpen=false;active=r.id;draw();if(e.detail===0)seats.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};return b;
    }));
   }
   if(shown!==who){
@@ -130,12 +137,29 @@ export function createVersusPicker(root,groups){
    const fresh=node('div','vp-art-sprite');figure.append(fresh);if(who==='ランダム'){fresh.textContent='？';fresh.style.cssText='display:grid;place-items:center;font-size:5em;font-weight:bold';}else if(who)sprite(fresh,who,true);
    name.textContent=who||'キャラクター選択';
   }
+  name.textContent=who?(variantLabel?who+'｜'+variantLabel:who):'キャラクター選択';
   status.textContent=who==='ランダム'&&!record?.select.disabled?'対戦開始時にキャラクターを抽選します。':record?.select.disabled?'この枠は他の参加者の設定です。':record?'顔グラをタップして '+record.label+' を変更':'対戦枠を選択してください。';
   for(const [v,b] of buttons){b.setAttribute('aria-pressed',String(v===who));b.disabled=!record||record.select.disabled;}
+  sub.hidden=!variants.length&&!powers.length;
+  variantToggle.hidden=variants.length<2;variantToggle.disabled=!record||record.select.disabled;
+  variantToggle.textContent='バージョン：'+(variantLabel||'標準')+' ▾';
+  variantToggle.setAttribute('aria-expanded',String(variantOpen&&variants.length>1));
+  variantList.hidden=!variantOpen||variants.length<2;
+  const sk=JSON.stringify([active,who,variants,selectedVariant,powers,selectedPower,record?.select.disabled,variantOpen]);
+  if(sk!==subKey){
+   subKey=sk;
+   variantList.replaceChildren(...variants.map(([id,title,detail])=>{const b=node('button','vp-variant-choice',title);b.type='button';b.disabled=!record||record.select.disabled;b.setAttribute('aria-pressed',String(id===selectedVariant));if(detail)b.title=detail;b.onclick=()=>{record.setVariant?.(who,id);variantOpen=false;draw();};return b;}));
+   powerSelect.replaceChildren(...powers.map(([id,title])=>new Option(title,id)));if(selectedPower)powerSelect.value=selectedPower;
+   powerSelect.disabled=!record||record.select.disabled;
+   powerLabel.hidden=!powers.length;powerNote.hidden=!powers.length;
+   powerSelect.onchange=()=>{record.setPower?.(who,powerSelect.value);draw();};
+  }
+  powerNote.textContent=record?.powerNote?.(who,selectedPower)||'';
  }
+ variantToggle.onclick=()=>{variantOpen=!variantOpen;draw();};
  function sync(next,newScope){
   records=next;
-  if(scope!==newScope){active='';scope=newScope;seatKey='';}
+  if(scope!==newScope){active='';scope=newScope;seatKey='';variantOpen=false;subKey='';}
   root.hidden=!records.length;
   if(!records.length)return;
   if(!records.some(r=>r.id===active))active=records.find(r=>!r.select.disabled)?.id||records[0].id;

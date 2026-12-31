@@ -11,7 +11,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
-  <script src="../../v2.0/mage-progression.js?v=azuremelee1230b"></script>
+  <script src="../../v2.0/mage-progression.js?v=versusvariants0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
@@ -1731,19 +1731,20 @@ const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
 const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
-const mageAzureLimited=name=>window.GedouMageProgression.azureLimited(parent.shakudo,name);
-const mageAzureCommand=(name,id)=>window.GedouMageProgression.allowsBattleCommand(parent.shakudo,name,id);
-const mageAzureInterrupt=(name,kind)=>window.GedouMageProgression.allowsInterrupt(parent.shakudo,name,kind);
+const versusVariant=(name,side)=>window.GedouMageProgression.variant(parent.shakudo,name,side);
+const mageAzureLimited=(name,side)=>window.GedouMageProgression.azureLimited(parent.shakudo,name,side);
+const mageAzureCommand=(name,id,side)=>window.GedouMageProgression.allowsBattleCommand(parent.shakudo,name,id,side);
+const mageAzureInterrupt=(name,kind,side)=>window.GedouMageProgression.allowsInterrupt(parent.shakudo,name,kind,side);
 const MAGE_STANCE_IDS=Object.freeze({stanceAttack:1,stanceNeutral:0,stanceGuard:-1});
 const mageStanceNames={"1":"攻","0":"中","-1":"守"};
 const isMageStanceCommand=id=>Object.hasOwn(MAGE_STANCE_IDS,id);
 // The sacrificed sense is authoritative in the current encounter and inherited
 // through the story's existing burnedChoices. Offline practice is independent.
 function mageBalanceLost(battle,side="player"){
- return side==="player"&&!parent.shakudo.freeVersus&&
+ return versusVariant(actorName(side),side)==='burn'||side==="player"&&!parent.shakudo.freeVersus&&
   (battle?.grid?.finalBurn?.used??parent.shakudo.burnedChoices??[]).includes("balance");
 }
-const mageStanceEnabled=(name,battle,side="player")=>name==="メイジ"&&!mageSkillsSealed(name)&&!mageAzureLimited(name)&&!parent.shakudo.networkVersus&&!mageBalanceLost(battle,side)&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
+const mageStanceEnabled=(name,battle,side="player")=>name==="メイジ"&&!mageSkillsSealed(name)&&!mageAzureLimited(name,side)&&(!parent.shakudo.networkVersus||['middle','late'].includes(versusVariant(name,side)))&&!mageBalanceLost(battle,side)&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
 function forgetMageStance(battle){
  const actor=battle.player;if(!actor)return;
  delete actor.mageStance;
@@ -1767,15 +1768,15 @@ function mageStanceHit(battle,hit){
  const f=(typeof hit.from==="string"&&actorName(hit.from)==="メイジ"&&!mageBalanceLost(battle,hit.from)?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&actorName(hit.to)==="メイジ"&&!mageBalanceLost(battle,hit.to)?mageStanceFactor(battle[hit.to]?.mageStance):1);
  if(f!==1){hit.damage=Math.max(1,Math.round(hit.damage*f));hit.mageStanceFactor=f;}
 }
-const magePierceEnabled=name=>name==="メイジ"&&!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true);
-const allowsCommand=(name,id,battle,side)=>id==="magePierce"?magePierceEnabled(name):!mageAzureCommand(name,id)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const magePierceEnabled=(name,side)=>name==="メイジ"&&(['late','burn'].includes(versusVariant(name,side))||!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true));
+const allowsCommand=(name,id,battle,side)=>id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action,battle,side)=>{
- if(action?.commandId==="magePierce"){if(magePierceEnabled(name))return false;action.status="stopped";return true;}
- if(action&&(!mageAzureCommand(name,action.commandId)||action.interrupt&&!mageAzureInterrupt(name,action.interrupt))){action.status="stopped";return true;}
+ if(action?.commandId==="magePierce"){if(magePierceEnabled(name,side))return false;action.status="stopped";return true;}
+ if(action&&(!mageAzureCommand(name,action.commandId,side)||action.interrupt&&!mageAzureInterrupt(name,action.interrupt,side))){action.status="stopped";return true;}
  if(isMageStanceCommand(action?.commandId)){if(mageStanceEnabled(name,battle,side))return false;action.status='stopped';return true;}
  if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
  if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest"&&action?.commandId!=="finalBite"&&action?.commandId!=="finalFight")return rejectUnauthorizedAction(name,action);
- if(allowsCommand(name,action.commandId))return false;
+ if(allowsCommand(name,action.commandId,battle,side))return false;
  action.status="stopped";return true;
 };
 function rainBloodScene(){
@@ -1866,6 +1867,11 @@ function actionTitle(state,side,action){
 }
 function characterCommand(name,id,base,side){
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
+ const variant=versusVariant(name,side),strength=window.GedouMageProgression.strength(name,variant,parent.shakudo.versusCanonical?.[side]===true);
+ if(variant==='final'&&name==='アルゲノン'&&d.damage>0){const labels={quick:'剣撃',heavy:'ブーンサテライト',fire:'十二星の奔流'};d={...d,name:labels[id]||d.name,...(id==='heavy'?{area:'ray',range:6}:{} )};}
+ const power=parent.shakudo.freeVersus?parent.shakudo.versusPower?.[side]:null;
+ const attackScale=strength!==1?strength:Math.max(.1,Math.min(100,Number(power?.attackMultiplier)||1));
+ if(d.damage>0&&(attackScale!==1||power?.levelBonus||power?.minTechniqueLevel))d={...d,damage:Math.max(1,Math.round(d.damage*attackScale)),level:Math.max(Number(power?.minTechniqueLevel)||0,(d.level||0)+(Number(power?.levelBonus)||0))};
  // The duel demonstrates technique, not fourfold raw damage or an artificial penalty on Mage.
  if(tachibanaDuel&&name==='タチバナ'&&side==='enemy'&&d.damage>0)d={...d,level:Math.max(5,(d.level??0)+4),tachibanaMastery:true};
  if(rainFinalFight&&side==="enemy"&&d.damage>0)d={...d,damage:Math.round(d.damage*RAIN_LAST_BOSS_ATTACK)};
@@ -1948,7 +1954,7 @@ function mageRushPath(from,to){
 }
 const isFinalDuel=bridge=>bridge?.c===13&&!bridge.freeVersus&&bridge.event[0]==='アルゲノン'&&bridge.event[4]==='last';
 const openingTorrentLocked=b=>isFinalDuel(parent.shakudo)&&!b.grid?.algenonOpeningReady;
-function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&isFinalDuel(parent.shakudo)){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
+function skill(side,id,fallback){const name=actorName(side);if(name===CENTAUR&&id==="jumpSlash")return "突撃";if(name==='レイン'&&id==='analyzer'&&rainBloodScene())return '血涙アナライザー';if(name==='アルゲノン'&&(isFinalDuel(parent.shakudo)||versusVariant(name,side)==='final')){if(id==='fire')return '十二星の奔流';if(id==='quick')return '剣撃';if(id==='heavy')return 'ブーンサテライト';}return name==='那由多'&&id==='fire'&&nayutaTrained()?'九煉宝燈':name==='ロザ'&&id==='heavy'&&rozaFinalScene()?'瞬命閃':(authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,name,id)?.skill.label:null)||moveNames[name]?.[id]||fallback}
 // One 4 x 2 sprite atlas per character. Frame zero faces south.
 function atlas(who){
  const fox=who==='那由多',blue=who==='レイン'
@@ -3118,7 +3124,7 @@ function newBattle() {
        six?SIX_BASE_HP:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     const tunedHP=PARTY_SIDES.includes(id)&&!(id==='player'&&(six||special==='last'))?(window.GedouAuthorBattle?.adjustHP?.(actorName(id),hp)??hp):hp;
-    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):maxHp??tunedHP;
+    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(bridge.versusCanonical?.[id]===true?9999:500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):maxHp??tunedHP;
   }
   if(tachibanaDuel){
     state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=135;
@@ -3157,7 +3163,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   if(id==="climb"||id==="nanashiHarvest"||isMageStanceCommand(id))continue;
   const button = document.createElement("button");
   button.type = "button";
-  button.hidden=["finalBite","finalFight"].includes(id)||!allowsCommand(actorName(controlled),id);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
+  button.hidden=["finalBite","finalFight"].includes(id)||!allowsCommand(actorName(controlled),id,battle,controlled);button.disabled=button.hidden;button.setAttribute("aria-hidden",String(button.hidden));
   if (command.color) button.className = command.color;
   const caption=document.createElement("span");caption.className="command-name";
   const commandText=document.createTextNode(command.name);
@@ -3239,12 +3245,12 @@ function openMageGauge(){
  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="戻る";
  const layer=document.createElement("div");layer.id="mage-stance-tap-layer";
  panel.append(title,track,hint,stop,cancel);layer.append(panel);document.body.append(layer);
- const session={layer,panel,side:controlled,battle,start:performance.now(),frame:0,tap:null,resumeAfterSelection:battle.phase==="running"&&!paused};mageGaugeSession=session;
+ const session={layer,panel,side:controlled,battle,start:performance.now(),frame:0,tap:null,resumeAfterSelection:!onlineMode&&battle.phase==="running"&&!paused};mageGaugeSession=session;
  if(session.resumeAfterSelection)pauseClock(false,true);
  const position=()=>{const p=(.2+Math.max(0,(performance.now()-session.start)/1300))%2;return p<=1?p:2-p;};
  const tick=()=>{if(mageGaugeSession!==session)return;cursor.style.left=((session.tap?.at??position())*100)+"%";session.frame=requestAnimationFrame(tick);};
  const stopGauge=(at=position())=>{
-  if(mageGaugeSession!==session)return;const v=gaugeStance(at),same=battle===session.battle&&controlled===session.side;closeMageGauge(false);
+  if(mageGaugeSession!==session)return;const v=gaugeStance(at),same=(onlineMode||battle===session.battle)&&controlled===session.side;closeMageGauge(false);
   try{
    if(!same)return;
    const id=Object.keys(MAGE_STANCE_IDS).find(k=>MAGE_STANCE_IDS[k]===v);
@@ -3663,7 +3669,7 @@ function renderInterruptPanel(manual){
   const opt=interruptOption(battle,controlled,row.kind,dest,targets[controlled]);
   const cost=interruptCost(row.kind,actorName(controlled));
   row.button.textContent=row.kind==='move'?row.label+' 移動 '+cost:INTERRUPTS[row.kind].label+' '+cost;
-  row.button.hidden=!mageAzureInterrupt(actorName(controlled),row.kind)||row.kind==='cover'&&actorName(controlled)!=='メイジ';
+  row.button.hidden=!mageAzureInterrupt(actorName(controlled),row.kind,controlled)||row.kind==='cover'&&actorName(controlled)!=='メイジ';
   row.button.disabled=row.button.hidden||!manual||!opt.ok;row.button.title=opt.ok?(opt.target?fighterName(battle,opt.target)+' · ':'')+'ST'+cost:opt.reason;
   if(!row.button.disabled)count++;
  }
@@ -3868,8 +3874,8 @@ function loadMagePierceArt(){
  magePierceArt=p;p.catch(()=>{if(magePierceArt===p)magePierceArt=null});return p;
 }
 function preloadCutinArt(){
- if(magePierceEnabled("メイジ"))loadMagePierceArt().catch(()=>{});
- if(mageStanceEnabled("メイジ",battle,"player"))for(const n of [-1,0,1])loadMageStanceArt(n).catch(()=>{});
+ if(magePierceEnabled("メイジ")||Object.keys(parent.shakudo.versusVariants||{}).some(side=>magePierceEnabled(actorName(side),side)))loadMagePierceArt().catch(()=>{});
+ if(mageStanceEnabled("メイジ",battle,"player")||Object.keys(parent.shakudo.versusVariants||{}).some(side=>mageStanceEnabled(actorName(side),battle,side)))for(const n of [-1,0,1])loadMageStanceArt(n).catch(()=>{});
  if(finalDuel||finalSupplyEnabled){prepareFinaleAssets();return;}
  if(centaurEncounter&&centaurRules){const im=new Image();im.src=centaurRules.cutinURL;}
  warmHarvestArt();warmCyborgRushArt();warmRainMemory();
@@ -5659,7 +5665,7 @@ function render(processed) {
   el("commands").setAttribute("aria-label", `${fighterName(battle, controlled)}のコマンド入力`);
   const mageForecast=mageChargeBefore(battle,controlled);
   for (const [id, button] of buttons) {
-    const allowed=allowsCommand(actorName(controlled),id)&&(battle.grid?.finalBiteReady?id===(battle.grid.finalRushDone?"finalBite":"finalFight"):!["finalBite","finalFight"].includes(id));
+    const allowed=allowsCommand(actorName(controlled),id,battle,controlled)&&(battle.grid?.finalBiteReady?id===(battle.grid.finalRushDone?"finalBite":"finalFight"):!["finalBite","finalFight"].includes(id));
     button.hidden=!allowed;button.disabled=!allowed;button.setAttribute("aria-hidden",String(!allowed));button.removeAttribute("aria-disabled");delete button.dataset.reservationBlock;
     if(!allowed)continue;
     const baseSpec=characterCommand(actorName(controlled),id,COMMANDS[id],controlled);
@@ -6208,7 +6214,7 @@ function plannedImpactBattle(battle, selectedAction, beforeMagnetSide=null) {
     for(const id of sides){
       if(tick===impact&&id===beforeMagnetSide)break;
       const a=actions[id];
-      if(!isMagneticAction(a?.commandId)||!allowsCommand(actorName(id),a.commandId))continue;
+      if(!isMagneticAction(a?.commandId)||!allowsCommand(actorName(id),a.commandId,battle,id))continue;
       const target=a.targetSide,response=actions[target];
       if(!opposingSides(result,id).includes(target)||!result.grid.magneticMarks?.[id]?.[target]||emergencyDodging(response,tick))continue;
       if(nanashiMagnetDamage(actorName(id))&&response?.commandId==="dodge"&&!response.interrupt)continue;
@@ -6918,7 +6924,7 @@ function interruptAttackSpec(side,kind){
 function interruptOption(battle,side,kind,destination,requested){
  if(openingTorrentLocked(battle))return {ok:false,reason:"十二星の奔流を発動中"};
  if(mageSkillsSealed(actorName(side)))return {ok:false,reason:"覚醒ではスキルは封印中"};
- if(!mageAzureInterrupt(actorName(side),kind))return {ok:false,reason:"蒼髪の探求者では未習得"};
+ if(!mageAzureInterrupt(actorName(side),kind,side))return {ok:false,reason:"蒼髪の探求者では未習得"};
  if(battle.grid?.addedRules?.noInterrupts)return {ok:false,reason:"この戦闘では割り込み禁止"};
  if(teamOf(side)==="enemy"&&battle.tick<enemyOpeningDelay(battle,side))return {ok:false,reason:"敵は開幕待機中"};
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
@@ -6927,7 +6933,7 @@ function interruptOption(battle,side,kind,destination,requested){
  if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:`バリア開放はこの戦闘で${EMERGENCY_DODGE_LIMIT}回使用済み`};
  const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
  if(!canPayInterrupt(payer,tick,cost))return {ok:false,reason:payer.stamina<cost||actor.recoveryReserved>0?`スタミナ不足（必要ST ${cost}）`:"再使用待ち"};
- if(!allowsCommand(actorName(side),meta.commandId))return {ok:false,reason:"使用権限なし"};
+ if(!allowsCommand(actorName(side),meta.commandId,battle,side))return {ok:false,reason:"使用権限なし"};
  // The emergency action can be committed without a threat forecast.
  if(kind==="dodge")return {ok:true,spec:{...COMMANDS.dodge,tc:1,impact:1,sc:cost,name:interruptLabel(kind)}};
  const incoming=interruptThreats(battle,side,tick),hazard=nayutaLive(battle)&&nayutaForecast(battle,tick)?.impact===tick&&teamOf(side)==="player";
@@ -7846,7 +7852,7 @@ function advanceGrid(battle, tick) {
   battle.grid.mageStanceCutins=[];
   for(const side of sides){
    const a=actions[side],kind=a?.commandId;
-   if(!isMagneticAction(kind)||!allowsCommand(actorName(side),kind)||a.status!=="pending"||a.impact!==tick)continue;
+   if(!isMagneticAction(kind)||!allowsCommand(actorName(side),kind,battle,side)||a.status!=="pending"||a.impact!==tick)continue;
    const label=kind==="repel"?"磁力排斥":"磁力引き寄せ",target=a.targetSide;
    if(emergencyDodging(actions[target],tick)){reportGrid(battle,`バリア開放で${label}を回避！`);continue;}
    if(!markedTargets(battle,side).includes(target)){reportGrid(battle,`${label}：対象を失った。`);continue;}

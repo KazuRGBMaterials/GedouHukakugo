@@ -5,7 +5,7 @@ import {createRainFieldShot} from '../v1.6.53/rain-field-shot.js?v=2';
 import {createNayutaFieldFox} from './nayuta-field-fox-current.js?v=1';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from '../v1.6.52/mage-field-fan.js?v=1';
 import {makeRozaLanding,hitRozaLanding,drawRozaLanding,ROZA_DIVE} from './roza-field-dive-current.js?v=1';
-import {FieldCombat,attackPacket,stepEnemyFire} from './field-combat-current.js?v=1';
+import {FieldCombat,attackPacket,stepEnemyFire} from './field-combat-current.js?v=versusvariants0101';
 const faces=['E','SE','S','SW','W','NW','N','NE'];
 export function sharedSkills(f,{visualOnly=false}={}){
  const world={width:f.width||680,height:f.height||400,obstacles:(f.walls||[]).map(([x,y,w,h])=>({x,y,w,h,solid:true}))};
@@ -41,7 +41,7 @@ export function sharedSkills(f,{visualOnly=false}={}){
  }
  function combatFor(id){
   const p=f.p[id];let c=incoming.get(id);
-  if(!c){c=new FieldCombat(hp=>{f.p[id].hp=hp;});c.enabled=true;incoming.set(id,c);}
+  if(!c){c=new FieldCombat(hp=>{f.p[id].hp=hp;},p.maxHp,{damageScale:e=>{const src=f.p[e.source];const strength=globalThis.GedouMageProgression?.strength(src?.character,src?.variant,src?.powerMode==='story')||1;return strength!==1?strength:src?.attackMultiplier||1;}});c.enabled=true;incoming.set(id,c);}
   c.hp=p.hp;c.maxHp=p.maxHp;c.fieldBarrier=p.barrier;return c;
  }
  function applyKnockback(id,dt){if(visualOnly)return false;const p=f.p[id],c=incoming.get(id);if(!p||!c?.knockback)return false;

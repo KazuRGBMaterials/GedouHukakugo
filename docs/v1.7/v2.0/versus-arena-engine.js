@@ -1,7 +1,8 @@
 import './field-profile.js?v=2';
-import {sharedSkills} from './versus-story-skills.js?v=5';
+import './mage-progression.js?v=versusvariants0101';
+import {sharedSkills} from './versus-story-skills.js?v=versusvariants0101';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
-const PROFILE=globalThis.GedouFieldProfile;
+const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
 const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land'};
 function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
@@ -22,7 +23,7 @@ export function makeField(roster,rule,arena=null){
  const p={},teams=[0,0],spawn=arena?.spawn||{};
  for(const [id,s] of Object.entries(roster)){
   const group=id.startsWith('enemy')?1:0,n=teams[group]++;
-  p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,barrier:createBarrier(),air:0,wait:0,flash:0};
+  p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,variant:variants.validVariant(s.character,s.variant),powerMode:s.powerMode==='story'?'story':null,attackMultiplier:Math.max(.1,Math.min(100,Number(s.power?.attackMultiplier)||1)),barrier:createBarrier(),air:0,wait:0,flash:0};
  }
  const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];f.audioSerial=0;f.audioEvents=[];localSkills.set(f,sharedSkills(f));return f;
 }
@@ -86,6 +87,7 @@ function effect(f,p,kind,d,range){f.effects.push({x:p.x,y:p.y,kind,d,range,life:
 function cast(f,side,{kind,d}){
  const p=f.p[side],name=p.character;
  if(!ACTIONS.includes(kind)||!Number.isInteger(d)||d<0||d>7)return false;
+ if(!variants.fieldAllows(name,p.variant,kind.replace(/^(fan|fire)[1-4]$/,'$1')))return false;
  let held=0;if(/^(fan|fire)[1-4]$/.test(kind)){held=PROFILE.fireChargeMax*Number(kind.slice(-1))/4;kind=kind.slice(0,-1);}
  if(kind==='barrier'){return name==='レイン'&&p.hp>0&&activateBarrier(p.barrier);}
  if(kind==='jump'){if(p.air||p.rush)return false;p.air=Math.ceil(PROFILE.jumpSeconds/dt);return true;}

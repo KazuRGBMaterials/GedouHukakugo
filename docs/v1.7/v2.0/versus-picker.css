@@ -41,3 +41,6 @@
 /* The existing button remains reachable even after scrolling a long roster. */
 #setup{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 #setup #launch{position:fixed;z-index:10;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(580px,calc(100% - 32px));box-shadow:0 3px 18px #000b}
+
+/* Variant subbutton stays inside the compact preview, with clear exclusive selection. */
+.vp-suboptions{display:grid;gap:6px;margin-top:8px}.vp-suboptions[hidden],.vp-variant-list[hidden],.vp-power-label[hidden],.vp-power-note[hidden],.vp-variant-toggle[hidden]{display:none!important}.vp-variant-toggle,.vp-variant-choice{min-height:40px;padding:5px 8px;font-size:12px;white-space:normal}.vp-variant-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.vp-variant-choice[aria-pressed=true]{border-color:#ffd597;background:#60482f;color:#fff1d2}.vp-power-label{display:grid;gap:3px;font-size:12px}.vp-power-select{min-height:38px;width:100%;font-size:12px}.vp-power-note{color:#bbc9d7;font-size:11px;line-height:1.4}.vp-seat-variant{font-size:10px;color:#e4bc83}.vp-preview .vp-current{overflow-wrap:anywhere}

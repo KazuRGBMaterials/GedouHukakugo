@@ -1,9 +1,9 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=6';
-import {ActionButtons} from './common-field-actions.js?v=multidevice1230';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=versusvariants0101';
+import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
-const PROFILE=globalThis.GedouFieldProfile;
+const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
  const state=new ActionState(),joy=new JoystickInput(id('joystick'),id('joystick-knob'),on=>state.setDashSource('touch',on)),keys=new KeyboardInput(window,on=>state.setDashSource('keys',on));
@@ -13,9 +13,10 @@ export function makeFieldControls({root,send,player}){
  const avatar=()=>{const row=player(),d=direction();p.facing=Math.hypot(d.x,d.y)>.025?facing(d.x,d.y):row?.face||'S';p.x=row?.x||0;p.y=row?.y||0;return p;};
  const chosen=()=>player()?.character;
  const enabled=()=>active&&!!player()?.hp;
+ const allowed=kind=>variants.fieldAllows(chosen(),player()?.variant,kind.replace(/^(fan|fire)[1-4]$/,'$1'));
  const airborne=()=>localAirUntil>performance.now()||!!player()?.air;
  const enqueue=(kind,face=avatar().facing)=>{
-  if(!enabled())return false;
+  if(!enabled()||!allowed(kind))return false;
   const dir=FACES.indexOf(face),action=ACTIONS.indexOf(kind);
   if(dir<0||action<0)return false;
   send({kind:'reserve',command:'quick',x:action,y:dir,target:''},true);
@@ -27,11 +28,11 @@ export function makeFieldControls({root,send,player}){
  const makeCharge=player=>({facing:player.facing,angle:FACES.indexOf(player.facing)*Math.PI/4,start:performance.now(),get elapsed(){return (performance.now()-this.start)/1000;}});
  const skills={
   fireCharge:null,laserCharge:null,laserChargeMinSeconds:1.5,
-  beginFireCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
+  beginFireCharge(player){if(!enabled()||!allowed(chosen()==='メイジ'?'fan':'fire')||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
   adjustFireAim(delta){const q=this.fireCharge;if(q){q.angle+=delta;q.facing=degrees(q.angle);}},
   releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;const level=Math.min(4,Math.max(0,Math.round((q?.elapsed||0)/PROFILE.fireChargeMax*4)));return q&&enqueue(chosen()==='メイジ'?(level?'fan'+level:'fan'):(level?'fire'+level:'fire'),q.facing);},
   cancelFireCharge(){this.fireCharge=null;},
-  beginLaserCharge(player){if(!enabled()||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
+  beginLaserCharge(player){if(!enabled()||!allowed('beam')||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
   cancelLaserCharge(){this.laserCharge=null;},
   get aerialSlash(){return chosen()==='ロザ'&&airborne()?{roza:true}:null;},
   cast(index,player){const kind=index===1?(chosen()==='ロザ'&&airborne()?'dive':'slash'):index===2?'beam':'rush';
@@ -41,6 +42,9 @@ export function makeFieldControls({root,send,player}){
  const api={
   __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
   __gedouMageFanName:()=>chosen()==='メイジ'?'灼紅砲':null,
+  __gedouFieldMeleeOnly:()=>chosen()==='メイジ'&&player()?.variant==='early',
+  __gedouFieldSkillAvailable:index=>allowed(['fan','punch','beam','rush'][index]),
+  __gedouFieldSkillName:index=>variants.fieldName(chosen(),player()?.variant,['fan','punch','beam','rush'][index]),
   __gedouRozaAirName:()=>chosen()==='ロザ'&&airborne()?'落月斬':null,
   __gedouRainShotActive:()=>chosen()==='レイン',
   __gedouRainFieldShot:()=>enqueue('shot'),
@@ -76,7 +80,7 @@ export function makeFieldControls({root,send,player}){
   frame=requestAnimationFrame(update);
  }
  frame=requestAnimationFrame(update);
- return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen(),bp=name==='レイン'?barrierLabel(player()?.barrier):'';if(name!==roundName){roundName=name;actions.cancelGestures();state.reset();actions.updateHud();}else if(bp!==lastBarrier)actions.updateHud();lastBarrier=bp;},
+ return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen(),identity=name+'|'+(player()?.variant||''),bp=name==='レイン'?barrierLabel(player()?.barrier):'';if(identity!==roundName){roundName=identity;actions.cancelGestures();state.reset();actions.updateHud();}else if(bp!==lastBarrier)actions.updateHud();lastBarrier=bp;},
   clear(){active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
    window.removeEventListener('blur',blur);ui.menu.hidden=true;}
  };

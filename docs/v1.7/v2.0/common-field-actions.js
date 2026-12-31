@@ -115,6 +115,7 @@ export class ActionButtons {
         }
         const meleeOnly=!!this.win.__gedouFieldMeleeOnly?.();
         const index=meleeOnly?1:this.state.skillIndex(slot);
+        if(this.win.__gedouFieldSkillAvailable?.(index)===false)return false;
         // Slot 1's Rain action commits on button-down, never after a charge or queued gesture.
         if(index===0&&this.win.__gedouRainShotActive?.()){if(this.win.__gedouRainFieldShot(this.getPlayer()))this.notify(slot+'：速射');return false;}
         if(index===3&&this.win.__gedouRainBarrierActive?.()){const ok=this.win.__gedouRainFieldBarrier?.();this.notify(ok?'バリア：BP20付与':(this.win.__gedouRainBarrierLabel?.()||'バリア再使用待ち'));return false;}
@@ -286,10 +287,12 @@ export class ActionButtons {
         const rainGuide=this.doc.getElementById('field-rain-shot-guide');if(rainGuide)rainGuide.hidden=!rainShot;
         const instructions=this.doc.getElementById('field-skill-one-key-guide');if(instructions)instructions.textContent=rainShot?'は割り当てたAまたはSキーを押した瞬間に発射。':'はAまたはSキーを押し続け、離すと発射。チャージ中は上下矢印で角度調整。';
         names[1]=melee?'格闘':(this.win.__gedouRozaAirName?.()||names[1]);
+        for(let i=0;i<4;i++){names[i]=this.win.__gedouFieldSkillName?.(i)||names[i];if(this.win.__gedouFieldSkillAvailable?.(i)===false)names[i]+='（未習得）';}
         const y=this.state.skillIndex('Y'),x=this.state.skillIndex('X');
         this.ui.hud.textContent='SKILL '+(y+1)+' · Y '+names[y]+' / X '+names[x]+(rainShot&&this.win.__gedouRainBarrierLabel?(' ｜ '+this.win.__gedouRainBarrierLabel()):'');
         for(const slot of ['Y','X']){
             const b=this.required('btn-'+slot.toLowerCase());
+            b.disabled=this.win.__gedouFieldSkillAvailable?.(this.state.skillIndex(slot))===false;
             b.querySelector('small').textContent=names[this.state.skillIndex(slot)];
             b.setAttribute('aria-label',slot+'：'+names[this.state.skillIndex(slot)]);
         }
@@ -313,7 +316,7 @@ export class ActionButtons {
     switchSkill(slot) {
         if(this.win.__gedouFieldSkillsSealed?.()||this.win.__gedouFieldMeleeOnly?.())return;
         if(this.win.__gedouNayutaFoxInput?.active()){this.notify('那由多：X 周囲 / Y 直線・誘導');return;}
-        this.state.changeSlot(slot,1);this.updateHud();
+        for(let i=0;i<4;i++){this.state.changeSlot(slot,1);if(this.win.__gedouFieldSkillAvailable?.(this.state.skillIndex(slot))!==false)break;}this.updateHud();
         this.notify(slot+' スキル切替');
     }
     toggleMenu(set) {
