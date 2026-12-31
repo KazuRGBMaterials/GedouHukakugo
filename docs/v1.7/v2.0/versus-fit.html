@@ -5,7 +5,7 @@
 #local-stage-box{border:1px solid #546272;border-radius:9px;padding:10px;margin:10px 0}.arena-row{display:flex;gap:6px;flex-wrap:wrap}.arena-row button{flex:1;min-width:80px;font-size:.86rem}.arena-row label{flex:1;min-width:100px;margin:4px 0}.arena-row input{width:100%}#arena-grid{display:grid;gap:2px;margin:6px 0}#arena-grid button{min-height:19px;padding:0;border-radius:2px;aspect-ratio:1;background:#405c56;font-size:10px}#arena-grid button[data-wall=true]{background:#828a98;color:#17212e}#arena-message{min-height:1rem;color:#f4d098;font-size:.85rem}#arena-label,#growth-state{font-size:.8rem;overflow-wrap:anywhere}#arena-editor{margin:8px 0;border-top:1px solid #586877;padding-top:8px}#growth-box summary{cursor:pointer;padding:8px 0}
 </style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><script src="../v2.0/koro-scene-art.js?v=1"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
-<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.0/versus-picker.css?v=2"><script src="../v2.0/portrait-studio.js?v=bun1224"></script><script src="../v2.0/character-layer-model.js?v=1"></script><script src="../v2.0/battle-deps.js?v=rushclean1226"></script><link rel="stylesheet" href="../v2.0/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.0/game-viewport-lock.js?v=3"></script><script defer src="../v2.0/device-input.js?v=devmenu1231"></script></head><body>
+<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.0/versus-picker.css?v=2"><script src="../v2.0/portrait-studio.js?v=bun1224"></script><script src="../v2.0/character-layer-model.js?v=1"></script><script src="../v2.0/battle-deps.js?v=rushclean1226"></script><script src="./author-music.js"></script><script src="../v2.0/festival-story-music.js?v=hundredmusic1227"></script><link rel="stylesheet" href="../v2.0/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.0/game-viewport-lock.js?v=3"></script><script defer src="../v2.0/device-input.js?v=devmenu1231"></script></head><body>
 <main id="setup"><a href="../v2.0/two-part-index.html">‹ 正式トップへ</a><h1>自由対戦・キャラクター選択</h1><button type="button" id="select-audio" aria-pressed="true">音 ON</button><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
@@ -47,7 +47,7 @@
 <script src="../v2.0/two-part-gate.js?v=rev39hilda1227"></script><script type="module">
 import {makeSelectAudio} from "../v2.0/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.0/versus-field-audio.js?v=versusmusic1231";
-import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor} from "../v2.0/versus-music.js?v=1";
+import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.0/versus-music.js?v=alltracks0101";
 import {localArena,expFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=1";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.0/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
@@ -121,13 +121,13 @@ let generation=0,match=null,teamKey='',localField=null,localTicker=0;
 $('local-stage').onchange=()=>{$('arena-options').hidden=$('local-stage').value!=='field';if(!$('arena-options').hidden)refreshArena();};
 function stopLocalField(){fieldAudio.stop();clearInterval(localTicker);localTicker=0;localField=null;fieldView?.clear();fieldView=null;fieldControl?.clear();fieldControl=null;}
 function selectLocalSide(next){if(!localField)return;localField.active=next;localField.input={actions:[]};for(const [id,row] of Object.entries(localField.roster))row.uid=id===next?'offline':null;fieldControl?.reset();fieldControl?.sync();}
-function startLocalField(rule,roster,ids,humans,musicTrack){
+function startLocalField(rule,roster,ids,humans,musicTrack,track){
  selectAudio.stop();
  let arena;try{arena=localArena(ids)}catch(e){$('arena-message').textContent=e.message;return;}
  stopLocalField();generation++;window.shakudo=null;
  const rows=Object.fromEntries(ids.map((id,i)=>[id,{character:roster[id],hp:clampVersusHP(localHP[id]),label:(i+1)+'P',uid:id===humans[0]?'offline':null,exp:expFor(roster[id])}]));
  const field=makeField(rows,rule,arena);
- const state=localField={round:generation,rule,roster:rows,field,active:humans[0],humans,input:{actions:[]},musicTrack};fieldAudio.begin(arena.scene?.name||arena.label,'local-'+generation,musicFor(musicTrack));
+ const state=localField={round:generation,rule,roster:rows,field,active:humans[0],humans,input:{actions:[]},musicTrack};fieldAudio.begin(arena.scene?.name||arena.label,'local-'+generation,track);
  $('setup').hidden=true;$('play').hidden=false;$('frame').hidden=true;$('net-field').hidden=false;$('swap').hidden=humans.length<2;$('swap').disabled=humans.length<2;
  $('again').hidden=false;$('back').textContent='キャラ選択';$('net-pause').hidden=true;$('net-play-leave').hidden=true;showTeamButton(false);
  $('field-character-box').hidden=true;$('field-controls').hidden=false;
@@ -141,15 +141,15 @@ function startLocalField(rule,roster,ids,humans,musicTrack){
  update();localTicker=setInterval(()=>{if(localField!==state||document.hidden)return;if(field.phase==='running'){if(!field.p[state.active]?.hp){const next=humans.find(id=>field.p[id]?.hp);if(next)selectLocalSide(next);}advanceField(field,rows,{[state.active]:state.input});}update();if(field.phase==='finished'){clearInterval(localTicker);localTicker=0;}},100);
 }
 
-function start(){
+async function start(){
  if($('mode').value==='network'){prepareNetwork();return;}
  stopLocalField();$('network-room').hidden=true;$('frame').hidden=false;$('net-field').hidden=true;
  const g=++generation,{rule,a,b}=selection(),ids=[...a,...b],local=$('mode').value==='local';
  const roster=Object.fromEntries(ids.map(id=>[id,resolveRandom($('fighter-'+id).value)]));
- const humans=local?ids:rule==='team'?a:['player'],musicTrack=resolveVersusMusic(localMusic,roster,rule,ids);match={rule,roster,ids,humans,musicTrack};if($('local-stage').value==='field'){startLocalField(rule,roster,ids,humans,musicTrack);return;}
+ const humans=local?ids:rule==='team'?a:['player'],musicTrack=resolveVersusMusic(localMusic,roster,rule,ids);match={rule,roster,ids,humans,musicTrack};fieldAudio.arm();const track=await musicFor(musicTrack);if(g!==generation)return;if($('local-stage').value==='field'){startLocalField(rule,roster,ids,humans,musicTrack,track);return;}
  selectAudio.stop();$('setup').hidden=true;$('play').hidden=false;showTeamButton(rule==='team');$('swap').hidden=humans.length<2;$('swap').disabled=true;$('status').textContent='読込中…';
  let ready=false;const watch=setTimeout(()=>{if(!ready&&g===generation)bridge.fail('戦闘画面の読み込み時間超過');},15000);
- const track=musicFor(musicTrack);const bridge={freeVersus:true,localVersus:local,versusHP:Object.fromEntries(ids.map(id=>[id,clampVersusHP(localHP[id])])),versusBgmURL:track.url,versusBgmLabel:track.label,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
+ const bridge={freeVersus:true,localVersus:local,versusHP:Object.fromEntries(ids.map(id=>[id,clampVersusHP(localHP[id])])),versusBgmURL:track.url,versusBgmLabel:track.label,versusMode:rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:'player',
  hint(message,finished){if(g!==generation)return;ready=true;clearTimeout(watch);const done=!!finished;
  $('status').textContent=done?(bridge.outcome==='相打ち'?'引き分け':rule==='ffa'?(bridge.winner?(ids.indexOf(bridge.winner)+1)+'P '+roster[bridge.winner]+' 優勝':'引き分け'):bridge.outcome==='勝利'?(rule==='team'?'Aチーム 勝利':'1P 勝利'):bridge.outcome==='敗北'?(rule==='team'?'Bチーム 勝利':'2P 勝利'):message):message;
  $('swap').disabled=done||!bridge.canSwitch;if(!done)$('status').textContent+=bridge.activeSide?' ｜ 操作：'+roster[bridge.activeSide]:' ｜ CPU操作中';
@@ -236,7 +236,7 @@ function renderLobby(s){
  const {a,b,slots}=sides;
  setNetSelect($('net-rule'),[['duel','1対1'],['team','チーム戦'],['ffa','バトルロイヤル']],s.rule,v=>sendNetwork(envelope(20,rules.indexOf(v))));
  setNetSelect($('net-bgm-mode'),versusMusicModes,validMusicMode(s.musicMode),v=>sendNetwork(envelope(15,versusMusicModes.findIndex(([id])=>id===v))));
- setNetSelect($('net-bgm-track'),trackOptions,validMusicTrack(s.musicChoice),v=>sendNetwork(envelope(14,versusTracks.findIndex(t=>t.id===v))));
+ setNetSelect($('net-bgm-track'),trackOptions,validMusicTrack(s.musicChoice),v=>{const packet=musicTrackPacket(v);if(packet)sendNetwork(envelope(14,packet.y,packet.target));});
  $('net-bgm-manual').hidden=validMusicMode(s.musicMode)!=='manual';
  setNetSelect($('net-stage'),[['grid','マス目戦（ベルトライン）'],...campaignChoices.map((m,i)=>['field-'+i,'本編フィールド｜'+m.label]),['field','従来の簡易フィールド']],s.stage==='field'&&Number.isInteger(s.arena)?'field-'+s.arena:s.stage,v=>sendNetwork(envelope(24,v==='grid'?0:v==='field'?1:2+Number(v.slice(6)))));
  for(const [id,options,value,op] of [['net-a',[1,2,3,4],s.a,21],['net-b',[1,2,3,4],s.b,22],['net-total',[3,4,5,6,7,8],s.total,23]])
@@ -320,12 +320,13 @@ function lobbyBackUI(state){
  $('back').textContent='同じ部屋のロビーへ';
  $('back').title=$('back').disabled?'対戦中はホストがロビーへ戻せます':'部屋を維持したまま、全員で戦場を選び直す';
 }
-function mountNetwork(state,host){
+async function mountNetwork(state,host){
  cancelFrameWait?.();const token=matchKey(state.round,'grid');viewKey=token;
  const g=++generation,ids=Object.keys(state.roster),a=A.filter(id=>ids.includes(id)),b=B.filter(id=>ids.includes(id)),roster=Object.fromEntries(ids.map(id=>[id,state.roster[id].character]));
  const side=rosterSide(state,own()),humans=ids.filter(id=>state.roster[id].uid);
  netPort=null;$('net-field').hidden=true;$('frame').hidden=false;
  selectAudio.stop();$('setup').hidden=true;$('play').hidden=false;$('swap').hidden=true;$('again').hidden=true;showTeamButton(state.rule==='team');lobbyBackUI(state);$('status').textContent='通信戦闘を読み込み中…';
+ const track=await musicFor(state.musicTrack||'normal');if(g!==generation)throw new DOMException('以前の戦闘の読み込みを中止','AbortError');
  return new Promise((resolve,reject)=>{
   let ready=false;
   const done=(error,port)=>{if(ready)return;ready=true;clearTimeout(timeout);if(cancelFrameWait===cancel)cancelFrameWait=null;
@@ -333,7 +334,7 @@ function mountNetwork(state,host){
   const cancel=()=>done(new DOMException('以前の戦闘の読み込みを中止','AbortError'));
   const timeout=setTimeout(()=>done(Error('戦闘画面の読み込み時間超過')),20000);
   cancelFrameWait=cancel;
-  const track=musicFor(state.musicTrack||'normal');const bridge={freeVersus:true,networkVersus:true,versusBgmURL:track.url,versusBgmLabel:track.label,networkView:token,networkSide:side,networkHost:host,localVersus:false,versusMode:state.rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:side,
+  const bridge={freeVersus:true,networkVersus:true,versusBgmURL:track.url,versusBgmLabel:track.label,networkView:token,networkSide:side,networkHost:host,localVersus:false,versusMode:state.rule,versusRoster:roster,versusHumans:humans,c:0,event:[roster[b[0]],100,a.map(id=>roster[id]).join(','),b.length,'versus',1],giftAvailable:false,activeSide:side,
    hint(message){if(g!==generation)return;const result=latest?.battle&&resultText(latest);$('status').textContent=result||(latest?.hostAway?'ホスト一時離脱中・復帰待ち':latest?.paused?'一時停止中':null)||((side?'操作：'+roster[side]:'観戦')+' ｜ '+message);},
    networkReady(port){if(g!==generation||ready)return;netPort=port;done(null,port);},
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
@@ -391,7 +392,7 @@ const engine={
    }else message='操作できるのは自分の枠か、担当者のいない味方枠です';
   }else if(input.kind==='shift'&&[14,15].includes(input.x)&&state.phase==='lobby'&&!preparing){
    if(input.x===15&&versusMusicModes[input.y]){state.settings.musicMode=versusMusicModes[input.y][0];accepted=true;}
-   else if(input.x===14&&versusTracks[input.y]){state.settings.musicChoice=versusTracks[input.y].id;accepted=true;}
+   else if(input.x===14){const track=trackFromPacket(input.y,input.target);if(track){state.settings.musicChoice=track;accepted=true;}}
    message=accepted?'戦闘BGM設定を同期しました':'BGM設定が不正です';
   }else if(isLobbyInput(input)&&state.phase==='lobby'&&!preparing){
    const enough=Math.min(8,Object.keys(rows).length);
@@ -453,7 +454,7 @@ function fieldDisplay(state){
  if(!fieldView){
   viewKey=matchKey(state.round,'field');
   selectAudio.stop();$('frame').hidden=true;$('net-field').hidden=false;$('setup').hidden=true;$('play').hidden=false;$('swap').hidden=$('again').hidden=true;
-  const choice=campaignChoices[state.settings?.arena];fieldAudio.begin(choice?.label||'荒野・追跡を振り切れ',viewKey,musicFor(state.musicTrack||'normal'));fieldView=makeFieldView($('duel-canvas'),own(),activeSeat,choice?campaignScene(choice):null);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
+  const choice=campaignChoices[state.settings?.arena];const audioKey=viewKey;void musicFor(state.musicTrack||'normal').then(track=>{if(viewKey===audioKey&&fieldView){fieldAudio.begin(choice?.label||'荒野・追跡を振り切れ',audioKey,track);if(latest?.field)fieldAudio.sync(latest.field,{paused:!!latest.paused||!!latest.hostAway||document.hidden,active:activeSeat(latest,own())});}});fieldView=makeFieldView($('duel-canvas'),own(),activeSeat,choice?campaignScene(choice):null);showTeamButton(state.rule==='team');$('field-character').dataset.key='';
   fieldControl=makeFieldControls({root:$('net-field'),send:queueField,player:()=>latest?.phase==='running'&&!latest.paused&&!latest.hostAway&&!document.hidden?latest?.field?.p?.[activeSeat(latest,own())]:null});
  }
  const side=activeSeat(state,own()), p=state.field.p[side],mine=rosterSide(state,own());
