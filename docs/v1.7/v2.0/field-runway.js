@@ -1,6 +1,6 @@
 // Shared rendering and layout for the road seen in chapter 2 and revisited for the final launch.
 // The first encounter is an ordinary field. Only the final encounter can accelerate and launch.
-export const STORY_RUNWAY=Object.freeze({height:448,width:1408,tile:256,shoulder:64,edge:1088,spawnX:160,spawnY:224});
+export const STORY_RUNWAY=Object.freeze({height:448,width:1408,tile:256,shoulder:64,edge:1088,farEdge:1340,spawnX:160,spawnY:224});
 const box=(type,x,y,w,h)=>({type,x,y,w,h,solid:true});
 export function prepareRunwayApproach(scene){
  if(scene.name!=='シェルター外縁'||scene.userTiles||scene.targets.length!==2)return scene;
@@ -8,7 +8,7 @@ export function prepareRunwayApproach(scene){
  const obstacles=[box('chasm',r.edge,0,r.width-r.edge,r.height),box('wall',0,0,r.edge,r.shoulder),box('wall',0,r.height-r.shoulder,r.edge,r.shoulder)];
  return {...scene,width:r.width,height:r.height,spawn:{x:r.spawnX,y:r.spawnY},route:targets.map(t=>[t.x,t.y]),targets,
   objects:obstacles,paths:[{x:64,y:128,w:r.edge-64,h:r.height-256}],enemies:[],
-  world:{...scene.world,width:r.width,height:r.height,obstacles},runwayApproach:true};
+  world:{...scene.world,width:r.width,height:r.height,obstacles,fissure:{edge:r.edge,farEdge:r.farEdge}},runwayApproach:true};
 }
 export function paintRunwayTile(g,h=STORY_RUNWAY.height){
  const w=STORY_RUNWAY.tile,y=h/2;
@@ -50,8 +50,8 @@ function drawRunwayApproach(c,scene){
   for(let i=0;i<90;i++){const x=left+rnd()*(right-left),yy=rnd()*h;c.fillStyle=i%2?'#28222a55':'#b39a7955';c.fillRect(x,yy,1+rnd()*4,1+rnd()*3);}
   c.restore();
  };
- drawMesa(edge+82,edge+206,true);
- drawMesa(edge+252,scene.width+5,false);
+ // A single distant bank: no stepping-stone islands in the abyss.
+ drawMesa(STORY_RUNWAY.farEdge,scene.width+5,false);
  // A distant almost imperceptible point, not a destination marker.
  c.save();const gl=c.createRadialGradient(scene.width-8,h/2,0,scene.width-8,h/2,13);gl.addColorStop(0,'#bcd9ffb3');gl.addColorStop(1,'#bcd9ff00');c.fillStyle=gl;c.fillRect(scene.width-22,h/2-14,25,28);c.restore();
  c.beginPath();c.moveTo(edge,0);
@@ -60,6 +60,8 @@ function drawRunwayApproach(c,scene){
  for(let y=76;y<h-64;y+=32){
   c.fillStyle='#252a39';c.fillRect(edge+12,y,24+(y*13%31),4);
  }
+ // Broken-road edge markings, only on the safe bank.
+ c.save();c.fillStyle='#e1c082';for(let y=72;y<h-70;y+=18)c.fillRect(edge-20,y,3,8);c.font='bold 10px system-ui';c.textAlign='right';c.fillText('危険・深い亀裂',edge-25,80);c.restore();
  // Dandelions are shown only here, beside Rain, growing through cracks in the old pavement.
  for(const [x,y,k] of [[654,336,.43],[682,345,.49],[721,330,.54],[750,355,.45],[779,335,.40]]){
   c.save();c.translate(x,y);c.scale(k,k);

@@ -37,6 +37,17 @@ export class FieldEnemies{
    e.combat.enable();return e;
   });
  }
+ // Alarm waves reuse the existing enemy constructor/combat/callbacks. The
+ // baseline spawns stay untouched for normal retries and network rooms.
+ spawnReinforcements(rows){
+  if(!this.active||!Array.isArray(rows))return 0;
+  const accepted=rows.slice(0,2).filter(e=>e&&e.alarmSpawn===true&&typeof e.id==="string"&&!this.enemies.some(b=>b.id===e.id)&&Number.isFinite(e.x)&&Number.isFinite(e.y)&&e.hp>0);
+  if(!accepted.length||this.enemies.filter(e=>e.alarmSpawn&&e.hp>0).length>=4)return 0;
+  const room=Math.max(0,4-this.enemies.filter(e=>e.alarmSpawn&&e.hp>0).length),next=accepted.slice(0,room);
+  const wave=new FieldEnemies({spawns:next,bounds:this.bounds,onHit:this.onHit,onDefeat:this.onDefeat,sendAttack:this.sendAttack});
+  for(const e of wave.enemies){e.aggro=true;e.cooldown=.55;this.enemies.push(e);}
+  return wave.enemies.length;
+ }
  // Restore the last committed encounter, not a fresh spawn. Missing IDs stay defeated.
  restore(rows){
   if(!Array.isArray(rows))return false;
@@ -81,7 +92,7 @@ export class FieldEnemies{
   for(const fire of this.fires){if(fire.life<=0)continue;const hit=stepEnemyFire(fire,dt,world,this.enemies.filter(e=>!e.dormant&&!e.noiseForm));if(hit)hit.combat.damage(fire,hit);}
   this.fires=this.fires.filter(e=>e.life>0);
   for(const e of this.enemies){
-   if(e.hp<=0)continue;
+   if(e.hp<=0||e.safeZoneFrozen)continue;
    if(e.dormant){
     if(!alive.some(p=>p.y<=e.spawnTriggerY))continue;
     e.dormant=false;e.noiseForm=false;e.phaseTimer=5+(e.y%5)*.45;e.aggro=true;e.cooldown=.65;e.combat.flash=.18;
