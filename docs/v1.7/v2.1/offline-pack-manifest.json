@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-6bc39295-koro-name-recall0102",
+  "id": "v21-dd869013-koro-bark0102",
   "timelineRev": 95,
-  "source": "6bc39295227a26e3247cc3598b644724685af068",
+  "source": "dd8690137a4c09b9aed75a528c1d60cf38a94816",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5311,8 +5311,8 @@
     },
     {
       "path": "v1.7/v2.1/koro-scene-art.js",
-      "size": 832,
-      "sha": "ccb76aad416b1446e21266dd63d8205380923d5a"
+      "size": 1277,
+      "sha": "c254f5dd48e7a16e5c691d9c3b1af2c3bfb06c19"
     },
     {
       "path": "v1.7/v2.1/kunlun-hideout-field.js",
@@ -7231,8 +7231,8 @@
     },
     {
       "path": "v1.7/v2.1/story-sound-effects.js",
-      "size": 7359,
-      "sha": "9f308ee11d18c03ed3a34a1d23699e33d9d41b43"
+      "size": 8253,
+      "sha": "5793bf7259948a3a9b10240ecae461b7cfe3858e"
     },
     {
       "path": "v1.7/v2.1/title-maintenance.js",
@@ -7241,8 +7241,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "a6538b2202ca327fcab3d8e53cd5c89affa4853f",
-      "size": 760976
+      "sha": "bcf4522ba2f5246581c1b0aa58629af8b0405665",
+      "size": 762663
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7256,13 +7256,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "3fe242d1dc17a9877fe36d2185b939abbc1de0fe",
-      "size": 18225
+      "sha": "2ef3a9826090a4ca74265c67028066da53c08ae7",
+      "size": 18218
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "fdfa9e91b9a460cf54cb661948b5bc80bb3578ff",
-      "size": 31373
+      "sha": "5b2181d6171b8619f88f062fa563262469dc6a4d",
+      "size": 31376
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
