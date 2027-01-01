@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-5866913f-burn-ear-red0102",
+  "id": "v21-0b09f405-hilda-canon0102",
   "timelineRev": 96,
-  "source": "5866913f9c6246438742dd55c3b0ef0ddf3fb464",
+  "source": "0b09f40572228e790d966d8634851374ac827535",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4680,14 +4680,14 @@
       "size": 2011262
     },
     {
-      "path": "v1.7/v2.1/06_saredo_sora_no_fukasa.mp3",
-      "sha": "458809fcc1ef7404a0bb916bc2a9407833ccbf54",
-      "size": 2277711
-    },
-    {
       "path": "v1.7/v2.1/06_saredo_sora_no_fukasa_battle_v03.mp3",
       "sha": "849d68f660a62f813283605488ea92270cc945f9",
       "size": 2226929
+    },
+    {
+      "path": "v1.7/v2.1/06_saredo_sora_no_fukasa.mp3",
+      "sha": "458809fcc1ef7404a0bb916bc2a9407833ccbf54",
+      "size": 2277711
     },
     {
       "path": "v1.7/v2.1/algenon-finale-theme-long.mp3",
@@ -5255,14 +5255,14 @@
       "sha": "38d9d6dd2aa50043e7b029cc3bf5710050619c03"
     },
     {
-      "path": "v1.7/v2.1/humming-fm-theme.mp3",
-      "sha": "c203dcfcb7deb07138ab507d42add65a17c6063a",
-      "size": 596147
-    },
-    {
       "path": "v1.7/v2.1/humming_melody.mp3",
       "sha": "7328c880bf18259b97dd472b6a25b44b96675737",
       "size": 739432
+    },
+    {
+      "path": "v1.7/v2.1/humming-fm-theme.mp3",
+      "sha": "c203dcfcb7deb07138ab507d42add65a17c6063a",
+      "size": 596147
     },
     {
       "path": "v1.7/v2.1/hundred-run.js",
@@ -5995,9 +5995,9 @@
       "sha": "ca5e938b55b4e55b085b757154de2401f6feb3f8"
     },
     {
-      "path": "v1.7/v2.1/story-assets/algenon-surrender-extinction-1230.mp4",
-      "size": 3535266,
-      "sha": "008380365eaecaae7ce2a4562daa66b6d0764c35"
+      "path": "v1.7/v2.1/story-assets/algenon-surrender-extinction-hilda-canon-0102.mp4",
+      "size": 4122407,
+      "sha": "fa055410635f9a07eff105c5c663663b77dca870"
     },
     {
       "path": "v1.7/v2.1/story-assets/algenon-twelve-star-ultimate.webp",
@@ -7241,8 +7241,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "d8b3d4d3a1d1bdcf2c946f058ca0e9a3d8c913b6",
-      "size": 767362
+      "sha": "857da4a0fd306180509df10db73e1efcfbebbb38",
+      "size": 767374
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7256,13 +7256,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "0205479cb04003b3bcb8876245b0784fce2f20b6",
-      "size": 18221
+      "sha": "32dd181fffb946e3e14275f8aa1be30bae9b4424",
+      "size": 18220
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "16336b4ec5990e84838d819d9868a20cfcafb922",
-      "size": 31382
+      "sha": "004313ad54bff7710a9473229d648a9150184909",
+      "size": 31381
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
