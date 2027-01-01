@@ -3959,7 +3959,7 @@ function queue(id, destination) {
   queuedBattleCommand();
   audio.unlock();
   const last=battle[controlled].actions.at(-1);
-  const message = id==="grenadeItem"?`${cellName(destination)}へグレネード投擲を予約。★${last.impact+INVENTORY.CATALOG.grenade.delay}枠に爆発。`:destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${id==="climb"?COMMANDS.climb.sc:MOVE.sc}）。` : `${actionTitle(battle,controlled,last)}を予約。`;
+  const message = id==="grenadeItem"?`${cellName(destination)}へグレネード投擲を予約。★${last.impact+INVENTORY.CATALOG.grenade.delay}枠に爆発。`:destination ? `${cellName(destination)}へ${id==="climb"?"跳び乗る":"移動する"}予約（SC ${last.spec?.sc??(id==="climb"?COMMANDS.climb.sc:MOVE.sc)}）。` : `${actionTitle(battle,controlled,last)}を予約。`;
   el("input-status").textContent = battle.ally ? `${fighterName(battle, controlled)} · ${message}` : message;
   if (battle.phase === "planning") {
     audio.setMusic(true);
@@ -5538,7 +5538,7 @@ function makeTrack(actor, tick, side) {
     if (["move","climb"].includes(action.commandId)) {
       const text = action.destination ? `${action.commandId==="climb"?"跳":"→"}${cellName(action.destination)}` : "追跡";
       const node = slot("beat movement-slot", text);
-      node.title = `${time}枠目 ${text} · スタミナ ${action.commandId==="climb"?COMMANDS.climb.sc:MOVE.sc}消費`;
+      node.title = `${time}枠目 ${text} · スタミナ ${action.spec?.sc??(action.commandId==="climb"?COMMANDS.climb.sc:MOVE.sc)}消費`;
       return node;
     }
     if (action.commandId === "wait") {
@@ -9622,7 +9622,7 @@ function bindBattleGrid({
     const notice = imminent&&editing ? (editing.commandId==="jumpSlash"?" · 次の★！対象と着地点をタップで変更可":" · 次の★！対象をタップで変更可")
       : editing && battle.phase === "planning" ? " · ★予約を編集可" : "";
     plan.textContent = battle[controlled].hp
-      ? `${name} ${location}${isHigh(battle.grid,from)?" · 高台":heightTile(battle.grid,from)==="s"?" · 坂道":""}${aiming}${jumpSpot}${fanOriginText}${notice}${battle[controlled].automatic ? " · AUTO" : ` · 移動 SC${MOVE.sc}`}`
+      ? `${name} ${location}${isHigh(battle.grid,from)?" · 高台":heightTile(battle.grid,from)==="s"?" · 坂道":""}${aiming}${jumpSpot}${fanOriginText}${notice}${battle[controlled].automatic ? " · AUTO" : ` · 移動 SC${(bountyCombatSpecs[actorName(controlled)]?characterCommand(actorName(controlled),"move",MOVE,controlled):MOVE).sc}`}`
       : `${name}は戦闘不能。`;
     result.textContent = forgottenCombatText(battle,battle.grid.notice);
     result.dataset.battleTone=perspectiveTone(battle,controlled,battle.grid.noticeTone);
