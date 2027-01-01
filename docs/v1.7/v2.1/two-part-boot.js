@@ -5556,7 +5556,7 @@ const dogArtRoot=new URL('../v1.6.54/',document.currentScript?.src||document.bas
 const dogAtlases=Object.freeze({
  koro:'rescue-koro.webp',
  roza:'sprite-art/active-chibi-roza.webp',
- mage:'sprite-art/active-chibi-mage.webp',
+ mage:'../v2.1/story-assets/mage-proportions-active-0101.webp',
  rain:'../v2.1/rain-bun/field.webp',
  injured:'../v1.6.52/sprite-art/roza-redrawn-actions.webp',
  cyborg:'../v1.6.52/mob-assets/cyborg.webp'
@@ -5585,7 +5585,7 @@ function dogSprite(actor,x,y,t){
  }
  if(actor==='メイジ'){
   const moving=t<2.11,frame=moving?[3*128,2*128,128,128,64,112]:[2*128,128,128,128,64,112];
-  return paintDogActor('mage',x,y,1.02,frame);
+  return paintDogActor('mage',x,y,1.10,frame);
  }
  if(actor==='レイン'){
   const moving=t<2.09,row=moving?1+Math.floor(Math.max(0,t-1.67)/.103)%4:0;
@@ -5768,7 +5768,7 @@ function paintDogAttack(key,index,x,feet,height){
  ctx.drawImage(im,index%4*w,Math.floor(index/4)*h,w,h,x-w*k*.5,feet-base*k,w*k,h*k);ctx.restore();return true;
 }
 function dogRozaShield(frame,x,feet){
- const im=dogAttackSheet('roza-shield'),w=320,h=320,k=.32;
+ const im=dogAttackSheet('roza-shield'),w=320,h=320,k=.28; // Match the head scale of the proportion-corrected Mage.
  if(im.naturalWidth!==w*4||im.naturalHeight!==h)return false;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(im,frame*w,0,w,h,x-w*k/2,feet-306*k,w*k,h*k);ctx.restore();return true;
 }
