@@ -720,7 +720,7 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
    if(portrait)return portrait;
   }
   const adopted=adoptedPortraits.get(who);
-  if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
+  if(useAdoptedPortraits&&adopted){ // The adopted neutral portrait is the fallback; old face crops are reserved for explicit scene selections.
    const portrait=storyFace('adopted-'+adopted+'-1220',352);
    return {...portrait,src:new URL('../v2.0/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
   }
@@ -4945,7 +4945,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=facefit0101')+'&fieldRev=facefit0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=facefit0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=landing0101')+'&fieldRev=landing0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=landing0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4985,7 +4985,7 @@ function openToriiSave(bridge,request){
  playClockTick(true);formalSaveSession=request;
  const close=()=>{if(formalSaveSession===request)formalSaveSession=null;request.onClose?.();};
  const beforeSave=()=>{if(!allowed()||request.prepare()===false)return false;save();const rec=gate.record(localStorage),p=rainRoute?rec.rainProgress:rec.progress;return !!p&&p.slot===state.slot&&p.c===state.c&&p.i===state.i&&p.point===state.point;};
- const ok=request.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:allowed,beforeSave,describe:()=>({...request.describe?.(),chapter:routeDisplay(rainRoute?'rain':'mage',state.c)?.title||data[state.c]?.title||''}),chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='セーブポイント・FILE '+String(index).padStart(2,'0')+' 保存済み';},onClose:close});
+ const ok=request.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:allowed,beforeSave,describe:()=>({...request.describe?.(),chapter:routeDisplay(rainRoute?'rain':'mage',state.c)?.title||data[state.c]?.title||''}),chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='トリイ・FILE '+String(index).padStart(2,'0')+' 保存済み';},onClose:close});
  if(!ok)close();return !!ok;
 }
 function save(){
@@ -5159,13 +5159,13 @@ function faceOf(who){
  const undershirtId=identity==='メイジ'?mageUndershirtPortraitId(data[state.c],state.i,line):'';
  const undershirtFace=undershirtId?window.GedouPortraitStudio?.spec(undershirtId,identity):null;
  const safeRozaPortrait=identity==='ロザ'&&rozaRetortLine()?'roza-comic-1':identity==='ロザ'?({'roza-more-1':'roza-natural-2','roza-comic-1':'roza-natural-2','roza-comic-2':'roza-natural-1','roza-comic-4':'roza-natural-1','roza-festival-1':'roza-natural-1'}[requestedPortrait]||requestedPortrait):requestedPortrait;
- const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===8&&line==='ん？なんか言った？')||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?(window.GedouPortraitStudio?.spec('roza-base-1',identity)??gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line))):null;
+ const currentRozaFace=identity==='ロザ'&&(safeRozaPortrait==='roza-base-1'||(state.c===8&&line==='ん？なんか言った？')||(state.c===7&&!nayutaHasKanzashi(data,state)&&line==='……そんなもん慣れなくていい'))?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line)):null;
  // Hair ornaments are a story state for portraits too: before Roza wins it, use verified bareheaded variants.
  const preGiftNayuta=identity==='那由多'&&!nayutaHasKanzashi(data,state);
  const bareheadedNayutaIds=new Set(['nayuta-base-1','nayuta-early-1','nayuta-early-2','nayuta-early-3','nayuta-more-1','nayuta-more-2','nayuta-more-3','nayuta-more-4','nayuta-anger-1','nayuta-anger-2','nayuta-anger-3','nayuta-anger-4','nayuta-comic-1','nayuta-comic-2','nayuta-comic-3','nayuta-comic-4']);
  const bareheadedRemap={'nayuta-scene-1':'nayuta-anger-4','nayuta-scene-2':'nayuta-anger-3','nayuta-scene-3':'nayuta-anger-4','nayuta-scene-4':'nayuta-more-3','nayuta-scene-5':'nayuta-more-3','nayuta-scene-6':'nayuta-anger-2','nayuta-scene-7':'nayuta-more-3','nayuta-festival-1':'nayuta-early-3','nayuta-festival-2':'nayuta-more-3'};
  const bareheadedId=line==='大丈夫。慣れてるから'?'nayuta-more-3':bareheadedNayutaIds.has(requestedPortrait)?requestedPortrait:bareheadedRemap[requestedPortrait]||({neutral:'nayuta-base-1',smile:'nayuta-early-3',laugh:'nayuta-early-3',sad:'nayuta-more-3',anger:'nayuta-more-4',pain:'nayuta-early-2',surprise:'nayuta-early-1',relief:'nayuta-early-3',shame:'nayuta-more-2',fear:'nayuta-more-3'}[expression]||'nayuta-base-1');
- const bareheadedFace=preGiftNayuta?window.GedouPortraitStudio?.spec(bareheadedId,identity):null;
+ const bareheadedFace=preGiftNayuta?(!requestedPortrait&&expression==='neutral'?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(state.c,state.i,line)):window.GedouPortraitStudio?.spec(bareheadedId,identity)):null;
  const bareNeutral=preGiftNayuta?window.GedouPortraitStudio?.spec('nayuta-base-1',identity):null;
  const bareFallback=bareNeutral&&bareNeutral.src===bareheadedFace?.src?window.GedouPortraitStudio?.spec('nayuta-more-3',identity):bareNeutral;
  const comedyRozaFace=[4,5].includes(state.c)&&identity==='ロザ'?sceneRozaPortrait(data[state.c].events[state.i]):null;

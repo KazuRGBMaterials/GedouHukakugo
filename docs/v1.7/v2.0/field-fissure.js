@@ -11,9 +11,15 @@ export function createFissureFall(scene){
   // Only local movement may approach the lip; the canonical solid chasm stays in
   // the world for normal geometry, save validation and the torii.
   movementWorld(world){return gap?{...world,obstacles:world.obstacles.filter(o=>!(o.type==='chasm'&&o.x===gap.edge))}:world;},
-  enter(player){
+  overGap(player){return !!gap&&Number.isFinite(player?.x)&&player.x>=gap.edge;},
+  enter(player,airborne=false){
    if(!gap||state||!Number.isFinite(player.x)||player.x<gap.edge)return false;
-   const x=gap.edge+9,y=clamp(player.y,15,scene.height-15);
+   // Airborne movement remains real and reversible. The distant shore is only scenery;
+   // even a boosted jump cannot reach a legal landing point on its side.
+   const limit=gap.farEdge-Math.max(15,Number(player.halfSize)||15)-3;
+   player.x=Math.min(player.x,limit);
+   if(airborne)return false;
+   const x=player.x,y=clamp(player.y,15,scene.height-15);
    state={phase:'hang',age:0,x,y};
    player.x=x;player.y=y;player.moving=false;return true;
   },

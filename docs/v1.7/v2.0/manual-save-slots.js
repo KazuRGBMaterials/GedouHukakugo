@@ -62,10 +62,10 @@ async function derive(pass,salt){const basis=await root.crypto.subtle.importKey(
 async function encryptEntry(entry,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(!passValid(pass))throw Error('パスフレーズは12文字以上で入力してください。');const plain=textBytes(JSON.stringify(entry));if(plain.length>MAX_PLAIN)throw Error('書き出し容量の上限を超えています。');const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await derive(pass,salt),cipher=new Uint8Array(await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,plain));return JSON.stringify({...header(),salt:b64(salt),iv:b64(iv),data:b64(cipher)});}
 async function decryptEntry(raw,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(typeof raw!=='string'||raw.length>MAX_FILE||!passValid(pass))throw Error('暗号化ファイルかパスフレーズが不正です。');let env;try{env=JSON.parse(raw);}catch{throw Error('暗号化セーブファイルではありません。');}const h=header();if(!env||Object.entries(h).some(([k,v])=>env[k]!==v))throw Error('対応する暗号化セーブファイルではありません。');try{const salt=unb64(env.salt,16,16),iv=unb64(env.iv,12,12),cipher=unb64(env.data,16,MAX_PLAIN+16),key=await derive(pass,salt),plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,cipher);return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));}catch{throw Error('パスフレーズが違うか、ファイルが破損・改変されています。');}}
 const PORTRAITS={
- 'メイジ':['story-assets/portrait-studio/portraits-01.webp',1056,704,0,0,352],
- 'ロザ':['story-assets/portrait-studio/portraits-03.webp',1056,704,352,352,352],
+ 'メイジ':['story-assets/adopted-mage-1220.webp',352,352,0,0,352],
+ 'ロザ':['story-assets/adopted-roza-1220.webp',352,352,0,0,352],
  'レイン':['rain-bun/neutral.webp',352,352,0,0,352],
- '那由多':['story-assets/portrait-studio/portraits-06.webp',1056,704,704,0,352],
+ '那由多':['story-assets/adopted-nayuta-1220.webp',352,352,0,0,352],
  'パッツェ':['../v1.3/art/birth.webp',768,960,230,280,220],
  'ジェシカ':['../v1.3/art/awakening.webp',768,960,307,0,155],
  'メイ':['../v1.3/art/awakening.webp',768,960,596,405,135],

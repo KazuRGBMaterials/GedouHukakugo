@@ -4,7 +4,7 @@ export const STORY_RUNWAY=Object.freeze({height:448,width:1408,tile:256,shoulder
 const box=(type,x,y,w,h)=>({type,x,y,w,h,solid:true});
 export function prepareRunwayApproach(scene){
  if(scene.name!=='シェルター外縁'||scene.userTiles||scene.targets.length!==2)return scene;
- const r=STORY_RUNWAY,targets=scene.targets.map((t,i)=>({...t,...(i===0?{x:r.edge-56,y:r.spawnY}:{x:704,y:304})}));
+ const r=STORY_RUNWAY,targets=scene.targets.map((t,i)=>({...t,...(i===0?{x:r.edge-176,y:r.spawnY}:{x:704,y:304})}));
  const obstacles=[box('chasm',r.edge,0,r.width-r.edge,r.height),box('wall',0,0,r.edge,r.shoulder),box('wall',0,r.height-r.shoulder,r.edge,r.shoulder)];
  return {...scene,width:r.width,height:r.height,spawn:{x:r.spawnX,y:r.spawnY},route:targets.map(t=>[t.x,t.y]),targets,
   objects:obstacles,paths:[{x:64,y:128,w:r.edge-64,h:r.height-256}],enemies:[],

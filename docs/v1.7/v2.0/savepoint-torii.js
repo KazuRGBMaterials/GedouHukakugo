@@ -33,7 +33,7 @@ function choose(scene,{reserved=[],traps=[],enemies=[]}={}){
   if(safe(p)){const value=Math.abs(d-82)+Math.abs(p.y-spawn.y)*.08;if(value<score){score=value;best=p;}}
   for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const x=p.x+dx,y=p.y+dy,k=id(x,y);if(seen.has(k)||dist({x,y},spawn)>maxDistance||blocks(world,x,y,16))continue;seen.add(k);queue.push({x,y});}
  }
- return best?{id:'torii-save',x:best.x,y:best.y,radius:R,name:'セーブポイント'}:null;
+ return best?{id:'torii-save',x:best.x,y:best.y,radius:R,name:'トリイ'}:null;
 }
 function nearby(point,player){return valid(point)&&valid(player)&&Math.hypot(player.x-point.x,(player.groundY??player.y)-point.y)<=R;}
 function draw(ctx,p,t=0){
@@ -47,7 +47,7 @@ function draw(ctx,p,t=0){
  beam(-31,-41,31,-41,5,'#a73129');beam(-33,-55,33,-55,7,'#b43b31');
  ctx.fillStyle='#392b28';ctx.beginPath();ctx.moveTo(-37,-61);ctx.quadraticCurveTo(0,-53,37,-61);ctx.lineTo(34,-54);ctx.quadraticCurveTo(0,-47,-34,-54);ctx.closePath();ctx.fill();
  rect(-4,-53,8,13,'#f0d39f');rect(-2,-50,4,2,'#7a3026');rect(-2,-46,4,2,'#7a3026');
- ctx.font='bold 12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#18232be8';const text='セーブポイント',w=ctx.measureText(text).width+12;ctx.fillRect(-w/2,-79,w,17);ctx.fillStyle='#ffe6b0';ctx.fillText(text,0,-66);
+ ctx.font='bold 12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#18232be8';const text='トリイ',w=ctx.measureText(text).width+12;ctx.fillRect(-w/2,-79,w,17);ctx.fillStyle='#ffe6b0';ctx.fillText(text,0,-66);
  ctx.restore();return true;
 }
 return Object.freeze({R,eligible,choose,nearby,draw,hazardSafe});
