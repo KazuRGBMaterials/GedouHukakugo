@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-283d51cc-randomfav0101",
+  "id": "v21-fe644c67-bounty0101",
   "timelineRev": 90,
-  "source": "283d51cccadd7c0eef6fc3ca443b5d5655b866b0",
+  "source": "fe644c67f98a296f804ea0b957e42a52e1648480",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4956,8 +4956,8 @@
     },
     {
       "path": "v1.7/v2.1/detailed-combat-art.js",
-      "sha": "dd8f039161969cd4c6b7205761937461b927ca27",
-      "size": 9519
+      "sha": "85788dda17bd1dc14b451c27f36d6a300e9f6d7d",
+      "size": 13480
     },
     {
       "path": "v1.7/v2.1/device-input.js",
@@ -5016,13 +5016,13 @@
     },
     {
       "path": "v1.7/v2.1/field-battle-port.js",
-      "sha": "fe9e3f9b6d09779d719e4aec357e5ced7ebd3586",
-      "size": 12120
+      "sha": "89fa623df8e6c278f9532cd155dc5f26a08f6f15",
+      "size": 12115
     },
     {
       "path": "v1.7/v2.1/field-bounties.js",
-      "sha": "69e029ab220c44c200f76805b77571399bf21595",
-      "size": 5300
+      "sha": "acd860558009613a53c592dcbe03a4f3526b19af",
+      "size": 5299
     },
     {
       "path": "v1.7/v2.1/field-camera.js",
@@ -5086,8 +5086,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "1c78e6cce560c8a00fcd68f0ae11911dba0613a2",
-      "size": 373217
+      "sha": "6104934651e3de64dd7147b53fc98580d81e8384",
+      "size": 373373
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -6055,6 +6055,31 @@
       "sha": "f5b802800e90eef0db752c723ca4bb6b636fe437"
     },
     {
+      "path": "v1.7/v2.1/story-assets/balg-combat-0101.webp",
+      "sha": "c8d66a44876958e618411d8f0a7d10c792ee85b3",
+      "size": 114142
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/balg-face-0101.webp",
+      "sha": "5590e523c636d07eb85feaf80be2c075d88ea7ae",
+      "size": 33900
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/balg-portrait-0101.webp",
+      "sha": "c4a1bb008e7107d15a6a740d7c9f4c048859e8e8",
+      "size": 202090
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/balg-victory-0101.webp",
+      "sha": "b40ec200896f326b951f6e494cf7f0208a3b3ce8",
+      "size": 214176
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/balg-wiretrap-cutin-0101.webp",
+      "sha": "2439a102df4abe4bcdc0df3107e1049d724bf513",
+      "size": 124710
+    },
+    {
       "path": "v1.7/v2.1/story-assets/candle-end.webp",
       "size": 281518,
       "sha": "02d866f3b05826a63e27ac2563d08909bd8e27c5"
@@ -6243,6 +6268,26 @@
       "path": "v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp",
       "size": 138590,
       "sha": "c65e0437712ec698348103973dd29b867a8e4dce"
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/gald-combat-0101.webp",
+      "sha": "b47f207fd56e0da986e307ffae64f198361f136f",
+      "size": 80282
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/gald-face-0101.webp",
+      "sha": "4ad94a648163c79d1afd5e517ef891d9bdf57194",
+      "size": 17276
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/gald-portrait-0101.webp",
+      "sha": "1cc1f76d88ff810b8a0d0e7ccf246e126b3813df",
+      "size": 96362
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/gald-victory-0101.webp",
+      "sha": "6eebb83646cffc52d1fd0cccab29c95372885672",
+      "size": 91996
     },
     {
       "path": "v1.7/v2.1/story-assets/hellor-glasses-taunt-1227.webp",
@@ -6575,6 +6620,11 @@
       "size": 159234
     },
     {
+      "path": "v1.7/v2.1/story-assets/paulo-victory-0101.webp",
+      "sha": "294030a82795336415bb19fc542900250634110d",
+      "size": 141728
+    },
+    {
       "path": "v1.7/v2.1/story-assets/portrait-studio/festival-girl-delighted.webp",
       "size": 44760,
       "sha": "fb07191adeb7e28ead3841e658ee181c6a854507"
@@ -6840,6 +6890,31 @@
       "sha": "5b0fbe123d42bd6cd0fd3424671b3ccac006b73b"
     },
     {
+      "path": "v1.7/v2.1/story-assets/risel-combat-0101.webp",
+      "sha": "4e67866e0cc99ad581b582b6388fcad5d05abaad",
+      "size": 114182
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/risel-face-0101.webp",
+      "sha": "998ead27cc8cf32d685f11cb320d00f3386f3e53",
+      "size": 33216
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/risel-magic-cutin-0101.webp",
+      "sha": "116439400feb64cc8cdaf01840af22a5c4e35829",
+      "size": 378172
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/risel-portrait-0101.webp",
+      "sha": "4bff094edeb459d863d0a166bf1da7c4a9dfd5f5",
+      "size": 112886
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/risel-victory-0101.webp",
+      "sha": "88602dad0dd76ae7062ee18bfa8e54319c7ac730",
+      "size": 142332
+    },
+    {
       "path": "v1.7/v2.1/story-assets/roza-captive-chair-1229.webp",
       "size": 42746,
       "sha": "20aa6429f9f6232e792cd43b1add4c85b3ebab5a"
@@ -7005,6 +7080,31 @@
       "sha": "fb1161a058e92e871892d61566b1def8caba5cd9"
     },
     {
+      "path": "v1.7/v2.1/story-assets/valk-combat-0101.webp",
+      "sha": "e0d4d6f3ada9d786f706d23358f27042ea4ba14a",
+      "size": 95346
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/valk-face-0101.webp",
+      "sha": "4827d2185c86bc8689af1ed25f335f30c8bd6861",
+      "size": 28426
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/valk-intercept-cutin-0101.webp",
+      "sha": "94f8d5111d1abbc1bb75c645135e9a523925875c",
+      "size": 103806
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/valk-portrait-0101.webp",
+      "sha": "3dc18dedd9bbbc806e331d120c0be88511e8d72f",
+      "size": 136614
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/valk-victory-0101.webp",
+      "sha": "660ac34cca5167e638c85f2b0e3ad60b172cd842",
+      "size": 153982
+    },
+    {
       "path": "v1.7/v2.1/story-assets/versus-victory-heroes-0101.png",
       "sha": "c551e19a1aab8e87cc5602fcd2aae45ef7328dc8",
       "size": 1709812
@@ -7040,9 +7140,39 @@
       "size": 336304
     },
     {
+      "path": "v1.7/v2.1/story-assets/wagahai-cloaked-combat-0101.webp",
+      "sha": "febbeafaae1d9fd1a2a01939b58f4b3d2e31bc4e",
+      "size": 44324
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-cloaked-face-0101.webp",
+      "sha": "02add1a57809213307b2e1eaa48722dce7e55847",
+      "size": 29802
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-cloaked-portrait-0101.webp",
+      "sha": "0432f8f9abb1cfe50462e90637109214fe3ae737",
+      "size": 116882
+    },
+    {
       "path": "v1.7/v2.1/story-assets/wagahai-combat-0101.webp",
       "sha": "e666a4a63eaa61452de0dd7b5f2e0307722a68c4",
       "size": 97466
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-disrobe-0101.webp",
+      "sha": "e97c0fa00605e872ea4fe8bbc503a07e062f64da",
+      "size": 95280
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-disrobe-cutin-0101.webp",
+      "sha": "273f0b8f2ece7d8debccd075468cb7f6690b5417",
+      "size": 318610
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-disrobe-grid-0101.webp",
+      "sha": "fd87c934769ef1572a9c13f7bc12930e6d312dad",
+      "size": 185328
     },
     {
       "path": "v1.7/v2.1/story-assets/wagahai-face-0101.webp",
@@ -7050,9 +7180,19 @@
       "size": 40454
     },
     {
+      "path": "v1.7/v2.1/story-assets/wagahai-gatotsu-cutin-0101.webp",
+      "sha": "abb45c265e391b1a75394cfc94b5ef509d872d81",
+      "size": 276346
+    },
+    {
       "path": "v1.7/v2.1/story-assets/wagahai-portrait-0101.webp",
       "sha": "115d404e5dcda5895241775c08a6a6cb3d90e7d5",
       "size": 152116
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/wagahai-victory-0101.webp",
+      "sha": "2bd0f7b82a89ecbb49cc7cdbdd5e48ebed3b8051",
+      "size": 145998
     },
     {
       "path": "v1.7/v2.1/story-dedicated-cast.js",
@@ -7096,8 +7236,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "148d74ba1580d8639b44db7bbf6b605c1f576b85",
-      "size": 815869
+      "sha": "138a4094f123886e90df2321cd48b6820d8187cb",
+      "size": 823271
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -7121,13 +7261,13 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
-      "sha": "f3a482243806d4c4cafa21a904e3008f04af43bb",
-      "size": 6956
+      "sha": "8fd02985d0a5e4466460514c2eaa9c55230a747f",
+      "size": 7338
     },
     {
       "path": "v1.7/v2.1/versus-arena-engine.js",
-      "sha": "029b39ba73994735c3be0dea7220c24762719bd2",
-      "size": 15083
+      "sha": "7d8f1182fc0828b1b51084fd360073d57384e985",
+      "size": 16033
     },
     {
       "path": "v1.7/v2.1/versus-arena-ui.js",
@@ -7136,8 +7276,13 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-view.js",
-      "sha": "c53efb8d8e7e2ee23eaf07fe62911861021f497a",
-      "size": 8099
+      "sha": "0a5af3758d679305130b8bd856fb86681eb7d242",
+      "size": 9384
+    },
+    {
+      "path": "v1.7/v2.1/versus-bounty-skills.js",
+      "sha": "73dc5dcc42bb61098d3e6caf82e87e450a5c15ef",
+      "size": 10141
     },
     {
       "path": "v1.7/v2.1/versus-field-effects.js",
@@ -7146,8 +7291,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "e997831cbe9d5dafc727c701ea985aaa1eb83224",
-      "size": 71743
+      "sha": "4ebefd429ec36a441e0fb6ad1bbc15878e44ce12",
+      "size": 71871
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7155,9 +7300,24 @@
       "size": 5434
     },
     {
+      "path": "v1.7/v2.1/versus-music.js",
+      "sha": "0aefb382b8599e9b99668e92a0f45332b34f0438",
+      "size": 6927
+    },
+    {
+      "path": "v1.7/v2.1/versus-picker.js",
+      "sha": "b412d08f7c4d6f6b21193610ed45698f8d32ce03",
+      "size": 12173
+    },
+    {
       "path": "v1.7/v2.1/versus-room-resume.js",
       "sha": "8e736b962552c45d6f2d78fa5d0c9eab327e0f79",
       "size": 28303
+    },
+    {
+      "path": "v1.7/v2.1/versus-story-power.js",
+      "sha": "07dbf4c7c1a3b9a4dcc01d0ec9673df7f4efb19b",
+      "size": 4648
     },
     {
       "path": "v1.7/v2.1/versus-story-skills.js",
@@ -7166,18 +7326,18 @@
     },
     {
       "path": "v1.7/v2.1/versus-victory-art.js",
-      "sha": "b3d53fc47379a4067ed29aea3900572d4703e115",
-      "size": 9579
+      "sha": "32a917aaf3b17aeed2b3df439dcb0f3ab637aad5",
+      "size": 10184
     },
     {
       "path": "v1.7/v2.1/versus-victory-comments.js",
-      "sha": "7986b7bcd1911150163d94cf9dfb5fa20f6ecd46",
-      "size": 3384
+      "sha": "b606f29c22aa8a6a6124e65fa429419e58f890bc",
+      "size": 3792
     },
     {
       "path": "v1.7/v2.1/versus-victory-gallery.html",
-      "sha": "d12e20cb7c6734385c1672e507afcc03d0d41c3d",
-      "size": 9864
+      "sha": "758cd1967dfcfd517d0d29724d85379ed9bd6837",
+      "size": 9853
     },
     {
       "path": "v1.7/v2.1/versus-winner.css",
@@ -7186,8 +7346,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-winner.js",
-      "sha": "97ace066eafceebdaeb0a268211c799d46310c79",
-      "size": 6833
+      "sha": "1cee8658dada4f27b22d069d9ab107f457972445",
+      "size": 6822
     },
     {
       "path": "v1.7/v2.1/versus-winner.test.mjs",
