@@ -4025,7 +4025,7 @@ const groundAfterRozaRows=[
  '那由多｜ロザ……ロザは大丈夫だよね？',
  'ロザ｜この通り元気いっぱいだぜ！',
  '那由多｜ちょっと！傷口が開くわよ！',
- '那由多｜……バカなんだから……でも、安心した。'
+ '那由多｜……ほんとバカなんだから……\nでも安心した。'
 ];
 {
  const c=data[11],at=c.events.length;
@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=rainbed0101')+'&fieldRev=rainbed0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=rainbed0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=nayutarelief0101')+'&fieldRev=nayutarelief0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=nayutarelief0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5174,7 +5174,7 @@ function rozaWhiteHairActive(){
 // Treatment is confined to the day immediately after the surface battle.
 function postwarTreatmentStage(){
  if(!rainRoute||mode!=='dialogue'||state?.c!==11)return '';
- const rows=data[11]?.events||[],start=rows.indexOf('時系列｜翌日　／　地上'),split=rows.indexOf('那由多｜ロザ、レインの具合はどうなの。'),end=rows.indexOf('那由多｜……バカなんだから……でも、安心した。');
+ const rows=data[11]?.events||[],start=rows.indexOf('時系列｜翌日　／　地上'),split=rows.indexOf('那由多｜ロザ、レインの具合はどうなの。'),end=rows.indexOf('那由多｜……ほんとバカなんだから……\nでも安心した。');
  return start>=0&&split>start&&end>=split&&state.i>=start&&state.i<=end?(state.i<split?'ward':'visitors'):'';
 }
 // Original generated alpha atlas: six explicit source bounding boxes, with padded edges.
@@ -6728,7 +6728,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=rainbed0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=nayutarelief0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
