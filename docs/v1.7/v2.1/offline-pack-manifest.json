@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-bacb5a0e-cast-exam2-0101",
+  "id": "v21-f3af38d3-versus-win0101",
   "timelineRev": 90,
-  "source": "bacb5a0e8e352eb68c5027ae1ab2acf56a8d5122",
+  "source": "f3af38d344997767891bb44cae20253c523783e2",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5220,6 +5220,11 @@
       "sha": "317ff2830b5c22be13dd81730d2fb978923cbbed"
     },
     {
+      "path": "v1.7/v2.1/index.html",
+      "sha": "356dc84fd29b95cb9ea6dee250f646a6376cc1c7",
+      "size": 6672
+    },
+    {
       "path": "v1.7/v2.1/inventory.js",
       "sha": "955b154bc3dc50ec319e9e4dd7ff15d253b3499f",
       "size": 20474
@@ -5336,8 +5341,8 @@
     },
     {
       "path": "v1.7/v2.1/nayuta-field-fox-current.js",
-      "size": 6086,
-      "sha": "4a39639f0ec5b388026afc2b027be395769d03da"
+      "size": 6089,
+      "sha": "3f8121a583afc02f8b053a9a5910a6d38447e5c7"
     },
     {
       "path": "v1.7/v2.1/nayuta-form.js",
@@ -6981,8 +6986,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "e18db23bbbe8ae885694421be4457c029fa9d285",
-      "size": 757170
+      "sha": "effe12c9a55eafea4552cfbbefa4c3e37b657464",
+      "size": 757178
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -6996,13 +7001,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "4bf8eb0fb2236a27317a7f7d139b7aee0ff54c47",
-      "size": 18224
+      "sha": "cd3db1d0bfc0419157f456882df6ea1d0fd6453a",
+      "size": 18222
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "eb68d632f5ceb6e8a4b22762c473b49e59c17942",
-      "size": 29909
+      "sha": "5ab7d5f1eb2b18fad29b482da81d31473a12c064",
+      "size": 29908
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
@@ -7011,13 +7016,13 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
-      "sha": "e842397ad7db40799e18857c2a88f17cae2f3d59",
-      "size": 6648
+      "sha": "847b4f5c6df2a8079b9549c8d991eff41125312e",
+      "size": 6954
     },
     {
       "path": "v1.7/v2.1/versus-arena-engine.js",
-      "sha": "2ac1e9a93b8a122caba28f2fe089eda61794091f",
-      "size": 14731
+      "sha": "1eca6084913436b783fd66e5cf6718d230739a30",
+      "size": 15039
     },
     {
       "path": "v1.7/v2.1/versus-arena-ui.js",
@@ -7026,8 +7031,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-view.js",
-      "sha": "cad2bd84aa12efa887f2c8165c4fc05d7a087322",
-      "size": 8103
+      "sha": "2c83cc60517b67e7f8cc37f3d5badade41487ae5",
+      "size": 8095
     },
     {
       "path": "v1.7/v2.1/versus-field-effects.js",
@@ -7036,8 +7041,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "8427dd774b9699842d4aa236dc85054b11a2ee0f",
-      "size": 69279
+      "sha": "930154bbd295396e14eb8e0162d9a4ffac1bdf18",
+      "size": 71627
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7046,8 +7051,28 @@
     },
     {
       "path": "v1.7/v2.1/versus-room-resume.js",
-      "sha": "974cff7923b7c4d3f689ebea0c824e2a7b900fab",
-      "size": 24674
+      "sha": "8e736b962552c45d6f2d78fa5d0c9eab327e0f79",
+      "size": 28303
+    },
+    {
+      "path": "v1.7/v2.1/versus-story-skills.js",
+      "sha": "bc2178e0020ae624ae07f59fa9966d0c25aea543",
+      "size": 6444
+    },
+    {
+      "path": "v1.7/v2.1/versus-winner.css",
+      "sha": "e8ad3e99c81b341513d6eda95877517606462dca",
+      "size": 4130
+    },
+    {
+      "path": "v1.7/v2.1/versus-winner.js",
+      "sha": "5d4725e0b075ef36875b94ff375d1e8f013e2498",
+      "size": 5516
+    },
+    {
+      "path": "v1.7/v2.1/versus-winner.test.mjs",
+      "sha": "e73f53aa94bdfa9a53ce3162224578e6baa91f80",
+      "size": 2576
     },
     {
       "path": "v1.7/v2.1/wasteland-wind.mp3",
