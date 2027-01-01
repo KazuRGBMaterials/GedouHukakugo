@@ -8542,7 +8542,7 @@ function showMageExtinctionMovie(){
  const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:12px;align-items:center';
  const replay=document.createElement('button');replay.type='button';replay.textContent='映像を再生';replay.style.minHeight='44px';replay.hidden=true;
  const skip=compactSceneSkip(document.createElement('button'));skip.type='button';
- const path=new URL('./story-assets/algenon-surrender-extinction-1230.mp4',location.href).href;
+ const path=new URL('./story-assets/algenon-surrender-extinction-hilda-canon-0102.mp4',location.href).href;
  let done=false,watchdog=0,lastTime=0;
  const cleanup=()=>{if(done)return;done=true;clearTimeout(watchdog);video.pause();video.removeAttribute('src');video.load();overlay.remove();window.removeEventListener('pagehide',cleanup);if(defeatMovieCleanup===cleanup)defeatMovieCleanup=null;};
  const finish=()=>{if(done)return;cleanup();showFinalDefeatEnding('mage',true);};
