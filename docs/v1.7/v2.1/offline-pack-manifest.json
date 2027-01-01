@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-bd20bf43-save-safety0102",
+  "id": "v21-5a02ceb6-wagahai-party0102",
   "timelineRev": 98,
-  "source": "bd20bf4301fa5fe41b4155139ed48ead1b2396cb",
+  "source": "5a02ceb64d5f6ed6f37110684ef7e6f328759ea2",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5086,8 +5086,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "b24634549c1fc344264a0de3ea3f94aaad5d2adb",
-      "size": 373364
+      "sha": "d6de28330e75ab9c900ccae1d0d3775f630543a2",
+      "size": 373500
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
