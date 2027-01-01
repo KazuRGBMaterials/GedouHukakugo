@@ -116,13 +116,15 @@ function bind(playfield,board,getCells,isGray){
    for(const c of rays){
     const dx=c.x-base.x,dy=c.y-base.y,dist=Math.hypot(dx,dy)||1,nx=-dy/dist,ny=dx/dist;
     const progress=clamp(p*2.6);
-    if(e.kind==='bullet'){for(let i=0;i<3;i++){const f=clamp(progress-i*.14),tail=clamp(f-.22);if(f<=0||tail>=1)continue;glow([{x:base.x+dx*tail+nx*i*2,y:base.y+dy*tail+ny*i*2},{x:base.x+dx*f+nx*i*2,y:base.y+dy*f+ny*i*2}],S*.065,pal,a);}}
+    if(e.id==='magicMarksman'){const end=clamp(progress),start=Math.max(0,end-.29),path=[];for(let j=0;j<=16;j++){const u=start+(end-start)*j/16,arc=Math.sin(Math.PI*u)*Math.min(S*.95,dist*.30);path.push({x:base.x+dx*u+nx*arc,y:base.y+dy*u+ny*arc});}glow(path,S*.10,pal,a);if(path.length)spark(path.at(-1).x,path.at(-1).y,S*.20,pal,a,p);}
+    else if(e.kind==='bullet'){for(let i=0;i<3;i++){const f=clamp(progress-i*.14),tail=clamp(f-.22);if(f<=0||tail>=1)continue;glow([{x:base.x+dx*tail+nx*i*2,y:base.y+dy*tail+ny*i*2},{x:base.x+dx*f+nx*i*2,y:base.y+dy*f+ny*i*2}],S*.065,pal,a);}}
     else {const beamEnd={x:base.x+dx*progress,y:base.y+dy*progress};glow([base,beamEnd],S*(e.kind==='beam'?.19:e.kind==='rush'?.13:.12),pal,a);if(e.beams>1)for(let j=1;j<e.beams;j++){const o=(j-(e.beams-1)/2)*S*.09;glow([{x:base.x+nx*o,y:base.y+ny*o},beamEnd],S*.055,pal,a*.7);}}
    }
    if(!pts.length)spark(base.x,base.y,S*.35,pal,a,p);
   }else {
    for(const c of targets){
-    if(e.kind==='slash'){const angle=Math.atan2(c.y-base.y,c.x-base.x),r=S*.46,arc=[];for(let j=0;j<=18;j++){const q=j/18,th=angle-Math.PI*.58+q*Math.PI*1.16;arc.push({x:c.x+Math.cos(th)*r,y:c.y+Math.sin(th)*r*.66});}glow(arc,S*.12,pal,a);}
+    if(e.id==='wireTrap'){glow([base,c],S*.045,pal,a*.75);const loop=[];for(let j=0;j<=48;j++){const u=j/48,q=u*TAU*2;loop.push({x:c.x+Math.cos(q)*S*.40,y:c.y+Math.sin(q)*S*.15-S*.40*(1-u)});}glow(loop,S*.055,pal,a);}
+    else if(e.kind==='slash'){const angle=Math.atan2(c.y-base.y,c.x-base.x),r=S*.46,arc=[];for(let j=0;j<=18;j++){const q=j/18,th=angle-Math.PI*.58+q*Math.PI*1.16;arc.push({x:c.x+Math.cos(th)*r,y:c.y+Math.sin(th)*r*.66});}glow(arc,S*.12,pal,a);}
     else {const f=clamp(p*3),rad=S*(.12+.43*f);ctx.globalAlpha=a*.67;ctx.strokeStyle=pal[1];ctx.lineWidth=Math.max(1,S*.045);ctx.beginPath();ctx.ellipse(c.x,c.y,rad,rad*.74,0,0,TAU);ctx.stroke();spark(c.x,c.y,rad,pal,a,p);}
    }
   }

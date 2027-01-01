@@ -11,6 +11,7 @@
  const customKey=k=>typeof k==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(k)&&!['constructor','prototype','__proto__'].includes(k);
  const typeValid=(t,v)=>t==='switch'?typeof v==='boolean':t==='number'?typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=MAX_NUMBER:t==='string'?typeof v==='string'&&v.length<=MAX_STRING:false;
  const labelValid=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100;
+ const bountyFlags=Object.freeze(Object.fromEntries([['wanted_bounty_iron_fang','鉄牙のガルド'],['wanted_bounty_ash_hand','灰掌のヴァルク'],['wanted_bounty_cobalt_eye','蒼眼のリゼル'],['wanted_bounty_rust_king','錆王のバルグ']].map(([key,name])=>[key,Object.freeze({label:'賞金首撃破：'+name,type:'switch',defaultValue:false,value:false})])));
  let model=null,derived=[];
  function configureDerived(defs){derived=(Array.isArray(defs)?defs:[]).filter(d=>typeof d?.id==='string'&&typeof d?.label==='string'&&typeof d?.read==='function');}
  function configure(data,routes={}){if(!Array.isArray(data))return false;model={chapters:data,routes};return true;}
@@ -20,7 +21,8 @@
   const entries={};
   for(const [key,d] of Object.entries(raw.entries)){
    if(!customKey(key)||!plain(d)||!labelValid(d.label)||!typeValid(d.type,d.defaultValue)||!typeValid(d.type,d.value))return null;
-   entries[key]={label:d.label,type:d.type,defaultValue:d.defaultValue,value:d.value};
+   if(own(bountyFlags,key)&&(d.type!=='switch'||d.defaultValue!==false))return null;
+   entries[key]={label:own(bountyFlags,key)?bountyFlags[key].label:d.label,type:d.type,defaultValue:d.defaultValue,value:d.value};
   }return {version:VERSION,entries};
  }
  const schema=Object.freeze([
@@ -62,7 +64,7 @@
   for(const [key,d] of choiceDefs(p))list.push(desc('choice.'+key,d.label,'string',p.choice?.[key]??'','', '分岐選択',true,{options:d.options}));
   for(const ch of model?.chapters||[]){if(!ch||ch.id<1)continue;list.push(desc('chapter.'+ch.id+'.reached',(ch.title||ch.id+'章')+' 到達','switch',Number(p.c)>=ch.id,false,'章の進行（自動）',false));}
   list.push(...describeDerived(p));
-  const flags=normalize(p.flags);if(flags)for(const [key,d] of Object.entries(flags.entries))list.push(desc('custom.'+(d.type==='switch'?'switch':'variable')+'.'+key,d.label,d.type,d.value,d.defaultValue,d.type==='switch'?'カスタムスイッチ':'カスタム変数',true,{key}));
+  const flags=normalize(p.flags);if(flags)for(const [key,d] of Object.entries({...bountyFlags,...flags.entries}))list.push(desc('custom.'+(d.type==='switch'?'switch':'variable')+'.'+key,d.label,d.type,d.value,d.defaultValue,own(bountyFlags,key)?'賞金首':d.type==='switch'?'カスタムスイッチ':'カスタム変数',true,{key}));
   return list;
  }
  function setMember(a,value,on){const s=new Set(a||[]);on?s.add(value):s.delete(value);return [...s];}
@@ -85,13 +87,13 @@
    else {p.lost=setMember(p.lost,name,value);if(burn){const all=burnNames[burn].every(n=>p.lost.includes(n));p.burnedChoices=setMember([...effectiveBurns(p)],burn,all);}}
   }else if(id.startsWith('burnedChoices.'))setBurn(p,id.slice(14),value);
   else if(id.startsWith('lostEpisodes.'))setBurn(p,episodeId(Number(id.slice(13))),value);
-  else if(id.startsWith('custom.')){const f=normalize(p.flags);if(!f)throw Error('フラグ台帳が不正です。');f.entries[d.key].value=value;p.flags=f;}
+  else if(id.startsWith('custom.')){const f=normalize(p.flags);if(!f)throw Error('フラグ台帳が不正です。');if(!f.entries[d.key]&&own(bountyFlags,d.key))f.entries[d.key]={...bountyFlags[d.key]};if(Object.keys(f.entries).length>MAX_CUSTOM)throw Error('台帳上限です。');f.entries[d.key].value=value;p.flags=f;}
   else p[id]=value;
   return p;
  }
  function define(progress,d){
   if(!plain(progress)||!plain(d)||!customKey(d.key)||!labelValid(d.label)||!typeValid(d.type,d.defaultValue))throw Error('定義が不正です。');
-  const p=clone(progress),f=normalize(p.flags);if(!f||Object.keys(f.entries).length>=MAX_CUSTOM||own(f.entries,d.key))throw Error('同名の定義、または台帳上限です。');
+  const p=clone(progress),f=normalize(p.flags);if(!f||Object.keys(f.entries).length>=MAX_CUSTOM||own(f.entries,d.key)||own(bountyFlags,d.key))throw Error('同名の定義、または台帳上限です。');
   f.entries[d.key]={label:d.label,type:d.type,defaultValue:d.defaultValue,value:d.defaultValue};p.flags=f;return p;
  }
  return Object.freeze({VERSION,schema,configure,configureDerived,normalize,describe,describeDerived,apply,define});
