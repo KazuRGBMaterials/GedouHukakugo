@@ -23,6 +23,7 @@ const oldKey=(gate,n)=>gate.PREVIOUS&&validIndex(n)?gate.PREVIOUS+'.manual.'+Str
 function rawSlot(gate,storage,n){const own=storage.getItem(key(gate,n));const old=oldKey(gate,n);return own!==null?own:old?storage.getItem(old):null;}
 function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=rawSlot(gate,storage,n);return raw===null?null:cleanEntry(gate,JSON.parse(raw));}catch{return null;}}
 function occupied(gate,storage,n){try{return validIndex(n)&&rawSlot(gate,storage,n)!==null;}catch{return true;}}
+function writable(gate,storage,n){const e=read(gate,storage,n);return validIndex(n)&&!gate.blockedByNewerSave?.(storage)&&(!occupied(gate,storage,n)||!!e&&!e.meta.protected);}
 function list(gate,storage){return Array.from({length:COUNT},(_,i)=>{const index=i+1,slot=read(gate,storage,index);return {index,slot,occupied:occupied(gate,storage,index)};});}
 function filterSlots(entries,{chapter='',character='',label='',favorites=false}={}){const needle=cleanText(label,80).toLocaleLowerCase();return entries.filter(e=>{const m=e.slot?.meta;if(!chapter&&!character&&!needle&&!favorites)return true;if(!m)return false;const c=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress']?.c;return (!chapter||String(c)===String(chapter)||m.chapter===chapter)&&(!character||m.party.some(x=>x.name===character))&&(!needle||m.label.toLocaleLowerCase().includes(needle))&&(!favorites||m.favorite);});}
 function snapshot(gate,storage){
@@ -33,7 +34,7 @@ function snapshot(gate,storage){
 function save(gate,storage,n,record,route='mage',{overwrite=false,meta={}}={}){
  if(!validIndex(n)||!['mage','rain'].includes(route)||gate.blockedByNewerSave?.(storage))return false;
  let clean;try{clean=gate.validateRecord(copy(record));}catch{return false;}if(!available(clean)||!clean[route==='rain'?'rainProgress':'progress'])return false;
- const previous=read(gate,storage,n);if(previous?.meta.protected||(occupied(gate,storage,n)&&!overwrite))return false;
+ const previous=read(gate,storage,n);if(!writable(gate,storage,n)||(occupied(gate,storage,n)&&!overwrite))return false;
  const names={playerName:previous?.meta.playerName||'',label:previous?.meta.label||'',favorite:previous?.meta.favorite===true,protected:false};
  try{storage.setItem(key(gate,n),JSON.stringify({version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields),meta:cleanMeta(clean,route,{...names,...meta})}));return true;}catch{return false;}
 }
@@ -48,10 +49,10 @@ function restore(gate,storage,n){
  if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return null;
  const entry=read(gate,storage,n);if(!entry)return null;
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
- const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}storage.setItem(gate.SAVE,JSON.stringify(record));root.GedouDurableSave?.schedule(gate,storage);return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
+ const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}if(!(gate.writeRecord?gate.writeRecord(storage,record):gate.importRecord(storage,JSON.stringify(record))))throw Error('primary write failed');return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
-function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};try{storage.setItem(key(gate,n),JSON.stringify(entry));return true;}catch{return false;}}
-function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(existing?.meta.protected||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;try{storage.setItem(key(gate,n),JSON.stringify(clean));return true;}catch{return false;}}
+function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(gate.blockedByNewerSave?.(storage)||!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};try{storage.setItem(key(gate,n),JSON.stringify(entry));return true;}catch{return false;}}
+function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(!writable(gate,storage,n)||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;try{storage.setItem(key(gate,n),JSON.stringify(clean));return true;}catch{return false;}}
 const ENCRYPTED='GEDOU-SHAKUDO-ENCRYPTED',CRYPT_VERSION=1,ROUNDS=600000,MAX_PLAIN=4*1024*1024,MAX_FILE=6*1024*1024;
 const cryptAvailable=()=>!!root.crypto?.subtle&&typeof root.crypto.getRandomValues==='function'&&typeof TextEncoder!=='undefined';
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);};
@@ -334,18 +335,18 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
     const party=document.createElement('span');party.className='manual-party';for(const member of meta.party){const span=document.createElement('span'),label=document.createElement('span');span.className='manual-person';label.textContent=member.name+' Lv'+member.level;span.append(face(member.name,member.level),label);party.append(span);}b.append(party);
     const details=document.createElement('span');details.className='manual-slot-meta';for(const [name,value] of [['プレイヤー',meta.playerName],['ラベル',meta.label]])if(value){const label=document.createElement('small');label.textContent=name+'：'+value;details.append(label);}if(details.childElementCount)b.append(details);
     const stamp=document.createElement('span');stamp.className='manual-slot-stamp';const duration=document.createElement('small');duration.textContent=gate.formatPlayTime(slot.record.totalPlayMs);const date=document.createElement('small');date.textContent=new Date(slot.savedAt).toLocaleString('ja-JP');stamp.append(duration,date);b.append(stamp);
-   }else{b.dataset.empty='yes';const detail=document.createElement('small');detail.className='manual-slot-story';detail.textContent=has?'読み込めないデータ':'空き';b.append(detail);}rows.append(b);
+   }else{b.dataset.empty='yes';const detail=document.createElement('small');detail.className='manual-slot-story';detail.textContent=has?'読み込めないデータ（保護のため上書き不可）':'空き';b.append(detail);}rows.append(b);
   }
-  const slot=current(),protectedSlot=slot?.meta.protected===true;
-  primary.disabled=!selected||(mode==='load'?!slot:protectedSlot);editBtn.disabled=!slot;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!selected||protectedSlot||!cryptAvailable();
+  const slot=current(),blocked=gate.blockedByNewerSave?.(storage),canWrite=selected&&writable(gate,storage,selected);
+  primary.disabled=!selected||blocked||(mode==='load'?!slot:!canWrite);editBtn.disabled=!slot||blocked;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!canWrite||!cryptAvailable();
  }
  for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
  function msg(text){status.textContent=text;if(!/に保存しました。$/.test(text))delete close.dataset.saved;}
  async function commit(){
   if(!selected||!isAllowed())return;const slot=current();
   if(mode==='save'){
-   if(slot?.meta.protected){msg('上書き保護中です。解除してから保存してください。');return;}
-   const has=occupied(gate,storage,selected);if(has&&!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0'),watch:()=>storage.getItem(key(gate,selected))}))return;if(!dialog.open||!isAllowed())return;
+   if(!writable(gate,storage,selected)){msg('保護中、読み取れない枠、または新しい版の記録のため保存できません。元のデータは保持しています。');return;}
+   const has=occupied(gate,storage,selected);if(has&&!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0'),watch:()=>rawSlot(gate,storage,selected)}))return;if(!dialog.open||!isAllowed())return;
    if(beforeSave()===false){msg('セーブ地点を記録できませんでした。');return;}
    const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存できませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');return;}
    msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();close.dataset.saved='yes';close.focus({preventScroll:true});
@@ -361,10 +362,10 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  function checkbox(label,on){const x=document.createElement('input');x.type='checkbox';x.checked=on;const l=fieldLabel(label,x);l.className='manual-check';return [x,l];}
  function editForm(){const slot=current();if(!slot)return;showForm();const name=document.createElement('input'),label=document.createElement('input');name.value=slot.meta.playerName;name.maxLength=40;label.value=slot.meta.label;label.maxLength=80;const [fav,favLabel]=checkbox('お気に入り',slot.meta.favorite),[lock,lockLabel]=checkbox('上書き保護',slot.meta.protected);
   form.append(fieldLabel('プレイヤー名（任意）',name),fieldLabel('ラベル（任意）',label),favLabel,lockLabel,btn('変更を保存',()=>{const unlock=slot.meta.protected&&!lock.checked;if(unlock&&!root.confirm('このファイルの上書き保護を解除しますか？'))return;if(!edit(gate,storage,selected,{playerName:name.value,label:label.value,favorite:fav.checked,protected:lock.checked},{unlock})){msg('変更できませんでした。既存データは保持されています。');return;}msg('名前・ラベル・保護設定を更新しました。');showMain();}),btn('戻る',showMain));name.focus();}
- function pickFile(){if(!selected||current()?.meta.protected){msg('上書き保護中です。');return;}choose.value='';choose.click();}
+ function pickFile(){if(!selected||!writable(gate,storage,selected)){msg('保護中または読み取れない枠には上書きできません。');return;}choose.value='';choose.click();}
  choose.onchange=async()=>{const f=choose.files?.[0];if(!f)return;if(f.size>MAX_FILE){msg('ファイルが大きすぎます。');return;}try{const raw=await f.text();if(dialog.open)passwordForm('import',raw);}catch{msg('ファイルを読み込めません。');}};
  function passwordForm(action,raw=''){
-  const sending=action==='export'||action==='share';if(sending&&!current()||action==='import'&&current()?.meta.protected)return;
+  const sending=action==='export'||action==='share';if(sending&&!current()||action==='import'&&!writable(gate,storage,selected))return;
   showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=sending?'new-password':'current-password';pass.maxLength=1024;
   const note=document.createElement('p');note.textContent='12文字以上のパスフレーズ。忘れると復元できません。端末やファイルにパスフレーズは保存しません。';form.append(note,fieldLabel('パスフレーズ',pass));
   let repeat=null;if(sending){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
@@ -385,7 +386,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
     }else if(action==='export'){
      const entry=read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download='GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
     }else{
-     const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(read(gate,storage,target)?.meta.protected)throw Error('上書き保護中です。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(has?!await confirmOverwrite({label:'FILE '+String(target).padStart(2,'0')+'（暗号化データ：'+label+'）',backup:read(gate,storage,target),watch:()=>storage.getItem(key(gate,target)),filename:'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に読み込みますか？')){msg('読み込みを取り消しました。');showMain();return;}if(!dialog.open)return;
+     const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(!writable(gate,storage,target))throw Error('保護中または読み取れない枠には上書きできません。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(has?!await confirmOverwrite({label:'FILE '+String(target).padStart(2,'0')+'（暗号化データ：'+label+'）',backup:read(gate,storage,target),watch:()=>rawSlot(gate,storage,target),filename:'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に読み込みますか？')){msg('読み込みを取り消しました。');showMain();return;}if(!dialog.open)return;
      if(!importEntry(gate,storage,target,entry,{overwrite:has}))throw Error('読み込めませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');msg('FILE '+String(target).padStart(2,'0')+' に読み込みました。一時記録は変更していません。');showMain();
     }
    }catch(error){if(dialog.open)msg(error.message||'処理できませんでした。');}finally{busy=false;go.disabled=false;}
@@ -394,10 +395,10 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  function sharedDestination(entry){
   showForm();const note=document.createElement('p'),select=document.createElement('select');const p=entry.record[entry.route==='rain'?'rainProgress':'progress'];
   note.textContent='復号成功：'+(entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route))+'。読み込み先を選んでください。正式セーブへの保存のみで一時記録は変更しません。';
-  let firstFree=null,firstAllowed=null;for(const e of list(gate,storage)){const o=document.createElement('option');o.value=String(e.index);const locked=e.slot?.meta.protected===true;o.disabled=locked;o.textContent='FILE '+String(e.index).padStart(2,'0')+' — '+(locked?'🔒 上書き保護':e.slot?(e.slot.meta.label||e.slot.meta.chapter||'保存済み'):e.occupied?'読み込めないデータ':'空き');select.append(o);if(!locked&&firstAllowed===null)firstAllowed=e.index;if(!e.occupied&&firstFree===null)firstFree=e.index;}
+  const blocked=gate.blockedByNewerSave?.(storage);let firstFree=null,firstAllowed=null;for(const e of list(gate,storage)){const o=document.createElement('option');o.value=String(e.index);const locked=blocked||e.slot?.meta.protected===true||e.occupied&&!e.slot;o.disabled=locked;o.textContent='FILE '+String(e.index).padStart(2,'0')+' — '+(locked?'🔒 上書き不可':e.slot?(e.slot.meta.label||e.slot.meta.chapter||'保存済み'):e.occupied?'読み込めないデータ':'空き');select.append(o);if(!locked&&firstAllowed===null)firstAllowed=e.index;if(!locked&&!e.occupied&&firstFree===null)firstFree=e.index;}
   const chosen=firstFree??firstAllowed;if(chosen!==null)select.value=String(chosen);
-  const accept=btn('選んだ枠へ読み込む',async()=>{const n=Number(select.value);if(!validIndex(n)||read(gate,storage,n)?.meta.protected){msg('上書き保護中の枠には保存できません。');return;}
-   const has=occupied(gate,storage,n);if(has?!await confirmOverwrite({label:'FILE '+String(n).padStart(2,'0')+'（共有セーブ）',backup:read(gate,storage,n),watch:()=>storage.getItem(key(gate,n)),filename:'GEDOU-SHAKUDO-FILE-'+String(n).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('共有セーブを FILE '+String(n).padStart(2,'0')+' に読み込みますか？'))return;if(!dialog.open)return;
+  const accept=btn('選んだ枠へ読み込む',async()=>{const n=Number(select.value);if(!writable(gate,storage,n)){msg('上書き保護中の枠には保存できません。');return;}
+   const has=occupied(gate,storage,n);if(has?!await confirmOverwrite({label:'FILE '+String(n).padStart(2,'0')+'（共有セーブ）',backup:read(gate,storage,n),watch:()=>rawSlot(gate,storage,n),filename:'GEDOU-SHAKUDO-FILE-'+String(n).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('共有セーブを FILE '+String(n).padStart(2,'0')+' に読み込みますか？'))return;if(!dialog.open)return;
    if(!importEntry(gate,storage,n,entry,{overwrite:has})){msg('読み込めませんでした。既存データは保持されています。');return;}
    sharedHash='';onShareImported(n);selected=n;page=Math.floor((n-1)/PAGE_SIZE);showMain();msg('FILE '+String(n).padStart(2,'0')+' に読み込みました。選択して再開できます。');
   });accept.disabled=chosen===null;form.append(note,fieldLabel('読み込み先（保護中の枠は選択不可）',select),accept,btn('戻る',showMain));select.focus();
@@ -409,5 +410,5 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
  if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();return true;
 }
-return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,confirmOrdinary,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
+return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,writable,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,confirmOrdinary,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
 });

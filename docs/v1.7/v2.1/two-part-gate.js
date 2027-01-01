@@ -90,7 +90,20 @@
   if(r.rainProgress!=null&&(!rain||!model.rainChapters.has(rain.c)))return null;
   return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null,totalPlayMs:Number.isSafeInteger(r.totalPlayMs)&&r.totalPlayMs>=0?r.totalPlayMs:0};
  }
- function blockedByNewerSave(storage){if(!offline)return false;try{const raw=storage.getItem(SAVE);if(!raw)return false;const r=JSON.parse(raw);return [r?.progress,r?.rainProgress].some(s=>Number(s?.timelineRev)>(model?.revision??73));}catch{return true;}}
+ function blockedByNewerSave(storage){
+  let raw;try{raw=storage.getItem(SAVE);}catch{return true;}
+  if(raw===null||raw==='')return false;
+  try{const r=JSON.parse(raw);return [r?.progress,r?.rainProgress].some(s=>Number(s?.timelineRev)>(model?.revision??73));}
+  catch{return offline;} // Online recovery may use an intact older record, but must preserve unreadable bytes before writing.
+ }
+ function preserveUnreadable(storage){
+  const raw=storage.getItem(SAVE);if(raw===null)return true;
+  try{if(validateRecord(JSON.parse(raw)))return true;}catch{}
+  let hash=2166136261;for(let i=0;i<raw.length;i++)hash=Math.imul(hash^raw.charCodeAt(i),16777619);
+  const base=SAVE+'.recovery.unreadable.'+(hash>>>0).toString(16);
+  for(let i=0;i<32;i++){const k=base+(i?'.'+i:''),old=storage.getItem(k);if(old===raw)return true;if(old===null){storage.setItem(k,raw);return storage.getItem(k)===raw;}}
+  return false;
+ }
  function record(storage){if(blockedByNewerSave(storage))return empty();
   if(!model)return empty();
   // Invalid or unreadable newer data never hides an intact older save. Reading
@@ -98,20 +111,20 @@
   for(const key of [SAVE,PREVIOUS,PRIOR,OLDER,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
   return empty();
  }
- function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));globalThis.GedouDurableSave?.schedule(api,storage);return true}catch{return false}}
+ function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{if(!preserveUnreadable(storage))return false;storage.setItem(SAVE,JSON.stringify(clean));try{globalThis.GedouDurableSave?.schedule(api,storage);}catch{}return true}catch{return false}}
  function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function addPlayTime(storage,ms){if(!model||!Number.isSafeInteger(ms)||ms<=0||ms>604800000||blockedByNewerSave(storage))return false;const r=record(storage);r.totalPlayMs=Math.min(Number.MAX_SAFE_INTEGER,r.totalPlayMs+ms);return write(storage,r);}
  function formatPlayTime(ms){const sec=Math.floor(Math.max(0,Number(ms)||0)/1000),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;return h+'時間'+String(m).padStart(2,'0')+'分'+String(s).padStart(2,'0')+'秒';}
  function read(storage){return record(storage).progress}
  function cleared(storage){return record(storage).cleared}
- function start(session,token){if(offline&&blockedByNewerSave(localStorage))return false;try{session.setItem(RUN,token);return true}catch{return false}}
- function claim(session,token,c,i){if(offline&&blockedByNewerSave(localStorage))return false;if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
+ function start(session,token,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;try{session.setItem(RUN,token);return true}catch{return false}}
+ function claim(session,token,c,i,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
  function finish(storage,live,s,end){const p=progress(s);if(!live||!p||p.c!==model.last||p.i!==end||!p.complete)return false;return write(storage,{...record(storage),schema:SCHEMA,cleared:true,progress:p,savedAt:new Date().toISOString()})}
  function readRain(storage){return record(storage).rainProgress}
  function saveRain(storage,s){const p=progress(s),r=record(storage);if(!r.cleared||!p||!model.rainChapters.has(p.c))return false;r.rainProgress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- const api=Object.freeze({SCHEMA,SAVE,RUN,PREVIOUS,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
+ const api=Object.freeze({SCHEMA,SAVE,RUN,PREVIOUS,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,writeRecord:write,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
 });
 
