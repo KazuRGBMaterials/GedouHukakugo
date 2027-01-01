@@ -757,3 +757,10 @@ body.battle-compact #battle-main #grid-units>.grid-unit.grid-unit-down>.grid-uni
 .battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"] .gesture-wheel-meta{display:none}
 @media(max-height:430px),(pointer:coarse){.gesture-wheel-meta{display:none}}
 #battle-main .battle-keyboard-help[hidden]{display:none!important;}
+
+/* Peer command categories: keep item and equipment controls distinct. */
+body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="item"]{color:#e1d2a7;border-color:#c4ad70;background:radial-gradient(circle at 40% 30%,#59513b,#2a2921 76%)}
+body.battle-compact #battle-main #commands[data-round-mode="true"]>button[data-gesture-group="equipment"]{color:#b4deeb;border-color:#7ca9ba;background:radial-gradient(circle at 40% 30%,#3e6772,#203744 76%)}
+body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is([data-gesture-group="item"],[data-gesture-group="equipment"])>.gesture-group-heading{display:block!important;position:absolute;top:auto;bottom:3px;left:50%;transform:translateX(-50%);font-size:8px;line-height:9px;white-space:nowrap}
+body.battle-compact #battle-main #commands[data-round-mode="true"]>button:is([data-gesture-group="item"],[data-gesture-group="equipment"])>.battle-round-icon{width:17px;height:17px;transform:translateY(-4px)}
+.battle-equip-dialog{width:min(88vw,360px);max-height:75dvh;overflow:auto;border:1px solid #88aeb8;background:#14232eee;color:#e6f5ff;border-radius:12px;padding:14px;z-index:1000}.battle-equip-dialog h2{font-size:16px;margin:0 0 12px}.battle-equip-dialog p{font-size:13px;margin:0 0 12px}.battle-equip-dialog small{display:block;color:#acc1c9;font-size:11px;margin:8px 0}.battle-equip-dialog::backdrop{background:#0005}

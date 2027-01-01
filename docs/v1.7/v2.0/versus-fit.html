@@ -45,16 +45,16 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/rpg-growth.js?v=learning0101"></script><script src="../v2.0/story-flags.js?v=bountyflags0101"></script><script src="../v2.0/two-part-gate.js?v=saveprotect0101"></script><script src="../v2.0/two-part-boot.js?v=learning0101" data-save-model-only></script><script type="module">
+<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/rpg-growth.js?v=learning0101"></script><script src="../v2.0/story-flags.js?v=bountyflags0101"></script><script src="../v2.0/two-part-gate.js?v=rocket0101"></script><script src="../v2.0/two-part-boot.js?v=rocket0101" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.0/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.0/versus-field-audio.js?v=versusmusic1231";
 import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.0/versus-music.js?v=alltracks0101";
-import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=learning0101";
+import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.0/versus-arena-ui.js?v=rocket0101";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.0/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "../v2.0/versus-room-resume.js?v=sync0101";
 import {createGuestGateway,connectVersusParticipant} from "../v2.0/versus-device-gateway.js?v=distinctdevices0101";
-import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.0/versus-lobby-v19.js?v=learning0101";
+import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.0/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
 import {ACTIONS,makeField,advanceField} from "../v2.0/versus-arena-engine.js?v=shakukousen0101";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
@@ -93,9 +93,9 @@ const heroGrowth=new Set(['メイジ','レイン','ロザ','那由多','パッ�
 function powerChoices(who,variant){if(!who||who===RANDOM)return [];const choices=[['manual','通常（手動HP）']];if(heroGrowth.has(who))choices.push(['save','セーブ準拠（EXP成長）']);if(specialPower(who,variant)||storyPower(who))choices.push(['story','本編準拠']);return choices;}
 function normalizedPower(who,variant,mode){const choices=powerChoices(who,variant);return choices.some(x=>x[0]===mode)?mode:specialPower(who,variant)?'story':'manual';}
 function resolvedPower(who,variant,mode,hp,exp){return resolveVersusPower(who,{mode:normalizedPower(who,variant,mode),hp,exp,variant:mode==='story'?variant:''});}
-function configuredRow(row,variant,mode,exp=0){const who=row.character,v=validVariant(who,variant),powerMode=normalizedPower(who,v,mode),basePower=resolvedPower(who,v,powerMode,row.hp,exp),power={...basePower,techniques:powerMode==='save'&&row.growthTier===undefined?masteryFor(who):{},bountySkills:powerMode==='save'?(row.growthTier===undefined?learnedFor(who):window.GedouLearnedTechniques.fromMarker(who,row.bountyMarker||'')||[]):[],gear:powerMode==='save'?(row.growthTier===undefined?gearFor(who):window.GedouInventory.maskGear(row.gearMask)):[]};return {...row,variant:v,powerMode,power,baseHp:row.hp,hp:power.hp,exp:power.exp,attackMultiplier:power.attackMultiplier};}
+function configuredRow(row,variant,mode,exp=0){const who=row.character,v=validVariant(who,variant),powerMode=normalizedPower(who,v,mode),basePower=resolvedPower(who,v,powerMode,row.hp,exp),power={...basePower,techniques:powerMode==='save'&&row.growthTier===undefined?masteryFor(who):{},bountySkills:powerMode==='save'?(row.growthTier===undefined?learnedFor(who):window.GedouLearnedTechniques.fromMarker(who,row.bountyMarker||'')||[]):[],gear:window.GedouInventory.versusGear(who,v,powerMode,powerMode==='save'?(row.growthTier===undefined?gearFor(who):window.GedouInventory.maskGear(row.gearMask)):[])};return {...row,variant:v,powerMode,power,baseHp:row.hp,hp:power.hp,exp:power.exp,attackMultiplier:power.attackMultiplier};}
 function bridgePower(rows){return {versusVariants:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.variant])),versusCanonical:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.powerMode==='story'])),versusPower:Object.fromEntries(Object.entries(rows).map(([id,r])=>[id,r.power]))};}
-function powerNote(who,v,mode,hp,exp,mask,marker){if(!who||who===RANDOM)return '';const actualMode=normalizedPower(who,v,mode),p=resolvedPower(who,v,actualMode,hp,exp);return actualMode==='story'?'HP '+p.hp+' ／ 攻撃補正 ×'+p.attackMultiplier+'（'+p.source+'）':actualMode==='save'?'Lv'+p.level+' ／ HP '+p.baseHp+' → '+p.hp+' ／ 装備 '+(mask===undefined?gearFor(who):window.GedouInventory.maskGear(mask)).map(id=>window.GedouInventory.GEAR[id].name).join('・')+'（マス目戦のみ）'+' ／ 討伐技 '+((marker===undefined?learnedFor(who):window.GedouLearnedTechniques.fromMarker(who,marker||'')||[]).map(window.GedouLearnedTechniques.labelFor).join('・')||'なし'):'HP '+p.hp+' ・通常上限500';}
+function powerNote(who,v,mode,hp,exp,mask,marker){if(!who||who===RANDOM)return '';const actualMode=normalizedPower(who,v,mode),p=resolvedPower(who,v,actualMode,hp,exp),list=window.GedouInventory.versusGear(who,v,actualMode,mask===undefined?gearFor(who):window.GedouInventory.maskGear(mask)),gear=list.length?' ／ 装備 '+list.map(id=>window.GedouInventory.gearLabel(id,v==='burn'?['rain']:[])).join('・')+'（マス目戦のみ）':'';return (actualMode==='story'?'HP '+p.hp+' ／ 攻撃補正 ×'+p.attackMultiplier+'（'+p.source+'）':actualMode==='save'?'Lv'+p.level+' ／ HP '+p.baseHp+' → '+p.hp+' ／ 討伐技 '+((marker===undefined?learnedFor(who):window.GedouLearnedTechniques.fromMarker(who,marker||'')||[]).map(window.GedouLearnedTechniques.labelFor).join('・')||'なし'):'HP '+p.hp+' ・通常上限500')+gear;}
 const variantPacket=(variant,target='')=>envelope(11,variantCodes.indexOf(variant),target);
 // Atomic tier + gear combination packets, avoiding a second out-of-order update.
 const gearOpcodes=[5,6,9,10,0,1,2,3,4,7],gearMasks=Array.from({length:2**window.GedouInventory.GEAR_IDS.length-1},(_,i)=>i+1).filter(mask=>window.GedouInventory.maskGear(mask).length>0).slice(0,Math.floor(gearOpcodes.length*31/10));
@@ -181,7 +181,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=learning0101&t='+Date.now();
+ $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=rocket0101&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -372,7 +372,7 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=learning0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=rocket0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm'];

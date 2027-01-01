@@ -7,14 +7,14 @@
  // The exact chapter bounds and historical migration are supplied by two-part-boot.js.
  // This module never guesses a current save limit and never writes on read.
  let model=null;
- function configure(data,revision,migrate,limit,routes){
+ function configure(data,revision,migrate,limit,routes,scarf=null){
   if(!Array.isArray(data)||data.length<2||!Number.isInteger(revision)||revision<1||typeof migrate!=='function'||typeof limit!=='function'||data.some((c,i)=>c.id!==i||!Array.isArray(c.events)||!c.events.length))return false;
   const bounds=data.map(c=>c.events.length),last=bounds.length-1;
   const rainChapters=new Set(Object.keys(routes?.rain||{}).map(Number));
   if(!rainChapters.size||!rainChapters.has(last)||[...rainChapters].some(c=>!Number.isInteger(c)||c<1||c>last))return false;
   const ends=new Set([bounds[last]]);
   for(let rev=1;rev<revision;rev++){const n=limit(rev,last);if(Number.isInteger(n)&&n>=0)ends.add(n);}
-  model={bounds,last,revision,migrate,limit,ends,rainChapters};globalThis.GedouStoryFlags?.configure(data,routes);return true;
+  model={bounds,last,revision,migrate,limit,ends,rainChapters,scarf:typeof scarf==='function'?scarf:null};globalThis.GedouStoryFlags?.configure(data,routes);return true;
  }
  const ready=()=>!!model;
  function parseRevision(value){
@@ -62,6 +62,7 @@
    if(inventory)clean.inventory=inventory.normalize(s.inventory);
    else if(s.inventory&&typeof s.inventory==='object'&&!Array.isArray(s.inventory)&&JSON.stringify(s.inventory).length<=350000)clean.inventory=JSON.parse(JSON.stringify(s.inventory));
   }
+  if(model.scarf&&globalThis.GedouInventory?.withScarf)clean.inventory=globalThis.GedouInventory.withScarf(clean.inventory,model.scarf(clean),globalThis.GedouInventory.scarfMemoryLost(clean));
   if(s.flags!==undefined){const registry=globalThis.GedouStoryFlags;if(!registry)return null;const flags=registry.normalize(s.flags);if(!flags)return null;clean.flags=flags;}
   if(s.toriiIntroduced!==undefined){if(typeof s.toriiIntroduced!=='boolean')return null;clean.toriiIntroduced=s.toriiIntroduced;}
   if(s.giftConsumed!==undefined){if(typeof s.giftConsumed!=='boolean')return null;clean.giftConsumed=s.giftConsumed;}

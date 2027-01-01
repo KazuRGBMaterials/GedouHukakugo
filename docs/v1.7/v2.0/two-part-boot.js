@@ -4572,7 +4572,7 @@ if(!selectedScenario){
 
 // All canonical scenario mutations are complete. The title uses this identical source
 // solely for save validation, and returns before any UI/audio/stored-progress work.
-if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
+if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges,p=>p.c>=1&&!mageBeforeScarf(data[p.c],p.i)))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
 window.GedouStoryFlags?.configureDerived([
  {id:'mageNamed',label:'メイジの名前を知っている',read:p=>p.c>=1&&!beforeMageNaming(data[p.c],p.i)},
  {id:'rainNamed',label:'レインの名前を知っている',read:p=>p.c>=1&&!beforeRainNaming(data[p.c],p.i)},
@@ -4963,7 +4963,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=learning0101')+'&fieldRev=learning0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=learning0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=rocket0101')+'&fieldRev=rocket0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=rocket0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5007,6 +5007,7 @@ function openToriiSave(bridge,request){
  if(!ok)close();return !!ok;
 }
 function save(){
+ if(state&&window.GedouInventory?.withScarf)state.inventory=window.GedouInventory.withScarf(state.inventory,state.c>=1&&!mageBeforeScarf(data[state.c],state.i),window.GedouInventory.scarfMemoryLost(state));
  if(state?.slot&&window.GedouRpgGrowth)state.growth=window.GedouRpgGrowth.read(trialMode?null:localStorage,state.slot,state.growth);
  if(!trialMode)playClockTick(true);
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
@@ -8127,7 +8128,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const inventory=window.GedouInventory;
  const inventoryEnabled=growthEnabled&&!!inventory;
  if(growthEnabled&&growth)state.growth=growth.read(growthPersist?localStorage:null,state.slot,state.growth);
- if(inventoryEnabled)state.inventory=inventory.normalize(state.inventory);
+ if(inventoryEnabled)state.inventory=inventory.withScarf(state.inventory,state.c>=1&&!mageBeforeScarf(data[state.c],state.i),inventory.scarfMemoryLost(state));
  const bridge={fail,event,openToriiSave:request=>openToriiSave(bridge,request),toriiIntroSeen(){const rec=gate.record(localStorage);return state.toriiIntroduced===true||(rainRoute&&rec.progress?.toriiIntroduced===true);},markToriiIntro(){if(!field||failed||trialMode||draftMode||authorMode||revisitMode||!manualFieldAllowed||window.shakudo!==bridge||!(fullRun||rainRoute))return false;state.toriiIntroduced=true;save();return true;},inventoryEnabled,inventory:state.inventory,commitInventory(request){
   if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object")return null;
   const validShop=field&&inventory.shop(state.c,event[0]);
@@ -8175,13 +8176,14 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  saveFinalBurnRetry(checkpoint){
   if(failed||window.shakudo!==bridge||field||authorDone||rainRoute||state.c!==13||event[4]!=="last"||!Array.isArray(checkpoint?.used)||checkpoint.used.length!==24||checkpoint.used.includes("rain"))return;
   state.finalBurnRainLosses=2;state.burnedChoices=[...checkpoint.used];state.lostEpisodes=checkpoint.used.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)));
-  state.lost=[...new Set([...(state.lost||[]).filter(n=>n!=="レイン"),...checkpoint.lost])];save();
+  state.lost=[...new Set([...(state.lost||[]).filter(n=>n!=="レイン"),...checkpoint.lost])];if(bridge.scarfRemoved&&inventory&&inventory.scarfMemoryLost(state)){let worn=inventory.withScarf(state.inventory,true,true);const slot=inventory.gearFor(worn,'メイジ').indexOf('guardianScarf');if(slot>=0){const result=inventory.equipGear(worn,'メイジ',slot,null);if(result.ok)worn=result.data;}state.inventory=worn;bridge.inventory=worn;}save();
  },
  done(giftUsed=false){if(failed||window.shakudo!==bridge)return;if(giftUsed&&!field)state.giftConsumed=true;
  if(!field&&!authorDone&&state.c===13&&["last","six"].includes(event[4])&&Array.isArray(bridge.finalBurnUsed)){
   state.burnedChoices=[...new Set([...(state.burnedChoices||[]),...bridge.finalBurnUsed])];
   state.lostEpisodes=[...new Set([...(state.lostEpisodes||[]),...state.burnedChoices.filter(id=>/^ep(?:0[1-9]|1[01])$/.test(id)).map(id=>Number(id.slice(2)))])];
   state.lost=[...new Set([...(state.lost||[]),...(bridge.finalBurnLost||[]).filter(n=>['レイン','ロザ','那由多','タチバナ','ジェシカ','アンジェ','メイ','コロ','ヘルオル','ナナシ','アルゲノン','パッツェ','四谷吏理'].includes(n))])];
+ if(bridge.scarfRemoved&&inventory&&inventory.scarfMemoryLost(state)){let worn=inventory.withScarf(state.inventory,true,true);const slot=inventory.gearFor(worn,'メイジ').indexOf('guardianScarf');if(slot>=0){const result=inventory.equipGear(worn,'メイジ',slot,null);if(result.ok)worn=result.data;}state.inventory=worn;bridge.inventory=worn;}
  }
  // D37: remember the completed cinematic before advancing. Navigation skips each duplicate
  // separately (not across the surviving memory-loss line). Persist it through save/reload.

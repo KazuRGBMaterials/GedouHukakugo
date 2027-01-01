@@ -11,7 +11,7 @@ const status=(id,msg,bad=false)=>{$(id).textContent=msg;$(id).classList.toggle('
 function updateSelects(preferred,preferredCharacter){
  const m=$('map').value,c=$('character').value;
  $('map').replaceChildren(...Array.from(maps.values(),d=>new Option(d.name,d.id)));
- $('character').replaceChildren(...[...BASE_CHARACTERS,...EXTRA_BATTLE_CHARACTERS].map(n=>new Option(n,'base:'+n)),...Array.from(characters.values(),d=>new Option(d.name,'custom:'+d.id)));
+ $('character').replaceChildren(...[...new Set([...BASE_CHARACTERS,...EXTRA_BATTLE_CHARACTERS,'タチバナ'])].map(n=>new Option(n,'base:'+n)),...Array.from(characters.values(),d=>new Option(d.name,'custom:'+d.id)));
  if(maps.has(preferred||m))$('map').value=preferred||m;
  if(Array.from($('character').options).some(o=>o.value===(preferredCharacter||c)))$('character').value=preferredCharacter||c;
  $('start').disabled=$('walk').disabled=!maps.size;
@@ -52,7 +52,7 @@ async function launch(config){
   const common={c:0,i:0,point:0,slot:'user-content-'+config.map.id,hint:()=>{},done:(...a)=>status('session-status','終了：設定に戻るか、再開できます'),fail:()=>status('session-status','終了：再開できます'),reached:()=>{},giftAvailable:false};
   if(config.kind==='battle'){
    window.shakudo={...common,event:['練習ダミー',config.dummyHP,config.base,1,'versus',1],freeVersus:true,versusMode:'duel',versusRoster:{player:character?.name||config.base,enemy:'練習ダミー'},versusHumans:['player'],practice:{map:config.map,mode:config.mode,dummyHP:config.dummyHP,unlimited:config.unlimited,character}};
-   f.src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=learning0101&t='+Date.now();
+   f.src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=rocket0101&t='+Date.now();
   }else{
    window.shakudo={...common,event:[config.map.name,config.base,'探索','自由探索'],revisit:true,allowedNPCs:[],userMap:config.map};
    f.src='./field.html?userContent=1&rev=terrain1220&t='+Date.now();

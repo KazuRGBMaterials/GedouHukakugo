@@ -13,7 +13,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=learning0101"></script><script src="../../v2.0/learned-techniques.js?v=learning0101"></script>
-<script src="../../v2.0/inventory.js?v=gear0101"></script>
+<script src="../../v2.0/inventory.js?v=rocket0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -1665,7 +1665,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=learning0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.0/battle-touch-groups.js?v=rocket0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -3139,6 +3139,7 @@ if (gridMode) {
 }
 
 function newBattle() {
+ if(bridge)bridge.scarfRemoved=false;
   if (!profileFields) return createBattle();
   const { risk, waste, style } = profileFields;
   const [players, enemies] = (sizeField.value || "1:1").split(":").map(Number);
@@ -3173,7 +3174,8 @@ function newBattle() {
     const tunedHP=PARTY_SIDES.includes(id)&&!(id==='player'&&(six||special==='last'))?(window.GedouAuthorBattle?.adjustHP?.(actorName(id),hp)??hp):hp;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(bridge.versusCanonical?.[id]===true?9999:500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):maxHp??tunedHP;
   }
-  for(const id of gridSides(state)){const power=parent.shakudo.versusPower?.[id];state[id].gear=freeVersus?power?.mode==="save"?INVENTORY.cleanGearList(power.gear):[]:state.inventory&&PARTY_SIDES.includes(id)?INVENTORY.gearFor(state.inventory,actorName(id)):[];}
+  // Recruited script-only enemies inherit the opening floor of the initial foe;
+  // gear and opening timing were installed before any AI reservation in createBattle.
   if(tachibanaDuel){
     state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=135;
     state.events.unshift("タチバナとの一対一の手合わせ。");
@@ -3622,7 +3624,7 @@ const aimText=document.createElement("span"),aimConfirm=document.createElement("
 aimText.setAttribute("role","status");aimConfirm.type=aimCancel.type="button";aimConfirm.textContent="投擲予約";aimCancel.textContent="取消";
 aimTools.append(aimText,aimConfirm,aimCancel);el("battle-main").append(aimTools);
 const grenadeLegal=(point,b=battle)=>INVENTORY.validCell(point,b.grid)&&(!b.grid.userMap||mapPassable(b.grid.userMap,point));
-function nextGrenadeSlot(){const last=battle[controlled]?.actions.at(-1);return Math.max(battle.tick+1,(last?.end??battle.tick)+1);}
+function nextGrenadeSlot(){const actor=battle[controlled],last=actor?.actions.at(-1);return INVENTORY.openingStart(actor,battle.tick,last?.end??battle.tick);}
 function openGrenadeAim(){
  if(cutinActive||!battle.grid||!canControl(controlled)||!isManual(battle,controlled))return false;
  if(!canReserve(battle,controlled,"grenadeItem")){
@@ -3816,7 +3818,11 @@ function showReservationSlotToast(){
 }
 document.addEventListener("gedou-command-reserved",clearReservationSlotToast);
 window.addEventListener("pagehide",clearReservationSlotToast);
-window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview,onBlocked:showReservationSlotToast});
+window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview,onBlocked:showReservationSlotToast,getEquipment:()=>{if(jessicaLesson||!battle?.[controlled])return null;const lost=[...(finalBurnState(battle)?.used??bridge.burnedChoices??[]),...(freeVersus&&versusVariant(actorName(controlled),controlled)==='burn'?['rain']:[])],gear=battle[controlled].gear||[];return {hero:fighterName(battle,controlled),rows:gear.filter(id=>INVENTORY.GEAR[id]).map(id=>({id,name:INVENTORY.gearLabel(id,lost),description:id==='guardianScarf'&&INVENTORY.scarfMemoryLost({burnedChoices:lost})?'全ダメージ10％軽減':INVENTORY.GEAR[id].description,removable:id==='guardianScarf'&&controlled==='player'&&actorName(controlled)==='メイジ'&&!freeVersus&&battle.phase!=='finished'&&bridge.inventoryEnabled===true&&!!finalBurnState(battle)&&INVENTORY.scarfMemoryLost({burnedChoices:lost})}))};},onUnequipEquipment:id=>{
+ if(id!=='guardianScarf'||controlled!=='player'||actorName(controlled)!=='メイジ'||freeVersus||!bridge.inventoryEnabled||battle.phase==='finished'||!finalBurnState(battle)||!INVENTORY.scarfMemoryLost({burnedChoices:finalBurnState(battle).used}))return false;
+ const inv=INVENTORY.withScarf(battle.inventory,true,true),slot=INVENTORY.gearFor(inv,'メイジ').indexOf(id);if(slot<0)return false;
+ const result=INVENTORY.equipGear(inv,'メイジ',slot,null);if(!result.ok)return false;battle.inventory=result.data;battle.player.gear=INVENTORY.gearFor(result.data,'メイジ');bridge.scarfRemoved=true;event(battle,'バリア装置を外した。','player',true);render();return true;
+}});
 
 for(const kind of ['guard','counter','disrupt','cover']){
  const button=document.createElement('button');button.type='button';
@@ -5454,6 +5460,7 @@ function makeTrack(actor, tick, side) {
   const visible=visibleTrackActions(actor,tick,side);
   const slots=Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
+    if(actor.hp&&time<INVENTORY.rocketReadyAt(actor)){const node=slot('beat','待機');node.title=time+'枠目：相手のロケットスタートによる開幕待機';node.style.color='#dbb27c';return node;}
     if(actor.hp&&LEARNED.locked(actor,time)){const node=slot("beat","拘束");node.style.color="#ffcb80";node.title=time+"枠目：ワイヤートラップによる拘束";return node;}
     if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目："+rozaGiftName(battle)+"による硬直";return node;}
     const action = actor.hp && visible.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
@@ -5516,6 +5523,8 @@ function renderFighter(side) {
   let message = battle.phase === "finished" ? "戦闘終了" : "次の枠は空き";
   if (!battle[side].hp) {
     message = "戦闘不能";
+  } else if(battle.tick+1<INVENTORY.rocketReadyAt(battle[side])){
+    message = "開幕待機　あと"+(INVENTORY.rocketReadyAt(battle[side])-battle.tick-1)+"枠";
   } else if(action?.interrupt){
     stage="strike";message="次の枠 · "+interruptLabel(action.interrupt)+"（割★）";
   } else if (["move","climb"].includes(action?.commandId)) {
@@ -5990,7 +5999,7 @@ function render(processed) {
     const slotBlocked=manual&&button.disabled&&reservationSlotShortage(battle,controlled,id);
     if(c.area==="mageRush"&&actorName(controlled)==="メイジ"&&manual&&button.disabled&&battle.phase!=="finished"){
       const actor=battle[controlled], previous=actor.actions.at(-1);
-      const start=Math.max(battle.tick+1,(previous?.end??battle.tick)+1);
+      const start=INVENTORY.openingStart(actor,battle.tick,previous?.end??battle.tick);
       const hasCharge=!!mageChargeBefore(battle,controlled,start+c.impact-1);
       const held=!!mageChargeNow(battle,controlled);
       const queuedStrike=held&&!hasCharge;
@@ -6971,6 +6980,15 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
   }
   if(jessicaLesson&&battle.grid)battle.grid.elevation=Array.from({length:battle.grid.rows},()=>Array(battle.grid.columns).fill(0));
   if(battle.grid&&!jessicaLesson&&!encounterMap&&!parent.shakudo.networkVersus&&parent.shakudo.event[4]!=="six"){battle.grid.elevation=defaultElevation(battle.grid.columns,battle.grid.rows,gridSides(battle).map(id=>battle.grid[id]));}
+  // Establish both equipment and a once-per-battle absolute opening floor
+  // before the very first CPU reservation. It is serialized with actor state.
+  if(battle.grid){
+    const sides=gridSides(battle);
+    for(const id of sides){const power=parent.shakudo.versusPower?.[id];battle[id].gear=freeVersus&&!practice?INVENTORY.versusGear(actorName(id),versusVariant(actorName(id),id),power?.mode,power?.gear):battle.inventory&&PARTY_SIDES.includes(id)?INVENTORY.gearFor(battle.inventory,actorName(id)):[];}
+    const floors=INVENTORY.rocketOpening(Object.fromEntries(sides.map(id=>[id,battle[id].gear])));
+    for(const id of sides)battle[id].rocketReadyAt=floors[id];
+    if(Object.values(floors).includes(3))battle.events.unshift("ロケットスタート！ "+sides.filter(id=>floors[id]===1).map(actorName).join("・")+"が2枠先行。");
+  }
   // The opening speech must not spend either side's ST or pre-reserve the enemy AI.
   if(!nayutaIntroLocked())planEnemy(battle);
   return battle;
@@ -7043,7 +7061,7 @@ function canReserve(battle, side, commandId, destination, ignoreSlotLimit=false)
   const command = isMageStanceCommand(commandId)?mageStanceCommand(battle,side,commandId):commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
   if(isMageStanceCommand(commandId)&&!command.mageStanceSteps)return false;
   const previous = lastAction(actor);
-  const start = Math.max(battle.tick + 1, (previous?.end ?? battle.tick) + 1);
+  const start = INVENTORY.openingStart(actor,battle.tick,previous?.end??battle.tick);
   if (actor.stamina < command.sc) {
     const scheduledRecovery = scheduledStaminaRecovery(actor,battle.tick,start)*(actor.finalBurnPower||1);
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
@@ -7063,7 +7081,7 @@ function reserve(battle, side, commandId, destination, targetSide) {
   const command = isMageStanceCommand(commandId)?mageStanceCommand(battle,side,commandId):commandId === "move" ? MOVE : characterCommand(actorName(side),commandId,COMMANDS[commandId],side);
   if(isMageStanceCommand(commandId)&&!command.mageStanceSteps)return false;
   const previous = lastAction(actor);
-  const start = Math.max(battle.tick + 1, (previous?.end ?? battle.tick) + 1);
+  const start = INVENTORY.openingStart(actor,battle.tick,previous?.end??battle.tick);
   const immediateCost = Math.min(actor.stamina, command.sc);
   actor.stamina -= immediateCost;
   actor.recoveryReserved += command.sc - immediateCost;
@@ -7195,7 +7213,7 @@ function startBattle(battle) {
 }
 
 function activeAction(actor, tick) {
-  if(LEARNED.locked(actor,tick))return undefined;
+  if(tick<INVENTORY.rocketReadyAt(actor)||LEARNED.locked(actor,tick))return undefined;
   return actor.actions.find(action => action.start <= tick && tick <= action.end);
 }
 
@@ -7228,6 +7246,7 @@ function interruptOption(battle,side,kind,destination,requested){
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
  const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
+ if(tick<INVENTORY.rocketReadyAt(actor))return {ok:false,reason:"ロケットスタートによる開幕待機中"};
  if(LEARNED.locked(actor,tick))return {ok:false,reason:"ワイヤー拘束中"};
  if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:actor.barrierSealed?"バリア開放不能":`バリア開放はこの戦闘で${emergencyDodgeLimit(actor)}回使用済み`};
  const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
@@ -7449,7 +7468,7 @@ function planRainFinalChain(battle){
   if(!rainChainInRange(battle,r,battle.tick+8)){moving=true;}
  }
  if(moving){for(const r of autos)idleWait(r);grid.rainChainHint="仲間CPUが連携の射程を確保中";return claimed;}
- const earliest=r=>Math.max(battle.tick+1,(lastAction(battle[r.side])?.end??battle.tick)+1)+r.spec.impact-1;
+ const earliest=r=>INVENTORY.openingStart(battle[r.side],battle.tick,lastAction(battle[r.side])?.end??battle.tick)+r.spec.impact-1;
  const eligible=t=>roles.every(r=>pending(r).some(a=>a.impact===t)||earliest(r)<=t);
  const max=battle.tick+TIMELINE_SIZE;
  const manualAnchors=roles.filter(r=>!r.auto).flatMap(r=>pending(r).map(a=>a.impact));
@@ -7468,7 +7487,7 @@ function planRainFinalChain(battle){
   for(const r of autos){
    if(pending(r).some(a=>a.impact===tick))continue;
    const a=staged[r.side],start=tick-r.spec.impact+1;
-   while(Math.max(staged.tick+1,(lastAction(a)?.end??staged.tick)+1)<start){
+   while(INVENTORY.openingStart(a,staged.tick,lastAction(a)?.end??staged.tick)<start){
     if(!reserve(staged,r.side,"wait")){ok=false;break;}
    }
    if(!ok||!reserve(staged,r.side,r.id,undefined,"enemy")||lastAction(a).impact!==tick){ok=false;break;}
@@ -7869,7 +7888,7 @@ function planGridActor(battle, side) {
    }
   }
   const isHellor = enemySide && grid.enemyType === "hellor";
-  const nextStart = Math.max(battle.tick + 1, (lastAction(actor)?.end ?? battle.tick) + 1);
+  const nextStart = INVENTORY.openingStart(actor,battle.tick,lastAction(actor)?.end??battle.tick);
   const opponents = opposingSides(battle, side).map(id => ({
     id, at: grid[id], hp: battle[id].hp, maxHp: battle[id].maxHp,
     stamina: battle[id].stamina, actions: battle[id].actions,
@@ -8178,7 +8197,7 @@ function spawnPierrotArm(battle,tick){
 // Gear only changes real health damage, never a scripted story death.
 function gearResistance(b,hit){
  const before=hit.damage;hit.damage=INVENTORY.reduceDamage(before,hit.attack,b[hit.to]?.gear);
- if(hit.damage<before){hit.firewallReduced=before-hit.damage;event(b,fighterName(b,hit.to)+"のファイアウォールが火属性を"+hit.firewallReduced+"軽減。",hit.to,true);}return hit;
+ if(hit.damage<before){hit.firewallReduced=before-hit.damage;const gear=b[hit.to]?.gear,labels=[INVENTORY.hasGear(gear,"guardianScarf")?INVENTORY.gearLabel("guardianScarf",[...(finalBurnState(b)?.used||[]),...(parent.shakudo.burnedChoices||[]),...(freeVersus&&versusVariant(actorName(hit.to),hit.to)==="burn"?["rain"]:[])]):"",INVENTORY.hasGear(gear,"firewall")&&INVENTORY.isFire(hit.attack)?"ファイアウォール":""].filter(Boolean);event(b,fighterName(b,hit.to)+"の"+labels.join("・")+"がダメージを"+hit.firewallReduced+"軽減。",hit.to,true);}return hit;
 }
 function gearSurvival(b,side,damage){
  const actor=b[side],name=actorName(side);
@@ -11453,7 +11472,7 @@ body:not(.battle-compact) #battle-main .grid-layout.field-monitor-active{height:
 @media(prefers-reduced-motion:reduce){#grid-playfield>.grid-selection-pulse{animation:gedou-selection-pulse .2s linear both}}
 </style>
 
-<link rel="stylesheet" href="../../v2.0/battle-touch.css?v=guide0101"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}
+<link rel="stylesheet" href="../../v2.0/battle-touch.css?v=rocket0101"><style>#commands>button[data-reservation-block]{opacity:.45;cursor:not-allowed} .gesture-wheel-option[data-reservation-block="true"] .gesture-wheel-name{color:#c5ae8d}
 /* Compact current stamina, same row as HP; no extra height. */
 body.battle-compact #battle-main .compact-vitals-card{gap:0 3px;flex-wrap:nowrap;align-items:center;}
 body.battle-compact #battle-main .compact-vitals-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}

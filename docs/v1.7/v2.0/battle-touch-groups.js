@@ -5,7 +5,8 @@ const DEFINITIONS=Object.freeze([
  {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
- {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'}
+ {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'},
+ {key:'item',label:'アイテム',down:'healItem',right:'stunItem',up:'grenadeItem',left:'splashItem'}
 ]);
 const CARDINAL_DIRECTIONS=['down','right','up','left'];
 const DIAGONAL_DIRECTIONS=['downRight','upRight','upLeft','downLeft'];
@@ -93,7 +94,7 @@ function classify(dx,dy,allowDiagonal=false){
 const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
  const entries=DIRECTIONS.flatMap(k=>{const id=def[k],b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
- if(entries.length<(['defense','magnet'].includes(def.key)?1:2))return null;
+ if(entries.length<(['defense','magnet','item'].includes(def.key)?1:2))return null;
  const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
  const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};
  // Defense is muscle-memory based, not attack-affinity based. Keep empty
@@ -116,7 +117,7 @@ function routesFor(def,buttons){
   const k=order.find(k=>k&&!routes[k]&&(entries.length>=5||CARDINAL_DIRECTIONS.includes(k)));
   if(k)assign(e,k);
  }
- Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length>=2?routes:null;
+ Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length>=(def.key==='item'?1:2)?routes:null;
 }
 function gestureKind(def,dx,dy,routes=null){
  const count=routes?Object.keys(routes).length:DIRECTIONS.filter(k=>def[k]).length,k=classify(dx,dy,count>=5),id=routes?.ids?.[k]??def[k];
@@ -164,7 +165,7 @@ function makeIcon(doc,id){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('gesture-icon');
  path.setAttribute('d',ICONS[id]||ICONS.quick);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linejoin','round');path.setAttribute('stroke-linecap','round');svg.append(path);return svg;
 }
-function install({commands,buttons,header,tutorial=false,win=window,onPreview=()=>{},onBlocked=()=>{}}){
+function install({commands,buttons,header,tutorial=false,win=window,onPreview=()=>{},onBlocked=()=>{},getEquipment=()=>null,onUnequipEquipment=()=>false}){
  if(!commands||!buttons||!header||commands.dataset.gestureInstalled)return null;
  commands.dataset.gestureInstalled='true';
  const doc=commands.ownerDocument,media=win.matchMedia('(pointer:coarse), (max-width:600px)');
@@ -193,7 +194,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  function previewChoice(def,kind,actor){const live=routesFor(def,buttons),same=actor===commands.getAttribute('aria-label')&&kind,b=same?available(live,kind):null;onPreview(b?live.ids[kind]:null);if(same&&slotBlocked(live?.[kind]))onBlocked();}
  function clearPreview(){onPreview(null);}
  function activate(group,kind,actor){
-  if(!kind||currentMode()!=='group'||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
+  if(!kind||(currentMode()!=='group'&&group.def.key!=='item')||group.card.hidden||!group.card.isConnected||commands.getAttribute('aria-label')!==actor)return false;
   const live=routesFor(group.def,buttons),b=available(live,kind);
   if(!b||!group.card.getClientRects().length){if(slotBlocked(live?.[kind]))onBlocked();return false;}
   b.click();return true;
@@ -201,7 +202,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  for(const def of DEFINITIONS){
   if(!buttons.has(def.down)||!DIRECTIONS.slice(1).some(k=>buttons.has(def[k])))continue;
   const card=doc.createElement('button');card.type='button';card.className='battle-gesture-group';card.hidden=true;
-  card.dataset.gestureGroup=def.key;card.dataset.faceKey=PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
+  card.dataset.gestureGroup=def.key;card.dataset.faceKey=def.key==='item'?'I':PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
   const cap=doc.createElement('span');cap.className='gesture-group-heading';cap.textContent=def.label;
   const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);const icon=makeIcon(doc,def.down);icon.classList.add('battle-round-icon');card.append(icon);
   const group={def,card,body,cap,routes:null,key:'',gesture:null,ignoreClickUntil:0};
@@ -239,6 +240,14 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   win.addEventListener('gedou-viewport-reset',cancel);
  }
 
+ // Item and equipment controls stay beside the command groups, including in two-stage mode.
+ const itemGroup=groups.find(g=>g.def.key==='item');if(itemGroup)commands.append(itemGroup.card);
+ const equip=doc.createElement('button');equip.type='button';equip.className='battle-gesture-group';equip.dataset.gestureGroup='equipment';equip.dataset.roundGroup='equipment';equip.dataset.faceKey='E';equip.setAttribute('aria-label','装備（効果を確認）');equip.title='装備確認（E）';
+ const equipCap=doc.createElement('span');equipCap.className='gesture-group-heading';equipCap.textContent='装備';
+ const equipBody=doc.createElement('span');equipBody.className='gesture-group-options';const equipIcon=makeIcon(doc,'guard');equipIcon.classList.add('battle-round-icon');equip.append(equipCap,equipBody,equipIcon);commands.append(equip);
+ const equipDialog=doc.createElement('dialog');equipDialog.className='battle-equip-dialog';equipDialog.setAttribute('aria-label','装備確認');const equipTitle=doc.createElement('h2'),equipList=doc.createElement('div'),equipClose=doc.createElement('button');equipClose.type='button';equipClose.textContent='閉じる';equipClose.addEventListener('click',()=>equipDialog.close());equipDialog.append(equipTitle,equipList,equipClose);doc.body.append(equipDialog);
+ let equipSig='';function showEquipmentInfo(open=false){const info=getEquipment();if(!info)return false;const rows=Array.isArray(info.rows)?info.rows:[],sig=JSON.stringify([info.hero,rows]);if(sig!==equipSig){equipSig=sig;equipTitle.textContent=info.hero+'の装備';equipList.replaceChildren();if(!rows.length){const empty=doc.createElement('p');empty.textContent='装備なし';equipList.append(empty);}for(const r of rows){const row=doc.createElement('p'),name=doc.createElement('strong');name.textContent=r.name;row.append(name,doc.createElement('br'),doc.createTextNode(r.description||''));if(r.removable){const remove=doc.createElement('button');remove.type='button';remove.textContent='バリア装置を外す';remove.addEventListener('click',()=>{if(onUnequipEquipment(r.id)){equipSig='';showEquipmentInfo();}});row.append(doc.createElement('br'),remove);}equipList.append(row);}const hint=doc.createElement('small');hint.textContent=rows.some(r=>r.removable)?'装備の変更はできませんが、この装備は外せます。':'戦闘中は付け替えできません。';equipList.append(hint);equipBody.textContent=rows.length+'/2';}if(open&&!equipDialog.open)equipDialog.showModal();return true;}
+ equip.addEventListener('click',()=>{closeKeyboard();clearPreview();showEquipmentInfo(true);});
  // Optional two-stage gesture: the first displacement picks a category,
  // the second is measured from that pivot. Releasing before stage two cancels.
  const two=doc.createElement('button');two.type='button';two.className='battle-gesture-group battle-two-stage';two.hidden=true;
@@ -348,6 +357,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  function syncKeyboardHelp(){
   const availableGroups=categories();
   const cats=activeMode()?["left","right","up","down"].filter(k=>availableGroups[k]&&Object.values(routesFor(availableGroups[k].def,buttons)||{}).some(canOpen)).map(k=>({left:"A",right:"X",up:"S",down:"Z"})[k]+" "+availableGroups[k].cap.textContent):[];
+  if(itemGroup&&!itemGroup.card.hidden&&activeMode())cats.push("I アイテム");if(!equip.hidden)cats.push("E 装備");
   const run=doc.getElementById("start"),pause=!!run&&!run.hidden&&!run.disabled&&/ポーズ|再開/.test(run.textContent);
   const text=keyboardGuideText({board:boardSession?.kind,group:keyboardSession?.group?groups.find(g=>g.def.key===keyboardSession.group.def.key)?.cap.textContent:null,categoryOpen:!!keyboardSession&&!keyboardSession.group,categories:cats,move:choices("move").length>0,target:choices("target").length>0,pause,list:!activeMode()&&[...buttons.values()].some(canOpen)});
   if(keyboardHelp.textContent!==text)keyboardHelp.textContent=text;
@@ -417,6 +427,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(doc.getElementById('battle-cutin')?.hidden===false||doc.getElementById('mage-stance-tap-layer'))return;
   if(session||groups.some(g=>g.gesture))return;
   if(boardSession&&boardSession.actor!==commands.getAttribute('aria-label'))closeBoard();
+  if(e.code==='KeyI'&&activeMode()&&itemGroup&&!itemGroup.card.hidden){if(openKeyboardGroup(itemGroup))e.preventDefault();return;}if(e.code==='KeyE'&&!equip.hidden){equip.click();e.preventDefault();return;}
   if(e.code==='KeyM'||e.code==='KeyT'){if(openBoard(e.code==='KeyM'?'move':'target'))e.preventDefault();return;}
   const arrow=ARROW_DIRECTION[e.code];
   if(boardSession){if(arrow){stepBoard(arrow);e.preventDefault();return;}if(e.code==='Enter'||e.code==='KeyX'){finishBoard();e.preventDefault();return;}if(e.code==='KeyZ'){closeBoard();e.preventDefault();return;}if(KEY_DIRECTION[e.code])closeBoard();else return;}
@@ -453,7 +464,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    g.routes=use?live:null;
    if(g.def.key==='magnet')g.cap.textContent=live&&Object.values(live.ids).some(id=>/^growth/.test(id))?'技巧':'磁力';
    for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&Object.values(live).includes(b))b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
-   g.card.hidden=!use||mode==='two';
+   g.card.hidden=!use||(mode==='two'&&g.def.key!=='item');
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
     const b=live[k];return {k,id:live.ids[k],name:displayName(b),color:['yellow','blue','red'].find(c=>b.classList.contains(c))||'',disabled:unavailable(b),slotBlocked:slotBlocked(b),detail:b.getAttribute('aria-label')||'',cost:b.querySelector('.command-cost-compact')?.textContent||''};
@@ -476,7 +487,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
     g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+(PHYSICAL_KEY_LABEL[v.k]?' / '+PHYSICAL_KEY_LABEL[v.k]:'')+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
    }
   }
-  two.hidden=mode!=='two'||!count;
+  equip.hidden=tutorial||!getEquipment();if(!equip.hidden)showEquipmentInfo();two.hidden=mode!=='two'||!count;
   two.disabled=!Object.values(categories()).some(g=>Object.values(routesFor(g.def,buttons)).some(canOpen));
   if(session&&(two.hidden||two.disabled||session.actor!==commands.getAttribute('aria-label')))closeTwo();
   if(keyboardSession&&(!enabled||keyboardSession.actor!==commands.getAttribute('aria-label')||keyboardSession.group&&!Object.values(routesFor(keyboardSession.group.def,buttons)||{}).some(canOpen)))closeKeyboard();
@@ -509,10 +520,6 @@ function organizeSecondaryControls(doc){
  const pairs=[];
  const candidates=[
   ['wait',ui?.tutorial?null:ui?.buttons.get('wait')],
-  ['healItem',ui?.tutorial?null:ui?.buttons.get('healItem')],
-  ['stunItem',ui?.tutorial?null:ui?.buttons.get('stunItem')],
-  ['grenadeItem',ui?.tutorial?null:ui?.buttons.get('grenadeItem')],
-  ['splashItem',ui?.tutorial?null:ui?.buttons.get('splashItem')],
   ['stance',ui?.tutorial?null:doc.getElementById('mage-stance-open')],
   ['shift',doc.getElementById('shift')],
   ['reset',doc.getElementById('reset')]
