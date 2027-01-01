@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-b2077ac0-bandaged0101",
+  "id": "v20-46ae9883-loosehair0101",
   "timelineRev": 90,
-  "source": "b2077ac0623757b4ec0db5ee1e35c4ca749e8199",
+  "source": "46ae988356176e94bf0da334464c2b91b48f9d43",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4936,8 +4936,8 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "83ae126623422ee8b9a28c630237f8b60b83468a",
-      "size": 11582
+      "sha": "be40d9544a17b03ef45bfd3fe29c9dc23776a17a",
+      "size": 11583
     },
     {
       "path": "v1.7/v2.0/field-bounties.js",
@@ -5001,8 +5001,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "f1e20b93dd2f3e68339e7bc42301596cf7a3cffb",
-      "size": 355073
+      "sha": "564348641839ee70af4ca06bccd32c401add0583",
+      "size": 355074
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5216,18 +5216,18 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "e5441a740716f3c14c73e4db2d156760b967dbef",
-      "size": 26268
+      "sha": "689e5fc514782c81c4b8a72685dc6bdad96632f9",
+      "size": 26269
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "a6cd81dba1fe6a533a15eed8f94158b6fc78cf65",
-      "size": 18109
+      "sha": "8eff934db9c1907774b217a5d53b1412794babbf",
+      "size": 18111
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "d3ea9ee4d4b4e8e2abdd1d3fab175c843e6fbe21",
-      "size": 7133
+      "sha": "a3d298f1df9d0cbc0db246219e171ff380cb8d26",
+      "size": 7134
     },
     {
       "path": "v1.7/v2.0/lore-compendium.js",
@@ -5351,13 +5351,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "afe37498fcd4de6892c8c31246136b298b1ab174",
-      "size": 5479
+      "sha": "67fcc4bbcd4335b6cd4539bd43b88b85a31861f4",
+      "size": 5480
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "a954d310625a1ecb80b7d8730e1d3ac0b82a463e",
-      "size": 12065
+      "sha": "618ab5fe9506ecb44bdc0f419300c5ccfc15112b",
+      "size": 12066
     },
     {
       "path": "v1.7/v2.0/rain-bun-field.js",
@@ -6420,6 +6420,11 @@
       "size": 2236875
     },
     {
+      "path": "v1.7/v2.0/story-assets/portrait-studio/rain-postwar-bandaged-loose-hair-0101.png",
+      "sha": "b217e4bb7b690ce9a713ccbd2227db55db1b5770",
+      "size": 2342401
+    },
+    {
       "path": "v1.7/v2.0/story-assets/portrait-studio/roza-white-neutral-1231.webp",
       "sha": "73e474a2fc08442ea7892c8504c8b4a9ebd73a18",
       "size": 109038
@@ -6478,6 +6483,11 @@
       "path": "v1.7/v2.0/story-assets/rain-portrait-before-1229.webp",
       "size": 266988,
       "sha": "3531a57bf483759af0ced955e375ec3e45339a00"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/rain-postwar-bed-loose-hair-0101.png",
+      "sha": "ef150fc73aa4467c8018f2dd5e7b18f318a0607c",
+      "size": 1782203
     },
     {
       "path": "v1.7/v2.0/story-assets/rain-proposal-downcast-0101.webp",
@@ -6646,13 +6656,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "c70463fb9e234e717f1f81c79b18be9d6762d43b",
-      "size": 734091
+      "sha": "3623261ac8b4bf5794a3bc5796d05e6cc2acb332",
+      "size": 734611
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "f03cbc6e60d151c90503bee6d15ac13317fabbd6",
-      "size": 800085
+      "sha": "ffccb34f1bc06932121fca2b9cefed7150661518",
+      "size": 800086
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6661,18 +6671,18 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "27ddffddb4e3756748f1854ae3d0b0132b13a0f5",
-      "size": 18092
+      "sha": "87b721ee2bdf8a97d650d564759755a4c330b28f",
+      "size": 18104
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "f5967195fe68215bb770b8a7f1b867b42b64ea04",
-      "size": 29748
+      "sha": "92d43a8fe9a929419d13e0f1f1ddcd2cc9ff72e2",
+      "size": 29749
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "52ada64736be30cfad65610b26bd20cfc721ad2e",
-      "size": 48211
+      "sha": "40a115d02a2ad51cf1ba53b4a326589a53ac24d8",
+      "size": 48213
     },
     {
       "path": "v1.7/v2.0/versus-arena-ui.js",
@@ -6681,8 +6691,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "cd559fc59a5ea28cc353ae8525041db1d6f4ccf5",
-      "size": 68400
+      "sha": "5f4de89ebc5876a9253efdc0b898eadb68072050",
+      "size": 68403
     },
     {
       "path": "v1.7/v2.0/versus-lobby-v19.js",
