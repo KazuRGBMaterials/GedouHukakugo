@@ -18,9 +18,15 @@ const paths=Object.freeze({
  "tachibana-proportions-actions-0101.webp":"story-assets/tachibana-proportions-actions-0101.webp",
  "hellor-redrawn-stand.webp":"story-assets/hellor-proportions-stand-0101.webp",
  "hellor-redrawn-actions.webp":"story-assets/hellor-proportions-actions-0101.webp",
- "hellor-separated-body-gun-actions.webp":"story-assets/hellor-proportions-gun-0101.webp"
+ "hellor-separated-body-gun-actions.webp":"story-assets/hellor-proportions-gun-0101.webp",
+ "nanashi-redrawn-stand.webp":"story-assets/nanashi-proportions-stand-0101.webp",
+ "nanashi-redrawn-actions.webp":"story-assets/nanashi-proportions-actions-0101.webp",
+ "nameless-redrawn-stand.webp":"story-assets/nameless-proportions-stand-0101.webp",
+ "nameless-redrawn-actions.webp":"story-assets/nameless-proportions-actions-0101.webp",
+ "algernon-redrawn-stand.webp":"story-assets/algernon-proportions-stand-0101.webp",
+ "algernon-redrawn-actions.webp":"story-assets/algernon-proportions-actions-0101.webp"
 });
-const composite=new Set(["rain-field-body.webp","rain-active-shot.webp","active-chibi-victory-rain.webp","hellor-separated-body-gun-actions.webp"]);
+const composite=new Set(["rain-field-body.webp","rain-active-shot.webp","active-chibi-victory-rain.webp","hellor-separated-body-gun-actions.webp","nanashi-redrawn-stand.webp","nameless-redrawn-stand.webp"]);
 const isComposite=name=>composite.has(name);
 const atlasPath=name=>Object.hasOwn(paths,name)?paths[name]:null;
 const mageExtras=Object.freeze({hit:[0,285],charge:[2,380],fire:[3,465],fireTrained:[3,465],fireBoss:[3,465]});

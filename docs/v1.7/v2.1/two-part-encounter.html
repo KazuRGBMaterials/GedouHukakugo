@@ -12,10 +12,10 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.1/mage-progression.js?v=shakukousen0101"></script>
-<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=revisit0101"></script><script src="../../v2.1/learned-techniques.js?v=revisit0101"></script><script src="../../v2.1/jessica-curriculum.js?v=revisit0101"></script>
+<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=cast-exam0101"></script><script src="../../v2.1/learned-techniques.js?v=cast-exam0101"></script><script src="../../v2.1/jessica-curriculum.js?v=cast-exam0101"></script>
 <script src="../../v2.1/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.1/campaign-enemy-balance.js?v=revisit0101"></script>
-<script src="../../v2.1/inventory.js?v=revisit0101"></script>
+<script src="../../v2.1/campaign-enemy-balance.js?v=cast-exam0101"></script>
+<script src="../../v2.1/inventory.js?v=cast-exam0101"></script>
   <script src="../../v2.1/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.1/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.1/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -982,7 +982,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=revisit0101"></script><script src="../../v2.1/battle-proportions.js?v=revisit0101"></script><style>
+<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=cast-exam0101"></script><script src="../../v2.1/battle-proportions.js?v=cast-exam0101"></script><style>
 #nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
 #nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
@@ -1673,7 +1673,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.1/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.1/executive-cast.js?v=1226"></script>
 <script src="../../v2.1/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=revisit0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=cast-exam0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1684,7 +1684,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=revisit0101',location.href);
+   const url=new URL('./battle-deps.js?v=cast-exam0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1954,7 +1954,7 @@ const practice=parent.shakudo.freeVersus===true&&!parent.shakudo.networkVersus?p
 const fieldEncounter=parent.shakudo.fieldEncounter||null;
 const encounterMap=fieldEncounter?.map||practice?.map||null;
 const jessicaLesson=parent.shakudo.tutorial===true&&parent.shakudo.event[4]==='tutorial';
-const tutorialTier=jessicaLesson?Number(parent.shakudo.tutorialTier||1):0,jessicaBasicLesson=tutorialTier===1,jessicaMiddleLesson=tutorialTier===2,jessicaAdvancedLesson=tutorialTier===3,JCUR=window.GedouJessicaCurriculum;
+const tutorialTier=jessicaLesson?Number(parent.shakudo.tutorialTier||1):0,jessicaBasicLesson=tutorialTier===1,jessicaMiddleLesson=tutorialTier===2,jessicaAdvancedLesson=tutorialTier===3,jessicaGraduationExam=tutorialTier===4,JCUR=window.GedouJessicaCurriculum;
 const lessonNameHidden=jessicaLesson&&parent.shakudo.playerNameHidden;
 const roster=parent.shakudo.event[2].split(',')
 function actorName(side){
@@ -1974,7 +1974,7 @@ function canonicalBattleArtName(name){
 function battleArtName(side){
  const who=actorName(side);
  if(guardSquad&&side.startsWith("enemy"))return side==="enemy3"?"追手・射撃型":"追手・近接型";
- return (practice||jessicaLesson)&&side==="enemy"&&who!=="テストダミー"?"練習ダミー":canonicalBattleArtName(who);
+ return (practice||jessicaLesson&&!jessicaGraduationExam)&&side==="enemy"&&who!=="テストダミー"?"練習ダミー":canonicalBattleArtName(who);
 }
 const authoredDummyArtCache=new Map();
 function authoredDummyGraphics(name){
@@ -5777,7 +5777,7 @@ function renderBattleIntroQuip(){
   if(jessicaLesson&&!jessicaBasicLesson){
     const done=battle.phase==='finished',ok=done&&battle.outcome==='勝利'&&JCUR.passed(tutorialTier,battle.grid.jessicaProof),text=JCUR.message(tutorialTier,battle.grid.jessicaProof,done,ok);
     note.dataset.lessonStep=String(tutorialTier);line=['ジェシカ',text+'\n'+(done?'':JCUR.summary(tutorialTier,battle.grid.jessicaProof))];
-    if(jessicaLastPrompt!==text){jessicaLastPrompt=text;showJessicaLesson(done&&ok&&jessicaAdvancedLesson?JCUR.graduation:[text]);}
+    if(jessicaLastPrompt!==text){jessicaLastPrompt=text;showJessicaLesson(done&&ok&&jessicaGraduationExam?JCUR.graduation:[text]);}
   }else if(jessicaBasicLesson){
     const {grid,player,enemy,phase,outcome}=battle;
     const step=grid.jessicaStep;
@@ -5821,7 +5821,7 @@ function renderBattleIntroQuip(){
   if(!line){note.hidden=true;return;}
   const [speaker,text]=line;
   const value=`${speaker}「${text}」`;
-  if(jessicaLesson){
+  if(jessicaLesson&&!jessicaGraduationExam){
    let caption=note.querySelector('.battle-training-caption');
    if(!caption){caption=document.createElement('span');caption.className='battle-training-caption';note.replaceChildren(makeJessicaTrainingMonitor(),caption);}
    if(caption.textContent!==value)caption.textContent=value;
@@ -6091,7 +6091,7 @@ function render(processed) {
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open&&!algenonBurnUI?.isOpen():bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
    if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);const label=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.firstElementChild.textContent=label;rozaGiftButton.toggleAttribute("data-long-label",label==="スタングレネード");rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
   const finalDefeat=finished&&!won&&!freeVersus&&!practice&&!fieldEncounter&&!bridge.revisit&&!bridge.networkVersus&&!bridge.networkView?(rainFinalFight?'rain':finalDuel?'mage':null):null;
-  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):(tachibanaDuel?'敗北　次の場面へ':'敗北　再挑戦')):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaLesson?'外縁に戻る':continuationLabel):(tachibanaDuel?'次の場面へ':'再戦')):gift?rozaGiftName(battle,true):'',finalDefeat);
+  bridge.hint(forgottenCombatText(battle,finished?(won?(cage?'中枢残存 1　那由多へ':'勝利　次の場面へ'):(tachibanaDuel?'敗北　次の場面へ':'敗北　再挑戦')):(freeVersus&&versusMode!=='duel'?(versusMode==='ffa'?'バトルロイヤル':'チーム戦'):boss)+'　'+(paused?'停止中':battle.phase==='planning'?'戦闘準備':battle.tick+' 枠経過')),finished||gift,finished?(won?(jessicaGraduationExam?'ラボ裏へ戻る':jessicaLesson?'外縁に戻る':continuationLabel):(tachibanaDuel?'次の場面へ':'再戦')):gift?rozaGiftName(battle,true):'',finalDefeat);
   bridge.act=()=>{
     if(finished){if(won||fieldEncounter||tachibanaDuel){
       if(burnFight&&won){

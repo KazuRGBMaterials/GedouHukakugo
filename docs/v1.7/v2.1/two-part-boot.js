@@ -5093,7 +5093,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=revisit0101')+'&fieldRev=revisit0101&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=revisit0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=cast-exam0101')+'&fieldRev=cast-exam0101&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=cast-exam0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6855,7 +6855,7 @@ const trialFirst=(group)=>{const c=group.chapters[0];return [c,routeNext(group.p
 let jessicaDemoTier=0;
 function trialStart(part,c,i,trainingDemo=0){
  if(!trialMode||!trialGroupFor(part,c)||!Number.isInteger(i)||i<0||i>=data[c].events.length||!finaleVisible(part,c,i)){trialMenu();return;}
- jessicaDemoTier=part==='mage'&&c===2&&data[c].events[i].startsWith('@シェルター外縁｜')&&[1,2,3].includes(trainingDemo)?trainingDemo:0;
+ jessicaDemoTier=part==='mage'&&c===2&&data[c].events[i].startsWith('@シェルター外縁｜')&&[1,2,3,4].includes(trainingDemo)?trainingDemo:0;
  finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=part==='rain';
  shortOPPlayed=false;accidentPlayed=false;rainCueSeen.clear();
  if(rainRoute)prepareRainTrack();
@@ -6870,6 +6870,7 @@ function trialStart(part,c,i,trainingDemo=0){
    const notice=document.createElement('p');notice.textContent='検証フラグを適用できません：'+error.message;notice.setAttribute('role','alert');notice.style.color='#ffc0b0';ui.firstElementChild?.prepend(notice);return;
   }
  }
+ if(jessicaDemoTier===4){visitField(jessicaExamPlace());return;}
  show();
 }
 function trialFinalBattle(){
@@ -6882,8 +6883,8 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=3;tier++)$('trial-shortcuts').append(btn('ジェシカ・'+window.GedouJessicaCurriculum.names[tier],()=>trialStart('mage',2,trainingIndex,tier),true));}
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=revisit0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++)$('trial-shortcuts').append(btn('ジェシカ・'+window.GedouJessicaCurriculum.names[tier],()=>trialStart('mage',2,trainingIndex,tier),true));}
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=cast-exam0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -7963,6 +7964,7 @@ function show(){
 // Map choices never change the active story event or its saved checkpoint.
 const additionalRevisits=new Set(['アジト潜入','収容区・ロザを捜せ','前線・退路確保','盾の前','増援の発生源へ']);
 const freeExplorationMissions=new Set(['シェルター外縁','遺跡・外周','居住区','アジト潜入','シェルター深部','バベル出口','収容区・ロザを捜せ','遺跡・父の足跡','帰路','中庭','岩場・出力試験']);
+function jessicaExamPlace(){const i=data[1].events.findIndex(e=>e.startsWith('@ラボ・歩行試験｜'));return i<0?null:{name:'ラボ裏',label:'ラボ裏・ジェシカ卒業試験',c:1,i,event:['ラボ裏','メイジ','ジェシカ','自由探索']};}
 function revisitPlaces(){
  if(preview||draftMode)return [];
  const base=window.GedouTravel.allowed(state,data);
@@ -7977,6 +7979,7 @@ function revisitPlaces(){
    if(additionalRevisits.has(name)&&!visited.has(name))visited.set(name,{name,label:name,c:c.id,i,event});
   }
  }
+ const exam=jessicaExamPlace();if(exam&&!rainRoute&&!state.lost?.includes('ジェシカ')&&window.GedouJessicaCurriculum.allowed(state.flags,mageStanceLearned(data,state),4))visited.set(exam.name,exam);
  return [...visited.values()].sort((a,b)=>a.c-b.c||a.i-b.i);
 }
 function missionDestination(){
@@ -8120,10 +8123,10 @@ function bountyBridge(bridge,event,ch,enabled){
 }
 function jessicaTrainingBridge(bridge,enabled){
  const api=window.GedouJessicaCurriculum;
- const stance=()=>trialMode&&jessicaDemoTier===3||mageStanceLearned(data,state);
+ const stance=()=>trialMode&&jessicaDemoTier>=3||mageStanceLearned(data,state);
  const available=()=>api.next(state.flags,stance());
- return {trainingStatus:()=>({tier:available(),stance:stance(),completed:[1,2,3].filter(t=>api.completed(state.flags,t))}),completeJessicaTraining(tier,result){
-  if(window.shakudo!==bridge||!state||bridge.event[0]!=='シェルター外縁'||bridge.c!==2||!api||!api.allowed(state.flags,stance(),tier))return null;
+ return {trainingStatus:()=>({tier:available(),stance:stance(),completed:[1,2,3,4].filter(t=>api.completed(state.flags,t)),examAvailable:api.allowed(state.flags,stance(),4)}),completeJessicaTraining(tier,result){
+  if(window.shakudo!==bridge||!state||!(tier===4?bridge.event[0]==='ラボ裏'&&bridge.c===1:bridge.event[0]==='シェルター外縁'&&bridge.c===2)||!api||!api.allowed(state.flags,stance(),tier))return null;
   if(!enabled){if(!trialMode&&!draftMode&&!authorMode)return null;const next=api.withCompletion(state,window.GedouStoryFlags,tier,stance(),result);if(!next)return null;state.flags=next.flags;return {ok:true,saved:false};}
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
   const next=api.withCompletion({...state,flags:current.flags},window.GedouStoryFlags,tier,stance(),result);if(!next||!gate.save(localStorage,next))return null;
@@ -8137,14 +8140,15 @@ function resumeSavedRevisit(){
  travelReturn='story';visitField(place);return true;
 }
 function visitField(place){
- if(!revisitPlaces().some(p=>p.name===place.name&&p.c===place.c&&p.i===place.i)||place.name===missionDestination()?.name)return;
+ if(!place||(!(trialMode&&jessicaDemoTier===4&&place.name==='ラボ裏')&&!revisitPlaces().some(p=>p.name===place.name&&p.c===place.c&&p.i===place.i))||place.name===missionDestination()?.name)return;
  revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
  $('exit').textContent='元の場面へ';$('travel-field').textContent='ワールドマップ';$('travel-field').hidden=false;
  if(place.name==='中庭')$('travel-field').after(archiveEntry('archive-field-entry'));
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
  const revisitContext=currentRevisitContext();
- const bridge={revisit:true,fieldSaveAllowed:false,authorFields:authorRuntime?.data.fields,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,revisitContext?.hero||'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data).filter(n=>n!=='レイン'),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge)travelMenu();},
+ if(trialMode&&jessicaDemoTier===4){revisitContext.c=7;revisitContext.hero='メイジ';revisitContext.roster=['メイジ'];revisitContext.mageStanceLearned=true;}
+ const bridge={revisit:true,fieldSaveAllowed:false,authorFields:authorRuntime?.data.fields,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,revisitContext?.hero||'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:place.name==='ラボ裏'?['ジェシカ']:window.GedouTravel.availableActors(state,data).filter(n=>n!=='レイン'),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge){if(trialMode&&jessicaDemoTier===4)trialMenu();else travelMenu();}},
  ...(revisitContext?{revisitContext,playerNameHidden:revisitContext.playerNameHidden,playerDisplayName:revisitContext.playerDisplayName,lostParty:revisitContext.lostParty,burnedChoices:revisitContext.burnedChoices,mageStanceLearned:revisitContext.mageStanceLearned,nayutaTrained:revisitContext.nayutaTrained,patzeCoreTransplanted:revisitContext.patzeCoreTransplanted,nayutaKanzashi:revisitContext.nayutaKanzashi}:{}),
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
@@ -8152,6 +8156,7 @@ function visitField(place){
  const formalRevisit=!trialMode&&!draftMode&&!authorMode&&!preview&&!!state.slot&&(fullRun||rainRoute)&&!state.complete;
  manualFieldAllowed=formalRevisit;
  Object.assign(bridge,{fieldSaveAllowed:formalRevisit,openToriiSave:request=>openToriiSave(bridge,request),revisitResume:packed?.c===place.c&&packed?.i===place.i&&packed?.name===place.name?packed:null});
+ if(bridge.revisitContext?.roster?.includes(bridge.revisitResume?.hero)){bridge.revisitContext.hero=bridge.revisitResume.hero;bridge.event[1]=bridge.revisitResume.hero;}
  Object.assign(bridge,bountyBridge(bridge,bridge.event,place.c,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
  Object.assign(bridge,jessicaTrainingBridge(bridge,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
