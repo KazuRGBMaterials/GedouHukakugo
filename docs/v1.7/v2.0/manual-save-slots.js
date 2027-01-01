@@ -226,10 +226,26 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-form .manual-check{display:flex;align-items:center}
 @media(max-width:620px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:repeat(2,minmax(0,1fr));max-height:42dvh}#gedou-manual-save-dialog .manual-slot{min-height:85px}#gedou-manual-save-dialog{padding:9px}}
 @media(max-width:355px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:1fr}}
+/* File browsing is the only scrolling area; page and action controls remain fixed. */
+#gedou-manual-save-dialog[open]{display:flex;flex-direction:column;gap:3px;height:min(730px,calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden}
+#gedou-manual-save-dialog h2,#gedou-manual-save-dialog>p{flex:none;padding-right:74px}
+#gedou-manual-save-dialog .manual-main,#gedou-manual-save-dialog .manual-file-window{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;gap:4px}
+#gedou-manual-save-dialog .manual-main>details{flex:none;max-height:28dvh;overflow-y:auto}
+#gedou-manual-save-dialog .manual-file-window{border:1px solid #53677b;border-radius:9px;padding:5px;background:#101b27;box-shadow:inset 0 1px 6px #0006}
+#gedou-manual-save-dialog .manual-pagination,#gedou-manual-save-dialog .manual-toolbar{flex:none;margin:2px 0}
+#gedou-manual-save-dialog .manual-slots{flex:1;min-height:0;max-height:none;overflow-y:auto;align-content:start}
+#gedou-manual-save-dialog .manual-toolbar{border-top:1px solid #647082;padding-top:4px}
+#gedou-manual-save-dialog .manual-bottom{flex:none;flex-wrap:nowrap;position:relative;margin:2px 0 0;padding:4px 0 0;border-top:1px solid #647082}
+#gedou-manual-save-dialog .manual-bottom p{flex:1;min-width:0;overflow-wrap:anywhere;max-height:54px;overflow-y:auto}
+#gedou-manual-save-dialog .manual-bottom button{flex:none;min-width:92px;background:#3a4d5e}
+#gedou-manual-save-dialog .manual-bottom button[data-saved=yes]{border-color:#f4d18d;background:#5b4931;box-shadow:0 0 0 1px #f4d18d}
+#gedou-manual-save-dialog .manual-form{flex:1;min-height:0;overflow-y:auto;align-content:start}
+@media(max-width:620px){#gedou-manual-save-dialog .manual-toolbar button{min-width:80px;padding:5px;font-size:12px}#gedou-manual-save-dialog .manual-bottom button{min-width:90px}}
+@media(max-height:480px){#gedou-manual-save-dialog[open]{padding:6px;gap:1px}#gedou-manual-save-dialog h2{font-size:15px;margin:0}#gedou-manual-save-dialog>p{font-size:10px;margin:0}#gedou-manual-save-dialog .manual-toolbar{gap:3px;padding-top:2px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:29px;padding:3px;font-size:11px}#gedou-manual-save-dialog .manual-file-window{padding:2px}#gedou-manual-save-dialog .manual-bottom{padding-top:2px;gap:3px}#gedou-manual-save-dialog .manual-slot{min-height:64px}}
 `;dialog.append(style);
  const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜100':'セーブデータ　1〜100';
  const help=document.createElement('p');help.textContent=mode==='save'?'鳥居で正式に記録します。選択したファイルへ保存してください。':'ファイルを選択し、再開・編集・暗号化出力／読込を行います。';
- const main=document.createElement('div'),form=document.createElement('div');form.className='manual-form';form.hidden=true;
+ const main=document.createElement('div'),form=document.createElement('div');main.className='manual-main';form.className='manual-form';form.hidden=true;
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
  const filters=document.createElement('details');const summary=document.createElement('summary');summary.textContent='絞り込み（章・キャラ・ラベル）';filters.append(summary);
  const filterbox=document.createElement('div');filterbox.className='manual-filter-fields';
@@ -245,8 +261,8 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
  const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
  const close=btn('× 閉じる',()=>dialog.close());bottom.append(status,close);
- main.append(filters,pagination,rows,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
- const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/PAGE_SIZE),downloadURL=null,busy=false;
+ const fileWindow=document.createElement('section');fileWindow.className='manual-file-window';fileWindow.setAttribute('aria-label','セーブファイル一覧・ページ送り');fileWindow.append(pagination,rows);main.append(filters,fileWindow,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
+ const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/PAGE_SIZE),downloadURL=null,busy=false,lastRenderedPage=-1;
  function refreshOptions(entries){const ch=chapterSelect.value,who=charSelect.value,chapters=new Map(),chars=new Set();for(const e of entries){if(!e.slot)continue;const p=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress'];chapters.set(String(p.c),e.slot.meta.chapter||chapterLabel(p,e.slot.route));for(const x of e.slot.meta.party)chars.add(x.name);}
   function opts(select,label,values,prior){select.replaceChildren();for(const [value,text] of [['',label],...values]){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);}if([...select.options].some(o=>o.value===prior))select.value=prior;}
   opts(chapterSelect,'すべての章',[...chapters].sort((a,b)=>Number(a[0])-Number(b[0])),ch);opts(charSelect,'すべてのキャラ',[...chars].map(c=>[c,c]),who);
@@ -256,7 +272,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
   const entries=list(gate,storage);refreshOptions(entries);const filtered=filterSlots(entries,{chapter:chapterSelect.value,character:charSelect.value,label:labelFilter.value,favorites:favoriteFilter.checked});
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));page=Math.max(0,Math.min(pages-1,page));const slice=filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
   if(!slice.some(e=>e.index===selected))selected=slice[0]?.index||0;
-  rows.replaceChildren();pageLabel.textContent=(page+1)+' / '+pages+' ページ　'+filtered.length+'枠';previous.disabled=page===0;next.disabled=page>=pages-1;
+  if(lastRenderedPage!==page){rows.scrollTop=0;lastRenderedPage=page;}rows.replaceChildren();pageLabel.textContent=(page+1)+' / '+pages+' ページ　'+filtered.length+'枠';previous.disabled=page===0;next.disabled=page>=pages-1;
   if(!slice.length){const p=document.createElement('p');p.textContent='該当するセーブデータがありません。';rows.append(p);}
   for(const {index,slot,occupied:has} of slice){const b=btn('',()=>{selected=index;fill();rows.querySelector('[data-slot="'+index+'"]')?.focus({preventScroll:true});});b.className='manual-slot';b.dataset.slot=String(index);b.setAttribute('aria-selected',String(index===selected));
    const n=document.createElement('strong');n.textContent='FILE '+String(index).padStart(2,'0')+(slot?.meta.favorite?' ★':'')+(slot?.meta.protected?' 🔒':'');b.append(n);
@@ -269,7 +285,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
   primary.disabled=!selected||(mode==='load'?!slot:protectedSlot);editBtn.disabled=!slot;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!selected||protectedSlot||!cryptAvailable();
  }
  for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
- function msg(text){status.textContent=text;}
+ function msg(text){status.textContent=text;if(!/に保存しました。$/.test(text))delete close.dataset.saved;}
  async function commit(){
   if(!selected||!isAllowed())return;const slot=current();
   if(mode==='save'){
@@ -277,7 +293,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
    const has=occupied(gate,storage,selected);if(has&&!await confirmOverwrite({label:'FILE '+String(selected).padStart(2,'0'),backup:slot,watch:()=>storage.getItem(key(gate,selected)),filename:'GEDOU-SHAKUDO-FILE-'+String(selected).padStart(2,'0')+'-BACKUP.gedou'}))return;if(!dialog.open||!isAllowed())return;
    if(beforeSave()===false){msg('セーブ地点を記録できませんでした。');return;}
    const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存できませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');return;}
-   msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();
+   msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();close.dataset.saved='yes';close.focus({preventScroll:true});
   }else{
    if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOverwrite({label:'現在の一時記録（FILE '+String(selected).padStart(2,'0')+' から再開。選んだ正式セーブ自体は残ります）',backup:backupSnapshot(gate,storage,route),watch:()=>storage.getItem(gate.SAVE),filename:'GEDOU-SHAKUDO-CURRENT-BACKUP.gedou'}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
    const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした。現在の記録は変更していません。');return;}const index=selected;dialog.close();onDone(loaded,index);
