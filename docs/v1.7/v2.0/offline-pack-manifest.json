@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-6176674c-skillart0101",
+  "id": "v20-da5fbcd1-bountyduel0101",
   "timelineRev": 90,
-  "source": "6176674cd7d18a228ea667e52fbbc6f55ddeb998",
+  "source": "da5fbcd1eb9dea34723c030b9826be8dcf4ad682",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4726,8 +4726,8 @@
     },
     {
       "path": "v1.7/v2.0/battle-deps.js",
-      "size": 405612,
-      "sha": "fdae58c92a6614dee8bc9645cdfe9d9bfb453883"
+      "size": 405710,
+      "sha": "ff16da6fe8ca7d7ad5b02cb42fc9185a745d9e14"
     },
     {
       "path": "v1.7/v2.0/battle-face-belt.js",
@@ -4761,8 +4761,8 @@
     },
     {
       "path": "v1.7/v2.0/battle-touch-groups.js",
-      "sha": "4265b7ce6184b24a569f0eb04a78e384f4ec8fc6",
-      "size": 53081
+      "sha": "9af6a8a7dc1d9368192f3c81d8bbf33fc61cd969",
+      "size": 53164
     },
     {
       "path": "v1.7/v2.0/battle-touch.css",
@@ -4901,8 +4901,8 @@
     },
     {
       "path": "v1.7/v2.0/detailed-combat-art.js",
-      "sha": "2a8e0c7ab484795e62267bb0dcec0e86c9217161",
-      "size": 5941
+      "sha": "56170e37ec2eaecc2088c335a54339f3b155d927",
+      "size": 9435
     },
     {
       "path": "v1.7/v2.0/device-input.js",
@@ -4961,13 +4961,13 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "e71bcaf959bb1b0c180af4c7cab157bb5ee2ff32",
-      "size": 11582
+      "sha": "b4ee951e31dddfabb879ad6b94d4396f0ebac0cb",
+      "size": 11621
     },
     {
       "path": "v1.7/v2.0/field-bounties.js",
-      "sha": "71625ef2835669e5619ca1bf7b69b93d0a85fc9f",
-      "size": 4730
+      "sha": "69e029ab220c44c200f76805b77571399bf21595",
+      "size": 5300
     },
     {
       "path": "v1.7/v2.0/field-camera.js",
@@ -5031,8 +5031,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "07fa2d1d716240e70c8bcf9005029321d84fb790",
-      "size": 359170
+      "sha": "a2d213aead03cfd46a50828daf9cc570d27bd001",
+      "size": 363153
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5236,8 +5236,8 @@
     },
     {
       "path": "v1.7/v2.0/learned-techniques.js",
-      "sha": "1c8d6a1ff24ce7a6da89214c12e981859d73a282",
-      "size": 4170
+      "sha": "98b6724e5c211cf2d5cac0f060bcf701cd51c10a",
+      "size": 4751
     },
     {
       "path": "v1.7/v2.0/live-author-model.js",
@@ -5246,18 +5246,18 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "996583289bc75b7790634094fea2b54b94de9643",
-      "size": 26268
+      "sha": "b1749080b7bb206d28e7a8f454d3adc7479d42d1",
+      "size": 26270
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "8e1693b79989a3e87549788127f971d685eda364",
-      "size": 18109
+      "sha": "c44309501237463e3a065332d223dd0c3f5e59d3",
+      "size": 18112
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "c3d110d197719eafb8d3e00059c7c2ec875b7bc6",
-      "size": 7133
+      "sha": "c89e74675acf64e65bd3328c0e45f9c1613bb7d5",
+      "size": 7136
     },
     {
       "path": "v1.7/v2.0/lore-compendium.js",
@@ -5381,13 +5381,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "f4dd6d255524ea82153600a3abf5d13afd309ff3",
-      "size": 5479
+      "sha": "22434feb459f8f4f34b751fd0f12512dfe6f1d35",
+      "size": 5481
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "e475118d32574d6a4acbb2b0504984c6cb05dc32",
-      "size": 12065
+      "sha": "d97d74a1433eec27f2c489ca8a4dc5e6fe8400b2",
+      "size": 12067
     },
     {
       "path": "v1.7/v2.0/rain-bun-field.js",
@@ -5721,8 +5721,8 @@
     },
     {
       "path": "v1.7/v2.0/rpg-growth.js",
-      "sha": "81c1a9117dad91e1535c9ddf60bef65fd547fbf8",
-      "size": 6091
+      "sha": "5735f5f34103cd10f56bec01ba68e45b91a410bf",
+      "size": 6104
     },
     {
       "path": "v1.7/v2.0/savepoint-torii.js",
@@ -6390,6 +6390,21 @@
       "sha": "1304008a79262289bb6a0c2937c28eee0570dc7a"
     },
     {
+      "path": "v1.7/v2.0/story-assets/paulo-actions-0101.webp",
+      "sha": "453fba90c8e9f7f971b93560390b28ebdafb2aa7",
+      "size": 186362
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/paulo-face-0101.webp",
+      "sha": "3475bf834c8899b9f6035e8dd693618689150a0f",
+      "size": 69382
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/paulo-standing-0101.webp",
+      "sha": "2eb64666c71e37a0f5020550330f2e3ddf01366a",
+      "size": 159234
+    },
+    {
       "path": "v1.7/v2.0/story-assets/portrait-studio/festival-girl-delighted.webp",
       "size": 44760,
       "sha": "fb07191adeb7e28ead3841e658ee181c6a854507"
@@ -6715,6 +6730,16 @@
       "sha": "14103004bfe0c9949d94e616ef7adb65a75b468c"
     },
     {
+      "path": "v1.7/v2.0/story-assets/roza-thrust-0101.webp",
+      "sha": "d29f641bd82e4d4b180fe5b3ff2b973492711577",
+      "size": 100684
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/roza-thrust-combat-0101.webp",
+      "sha": "f31612fd7bce3eee18cc7d846770f8c61ddb0fda",
+      "size": 67466
+    },
+    {
       "path": "v1.7/v2.0/story-assets/roza-white-dialogue-1231.webp",
       "sha": "c607d805477ab9869bd97d3c00aac76f9bc0ad16",
       "size": 24834
@@ -6775,6 +6800,21 @@
       "sha": "fb1161a058e92e871892d61566b1def8caba5cd9"
     },
     {
+      "path": "v1.7/v2.0/story-assets/wagahai-combat-0101.webp",
+      "sha": "e666a4a63eaa61452de0dd7b5f2e0307722a68c4",
+      "size": 97466
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/wagahai-face-0101.webp",
+      "sha": "e9baa29ee6c3f3341ce70717442679833d5ee8de",
+      "size": 40454
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/wagahai-portrait-0101.webp",
+      "sha": "115d404e5dcda5895241775c08a6a6cb3d90e7d5",
+      "size": 152116
+    },
+    {
       "path": "v1.7/v2.0/story-dedicated-cast.js",
       "size": 38036,
       "sha": "dd176ac36936cb242fa6a12f08f405a881e1fb45"
@@ -6791,8 +6831,8 @@
     },
     {
       "path": "v1.7/v2.0/story-flags.js",
-      "sha": "30d831e990ced19798874b4c5f9acd03715b035c",
-      "size": 9739
+      "sha": "b902e470f67fd7f9b07144306ec7256b9cb15ec8",
+      "size": 9816
     },
     {
       "path": "v1.7/v2.0/story-read-skip.js",
@@ -6811,13 +6851,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "190f822a8b92671762618fe678dbf86bb338944c",
-      "size": 747334
+      "sha": "86c91f766e9f4983d04278c053dad73376288ea1",
+      "size": 749163
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "c84c9896bf711d4ae7d741429f9b9877b62a6f24",
-      "size": 802306
+      "sha": "ab892f5a973e5305816a52b8352c1f2f78354680",
+      "size": 802901
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6826,23 +6866,23 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "99c11917796baee3a285d4d90114ab119823ddad",
-      "size": 18092
+      "sha": "5b792b4a74e2e370dfcc9b7c8da0629bb7ff9831",
+      "size": 18117
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "0803afba443aac38fd34a29bbd783a922befc8c2",
-      "size": 29817
+      "sha": "4ace9c06ea9c36e35747207e84d62fc2401cb7f6",
+      "size": 29826
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "e40130bb5c1a6a68b815e8762c1f80464a11d98b",
-      "size": 48211
+      "sha": "b08a8bc4fef2fd620fe2677c2ba51c6639b1b007",
+      "size": 48215
     },
     {
       "path": "v1.7/v2.0/versus-arena-controls.js",
-      "sha": "895d16fd08ed4b02b74f2366466cf856c4f277bc",
-      "size": 6646
+      "sha": "e825f6d35473c9ba8e10f6abc6511666759747e1",
+      "size": 6648
     },
     {
       "path": "v1.7/v2.0/versus-arena-engine.js",
@@ -6851,13 +6891,13 @@
     },
     {
       "path": "v1.7/v2.0/versus-arena-ui.js",
-      "sha": "4b4c29b78ac84ed829751b8f29afe6d061abc1bd",
-      "size": 8047
+      "sha": "70595de7261081dde65862eb56b97b4ed4598deb",
+      "size": 8055
     },
     {
       "path": "v1.7/v2.0/versus-arena-view.js",
-      "sha": "2945c1ed65734fda38a0bf251a19b4a6d2f9a127",
-      "size": 8099
+      "sha": "9f82b5f524b4a9fc28ddc1bd450af06239b6c27e",
+      "size": 8103
     },
     {
       "path": "v1.7/v2.0/versus-field-effects.js",
@@ -6866,8 +6906,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "5112e97e78d9b0c379228167c0c5ad726c350360",
-      "size": 69033
+      "sha": "6304e90060f88eb6229a8396156dfe120f7baa8b",
+      "size": 69074
     },
     {
       "path": "v1.7/v2.0/versus-lobby-v19.js",
