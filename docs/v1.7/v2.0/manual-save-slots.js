@@ -124,6 +124,24 @@ function backupSnapshot(gate,storage,preferred='mage'){
  const record=gate.validateRecord(snap);if(!record)return null;
  return cleanEntry(gate,{version:VERSION,route,savedAt:new Date().toISOString(),record,fields:snap.manualFields,meta:cleanMeta(record,route,{})});
 }
+// In-game saving only replaces a selected, unprotected slot. A lighter
+// confirmation is appropriate; the critical external-import guard is separate.
+function confirmOrdinary({label,watch=()=>null}={}){
+ return new Promise(resolve=>{
+  if(typeof document==='undefined'||document.getElementById('gedou-overwrite-dialog')?.open){resolve(false);return;}
+  let original;try{original=watch();}catch{resolve(false);return;}
+  const trigger=document.activeElement,d=document.createElement('dialog');d.id='gedou-overwrite-dialog';d.setAttribute('aria-labelledby','gedou-ordinary-heading');
+  const style=document.createElement('style');style.textContent='#gedou-overwrite-dialog{box-sizing:border-box;width:min(90vw,450px);max-height:90dvh;overflow:auto;background:#182330;color:#ffecd1;border:1px solid #b58b5d;border-radius:10px;padding:14px}#gedou-overwrite-dialog::backdrop{background:#050a12b5}#gedou-overwrite-dialog h2{font:bold 17px/1.4 system-ui}#gedou-overwrite-dialog p{font:14px/1.5 system-ui}#gedou-overwrite-dialog .ordinary-red{color:#ff7373;font-weight:700}#gedou-overwrite-dialog button{padding:9px;min-height:40px;margin:5px 4px;background:#293c4d;border:1px solid #6f8496;color:#ffecd1;border-radius:7px}#gedou-overwrite-dialog :focus-visible{outline:2px solid #ffd18a;outline-offset:2px}';
+  const title=document.createElement('h2');title.id='gedou-ordinary-heading';title.textContent='確認';
+  const what=document.createElement('p');what.textContent=label;
+  const question=document.createElement('p'),red=document.createElement('strong');red.className='ordinary-red';red.textContent='上書き';question.append(red,'します。よろしいですか？');
+  const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='はい';no.textContent='キャンセル';
+  let answer=false;yes.onclick=()=>{try{if(watch()!==original){what.textContent='記録が変更されたため、中止しました。';yes.disabled=true;return;}}catch{return;}answer=true;d.close();};no.onclick=()=>d.close();
+  function keys(e){if(!d.open)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();(document.activeElement===yes?no:yes).focus();}else if(['x','X','z','Z'].includes(e.key)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();if(['z','Z'].includes(e.key))no.click();else(document.activeElement===yes?yes:no).click();}}
+  d.append(style,title,what,question,yes,no);document.body.append(d);root.addEventListener('keydown',keys,true);d.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);d.remove();trigger?.focus?.();resolve(answer);},{once:true});
+  try{d.showModal();no.focus();}catch{root.removeEventListener('keydown',keys,true);d.remove();resolve(false);}
+ });
+}
 function confirmOverwrite({label,backup=null,watch=()=>null,filename='GEDOU-SHAKUDO-BACKUP.gedou'}={}){
  return new Promise(resolve=>{
   if(typeof document==='undefined'||document.getElementById('gedou-overwrite-dialog')?.open){resolve(false);return;}
@@ -290,12 +308,12 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
   if(!selected||!isAllowed())return;const slot=current();
   if(mode==='save'){
    if(slot?.meta.protected){msg('上書き保護中です。解除してから保存してください。');return;}
-   const has=occupied(gate,storage,selected);if(has&&!await confirmOverwrite({label:'FILE '+String(selected).padStart(2,'0'),backup:slot,watch:()=>storage.getItem(key(gate,selected)),filename:'GEDOU-SHAKUDO-FILE-'+String(selected).padStart(2,'0')+'-BACKUP.gedou'}))return;if(!dialog.open||!isAllowed())return;
+   const has=occupied(gate,storage,selected);if(has&&!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0'),watch:()=>storage.getItem(key(gate,selected))}))return;if(!dialog.open||!isAllowed())return;
    if(beforeSave()===false){msg('セーブ地点を記録できませんでした。');return;}
    const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存できませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');return;}
    msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();close.dataset.saved='yes';close.focus({preventScroll:true});
   }else{
-   if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOverwrite({label:'現在の一時記録（FILE '+String(selected).padStart(2,'0')+' から再開。選んだ正式セーブ自体は残ります）',backup:backupSnapshot(gate,storage,route),watch:()=>storage.getItem(gate.SAVE),filename:'GEDOU-SHAKUDO-CURRENT-BACKUP.gedou'}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
+   if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0')+' から再開すると現在の一時記録が置き換わります。正式セーブは残ります。',watch:()=>storage.getItem(gate.SAVE)}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
    const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした。現在の記録は変更していません。');return;}const index=selected;dialog.close();onDone(loaded,index);
   }
  }
@@ -354,5 +372,5 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
  if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();return true;
 }
-return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
+return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,confirmOrdinary,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
 });
