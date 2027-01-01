@@ -113,6 +113,9 @@ main:has(#chapter-end)>footer{margin:0!important;min-height:0;flex:0 0 auto;font
 </style>
 
 <style id="stable-field-shell-bar">
+/* The embedded field already owns the working fullscreen control in its
+   top-right action group. Do not show a second control in the shell. */
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>[data-full-fit]{display:none!important}
 /* Status and controls are separate rows on phones. Long retry labels may
    not compress a Japanese status message to a one-character column. */
 @media (max-width:700px) {
