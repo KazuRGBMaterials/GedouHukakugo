@@ -1,5 +1,5 @@
 import './rpg-growth.js?v=curriculum0101';
-import './field-bounties.js?v=wanted-board-chibi0102';
+import './field-bounties.js?v=bounty-reward0102';
 import './learned-techniques.js?v=curriculum0101';
 import './inventory.js?v=curriculum0101';
 const GEAR=globalThis.GedouInventory;

@@ -46,25 +46,25 @@
 </section>
 <section id="versus-winner" aria-label="対戦結果" aria-live="polite" hidden></section>
 </section>
-<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../v2.1/story-flags.js?v=cast-exam2-0101"></script><script src="../v2.1/two-part-gate.js?v=save-safety0102"></script><script src="../v2.1/two-part-boot.js?v=rain-dinner-neutral0102" data-save-model-only></script><script type="module">
+<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../v2.1/story-flags.js?v=cast-exam2-0101"></script><script src="../v2.1/two-part-gate.js?v=save-safety0102"></script><script src="../v2.1/two-part-boot.js?v=polish-party-bounty0102" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.1/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.1/versus-field-audio.js?v=versusmusic1231";
 import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=bounty0101";
-import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.1/versus-arena-ui.js?v=wanted-board-chibi0102";
+import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.1/versus-arena-ui.js?v=traits0102";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.1/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
 import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=grace0101";
 import {createGuestGateway,connectVersusParticipant} from "../v2.1/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.1/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=bountyfield0101";
+import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=traits0102";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=bountyfield0101";
-import {makeFieldView} from "../v2.1/versus-arena-view.js?v=bountyfield0101";
+import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=traits0102";
+import {makeFieldView} from "../v2.1/versus-arena-view.js?v=traits0102";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v2.1/versus-picker.js?v=bounty0101";
 import {winnerResult,makeVersusWinner} from "../v2.1/versus-winner.js?v=bounty0101";
-import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.1/versus-story-power.js?v=bounty0101";
+import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.1/versus-story-power.js?v=polish0102";
 'use strict';
 const $=id=>document.getElementById(id);
 const victory=makeVersusWinner($('versus-winner'),$('bar'));

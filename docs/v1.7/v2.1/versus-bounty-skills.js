@@ -33,7 +33,7 @@ export function bountyCast(f,side,slot,d,env){
  const {types,reach:rr,damage:dd,color}=cfg,type=types[slot],reach=rr[slot],damage=dd[slot],a=d*Math.PI/4;
  const {foes,solid,hit,move}=env;
  const target=foes(side),line=(w)=>lineTargets(f,p,a,reach,w,target,solid),arc=(w)=>arcTargets(f,p,a,reach,w,target,solid);
- const strike=list=>{for(const [,e] of list)hit(e,damage* (p.attackMultiplier||1));};
+ const strike=list=>{for(const [,e] of list)hit(e,damage* (p.attackMultiplier||1),side);};
  if(['trap','mine','wall'].includes(type)&&(b.traps.filter(t=>t.side===side).length>=2||!clear(f,p,point(p,a,reach),solid)))return false;
  p.face=['E','SE','S','SW','W','NW','N','NE'][d];p.flash=2;p.bountyPoseUntil=f.tick+5;
  p.wait=({magic:13,counter:12,trap:10,mine:13,wall:9,multi:6,shot:3,retreat:7,thrust:4,pierce:10,lunge:7,slam:8,double:5,wave:5,arc:4,wide:8,shock:5})[type]||5;
@@ -51,7 +51,7 @@ export function bountyCast(f,side,slot,d,env){
  }
  else if(type==='lunge'){const [dx,dy]=vec(a);const before={x:p.x,y:p.y};strike(line(23));move(side,dx*Math.min(60,reach*.58),dy*Math.min(60,reach*.58));fx(f,before,'lunge',a,reach,color,5);}
  else if(type==='thrust'||type==='pierce'){strike(line(type==='thrust'?18:21));fx(f,p,type,a,reach,color,type==='pierce'?7:4);}
- else if(type==='double'){let x=arc(.9);for(const [,e] of x){hit(e,Math.ceil(damage*.55)*(p.attackMultiplier||1));hit(e,Math.floor(damage*.45)*(p.attackMultiplier||1));}fx(f,p,'double',a,reach,color,6);}
+ else if(type==='double'){let x=arc(.9);for(const [,e] of x){hit(e,Math.ceil(damage*.55)*(p.attackMultiplier||1),side);hit(e,Math.floor(damage*.45)*(p.attackMultiplier||1),side);}fx(f,p,'double',a,reach,color,6);}
  else if(type==='slam'){strike(target.filter(([,e])=>gap(p,e)<=reach&&clear(f,p,e,solid)));fx(f,p,type,a,reach,color,7);}
  else if(type==='shock'||type==='wave'||type==='wide'||type==='arc'){strike(arc(type==='wide'?1.2:type==='shock'?.7:1));fx(f,p,type,a,reach,color,5);}
  return true;
@@ -66,7 +66,7 @@ export function bountyStep(f,env,hpBefore){
   const loss=Math.max(0,(hpBefore[side]??p.hp)-p.hp);
   if(loss>0&&f.tick<=p.bountyCounterUntil){
    const a=p.bountyCounterDir*Math.PI/4,candidates=arcTargets(f,p,a,90,1.2,foes(side),solid).sort((x,y)=>gap(p,x[1])-gap(p,y[1]));
-   if(candidates.length){p.hp=Math.min(p.maxHp,p.hp+Math.floor(loss*.5));hit(candidates[0][1],p.bountyCounterDamage*(p.attackMultiplier||1));fx(f,p,'counterHit',a,90,BOUNTY[p.character].color,5);}
+   if(candidates.length){p.hp=Math.min(p.maxHp,p.hp+Math.floor(loss*.5));hit(candidates[0][1],p.bountyCounterDamage*(p.attackMultiplier||1),side);fx(f,p,'counterHit',a,90,BOUNTY[p.character].color,5);}
    delete p.bountyCounterUntil;
   }else if(f.tick>=p.bountyCounterUntil)delete p.bountyCounterUntil;
  }
@@ -86,7 +86,7 @@ export function bountyStep(f,env,hpBefore){
    // A wall ends the projectile rather than allowing tracking through it.
    if(q.x<0||q.y<0||q.x>(f.width||680)||q.y>(f.height||400)||solid(f,q.x,q.y)){q.done=true;break;}
    const enemy=foes(q.side).find(([,e])=>!e.air&&gap(q,e)<16);
-   if(enemy){hit(enemy[1],q.damage*(f.p[q.side]?.attackMultiplier||1));fx(f,q,'impact',q.a,24,q.color,5);q.done=true;break;}
+   if(enemy){hit(enemy[1],q.damage*(f.p[q.side]?.attackMultiplier||1),q.side);fx(f,q,'impact',q.a,24,q.color,5);q.done=true;break;}
   }
   // On a missed initial flight, mark a visible pause and fire once more toward
   // the target's then-current position. The second flight is NOT homing.
@@ -101,7 +101,7 @@ export function bountyStep(f,env,hpBefore){
   const victims=foes(t.side).filter(([,e])=>!e.air&&gap(t,e)<=radius&&clear(f,t,e,solid));
   if(!victims.length)continue;
   for(const [,e] of victims){
-   hit(e,t.damage*(f.p[t.side]?.attackMultiplier||1));
+   hit(e,t.damage*(f.p[t.side]?.attackMultiplier||1),t.side);
    if(t.type==='trap'||t.type==='wall')e.bountySnareUntil=Math.max(e.bountySnareUntil||0,f.tick+(t.type==='trap'?15:8));
   }
   t.done=true;fx(f,t,t.type==='mine'?'slam':'trapHit',0,radius,t.color,7);

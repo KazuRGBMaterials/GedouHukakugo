@@ -1665,7 +1665,7 @@ const endingRows={
  ['作業場｜ロザは記録を書き足した。試験に使った岩と、紙に書いた数値を交互に見た。','after',['作業場｜那由多の魔法を間近で見続けてきた経験をもとに、ロザは独自の理論を組み立てていた。'],['ロザ'],'author-setting-012-H0195'],
  ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['時系列｜回想　／　パッツェがまだいた頃','回想｜那由多がメイジを怖いと言っていたのを聞き、ロザは人間性を育てる方法を考えた。'],['ロザ','那由多'],'author-setting-005-435'],
  ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['ロザ｜お前には命助けられたからな……リベラルアーツっていうのか？俺もお前も教養がねえ。文化というものに触れてみようぜ','回想｜ロザは自分の伝手で講師を呼んだ。'],['ロザ','メイジ'],'author-005-439'],
- ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['音楽講師｜なんですかこの不協和音は……もはや兵器ッ！','俳諧講師｜わびさびの心は人種を問わないと思いますが……二進数はちょっと……','身体表現の講師｜すごくヘタだ！才能がねえ！','回想｜帰り路で売れない画家の絵を見て、メイジが立ち止まった。','ロザ｜……やってみるか？','画家｜偉そうな事は言えないが……あなたが今一番に思い描いた人を書くべきだと思います','メイジ｜……','ロザ｜……','ロザ｜…‥姐さんだろ？','メイジ｜……！','回想｜メイジは描き始めた。'],['ロザ','メイジ'],'author-005-439'],
+ ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['音楽講師｜なんですかこの不協和音は……もはや兵器ッ！','俳諧講師｜わびさびの心は人種を問わないと思いますが……二進数はちょっと……','身体表現の講師｜すごくヘタだ！才能がねえ！','回想｜帰り路で売れない画家の絵を見て、メイジが立ち止まった。','ロザ｜……やってみるか？','画家｜偉そうな事は言えないが……あなたが今一番に思い描いた人を書くべきだと思います','メイジ｜……','ロザ｜……','ロザ｜……姐さんだろ？','メイジ｜……！','回想｜メイジは描き始めた。'],['ロザ','メイジ'],'author-005-439'],
  ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['レイン｜？？？'],['レイン','メイジ','ロザ'],'author-005-439'],
  ['ラボ｜乾いた絵の具の上に、一本だけ、青い髪が貼りついている。','before',['時系列｜現在　／　ラボ','ラボ｜襲撃を経ても、絵は焼けずに残っていた。'],['メイジ'],'author-setting-005-439'],
  ['通信｜発令者　レイン・バラード。敵主力を時空の狭間に誘導し、次元城を隔離せよ。帰還経路なし。','after',['任務｜任務達成難易度　B'],['メイジ'],'author-setting-003-3-236'],
@@ -2400,7 +2400,7 @@ const rev15Rows={
    [
     "回想｜教師のような身なりのハンターが、逃げていた那由多の前に現れる。",
     "追手｜おや、こんなところにいたのか",
-    "追手｜だめじゃないか…‥生きてちゃ",
+    "追手｜だめじゃないか……生きてちゃ",
     "回想｜逃げ道を残していたはずの男が、先回りして立っていた。",
     "追手｜これはこれはお久しぶりだね"
    ],
@@ -4559,6 +4559,7 @@ function replaceStory(ch,find,newText){
  c.rev85Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,swap(i)]));
 }
 const altIllustrations=new Map();
+const algenonCrashRecallRow='アルゲノン｜那由多……あれも私たちの世界から来たのだ。覚えてはいないだろうがな';
 {const i=data[2].events.indexOf(azureRoadView);if(i>=0)altIllustrations.set('2.'+i,['../../v2.1/story-assets/opening-cut-broken-road-1229','断崖の向こうへ続く道を見つめるメイジとレイン']);}
 // This narration refers to the life being defended, not the fight that has yet to begin.
 {const c=data[13],i=c.events.indexOf('狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。');if(i>=0)altIllustrations.set('13.'+i,['../../v2.1/finale-memory-v2/memory-10','仲間たちが囲んだ食卓']);}
@@ -4762,6 +4763,7 @@ if(!selectedScenario){
 }
 // Author: Rain's offer of dinner is matter-of-fact, not teasing.
 {const c=data[5],i=c.events.indexOf('レイン｜作りすぎちゃったから……。');if(i>=0)c.directions[i]=window.GedouDirection.normalize({...c.directions[i],expression:'neutral',facePortrait:'rain-bun-neutral'});}
+{const i=data[13].events.indexOf(algenonCrashRecallRow);if(i>=0)altIllustrations.set('13.'+i,['../../v2.1/story-assets/algenon-crash-memory-0102','不時着の記憶']);}
 // All canonical scenario mutations are complete. The title uses this identical source
 // solely for save validation, and returns before any UI/audio/stored-progress work.
 if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges,p=>p.c>=1&&!mageBeforeScarf(data[p.c],p.i)))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
@@ -4985,6 +4987,15 @@ function azureRoadSky(){
  if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v2.1/story-assets/opening-cut-broken-road-bg-1229.webp?v=shelter1229',document.baseURI).href;}
  return azureRoadSkyImage;
 }
+const localStoryBackgrounds=new Map();
+function localStoryBackground(){
+ if(mode!=='dialogue'||!state)return null;
+ const row=data[state.c]?.events[state.i];
+ const file=state.c===5&&['食卓｜その日の夕食。レインは那由多の分も用意した。四人分の皿が並んだ。','那由多｜え？私のもあるの！？','レイン｜作りすぎちゃったから……。'].includes(row)?'lab-dinner-bg-0102.webp':state.c===8&&(geoCarryBeat(8,state.i)||row==='遺跡｜レインは父の遺骨を一つずつ布に包んだ。自分で背負おうと、紐を肩にかける。')?'geo-ruins-bg-0102.webp':null;
+ if(!file)return null;
+ if(!localStoryBackgrounds.has(file)){const im=new Image();im.decoding='async';im.src=new URL('./story-assets/'+file,location.href).href;localStoryBackgrounds.set(file,im);}
+ return localStoryBackgrounds.get(file);
+}
 function cinematicSky(dark){
  if(hdSkies.has(dark))return hdSkies.get(dark);
  const a=document.createElement('canvas');a.width=1200;a.height=612;const c=a.getContext('2d');c.scale(3,3);
@@ -5089,12 +5100,12 @@ function draw(t){
  ctx.save();
  let failed=false;
  try{
-  ctx.imageSmoothingEnabled=true;const roadScene=azureRoadSkyActive(),horizon=returnHorizonScene(),pan=horizon?0:streetPanAt(t),sky=horizon?returnHorizonArt:roadScene?azureRoadSky():cinematicSky(!!night);
-  if((roadScene||horizon)&&(!sky.complete||!sky.naturalWidth)){trackStoryImage(sky);return;}
+  ctx.imageSmoothingEnabled=true;const localBg=localStoryBackground(),roadScene=azureRoadSkyActive(),horizon=returnHorizonScene(),pan=localBg||horizon?0:streetPanAt(t),sky=localBg||(horizon?returnHorizonArt:roadScene?azureRoadSky():cinematicSky(!!night));
+  if((localBg||roadScene||horizon)&&(!sky.complete||!sky.naturalWidth)){trackStoryImage(sky);return;}
   ctx.drawImage(sky,-pan,0,400,204);
   if(pan>0){ctx.save();try{ctx.translate(800-pan,0);ctx.scale(-1,1);ctx.drawImage(sky,0,0,400,204);}finally{ctx.restore();}}
   let seed=91;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  if(!localBg)for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
   if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;
   if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
    const cast=window.GedouDedicatedDialogueCast;
@@ -5231,7 +5242,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=world-wanted0102')+'&fieldRev=world-wanted0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=polish-party-bounty0102')+'&fieldRev=polish-party-bounty0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5633,7 +5644,7 @@ function illustration(){
  const [file,caption]=spec,captionAlt=awakeningCaption(data[state.c],state.i,caption),src=contrast?new URL('./story-assets/'+file+'.webp',location.href).href:alt?altAsset(file):gameDirector.dialogue.picture(file);
  if(!src){if(state.c===8&&speaker==='回想'||childhoodPlantRecall(state.c,state.i))art.dataset.memoryCanvas='true';stage.replaceChildren();return;}
  // 回想用エフェクト: apply to explicitly retrospective illustrations; add other approved rows here.
- const memoryEffect=speaker==='回想'||childhoodPlantRecall(state.c,state.i);
+ const memoryEffect=speaker==='回想'||childhoodPlantRecall(state.c,state.i)||(state.c===13&&data[13].events[state.i]===algenonCrashRecallRow);
  const key=JSON.stringify([src,captionAlt,manual,manual&&d.picturePosition,manual&&d.pictureOpacity,manual&&d.pictureSize,memoryEffect]);
  if(stage.firstElementChild?.dataset.illustrationKey===key)return;
  art.dataset.picturePending='true';stage.replaceChildren();
@@ -8254,19 +8265,93 @@ function ensureWorldStyle(){
  `;document.head.append(style);
 }
 let revisitTravelSnapshot=null;
+// Revisit party is an authored story-phase roster, not the cinematic speaker/cast list.
+// All phase boundaries are existing scenario rows: no save/timeline migration is needed.
+function revisitStoryParty(chapters,progress,part,live){
+ const {c,i}=progress,rows=chapters[c]?.events||[],lost=new Set(progress.lost||[]);
+ const after=(anchor)=>{const k=rows.findIndex(x=>x===anchor||x.startsWith(anchor));return k>=0&&i>=k;};
+ const M='メイジ',R='レイン',Z='ロザ',N='那由多',P='パッツェ',J='ジェシカ',T='タチバナ';
+ let team=[M,R],leader=M;
+ switch(c){
+ case 0: case 1: team=[M];break;
+ case 2: team=[M,R];break;
+ case 3: team=after('!侵入体｜')?[M,R,J]:[M,R];break;
+ case 4:
+  if(!after('メイジ｜警官だな？')){leader=Z;team=[Z];}
+  else if(!after('街路｜追手を退けた後'))team=[M,Z];
+  else if(!after('路地｜ロザはメイジとレインと別れ'))team=[M,R,Z];
+  else if(!after('勝手口｜ロザはコロを抱き、背中でかばった。')){leader=Z;team=[Z];}
+  else if(!after('街路｜レインの案内で、一行はラボへ向かった。'))team=[M,R];
+  else team=[M,R,Z];break;
+ case 5:
+  team=[M,R,Z];
+  if(after('時系列｜数日後　／　荒野')&&!after('時系列｜翌日　／　ラボの居住区')){leader=Z;team=[Z,N];}
+  else if(after('食卓｜その日の夕食。レインは那由多の分も用意した。'))team.push(N);
+  break;
+ case 6:
+  team=after('円卓の間｜ロザとメイジが姿を現し')?[M,R,Z,N]:[M,R,Z];break;
+ case 7:
+  team=[M,R,Z,N];
+  if(after('道中｜共闘した隻腕の男、タチバナが一行に加わった。')&&!after('@シェルター深部｜'))team.push(T);
+  break;
+ case 8:
+  team=[M,R,N];
+  if(after('時系列｜さらに回復した頃　／　居住区'))team=[M,R,Z,N];
+  if(after('メイジ｜私も行く。')&&!after('時系列｜遺骨を持ち帰った後'))team=[M,R];
+  if(after('時系列｜しばらく後　／　レインは探索を休止し研究に専念'))team=[M,Z,N];
+  if(after('時系列｜パッツェが仲間になってから'))team=[M,Z,N,P];
+  break;
+ case 9:
+  team=[M,R,Z,N,P,J,T];
+  if(after('ジェシカ｜電磁波カ……'))team=[M,R,Z,N,P,T];
+  if(after('@前線・退路確保｜')&&!after('時系列｜後日　／　敵に捕らえられたジェシカとの再会')){leader=Z;team=[Z,N];}
+  if(after('時系列｜後日　／　敵に捕らえられたジェシカとの再会'))team=[M,R,Z,N,P,T];
+  break;
+ case 10:
+  team=[M,T];
+  if(after('時系列｜一方　／　別働隊の戦場')){leader=Z;team=[Z,R,N];}
+  if(after('時系列｜戦線が合流し、増援が現れる')){leader=M;team=[M,R,Z,N,P];}
+  if(after('戦場｜もう一度、敵の方を向く。光が白く広がった。'))team=team.filter(x=>x!==P);
+  if(after('戦場｜那由多はパッツェの残した場所を振り返った。'))team=team.filter(x=>x!==N);
+  break;
+ case 11:
+  team=[M,R,Z];
+  if(after('時系列｜後日　／　政府からの命令'))team=[M,Z];
+  if(after('@滑走路・加速｜'))team=[M];
+  if(part==='rain'){
+   leader=R;team=[R];
+   if(after('時系列｜翌日　／　ラボ'))team.push(Z);
+   if(after('地上｜修行へ出ていた那由多が、戦線に戻った。'))team.push(N);
+  }
+  break;
+ default: team=[M];break;
+ }
+ const row=rows[i]||'';
+ // Some scenes are genuine action splits, whose leader and team are authored explicitly.
+ // Never import the party of the historical destination being revisited.
+ const fields={
+  '1:ラボ・歩行試験':[M],'2:シェルター外縁':[M,R],'2:遺跡・外周':[M,R],'3:居住区':[M,R],
+  '4:ロザの家・裏口':[Z],'5:荒野・追跡を振り切れ':[Z,N],'6:アジト潜入':[M,Z],
+  '7:シェルター深部':[M,Z,R,N],'7:バベル出口':[N,M,Z,R],
+  '8:収容区・ロザを捜せ':[M,N,R],'8:遺跡・父の足跡':[M,R],'8:帰路':[M,R],
+  '8:中庭':[M,Z],'9:前線・退路確保':[Z,N],'10:盾の前':[M,T],
+  '10:増援の発生源へ':[P],'11:岩場・出力試験':[Z],'11:滑走路・加速':[M]
+ };
+ if(row.startsWith('@')){
+  const [scene,hero]=row.slice(1).split('｜'),field=fields[c+':'+scene];
+  if(field){team=field;leader=hero;}
+ }
+ team=[...new Set(team)].filter(n=>!lost.has(n));
+ // The matching live snapshot may change which present team member is controlled,
+ // but may never introduce a historically unavailable companion or erase the story team.
+ const hero=[live?.hero,leader,...team].find(n=>team.includes(n))||leader;
+ return {hero,roster:[hero,...team.filter(n=>n!==hero)].filter(n=>!lost.has(n))};
+}
 function currentRevisitContext(){
- const n=window.GedouRpgGrowth,inv=window.GedouInventory,allowed=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','タチバナ'],lost=[...(state.lost||[])];
- const eligible=name=>allowed.includes(name)&&!lost.includes(name);
+ const n=window.GedouRpgGrowth,inv=window.GedouInventory,lost=[...(state.lost||[])];
  const stamp=state.slot+':'+state.c+':'+state.i;
  const live=revisitTravelSnapshot?.stamp===stamp?revisitTravelSnapshot:null;
- const row=data[state.c]?.events[state.i]||'',parts=row.slice(1).split('｜');
- const fromEvent=row.startsWith('@')?[parts[1]]:row.startsWith('!')?(parts[2]||'').split(','):[];
- const candidate=[live?.hero,...fromEvent,rainRoute?'レイン':'メイジ',...allowed].find(eligible)||'メイジ';
- const authoredRoster=live?.roster||fromEvent;
- const geoStart=data[8].events.indexOf('メイジ｜私も行く。'),geoEnd=data[8].events.findIndex(e=>e.startsWith('時系列｜遺骨を持ち帰った後'));
- const geoAway=state.c===8&&geoStart>=0&&state.i>=geoStart&&state.i<geoEnd;
- const canRozaJoin=!live&&!fromEvent.length&&wagahaiPeriod(state)&&!geoAway&&(state.c===8||castFor(data[state.c],state.i,row.split('｜')[0],row.split('｜')[1]||'').includes('ロザ'));
- const roster=[...new Set([candidate,...authoredRoster,...(canRozaJoin?['ロザ']:[])])].filter(eligible);
+ const {hero:candidate,roster}=revisitStoryParty(data,state,rainRoute?'rain':'mage',live);
  const growth=n?.read(trialMode||draftMode||authorMode?null:localStorage,state.slot,state.growth)??state.growth??null;
  return {hero:candidate,roster:roster.length?roster:[candidate],c:state.c,i:state.i,slot:state.slot,liveHP:live?.hero===candidate&&Number.isFinite(live.hp)&&live.hp>0?live.hp:null,
   liveMaxHP:live?.hero===candidate&&Number.isFinite(live.maxHp)&&live.maxHp>0?live.maxHp:null,
@@ -8385,10 +8470,10 @@ function openWantedBoard({onClose,roster}={}){
 }
 
 function bountyBridge(bridge,event,ch,enabled){
- const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,wagahaiAllowed:wagahaiPeriod(state),openBountyBoard:(args)=>openWantedBoard(args),bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
+ const api=window.GedouBounties,wagahaiPresent=()=>event[0]==='シェルター外縁'&&wagahaiPeriod(state)&&(bridge.revisitContext?.roster||revisitStoryParty(data,state,rainRoute?'rain':'mage',null).roster).includes('ロザ');return {bountyActive:!!enabled&&!!api,wagahaiAllowed:wagahaiPresent(),openBountyBoard:(args)=>openWantedBoard(args),bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
   if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state)return null;
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
-  if(id==='bounty-wagahai'&&!wagahaiPeriod(state))return null;
+  if(id==='bounty-wagahai'&&!wagahaiPresent())return null;
   const result=api.claim({...state,flags:current.flags,inventory:current.inventory},id,event[0],ch,window.GedouStoryFlags,window.GedouInventory,hero);if(!result)return null;
   const next={...state,flags:result.flags,inventory:result.inventory};if(!gate.save(localStorage,next))return null;
   state.flags=result.flags;state.inventory=result.inventory;bridge.inventory=result.inventory;bridge.bountySkills=api.skills(result.flags);return {ok:true,earned:result.earned,skillName:result.contract.skillName||null};

@@ -3,10 +3,10 @@
 'use strict';
 const CONTRACTS=Object.freeze([
  {id:'bounty-wagahai',scene:'シェルター外縁',chapter:2,availableFromChapter:8,name:'ワガハイ',label:'ワガハイ',type:'slash',role:'runner',hp:76,speed:112,halfSize:16,reward:0,xp:0,skill:'rozaThrust',skillName:'ロザ「閃突」',nonlethal:true,retreat:false,sparOnly:true,requiredHero:'ロザ'},
- {id:'bounty-iron-fang',scene:'遺跡・外周',chapter:2,name:'鉄牙のガルド',label:'追手',type:'slash',role:'runner',hp:34,speed:116,halfSize:15,reward:18,xp:3},
- {id:'bounty-ash-hand',scene:'アジト潜入',chapter:6,name:'灰掌のヴァルク',label:'サイボーグ',type:'slash',role:'heavy',hp:76,speed:110,halfSize:20,reward:30,xp:5,skill:'bountyPalm',skillName:'迎撃掌'},
- {id:'bounty-cobalt-eye',scene:'シェルター深部',chapter:7,name:'蒼眼のリゼル',label:'監視兵',type:'fire',role:'shooter',hp:64,speed:112,halfSize:15,reward:26,xp:4,skill:'magicMarksman',skillName:'レイン「魔弾の射手」'},
- {id:'bounty-rust-king',scene:'遺跡・父の足跡',chapter:8,name:'錆王のバルグ',label:'改造機体',type:'slash',role:'heavy',hp:104,speed:100,halfSize:25,reward:40,xp:6,skill:'wireTrap',skillName:'タチバナ「ワイヤートラップ」'},
+ {id:'bounty-iron-fang',scene:'遺跡・外周',chapter:2,name:'鉄牙のガルド',label:'追手',type:'slash',role:'runner',hp:34,speed:116,halfSize:15,reward:1500,xp:3},
+ {id:'bounty-ash-hand',scene:'アジト潜入',chapter:6,name:'灰掌のヴァルク',label:'サイボーグ',type:'slash',role:'heavy',hp:76,speed:110,halfSize:20,reward:3500,xp:5,skill:'bountyPalm',skillName:'迎撃掌'},
+ {id:'bounty-cobalt-eye',scene:'シェルター深部',chapter:7,name:'蒼眼のリゼル',label:'監視兵',type:'fire',role:'shooter',hp:64,speed:112,halfSize:15,reward:3000,xp:4,skill:'magicMarksman',skillName:'レイン「魔弾の射手」'},
+ {id:'bounty-rust-king',scene:'遺跡・父の足跡',chapter:8,name:'錆王のバルグ',label:'改造機体',type:'slash',role:'heavy',hp:104,speed:100,halfSize:25,reward:4500,xp:6,skill:'wireTrap',skillName:'タチバナ「ワイヤートラップ」'},
  {id:'bounty-paulo',scene:'岩場・出力試験',chapter:11,name:'パウロ',label:'パウロ',type:'slash',role:'heavy',hp:90,speed:110,halfSize:18,reward:5000,xp:5,nonlethal:true,retreat:true}
 ].map(Object.freeze));
 const byId=id=>CONTRACTS.find(c=>c.id===id);
