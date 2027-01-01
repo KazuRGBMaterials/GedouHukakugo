@@ -25,8 +25,17 @@ function selectCue(groups){const rank=g=>g.mode==="hit"?3:g.mode==="guard"||g.mo
 function cueFor(g){
  if(!g)return null;
  if(g.mode==="dodge")return "dodge";
- if(g.mode==="guard"||g.mode==="barrier")return(t,{tone,noise})=>{
+ if(g.mode==="barrier")return(t,{tone,noise})=>{
   noise(t,.08,2600,.12);tone(t,.21,765,731,.22);tone(t+.018,.13,1250,1043,.12);
+ };
+ if(g.mode==="guard")return(t,{tone,noise})=>{
+  // Fast ball into a leather mitt: a hard, dry snap with a short low body.
+  // Four existing-engine voices; summed peak gains <= .80 before the SFX
+  // master, no metallic sustained pitch or reverb, and no BGM adjustment.
+  noise(t,.052,3100,.30);
+  noise(t+.008,.085,720,.19);
+  tone(t+.004,.111,164,62,.24,"triangle");
+  noise(t+.022,.043,1450,.07);
  };
  const heavy=g.strength==="heavy",medium=g.strength==="medium",c=g.hit?.attack?.color;
  return(t,{tone,noise})=>{
