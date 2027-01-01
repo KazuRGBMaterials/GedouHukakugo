@@ -6821,7 +6821,7 @@ function rainFinalQuote(b,speaker,side,line,tick,repeat=false){
 function applyRainTriple(b,outgoing,hits,actions,tick){
  if(!rainFinalFight||!nayutaTrained())return null;
  const wanted=[["那由多","fire"],["ロザ","heavy"],["レイン","heavy"]];
- const ordered=wanted.map(([name,id])=>outgoing.find(hit=>actorName(hit.from)===name&&actions[hit.from]?.commandId===id&&hit.tick===tick));
+ const ordered=wanted.map(([name,id])=>outgoing.find(hit=>!hit.marksmanReturn&&actorName(hit.from)===name&&actions[hit.from]?.commandId===id&&hit.tick===tick));
  if(ordered.some(hit=>!hit))return null;
  // This authored three-part chain replaces the generic 20% group bonus.
  for(const hit of ordered){if(hit.comboBonus){hit.damage=Math.max(1,hit.damage-hit.comboBonus);delete hit.comboBonus;}hit.damage=Math.max(1,Math.round(hit.damage*RAIN_CHAIN_MULTIPLIER));hit.multiplier=(hit.multiplier||1)*RAIN_CHAIN_MULTIPLIER;hit.rainChain=true;}
@@ -6862,7 +6862,7 @@ function rainFinalDefense(b,hits,actions,tick){
  if(roza)rainFinalQuote(b,"ロザ",roza.from,"ガラ空きになったぞ！レイン！決めてくれーーッ！",tick,!!triple);
  if(triple)reportGrid(b,'三人連携！ 九煉宝燈 → 瞬命閃 → コアショット　補正×'+RAIN_CHAIN_MULTIPLIER);
  if(open&&(beforeShield>0||beforeBarrier>0))reportGrid(b,'両防御を突破！ レイン、血涙アナライザーで解析しコアショットを！');
- const core=open&&outgoing.find(h=>actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.analyzed);
+ const core=open&&outgoing.find(h=>!h.marksmanReturn&&actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.analyzed);
  // Solo finisher keeps its strict 2x threshold. A real triple chain resolves the
  // first two hits before checking the actual remaining HP at Rain's shot.
  if(core){
@@ -8551,11 +8551,26 @@ function advanceGrid(battle, tick) {
     }
   }
 
+  // A homing bullet already released is independent of its shooter's next reservation.
+  // Consume the serialized return entry before assessing it, so a second dodge cannot loop.
+  const waitingReturns=battle.grid.marksmanReturns||[];
+  battle.grid.marksmanReturns=waitingReturns.filter(r=>r.impact>tick&&battle[r.target]?.hp>0);
+  for(const r of waitingReturns){
+    if(r.impact!==tick||!battle[r.target]?.hp||!battle.grid[r.target]||battle.grid[r.target].retired)continue;
+    const attack={...r.attack,name:"魔弾の射手（再追尾）"};
+    hits.push({...assessHit(attack,actions[r.target],tick,false),tick,from:r.side,to:r.target,marksmanReturn:true});
+    reportGrid(battle,fighterName(battle,r.target)+"を魔弾が再追尾！",r.target,false);
+    try{
+      const card=window.GedouFieldVfx?.record(battle,r.side,{commandId:"magicMarksman",patternOrigin:r.origin},attack,[r.target],[],false,tick,actorName(r.side));
+      if(card)battle.grid.fieldVfx.push({...card,marksmanReturn:true});
+    }catch(e){console.warn("Magic marksman return VFX:",e);}
+  }
+
   // Mage can intercept one ordinary direct hit aimed at an adjacent ally.
   for(const side of sides){
     const cover=actions[side],ally=cover?.targetSide;
     if(cover?.interrupt!=="cover"||cover.status!=="pending"||!battle[ally]?.hp||!adjacent8(battle.grid[side],battle.grid[ally]))continue;
-    const intercepted=hits.find(h=>h.to===ally&&h.damage>0&&!h.coveredTo&&!actions[h.from]?.interrupt&&!h.attack.area&&actions[h.from]?.commandId!=="fire");
+    const intercepted=hits.find(h=>h.to===ally&&h.damage>0&&!h.coveredTo&&(h.marksmanReturn||!actions[h.from]?.interrupt&&actions[h.from]?.commandId!=="fire")&&!h.attack.area);
     if(!intercepted)continue;
     const guarded=assessHit(intercepted.attack,cover,tick,false);
     Object.assign(intercepted,{...guarded,to:side,coveredTo:ally});
@@ -8651,7 +8666,7 @@ function advanceGrid(battle, tick) {
 
   // Rain's landed core shot staggers Nayuta, even at a blocked edge.
   if(nayutaLive(battle)){
-    const core=hits.find(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.damage>0);
+    const core=hits.find(h=>h.to==='enemy'&&teamOf(h.from)==='player'&&!h.marksmanReturn&&actorName(h.from)==='レイン'&&actions[h.from]?.commandId==='heavy'&&h.damage>0);
     if(core){
       const grid=battle.grid,from=grid[core.from],pos=grid.enemy;
       const to={x:pos.x+Math.sign(pos.x-from.x),y:pos.y+Math.sign(pos.y-from.y)};
@@ -8670,7 +8685,7 @@ function advanceGrid(battle, tick) {
   // Boss-specific automatic hazards are not participants in a combo.
   if(battle.grid.rainFinalDefense){
     for(const hit of hits){
-      if(hit.to==='enemy'&&hit.analyzed&&hit.damage>0&&!hit.evading&&actorName(hit.from)==='レイン'&&actions[hit.from]?.commandId==='heavy')hit.rainCoreOwnDamage=hit.damage;
+      if(hit.to==='enemy'&&hit.analyzed&&hit.damage>0&&!hit.evading&&!hit.marksmanReturn&&actorName(hit.from)==='レイン'&&actions[hit.from]?.commandId==='heavy')hit.rainCoreOwnDamage=hit.damage;
     }
   }
   battle.grid.teamCombos=collectTeamCombos(battle,hits,tick,fallenAtStart);
@@ -8698,7 +8713,7 @@ function advanceGrid(battle, tick) {
   // A same-slot impact still uses the existing color/level clash system.
   for(const hit of hits){
     const source=actions[hit.from],target=actions[hit.to];
-    if(hit.damage>0&&source?.interrupt==="disrupt"&&!target?.interrupt&&target?.status==="pending"&&target.impact>tick){
+    if(hit.damage>0&&!hit.marksmanReturn&&source?.interrupt==="disrupt"&&!target?.interrupt&&target?.status==="pending"&&target.impact>tick){
       target.status="stopped";reportGrid(battle,fighterName(battle,hit.from)+"が"+fighterName(battle,hit.to)+"の溜め中の技を中断！",hit.from,true);
     }
   }
@@ -8732,8 +8747,17 @@ function advanceGrid(battle, tick) {
     battle.grid[side]={...battle.grid[side],retired:true};
     event(battle,`${fighterName(battle,side)}が追撃を受け、戦闘フィールドから消えた。`,side,false);
   }
+  // Schedule only an actual evasion of the original released homing attack.
+  for(const hit of hits){
+    if(hit.marksmanReturn||!hit.evading||hit.attack?.id!=="magicMarksman"||!battle[hit.to]?.hp)continue;
+    const at=battle.grid[hit.to],from=battle.grid[hit.from];
+    if(!at||!from)continue;
+    const origin={x:Math.max(0,Math.min(battle.grid.columns-1,at.x+Math.sign(at.x-from.x))),y:Math.max(0,Math.min(battle.grid.rows-1,at.y+Math.sign(at.y-from.y)))};
+    battle.grid.marksmanReturns.push({impact:tick+2,side:hit.from,target:hit.to,origin,attack:{...hit.attack}});
+    reportGrid(battle,`魔弾の射手：${fighterName(battle,hit.to)}へ${tick+2}枠目に再追尾！`,hit.to,false);
+  }
   battle.grid.roundHits = hits;
-  for(const card of battle.grid.fieldVfx||[])card.impactCells=hits.filter(h=>h.from===card.side&&!h.evading&&(h.damage>0||(h.absorbed||0)>0)).map(h=>({...battle.grid[h.to]})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  for(const card of battle.grid.fieldVfx||[])card.impactCells=hits.filter(h=>!!h.marksmanReturn===!!card.marksmanReturn&&h.from===card.side&&!h.evading&&(h.damage>0||(h.absorbed||0)>0)).map(h=>({...battle.grid[h.to]})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   for (const side of sides) {
     const actor = battle[side];
     const action = actions[side];
@@ -8749,7 +8773,7 @@ function advanceGrid(battle, tick) {
           action.status = "stopped";
           event(battle, `${fighterName(battle, side)}の${action.commandId==="climb"?"跳び乗り":"ジャンプ"}が中断された。`,side,false);
         }
-      } else if (evading&&!harvestIndex&&!cyborgRushIndex) event(battle, `${fighterName(battle, side)}が攻撃を回避した。`,side,true);
+      } else if (evading&&!harvestIndex&&!cyborgRushIndex) event(battle, `${fighterName(battle, side)}が${hit.marksmanReturn?"再追尾した魔弾も":"攻撃を"}回避した。`,side,true);
     }
     const rush=incoming.filter(h=>h.cyborgRushIndex);
     if(rush.length){
@@ -8849,10 +8873,11 @@ function advanceGrid(battle, tick) {
    // Binding begins AFTER simultaneous impacts and movement; next three slots only.
    for(const hit of hits){if(!hit.attack?.wire||hit.evading||hit.guardFactor<1||hit.absorbed||hit.damage<=0||!battle[hit.to]?.hp)continue;const victim=battle[hit.to];if(LEARNED.bind(victim,tick,actorStaminaCap(victim)))reportGrid(battle,`${fighterName(battle,hit.to)}がワイヤートラップで3ターン拘束された！`,hit.to,false);else reportGrid(battle,`${fighterName(battle,hit.to)}：既に拘束への耐性を獲得している。`,hit.from,false);}
    rainFinalProtectFromEmbers(battle,tick);
+   if(battle.grid.marksmanReturns)battle.grid.marksmanReturns=battle.grid.marksmanReturns.filter(r=>battle[r.target]?.hp>0);
    refillDummy();
    if(ffa){
      const alive=sides.filter(id=>battle[id].hp>0);
-     if(alive.length<=1){battle.phase='finished';battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
+     if(alive.length<=1){battle.phase='finished';battle.grid.marksmanReturns=[];battle.grid.versusWinner=alive[0]||null;battle.outcome=alive.length?'勝利':'相打ち';return;}
    }
     if(finalBurnState(battle)?.duel&&!finalBurnComplete(battle)&&!battle.enemy.hp)battle.enemy.hp=1;
     if(finalDuelNearFinish(battle)){
@@ -8873,6 +8898,7 @@ function advanceGrid(battle, tick) {
    const enemies=sides.some(side=>teamOf(side)==='enemy'&&battle[side].hp>0);
    if(!ffa&&(!players||!enemies)){
      battle.phase='finished';
+     battle.grid.marksmanReturns=[];
      battle.outcome=players?'勝利':enemies?'敗北':'相打ち';
      return;
    }
