@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-0b09f405-hilda-canon0102",
+  "id": "v21-3e1e6d8b-jobface0102",
   "timelineRev": 96,
-  "source": "0b09f40572228e790d966d8634851374ac827535",
+  "source": "3e1e6d8ba65e6ebcf741d9a82a9754b4fad3c0e4",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7241,8 +7241,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "857da4a0fd306180509df10db73e1efcfbebbb38",
-      "size": 767374
+      "sha": "ccb9eb4ac5e1b288dbc69b3c07eaef9399ba9448",
+      "size": 768710
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7256,13 +7256,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "32dd181fffb946e3e14275f8aa1be30bae9b4424",
-      "size": 18220
+      "sha": "2d0aba213487a7091295db5462be0df8e8ee0f4f",
+      "size": 18216
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "004313ad54bff7710a9473229d648a9150184909",
-      "size": 31381
+      "sha": "efce3ca2f9fb607ce3687152d4a7c4d57473e5f9",
+      "size": 31377
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
