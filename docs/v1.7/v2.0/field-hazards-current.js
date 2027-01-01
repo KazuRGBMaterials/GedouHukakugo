@@ -5,6 +5,7 @@ import {canStand,clearRoute,trail} from '../v1.6.40/pursuit-routes.js';
 
 const AREAS=new Set(['遺跡・外周','荒野・追跡を振り切れ','シェルター深部','収容区・ロザを捜せ','遺跡・父の足跡','前線・退路確保','増援の発生源へ','次元城・係留区']);
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+const PIT_AREAS=new Set(['遺跡・外周','シェルター深部','遺跡・父の足跡']);
 const RING=1.1,BOMB=1.55,PUSH=.54,LASER_WARN=.85,LASER_ON=.58,LASER_REST=2.25;
 export const ARROW_DAMAGE=20,BOMB_DAMAGE=80,LASER_DAMAGE=12;
 export const LASER_HIT_INTERVAL=.18,LASER_MAX_HITS=3,LASER_PUSH_DISTANCE=46,LASER_PUSH_TIME=.18;
@@ -88,6 +89,24 @@ export function campaignTraps(scene){
   }).sort((a,b)=>b.beam-a.beam)[0];
   if(!d)continue;extras.push({kind:'laser',x:n.x,y:n.y,dx:d.dx,dy:d.dy,length:d.fullBeam,damage:LASER_DAMAGE});break;
  }
+ // Downstairs has its own return hatch. Select at most one optional pit in suitable dungeons,
+ // never on an objective or in the extended beam/another trap's immediate vicinity.
+ if(PIT_AREAS.has(scene.name)){
+  const obstacles=[...old,...extras],safeFromTraps=p=>obstacles.every(t=>{
+   if(dist(p,t)<(t.kind==='bomb'?(Number(t.radius)||68)+12:52))return false;
+   if(t.kind==='laser')return laneDistance(t,p)>37;
+   if(t.direction){const v={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]}[t.direction];if(v){const[dx,dy]=v,l=clearLength(scene.world,t.x,t.y,dx,dy,(t.range||3)*64,3);if(laneDistance({...t,dx,dy,length:l},p)<30)return false;}}
+   return true;
+  });
+  const pool=[...options];for(const a of scene.paths||[])for(let y=a.y+16;y<a.y+a.h;y+=32)for(let x=a.x+16;x<a.x+a.w;x+=32){if(!pool.some(p=>dist(p,{x,y})<12))pool.push({x,y});}
+  pool.sort((a,b)=>dist(a,scene.spawn)-dist(b,scene.spawn));
+  for(const n of pool){
+   if(dist(n,scene.spawn)<170||scene.targets.some(t=>dist(n,t)<92)||!canStand(n.x,n.y,18,scene.world)||!safeFromTraps(n)||!trail(scene.world,scene.spawn,n,12).length)continue;
+   const back=DIRS.map(([dx,dy])=>({x:n.x+dx*62,y:n.y+dy*62})).find(q=>canStand(q.x,q.y,18,scene.world)&&clearRoute(n.x,n.y,q.x,q.y,18,scene.world)&&safeFromTraps(q)&&scene.targets.every(t=>dist(q,t)>55));
+   if(!back)continue;
+   extras.push({kind:'pit',x:n.x,y:n.y,radius:22,returnX:back.x,returnY:back.y});break;
+  }
+ }
  return [...old,...extras];
 }
 function phase(t,state,seconds){t.state=state;t.timer=seconds;}
@@ -103,6 +122,15 @@ function explosionAtlas(){
 }
 const dir={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]};
 function polygon(c,points,color){c.fillStyle=color;c.beginPath();for(let i=0;i<points.length;i++){const [x,y]=points[i];i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fill();}
+function drawPit(c,t){
+ const {x,y,radius:r}=t;c.save();try{
+  c.fillStyle='#10141bcf';c.beginPath();c.ellipse(x,y+5,r+6,r*.60+5,0,0,tau);c.fill();
+  c.fillStyle='#6b6154';c.beginPath();c.ellipse(x,y,r+4,r*.65,0,0,tau);c.fill();
+  const g=c.createRadialGradient(x,y+5,1,x,y,r);g.addColorStop(0,'#040608');g.addColorStop(.7,'#0b1118');g.addColorStop(1,'#29252a');c.fillStyle=g;c.beginPath();c.ellipse(x,y-1,r-1,r*.57,0,0,tau);c.fill();
+  for(let i=0;i<7;i++){const a=i*tau/7,dx=Math.cos(a),dy=Math.sin(a)*.56;line(c,x+dx*r,y+dy*r,x+dx*(r+7),y+dy*(r+6),'#343138',1.5);}
+  c.globalAlpha=.86;label(c,t,'落とし穴','#f0cc98');
+ }finally{c.restore();}
+}
 function detailedArrow(c,x,y,dx,dy,distance){
  c.save();try{
   c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.lineCap='round';
@@ -213,16 +241,17 @@ export function createFieldKnockbackFx(){
 
 export class FieldTraps{
  constructor(world,defs=[]){
-  this.world=world;this.arrows=new DetailedArrowTraps(world,defs.filter(d=>!['bomb','push','laser'].includes(d.kind)).map(d=>({...d,damage:ARROW_DAMAGE})));
+  this.world=world;this.arrows=new DetailedArrowTraps(world,defs.filter(d=>!['bomb','push','laser','pit'].includes(d.kind)).map(d=>({...d,damage:ARROW_DAMAGE})));
   this.bombs=defs.filter(d=>d.kind==='bomb').map(d=>({...d,damage:BOMB_DAMAGE}));
   if(this.bombs.length)explosionAtlas();
   this.pads=defs.filter(d=>d.kind==='push').map(d=>({...d}));
+  this.pits=defs.filter(d=>d.kind==='pit').map(d=>({...d,radius:Number(d.radius)||22}));
   this.lasers=defs.filter(d=>d.kind==='laser').map(d=>{const n=Math.hypot(d.dx,d.dy)||1,dx=d.dx/n,dy=d.dy/n;return {...d,dx,dy,damage:LASER_DAMAGE,length:laserWallLength(world,d.x,d.y,dx,dy)};}).filter(d=>d.length>32);
   this.reset();
  }
- reset(){this.arrows.reset();for(const t of [...this.bombs,...this.pads])phase(t,'ready',0);
+ reset(){this.arrows.reset();for(const t of [...this.bombs,...this.pads,...this.pits])phase(t,'ready',0);
   for(const t of this.lasers){phase(t,'rest',LASER_REST);t.hit=false;t.pulses=0;}}
- tick(dt,p,air,onHit,onBurst=()=>{},onBombImpact=()=>{},onLaserImpact=()=>{}){
+ tick(dt,p,air,onHit,onBurst=()=>{},onBombImpact=()=>{},onLaserImpact=()=>{},onPitFall=()=>false){
   dt=clamp(Number(dt)||0,0,.1);
   const before=this.arrows.rows.map(t=>t.state);
   this.arrows.tick(dt,p,air,damage=>onHit(damage,'arrow'));
@@ -256,9 +285,14 @@ export class FieldTraps{
     onLaserImpact(t);
    }
   }
+  for(const t of this.pits){
+   if(t.state==='cooldown'){if(dist(t,p)>t.radius+24)t.state='ready';continue;}
+   if(t.state==='ready'&&!air&&dist(t,p)<t.radius&&onPitFall(t)!==false){t.state='cooldown';break;}
+  }
  }
  draw(c){
   this.arrows.draw(c);
+  for(const t of this.pits)drawPit(c,t);
   for(const t of this.bombs){
    const {x,y,radius:r}=t;c.save();
    c.fillStyle=t.state==='spent'?'#29262a':'#562e37';c.strokeStyle=t.state==='spent'?'#766f7c':'#ffd18c';c.lineWidth=2;circle(c,x,y,10);c.fill();c.stroke();
