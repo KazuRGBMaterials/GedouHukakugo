@@ -72,7 +72,10 @@
   const a=((X1-X0)*dy2-(X2-X0)*dy1)/det,b=((Y1-Y0)*dy2-(Y2-Y0)*dy1)/det;
   const c=(dx1*(X2-X0)-dx2*(X1-X0))/det,d=(dx1*(Y2-Y0)-dx2*(Y1-Y0))/det;
   if(!Number.isFinite(a+b+c+d))return;
-  g.save();g.beginPath();g.moveTo(X0,Y0);g.lineTo(X1,Y1);g.lineTo(X2,Y2);g.closePath();g.clip();
+  const cx=(X0+X1+X2)/3,cy=(Y0+Y1+Y2)/3;
+  // Overlap adjacent triangle clips by about 1px so antialiasing does not expose internal mesh lines.
+  const edge=(x,y)=>{const dx=x-cx,dy=y-cy,n=Math.max(1,Math.hypot(dx,dy));return [x+dx*1.7/n,y+dy*1.7/n];};
+  g.save();g.beginPath();g.moveTo(...edge(X0,Y0));g.lineTo(...edge(X1,Y1));g.lineTo(...edge(X2,Y2));g.closePath();g.clip();
   g.transform(a,b,c,d,X0-a*x0-c*y0,Y0-b*x0-d*y0);g.drawImage(im,0,0);g.restore();
  }
  function makeNeckAtlas(im){
@@ -83,7 +86,8 @@
    if(!angle){g.drawImage(im,pad,0);frames.push(sheet);continue;}
    const map=(x,y)=>{const a=angle*(1-ease((y-205)/55)),c=Math.cos(a),s=Math.sin(a);return [pad+px+(x-px)*c-(y-py)*s,py+(x-px)*s+(y-py)*c];};
    // Rigid upper face and rider, a continuous bend through the collar and shoulders, then straight legs.
-   const ys=[0,205,211,217,223,229,235,241,247,253,260,H],xs=[0,30,60,90,120,150,W];
+   g.save();g.translate(pad+px,py);g.rotate(angle);g.translate(-px,-py);g.drawImage(im,0,0,W,207,0,0,W,207);g.restore();
+   const ys=[205,211,217,223,229,235,241,247,253,260],xs=[0,30,60,90,120,150,W];
    for(let j=0;j<ys.length-1;j++)for(let i=0;i<xs.length-1;i++){
     const x0=xs[i],x1=xs[i+1],y0=ys[j],y1=ys[j+1];
     for(const src of [[[x0,y0],[x1,y0],[x1,y1]],[[x0,y0],[x1,y1],[x0,y1]]])drawNeckTriangle(g,im,src,src.map(q=>map(...q)));
