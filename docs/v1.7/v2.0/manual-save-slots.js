@@ -239,21 +239,22 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog [hidden]{display:none!important}
 #gedou-manual-save-dialog h2{font:700 20px/1.3 system-ui;margin:0 0 4px}
 #gedou-manual-save-dialog p{color:#d5d6d6;font:12px/1.45 system-ui;margin:3px 0}
-#gedou-manual-save-dialog .manual-slots{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;overflow:auto;max-height:clamp(120px,48dvh,500px);padding:5px 2px;overscroll-behavior:contain}
+#gedou-manual-save-dialog .manual-slots{display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow:auto;max-height:clamp(120px,48dvh,500px);padding:5px 2px;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #gedou-manual-save-dialog button,#gedou-manual-save-dialog a.manual-download{font:600 13px/1.3 system-ui;min-height:38px;color:inherit;border:1px solid #637183;border-radius:7px;background:#27384b;padding:6px 8px;cursor:pointer;text-align:center;white-space:normal;text-decoration:none}
-#gedou-manual-save-dialog .manual-slot{min-width:0;width:100%;box-sizing:border-box;display:grid;grid-template-columns:5.6rem minmax(0,1.15fr) minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:'file story party stamp' 'file meta meta meta';column-gap:10px;row-gap:3px;align-items:center;text-align:left;min-height:68px;padding:8px 10px;overflow-wrap:anywhere}
+#gedou-manual-save-dialog .manual-slot{flex:0 0 auto;align-self:stretch;min-width:0;width:100%;height:auto;max-height:none;box-sizing:border-box;display:grid;grid-auto-rows:max-content;align-content:start;overflow:visible;grid-template-columns:5.6rem minmax(0,1.15fr) minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:'file story party stamp' 'file meta meta meta';column-gap:10px;row-gap:5px;align-items:start;text-align:left;min-height:76px;padding:9px 10px;white-space:normal;overflow-wrap:anywhere}
 #gedou-manual-save-dialog .manual-slot[aria-selected=true]{background:#473922;border-color:#eac18a;box-shadow:inset 0 0 0 1px #eac18a}
 #gedou-manual-save-dialog .manual-slot small{min-width:0;font:12px/1.45 system-ui;color:#d2d5db;overflow-wrap:anywhere}
-#gedou-manual-save-dialog .manual-file-name{grid-area:file;align-self:center;font:700 14px/1.25 system-ui;color:#ffe4b0}
+#gedou-manual-save-dialog .manual-file-name{grid-area:file;align-self:start;min-width:0;overflow-wrap:anywhere;font:700 14px/1.25 system-ui;color:#ffe4b0}
 #gedou-manual-save-dialog .manual-slot-story{grid-area:story;min-width:0;display:grid;gap:3px}
 #gedou-manual-save-dialog .manual-slot .manual-chapter{font-size:13px;font-weight:700;color:#fff0db}
 #gedou-manual-save-dialog .manual-slot-meta{grid-area:meta;min-width:0;display:flex;gap:4px 12px;flex-wrap:wrap}
-#gedou-manual-save-dialog .manual-slot-meta small{min-width:0;max-width:100%}
+#gedou-manual-save-dialog .manual-slot-meta small{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #gedou-manual-save-dialog .manual-slot-stamp{grid-area:stamp;min-width:0;display:grid;gap:2px;align-content:center}
-#gedou-manual-save-dialog .manual-slot[data-empty=yes]{grid-template-columns:5.6rem minmax(0,1fr);grid-template-areas:'file story';min-height:46px}
+#gedou-manual-save-dialog .manual-slot[data-empty=yes]{grid-template-columns:5.6rem minmax(0,1fr);grid-template-areas:'file story';align-items:center;min-height:46px}
 #gedou-manual-save-dialog .manual-slot .manual-badge{display:block;font:600 11px/1.25 system-ui;color:#ffdc9a;margin-top:3px}
 #gedou-manual-save-dialog .manual-party{grid-area:party;min-width:0;display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
-#gedou-manual-save-dialog .manual-person{min-width:0;display:flex;align-items:center;gap:4px;font:11px/1.25 system-ui;color:#ffe3b0;white-space:nowrap}
+#gedou-manual-save-dialog .manual-person{min-width:0;max-width:100%;display:flex;align-items:center;gap:4px;font:11px/1.35 system-ui;color:#ffe3b0;white-space:normal;overflow-wrap:anywhere}
+#gedou-manual-save-dialog .manual-person>span:not(.manual-face){min-width:0;overflow-wrap:anywhere}
 #gedou-manual-save-dialog .manual-face{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;flex:none;overflow:hidden;border:1px solid #b6a27c;border-radius:50%;background:#19212b;font-weight:bold}
 #gedou-manual-save-dialog button:focus-visible,#gedou-manual-save-dialog input:focus-visible,#gedou-manual-save-dialog select:focus-visible{outline:2px solid #ffd18a;outline-offset:1px}
 #gedou-manual-save-dialog button:disabled{opacity:.38;cursor:default}
@@ -273,7 +274,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-form label{display:grid;gap:3px}
 #gedou-manual-save-dialog .manual-form input[type=checkbox]{min-height:0;width:20px;height:20px}
 #gedou-manual-save-dialog .manual-form .manual-check{display:flex;align-items:center}
-@media(max-width:760px){#gedou-manual-save-dialog{padding:9px}#gedou-manual-save-dialog .manual-slot{grid-template-columns:5.4rem minmax(0,1fr);grid-template-areas:'file story' 'party party' 'meta meta' 'stamp stamp';column-gap:8px;row-gap:4px}#gedou-manual-save-dialog .manual-slot-stamp{display:flex;flex-wrap:wrap;gap:2px 10px}#gedou-manual-save-dialog .manual-party{gap:5px 10px}#gedou-manual-save-dialog .manual-slot[data-empty=yes]{grid-template-columns:5.4rem minmax(0,1fr);grid-template-areas:'file story'}}
+@media(max-width:760px){#gedou-manual-save-dialog{padding:9px}#gedou-manual-save-dialog .manual-slot{grid-template-columns:5.4rem minmax(0,1fr);grid-template-areas:'file story' 'party party' 'meta meta' 'stamp stamp';column-gap:8px;row-gap:6px;min-height:90px;padding:8px 9px}#gedou-manual-save-dialog .manual-slot-stamp{display:flex;flex-wrap:wrap;gap:2px 10px}#gedou-manual-save-dialog .manual-party{gap:5px 10px}#gedou-manual-save-dialog .manual-slot[data-empty=yes]{grid-template-columns:5.4rem minmax(0,1fr);grid-template-areas:'file story'}}
 /* File browsing is the only scrolling area; page and action controls remain fixed. */
 #gedou-manual-save-dialog[open]{display:flex;flex-direction:column;gap:3px;height:min(730px,calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden}
 #gedou-manual-save-dialog h2,#gedou-manual-save-dialog>p{flex:none;padding-right:74px}
@@ -281,7 +282,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-main>details{flex:none;max-height:28dvh;overflow-y:auto}
 #gedou-manual-save-dialog .manual-file-window{border:1px solid #53677b;border-radius:9px;padding:5px;background:#101b27;box-shadow:inset 0 1px 6px #0006}
 #gedou-manual-save-dialog .manual-pagination,#gedou-manual-save-dialog .manual-toolbar{flex:none;margin:2px 0}
-#gedou-manual-save-dialog .manual-slots{flex:1;min-height:0;max-height:none;overflow-y:auto;align-content:start}
+#gedou-manual-save-dialog .manual-slots{flex:1;min-height:0;max-height:none;overflow-y:auto;align-content:start;justify-content:flex-start}
 #gedou-manual-save-dialog .manual-toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #647082;padding-top:4px}
 #gedou-manual-save-dialog .manual-bottom{flex:none;flex-wrap:nowrap;position:relative;margin:2px 0 0;padding:4px 0 0;border-top:1px solid #647082}
 #gedou-manual-save-dialog .manual-bottom p{flex:1;min-width:0;overflow-wrap:anywhere;max-height:54px;overflow-y:auto}
@@ -289,7 +290,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-bottom button[data-saved=yes]{border-color:#f4d18d;background:#5b4931;box-shadow:0 0 0 1px #f4d18d}
 #gedou-manual-save-dialog .manual-form{flex:1;min-height:0;overflow-y:auto;align-content:start}
 @media(max-width:620px){#gedou-manual-save-dialog .manual-toolbar{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#gedou-manual-save-dialog .manual-toolbar button{grid-column:span 2;min-height:42px;padding:5px;font-size:12px}#gedou-manual-save-dialog .manual-toolbar button:nth-child(-n+2){grid-column:span 3}#gedou-manual-save-dialog .manual-bottom button{min-width:90px;min-height:42px}#gedou-manual-save-dialog .manual-face{width:30px;height:30px}#gedou-manual-save-dialog .manual-filter-fields select{min-width:0;width:100%}}
-@media(max-height:480px){#gedou-manual-save-dialog[open]{padding:6px;gap:1px}#gedou-manual-save-dialog h2{font-size:15px;margin:0}#gedou-manual-save-dialog>p{font-size:10px;margin:0}#gedou-manual-save-dialog .manual-toolbar{gap:3px;padding-top:2px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:29px;padding:3px;font-size:11px}#gedou-manual-save-dialog .manual-file-window{padding:2px}#gedou-manual-save-dialog .manual-bottom{padding-top:2px;gap:3px}#gedou-manual-save-dialog .manual-slot{min-height:58px;padding:5px 7px}#gedou-manual-save-dialog .manual-slot[data-empty=yes]{min-height:36px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:32px}}
+@media(max-height:480px){#gedou-manual-save-dialog[open]{padding:6px;gap:1px}#gedou-manual-save-dialog h2{font-size:15px;margin:0}#gedou-manual-save-dialog>p{font-size:10px;margin:0}#gedou-manual-save-dialog .manual-toolbar{gap:3px;padding-top:2px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:29px;padding:3px;font-size:11px}#gedou-manual-save-dialog .manual-file-window{padding:2px}#gedou-manual-save-dialog .manual-bottom{padding-top:2px;gap:3px}#gedou-manual-save-dialog .manual-slot{min-height:72px;padding:6px 8px}#gedou-manual-save-dialog .manual-slot[data-empty=yes]{min-height:36px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:32px}}
 `;dialog.append(style);
  const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜100':'セーブデータ　1〜100';
  const help=document.createElement('p');help.textContent=mode==='save'?'鳥居で正式に記録します。選択したファイルへ保存してください。':'ファイルを選択し、再開・編集・暗号化出力／読込を行います。';
