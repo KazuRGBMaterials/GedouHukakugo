@@ -887,13 +887,16 @@ function pitFace(player,opts,scale){
   const canvas=document.createElement('canvas');canvas.width=w*ratio;canvas.height=height*ratio;const c=canvas.getContext('2d',{willReadFrequently:true});c.scale(ratio,ratio);
   if(!drawCast(c,{...player,x,y,groundY:y,facing:'S'},{...opts,airborne:false}))return null;
   const W=canvas.width,H=canvas.height,d=c.getImageData(0,0,W,H).data,center=Math.round(x*ratio);
-  const minY=Math.max(0,Math.floor((y-h*1.16)*ratio)),maxY=Math.min(H-1,Math.floor((y-h*.49)*ratio));
+  // Only the lower head/face band, excluding the crown and golden hair highlights.
+  const minY=Math.max(0,Math.floor((y-h*.94)*ratio)),maxY=Math.min(H-1,Math.floor((y-h*.57)*ratio));
   const reach=Math.max(3,Math.round(h*.23*ratio));
-  const skin=(xx,yy)=>{if(xx<0||yy<0||xx>=W||yy>=H)return false;const i=(yy*W+xx)*4,R=d[i],G=d[i+1],B=d[i+2];return d[i+3]>180&&R>105&&G>65&&R-G>=5&&R-G<100&&G-B>=-8&&R-B>12&&R-B<140;};
+  const skin=(xx,yy)=>{if(xx<0||yy<0||xx>=W||yy>=H)return false;const i=(yy*W+xx)*4,R=d[i],G=d[i+1],B=d[i+2];return d[i+3]>180&&R>112&&G>76&&R-G>=7&&R-G<82&&G-B>=-8&&G-B<49&&R-B>12&&R-B<108;};
   const darkness=(xx,yy)=>{const i=(yy*W+xx)*4;return d[i+3]>180&&d[i]+d[i+1]+d[i+2]<320;};
   const rows=[];for(let yy=minY;yy<=maxY;yy++){let lo=W,hi=0,n=0;for(let xx=center-reach;xx<=center+reach;xx++)if(skin(xx,yy)){lo=Math.min(lo,xx);hi=Math.max(hi,xx);n++;}if(n>=h*.11*ratio&&hi-lo>=h*.11*ratio)rows.push({yy,lo,hi,n});}
   const runs=[];let run=[];for(const row of rows){if(run.length&&row.yy>run.at(-1).yy+2){runs.push(run);run=[];}run.push(row);}if(run.length)runs.push(run);
-  const face=runs.find(v=>v.length>=h*.065*ratio&&Math.max(...v.map(p=>p.n))>=h*.16*ratio);if(!face)return null;
+  const faceRuns=runs.filter(v=>v.length>=h*.055*ratio&&Math.max(...v.map(p=>p.n))>=h*.13*ratio);
+  const expected=(y-h*.78)*ratio,faceScore=v=>Math.abs((v[0].yy+v.at(-1).yy)/2-expected)-Math.min(h*.08*ratio,v.length)*.35;
+  const face=faceRuns.sort((a,b)=>faceScore(a)-faceScore(b))[0];if(!face)return null;
   const left=Math.min(...face.map(p=>p.lo)),right=Math.max(...face.map(p=>p.hi)),top=face[0].yy,bottom=face.at(-1).yy,cx=(left+right)/2,fw=right-left,fh=bottom-top;
   if(fw<h*.13*ratio||fw>h*.5*ratio||fh<h*.07*ratio||Math.abs(cx-center)>h*.10*ratio)return null;
   const idealY=top+fh*.39,ey=clampPit(idealY,top+2,bottom-2),eyes=[];
@@ -902,13 +905,14 @@ function pitFace(player,opts,scale){
    for(let yy=Math.max(top+1,Math.floor(ey-fh*.22));yy<=Math.min(bottom-1,Math.ceil(ey+fh*.22));yy++)for(let xx=Math.floor(idealX-fw*.12);xx<=Math.ceil(idealX+fw*.12);xx++){
     if(!darkness(xx,yy))continue;
     const delta=Math.max(2,Math.round(scale*ratio*.8));let around=0;for(const [dx,dy] of [[-delta,0],[delta,0],[0,-delta],[0,delta]])if(skin(xx+dx,yy+dy))around++;
-    if(around<2)continue;
+    if(around<3)continue;
     const score=around*2-Math.hypot(xx-idealX,yy-ey)*.20;if(!best||score>best.score)best={x:xx,y:yy,score};
    }
    if(!best)return null;eyes.push({x:best.x/ratio-x,y:best.y/ratio-y});
   }
   if(Math.abs(eyes[0].y-eyes[1].y)>scale*1.8)return null;
-  const result={eyes,radius:Math.min(scale*1.85,fw/ratio*.13)};pitFaceCache.set(key,result);if(pitFaceCache.size>36)pitFaceCache.delete(pitFaceCache.keys().next().value);return result;
+  if(eyes.some(eye=>eye.y < -h*.94||eye.y > -h*.57)||eyes[1].x-eyes[0].x<h*.07||eyes[1].x-eyes[0].x>h*.25)return null;
+  const result={eyes,radius:Math.min(scale*1.35,fw/ratio*.11)};pitFaceCache.set(key,result);if(pitFaceCache.size>36)pitFaceCache.delete(pitFaceCache.keys().next().value);return result;
  }catch{return null;}
 }
 const clampPit=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -919,9 +923,9 @@ const fieldVisualPort={...oldPort,draw:drawCast,
   const scale=fieldViewScale(),face=pitFace(player,opts,scale);if(!face)return true;
   ctx.save();try{
    for(const eye of face.eyes){const ex=player.x+eye.x,ey=player.y+eye.y,r=face.radius;
-    ctx.fillStyle='#eaded0';ctx.beginPath();ctx.ellipse(ex,ey,r,r*.92,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#57404a';ctx.lineWidth=Math.max(.28,scale*.36);ctx.beginPath();ctx.arc(ex,ey,r,Math.PI*1.07,Math.PI*1.93);ctx.stroke();
-    ctx.fillStyle='#352c36';ctx.beginPath();ctx.arc(ex,ey+r*.09,r*.38,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f1e2cf';ctx.beginPath();ctx.ellipse(ex,ey,r,r*.92,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#57404a';ctx.lineWidth=Math.max(.23,scale*.30);ctx.beginPath();ctx.arc(ex,ey,r,Math.PI*1.07,Math.PI*1.93);ctx.stroke();
+    ctx.fillStyle='#352c36';ctx.beginPath();ctx.arc(ex,ey+r*.09,r*.48,0,Math.PI*2);ctx.fill();
    }
   }finally{ctx.restore();}return true;
  },
