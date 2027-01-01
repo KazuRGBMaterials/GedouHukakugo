@@ -1,7 +1,7 @@
 /* Campaign consumables. No combat or story state is mutated by these helpers. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouInventory=api;})(globalThis,()=>{
 'use strict';
-const CAPACITY=3,INITIAL_CREDITS=30,CURRENCY='所持金',MAX_CREDITS=999999;
+const CAPACITY=3,INITIAL_CREDITS=30,CURRENCY='所持金',MAX_CREDITS=999999999,INCOME_PER_EXP=1000;
 const CATALOG=Object.freeze({medicalKit:Object.freeze({id:'medicalKit',name:'回復キット',price:10,bonus:2,battleDuration:20,fieldDuration:20}),stunGrenade:Object.freeze({id:'stunGrenade',name:'スタングレネード',price:20}),grenade:Object.freeze({id:'grenade',name:'グレネード',price:25,delay:2,center:30,middle:20,outer:10}),splashBomb:Object.freeze({id:'splashBomb',name:'スプラッシュボム',price:25,damage:5,normalPush:3,heavyPush:1})});
 // Optional gear is independent from the three consumable slots.
 const GEAR_SLOTS=2,GEAR_HEROES=Object.freeze(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','タチバナ','テイマー','ヒルダ']);
@@ -159,12 +159,12 @@ const recoveryForTurn=(name,through,from,tick,safeWait)=>{
 };
 const waitRecovery=(name,through,tick,from=-Infinity)=>recoveryForTurn(name,through,from,tick,true);
 const fieldRecovery=(name,boosted)=>name==='メイジ'||isHuman(name)&&boosted?2:1;
-const formatMoney=amount=>'$'+Math.max(0,Number(amount)||0);
+const formatMoney=amount=>'$'+Math.max(0,Number(amount)||0).toLocaleString('en-US',{maximumFractionDigits:0});
 function reward(raw,stamp,exp){
  const data=normalize(raw);
  if(!Number.isSafeInteger(exp)||exp<=0||exp>1000)return fail(data,'経験値がありません。');
  if(typeof stamp!=='string'||!/^(battle|field):/.test(stamp)||stamp.length>220||data.rewarded.includes(stamp)||data.rewarded.length>=1500)return fail(data,'受取済み');
- data.rewarded.push(stamp);const earned=Math.min(exp,MAX_CREDITS-data.credits);data.credits+=earned;return {ok:true,data,earned};
+ data.rewarded.push(stamp);const earned=Math.min(exp*INCOME_PER_EXP,MAX_CREDITS-data.credits);data.credits+=earned;return {ok:true,data,earned};
 }
 function reserved(battle,id='medicalKit'){
  return HERO_SIDES.reduce((n,s)=>n+(battle?.[s]?.actions||[]).filter(a=>commandItem(a.commandId)===id&&a.status==='pending'&&(a.impact??Infinity)>battle.tick).length,0);
@@ -204,5 +204,5 @@ function splashPath(origin,target,steps,canMove){
  return path;
 }
 function shop(chapter,scene){return chapter===1&&scene==='ラボ・歩行試験'||chapter===8&&scene==='中庭'?'ラボ・補給端末':chapter===3&&scene==='居住区'?'居住区・補給売店':null;}
-return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,SET_COUNT,SET_LABELS,cleanSets,registerSet,editSet,deleteSet,previewSet,applySet,CAPACITY,INITIAL_CREDITS,CURRENCY,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
+return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,SET_COUNT,SET_LABELS,cleanSets,registerSet,editSet,deleteSet,previewSet,applySet,CAPACITY,INITIAL_CREDITS,CURRENCY,INCOME_PER_EXP,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
 });
