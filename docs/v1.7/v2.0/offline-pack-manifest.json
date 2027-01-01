@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-15ecc128-battlefix0101",
+  "id": "v20-f85adeda-lostsix0101",
   "timelineRev": 90,
-  "source": "15ecc12839b26e82da2a04d0c8dbcd8509917cc6",
+  "source": "f85adedae77577e1bf0672dad0a7642c9753d1e3",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4906,8 +4906,8 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "765fe76d96dee176024816ab344f506c6b4d3ec9",
-      "size": 11583
+      "sha": "71d0c2a5183b9275c6f82ac047a45f26280e604a",
+      "size": 11581
     },
     {
       "path": "v1.7/v2.0/field-combat-current.js",
@@ -4946,8 +4946,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "f20490ddb6cd2d3d3ad8960cee4aef2ea9613305",
-      "size": 352798
+      "sha": "46f723dbbe118887578239d7d04ec03bd3508209",
+      "size": 352796
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5146,8 +5146,8 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "8354fa3c840b77473a351ca378e4a6e46ec006bc",
-      "size": 26269
+      "sha": "59214deca0dd8b0d465fa4d44746e4a822362387",
+      "size": 26267
     },
     {
       "path": "v1.7/v2.0/mage-progression.js",
@@ -6441,13 +6441,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "b50c20deae8091d4e13750db9c989ab186a25388",
-      "size": 723095
+      "sha": "307b22e2bb0aafe2c3376b58298762a24d8ef084",
+      "size": 724203
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "bfa7c51b27e559a88bdd4f43cd61458a241d84b8",
-      "size": 800086
+      "sha": "f3b870ffadf5d49902823dba25f293284a5cf5ce",
+      "size": 800084
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6456,18 +6456,18 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "d741240abd8b261e6371d81525f048043d38c093",
-      "size": 17952
+      "sha": "a85a5744aacf876aa11af6d467a4c1526e597afd",
+      "size": 17930
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "dbcb3569e8cd1792f301fdc3af3f6335995c6cd8",
-      "size": 29750
+      "sha": "3b2fc53293044b7d23804f098aecf8a83ea1cf03",
+      "size": 29748
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "a6a1a264cab9adb0ef67452c448c77ac529e3174",
-      "size": 48213
+      "sha": "5f445ea223aad5d5fbf560e6cd57b2b6dbd6e31a",
+      "size": 48209
     },
     {
       "path": "v1.7/v2.0/wasteland-wind.mp3",
@@ -6556,13 +6556,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "36bab3352708e8d1ce99466a9a53cf885e1faee2",
-      "size": 5480
+      "sha": "d492c06ce4d920b5d4d25c216fec0268551ef6f5",
+      "size": 5478
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "a18ee7ea8105860a2a4dc0f04e4bb07ff2da9766",
-      "size": 12066
+      "sha": "d97e8f96163a9b19ce75f80099bd2301361df9b0",
+      "size": 12064
     },
     {
       "path": "v1.7/v2.0/field-engagement-terrain.js",
@@ -6576,8 +6576,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "b8611204a55a40f7377b3c3b34c8a5b5dac6e65c",
-      "size": 68403
+      "sha": "5d84854bdb0c49159e4b47f7dfd07dc35451b39a",
+      "size": 68397
     },
     {
       "path": "v1.7/v2.0/savepoint-torii.js",
@@ -6611,8 +6611,8 @@
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "2663b6cbc6999b4bffe85107fda8c839085aa9bd",
-      "size": 18111
+      "sha": "8cd34d19ece3bb137c31a19ee0cf302b7c616ce0",
+      "size": 18107
     },
     {
       "path": "v1.7/v2.0/title-maintenance.js",
