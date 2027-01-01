@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-38ff30c0-v21check0101",
+  "id": "v21-7ade19a3-forms0101",
   "timelineRev": 90,
-  "source": "38ff30c0775bb2a667cce1933e387724fb812949",
+  "source": "7ade19a3e2e64d7ebf14c9f88ce9de557ed339a1",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4726,8 +4726,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-deps.js",
-      "size": 405710,
-      "sha": "34e50421565f733d590d74f4870786215c8a5f8e"
+      "size": 406009,
+      "sha": "a35d8e40b43c3558518ff9a44fbb53cae005b44b"
     },
     {
       "path": "v1.7/v2.1/battle-face-belt.js",
@@ -4755,14 +4755,19 @@
       "size": 3914
     },
     {
+      "path": "v1.7/v2.1/battle-proportions.js",
+      "sha": "b0b36430b747fd77fe01a30a18f5c2b4b28bb230",
+      "size": 1624
+    },
+    {
       "path": "v1.7/v2.1/battle-replay.js",
       "sha": "0765a0f9d1bc5ca9822f253b9931172066dafdeb",
       "size": 18263
     },
     {
       "path": "v1.7/v2.1/battle-touch-groups.js",
-      "sha": "9af6a8a7dc1d9368192f3c81d8bbf33fc61cd969",
-      "size": 53164
+      "sha": "877ea050a0b527377aff0080796be51dfad60a2b",
+      "size": 53378
     },
     {
       "path": "v1.7/v2.1/battle-touch.css",
@@ -4961,8 +4966,8 @@
     },
     {
       "path": "v1.7/v2.1/field-battle-port.js",
-      "sha": "831144e1e6112cb976154c7936e0cfd00ae817e6",
-      "size": 11765
+      "sha": "756ad0070fca2a84eef3f93f22621f6f32cc9e14",
+      "size": 11762
     },
     {
       "path": "v1.7/v2.1/field-bounties.js",
@@ -5031,8 +5036,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "1987419c0a28344c95a0f2d06c2812a5bed57d5a",
-      "size": 364822
+      "sha": "cdf80f00950b583006a01d212b831f14a5289a14",
+      "size": 364795
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -5261,8 +5266,8 @@
     },
     {
       "path": "v1.7/v2.1/lore-compendium.html",
-      "sha": "d86a7c3545e2139743f9cac58936e069c154a546",
-      "size": 7130
+      "sha": "0bc7b9aef10a2e765b32e819b080b6d71f0641af",
+      "size": 7121
     },
     {
       "path": "v1.7/v2.1/lore-compendium.js",
@@ -5335,6 +5340,11 @@
       "sha": "4a39639f0ec5b388026afc2b027be395769d03da"
     },
     {
+      "path": "v1.7/v2.1/nayuta-form.js",
+      "sha": "96e63a285743de9a08bfc9671260f2758897dda0",
+      "size": 1444
+    },
+    {
       "path": "v1.7/v2.1/nayuta-fox-fire.mp3",
       "size": 3546079,
       "sha": "4100a86f88f90d412ec61b592531f06982afe41b"
@@ -5386,13 +5396,13 @@
     },
     {
       "path": "v1.7/v2.1/practice.html",
-      "sha": "6d454c170a50c8e1a9a32a14be18087d74f8271b",
-      "size": 5479
+      "sha": "6d85cbb18eaa22d0c89548c7b42ba9897e2669d9",
+      "size": 5476
     },
     {
       "path": "v1.7/v2.1/practice.js",
-      "sha": "725c89670a85d214bccad43a9c1e85d9e568333b",
-      "size": 12065
+      "sha": "8e32ef73bae00b6ecbb44331a2601080c1f4395c",
+      "size": 12062
     },
     {
       "path": "v1.7/v2.1/rain-bun-field.js",
@@ -6205,6 +6215,36 @@
       "size": 716395
     },
     {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-active-0101.webp",
+      "sha": "43fa2bd1626560b60b827f5b771c07ac805475f9",
+      "size": 209160
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-combo-0101.webp",
+      "sha": "546ed035c674521704e025d560d54548594dae08",
+      "size": 136472
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-extra-0101.webp",
+      "sha": "eb4d04a957c2e3bf1b0e6b842d69c50f0046698b",
+      "size": 152004
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-fieldstand-0101.webp",
+      "sha": "885bc68b120d09990cf7ca47a3abfdf0ccbd496e",
+      "size": 152056
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-growth-0101.webp",
+      "sha": "960666e68d93c198081d027cece437c1a82a2b04",
+      "size": 238368
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/mage-proportions-victory-0101.webp",
+      "sha": "536fedc442475e3dc2e284c0e3a4b616c928820d",
+      "size": 33314
+    },
+    {
       "path": "v1.7/v2.1/story-assets/mage-runway-glide-1227.webp",
       "size": 33964,
       "sha": "3c2c762504718e85fb2f5361b90a77afc5a3b95d"
@@ -6293,6 +6333,11 @@
       "path": "v1.7/v2.1/story-assets/nayuta-farewell-wave-0101.webp",
       "sha": "0f9673291e4237ff6ac86e6556b6b1956f5484c1",
       "size": 205380
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/nayuta-fox-form-0101.webp",
+      "sha": "1fc759110342694d90fa4b907cb24088afd4771b",
+      "size": 62898
     },
     {
       "path": "v1.7/v2.1/story-assets/nayuta-memory-pout.webp",
@@ -6856,13 +6901,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "ff918e5d1db88beab66bfcbf6ba801d15c4f432a",
-      "size": 751442
+      "sha": "c3f148d0e8a3e3b9818f42c525d5c46bea0855d8",
+      "size": 751430
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "525595bf2fc79b83a4c777c17411d7aebd951970",
-      "size": 804814
+      "sha": "2a56c1bb3ea0052f4c6f0ea3317660238688444e",
+      "size": 809505
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -6871,18 +6916,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "020e48b1a0b84c44195c9f35f0d4233e8d8835f1",
-      "size": 18182
+      "sha": "302e0cd7b40d071612d3f52e78d13301c0a8c9ad",
+      "size": 18140
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "476303b175010d782ce459f41e6fc2a114ace3b0",
-      "size": 29888
+      "sha": "76e9915c909dee02c3d07d5ca6a6891c2a7f684a",
+      "size": 29867
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "53623b61bee17f0ea14448074b669fc30ee73e29",
-      "size": 48211
+      "sha": "6379b07844a8db4cc5b4a4912832ca59c02d66ef",
+      "size": 48205
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
@@ -6911,13 +6956,18 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "511a1c5c22c6d77502e8440914c3c38a15317ba1",
-      "size": 69056
+      "sha": "0ad01bf5b9f2cd2511cf17982d3b34a934211d83",
+      "size": 69225
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
       "sha": "42ece4d2c0906f0150680217965f0f746a7a0240",
       "size": 5434
+    },
+    {
+      "path": "v1.7/v2.1/versus-room-resume.js",
+      "sha": "974cff7923b7c4d3f689ebea0c824e2a7b900fab",
+      "size": 24674
     },
     {
       "path": "v1.7/v2.1/wasteland-wind.mp3",
