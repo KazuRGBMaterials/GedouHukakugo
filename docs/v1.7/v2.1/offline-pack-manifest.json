@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-f3af38d3-versus-win0101",
+  "id": "v21-605efd59-victory-art0101",
   "timelineRev": 90,
-  "source": "f3af38d344997767891bb44cae20253c523783e2",
+  "source": "605efd598ab460e877c784e56d256ec6b3be1f0e",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5221,8 +5221,8 @@
     },
     {
       "path": "v1.7/v2.1/index.html",
-      "sha": "356dc84fd29b95cb9ea6dee250f646a6376cc1c7",
-      "size": 6672
+      "sha": "6ef44d25ad807ba5dca9ed269b23ba5c9067a52a",
+      "size": 6673
     },
     {
       "path": "v1.7/v2.1/inventory.js",
@@ -6935,6 +6935,36 @@
       "sha": "fb1161a058e92e871892d61566b1def8caba5cd9"
     },
     {
+      "path": "v1.7/v2.1/story-assets/versus-victory-heroes-0101.png",
+      "sha": "c551e19a1aab8e87cc5602fcd2aae45ef7328dc8",
+      "size": 1709812
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/versus-victory-main-a-0101.png",
+      "sha": "8718906f946e979c982deb61e6a0507d2c3b1156",
+      "size": 1212000
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/versus-victory-main-b-0101.png",
+      "sha": "9439cc53918c75023ae06aaae2e6d476df914548",
+      "size": 2340804
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/versus-victory-named-cast-0101.webp",
+      "sha": "2f648a94c2d43afc27c5b57703af177b69816353",
+      "size": 451918
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/versus-victory-shakudo-secondary-0101.webp",
+      "sha": "e6d190ae7352ca04c97336f2b3f760397dbe00ee",
+      "size": 287990
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/versus-victory-shundo-0101.webp",
+      "sha": "9670626b804c2c08ea6b154352b1d7f25f9a61eb",
+      "size": 398906
+    },
+    {
       "path": "v1.7/v2.1/story-assets/wagahai-combat-0101.webp",
       "sha": "e666a4a63eaa61452de0dd7b5f2e0307722a68c4",
       "size": 97466
@@ -6986,13 +7016,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "effe12c9a55eafea4552cfbbefa4c3e37b657464",
-      "size": 757178
+      "sha": "2f866cea51bbf8341970031df9acfda1136de838",
+      "size": 757180
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "ea4ff04b2fc69f6b2203e3ebc5954366c86cfd3c",
-      "size": 812099
+      "sha": "1f8267aa1e4c613e1e01edf87329aa5d381f19f9",
+      "size": 812129
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -7001,13 +7031,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "cd3db1d0bfc0419157f456882df6ea1d0fd6453a",
-      "size": 18222
+      "sha": "57b412860562f957c95b25e23aa3578c82f73840",
+      "size": 18224
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "5ab7d5f1eb2b18fad29b482da81d31473a12c064",
-      "size": 29908
+      "sha": "645d5366c9082bed9cf1d5bc1dc15f8e71eeb5a0",
+      "size": 29909
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
@@ -7016,13 +7046,13 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
-      "sha": "847b4f5c6df2a8079b9549c8d991eff41125312e",
-      "size": 6954
+      "sha": "f3a482243806d4c4cafa21a904e3008f04af43bb",
+      "size": 6956
     },
     {
       "path": "v1.7/v2.1/versus-arena-engine.js",
-      "sha": "1eca6084913436b783fd66e5cf6718d230739a30",
-      "size": 15039
+      "sha": "029b39ba73994735c3be0dea7220c24762719bd2",
+      "size": 15083
     },
     {
       "path": "v1.7/v2.1/versus-arena-ui.js",
@@ -7031,18 +7061,18 @@
     },
     {
       "path": "v1.7/v2.1/versus-arena-view.js",
-      "sha": "2c83cc60517b67e7f8cc37f3d5badade41487ae5",
-      "size": 8095
+      "sha": "c53efb8d8e7e2ee23eaf07fe62911861021f497a",
+      "size": 8099
     },
     {
       "path": "v1.7/v2.1/versus-field-effects.js",
-      "sha": "bf4a30291023480dd4cb7b4da28dcb1e548e913d",
-      "size": 5359
+      "sha": "aaf60c91e740a20a5da730aefc7a9fbb376f8ffc",
+      "size": 5379
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "930154bbd295396e14eb8e0162d9a4ffac1bdf18",
-      "size": 71627
+      "sha": "d8d0df9252122e87bf10b4a89b2328a578dceecf",
+      "size": 71620
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7056,23 +7086,33 @@
     },
     {
       "path": "v1.7/v2.1/versus-story-skills.js",
-      "sha": "bc2178e0020ae624ae07f59fa9966d0c25aea543",
-      "size": 6444
+      "sha": "52415a5a9cb7bde9c1f99a89364e64611f623d1c",
+      "size": 6907
+    },
+    {
+      "path": "v1.7/v2.1/versus-victory-art.js",
+      "sha": "82dce24f3fbfe2d42c3a8962f2c64aa25e50c6ce",
+      "size": 9551
+    },
+    {
+      "path": "v1.7/v2.1/versus-victory-comments.js",
+      "sha": "7986b7bcd1911150163d94cf9dfb5fa20f6ecd46",
+      "size": 3384
     },
     {
       "path": "v1.7/v2.1/versus-winner.css",
-      "sha": "e8ad3e99c81b341513d6eda95877517606462dca",
-      "size": 4130
+      "sha": "750356f1fea643e2ad8dcdb6b261fa217edd6a3c",
+      "size": 4384
     },
     {
       "path": "v1.7/v2.1/versus-winner.js",
-      "sha": "5d4725e0b075ef36875b94ff375d1e8f013e2498",
-      "size": 5516
+      "sha": "6aae92dd0860a31d3aa723bb25839e8615b0358e",
+      "size": 6827
     },
     {
       "path": "v1.7/v2.1/versus-winner.test.mjs",
-      "sha": "e73f53aa94bdfa9a53ce3162224578e6baa91f80",
-      "size": 2576
+      "sha": "6351d0fc85a1ce8437bcbd03e9b5645cb5088bb9",
+      "size": 3060
     },
     {
       "path": "v1.7/v2.1/wasteland-wind.mp3",
