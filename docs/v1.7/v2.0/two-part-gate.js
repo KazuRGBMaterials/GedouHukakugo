@@ -14,7 +14,7 @@
   if(!rainChapters.size||!rainChapters.has(last)||[...rainChapters].some(c=>!Number.isInteger(c)||c<1||c>last))return false;
   const ends=new Set([bounds[last]]);
   for(let rev=1;rev<revision;rev++){const n=limit(rev,last);if(Number.isInteger(n)&&n>=0)ends.add(n);}
-  model={bounds,last,revision,migrate,limit,ends,rainChapters};return true;
+  model={bounds,last,revision,migrate,limit,ends,rainChapters};globalThis.GedouStoryFlags?.configure(data,routes);return true;
  }
  const ready=()=>!!model;
  function parseRevision(value){
@@ -62,9 +62,10 @@
    if(inventory)clean.inventory=inventory.normalize(s.inventory);
    else if(s.inventory&&typeof s.inventory==='object'&&!Array.isArray(s.inventory)&&JSON.stringify(s.inventory).length<=350000)clean.inventory=JSON.parse(JSON.stringify(s.inventory));
   }
-  if(s.toriiIntroduced===true)clean.toriiIntroduced=true;
-  if(s.giftConsumed===true)clean.giftConsumed=true;
-  if(s.finalBitePresented===true)clean.finalBitePresented=true;
+  if(s.flags!==undefined){const registry=globalThis.GedouStoryFlags;if(!registry)return null;const flags=registry.normalize(s.flags);if(!flags)return null;clean.flags=flags;}
+  if(s.toriiIntroduced!==undefined){if(typeof s.toriiIntroduced!=='boolean')return null;clean.toriiIntroduced=s.toriiIntroduced;}
+  if(s.giftConsumed!==undefined){if(typeof s.giftConsumed!=='boolean')return null;clean.giftConsumed=s.giftConsumed;}
+  if(s.finalBitePresented!==undefined){if(typeof s.finalBitePresented!=='boolean')return null;clean.finalBitePresented=s.finalBitePresented;}
   return clean;
  }
  function empty(){return {schema:SCHEMA,cleared:false,progress:null,rainProgress:null,rainCleared:false,savedAt:null,totalPlayMs:0}}

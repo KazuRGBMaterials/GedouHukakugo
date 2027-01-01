@@ -16,8 +16,18 @@ function hazardSafe(p,t,world){
  if(direction){const [dx,dy]=direction;let l=0,limit=(Number(t.range)||3)*64;for(let d=4;d<=limit;d+=4){if(blocks(world,t.x+dx*d,t.y+dy*d,2))break;l=d;}return laneDist(p,t,dx,dy,l)>64;}
  return true;
 }
-function eligible(scene,chapter,context={}){
- return Number(chapter?.c)>=2&&chapter?.fieldSaveAllowed===true&&typeof chapter.openToriiSave==='function'&&!context.preview&&!context.revisit&&!context.stealth&&!context.chase&&!context.runway&&!context.hundred&&!context.wounded&&!scene?.anchorSwarm&&!scene?.runway&&!scene?.hundredRun&&!chapter?.userMap&&!chapter?.linkedCampaign;
+// Physical torii belong to a named map; opening it through a chapter,
+// the trial list, or free revisit does not create/remove equipment.
+const TORII_MAPS=new Set(['シェルター外縁','遺跡・外周','アジト潜入','シェルター深部','バベル出口','収容区・ロザを捜せ','遺跡・父の足跡','帰路','中庭','前線・退路確保','盾の前','増援の発生源へ','岩場・出力試験']);
+function eligible(scene,chapter){
+ return TORII_MAPS.has(scene?.name)&&!scene?.userTiles&&!chapter?.userMap&&!chapter?.linkedCampaign;
+}
+function geometry(scene){
+ const copyRows=rows=>(rows||[]).map(row=>Array.isArray(row)?[...row]:{...row});
+ return {...scene,revisit:false,spawn:{...scene.spawn},targets:copyRows(scene.targets),route:copyRows(scene.route),enemies:copyRows(scene.enemies),paths:copyRows(scene.paths),objects:copyRows(scene.objects),world:{...scene.world,obstacles:copyRows(scene.world?.obstacles)}};
+}
+function formalAccess(chapter,{preview=false,revisit=false}={}){
+ return !!chapter&&chapter.fieldSaveAllowed===true&&typeof chapter.openToriiSave==='function'&&!preview&&!revisit&&!chapter.userMap&&!chapter.linkedCampaign;
 }
 function choose(scene,{reserved=[],traps=[],enemies=[]}={}){
  const world=scene?.world,spawn=scene?.spawn;if(!world||!valid(spawn))return null;
@@ -50,5 +60,5 @@ function draw(ctx,p,t=0){
  ctx.font='bold 12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#18232be8';const text='トリイ',w=ctx.measureText(text).width+12;ctx.fillRect(-w/2,-79,w,17);ctx.fillStyle='#ffe6b0';ctx.fillText(text,0,-66);
  ctx.restore();return true;
 }
-return Object.freeze({R,eligible,choose,nearby,draw,hazardSafe});
+return Object.freeze({R,eligible,geometry,formalAccess,choose,nearby,draw,hazardSafe});
 });

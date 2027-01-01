@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=88;
+const TIMELINE_REV=89;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -4573,6 +4573,15 @@ if(!selectedScenario){
 // All canonical scenario mutations are complete. The title uses this identical source
 // solely for save validation, and returns before any UI/audio/stored-progress work.
 if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
+window.GedouStoryFlags?.configureDerived([
+ {id:'mageNamed',label:'メイジの名前を知っている',read:p=>p.c>=1&&!beforeMageNaming(data[p.c],p.i)},
+ {id:'rainNamed',label:'レインの名前を知っている',read:p=>p.c>=1&&!beforeRainNaming(data[p.c],p.i)},
+ {id:'mageScarf',label:'メイジのマフラー入手後',read:p=>p.c>=1&&!mageBeforeScarf(data[p.c],p.i)},
+ {id:'mageStanceLearned',label:'メイジの出力配分習得済み',read:p=>mageStanceLearned(data,p)},
+ {id:'patzeCoreTransplanted',label:'パッツェのコア移植済み',read:p=>patzeCoreTransplanted(data,p)},
+ {id:'nayutaKanzashi',label:'那由多の簪入手済み',read:p=>nayutaHasKanzashi(data,p)},
+ {id:'nayutaTrained',label:'那由多の修行完了',read:p=>nayutaTrainingComplete(data,p)}
+]);
 window.GedouSaveMetaFor=(p,part)=>{if(!p||!data[p.c])return {};const row=data[p.c].events[p.i]||'',field=row.startsWith('@')?row.slice(1).split('｜'):null;const hero=field?.[1]||(part==='rain'?'レイン':'メイジ');return {hero,party:[hero],chapter:routeDisplay(part,p.c)?.title||data[p.c].title,place:field?.[0]||data[p.c].location||'記録地点不明'};};
 if(document.currentScript?.hasAttribute('data-save-model-only'))return;
 
@@ -4617,7 +4626,15 @@ let authorRuntime=null;
 if(authorCatalogOnly||authorMode){
  const catalog=liveAuthor.catalog(data,finaleVisible);
  if(authorCatalogOnly){
-  if(parent!==window)parent.postMessage({type:'gedou-live-catalog',catalog,revision:TIMELINE_REV},location.origin);
+  if(parent!==window){
+   const flags=window.GedouStoryFlags,flagDerived={labels:{},byScene:{}};
+   for(const ch of catalog)for(const row of ch.rows||[]){
+    const c=row.chapter??ch.chapter,i=row.index;if(!Number.isInteger(c)||!Number.isInteger(i))continue;
+    const vals=flags?.describeDerived({c,i,point:0,lost:[],choice:{},complete:false})||[];
+    const values={};for(const d of vals){flagDerived.labels[d.id]=d.label;values[d.id]=d.value;}flagDerived.byScene[c+'-'+i]=values;
+   }
+   parent.postMessage({type:'gedou-live-catalog',catalog,revision:TIMELINE_REV,flagPrologue:{id:0,title:data[0].title,events:data[0].events},flagDerived},location.origin);
+  }
   window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);return;
  }
  try{
@@ -4625,7 +4642,7 @@ if(authorCatalogOnly||authorMode){
   if(!config)throw Error('承認版の制作データはまだありません。');
   authorRuntime=liveAuthor.resolve(config,catalog);
   for(const e of authorRuntime.data.edits){if(e.direction)data[e.anchor.chapter].directions[e.anchor.index]={...data[e.anchor.chapter].directions[e.anchor.index],...e.direction};}
-  if(authorMode==='author-verify')liveAuthor.receipt(authorRuntime.data);
+  if(authorMode==='author-verify'&&finaleParams.get('flags')!=='1')liveAuthor.receipt(authorRuntime.data);
  }catch(error){
   const box=document.querySelector('#ui section');box.textContent='編集データを開けません：'+error.message;
   const a=document.createElement('a');a.href=new URL('./live-author.html',location.href).href;a.textContent='エディターへ戻る';box.append(document.createElement('br'),a);
@@ -4945,7 +4962,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=landing0101')+'&fieldRev=landing0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=landing0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=fieldflags0101')+'&fieldRev=fieldflags0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=fieldflags0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6495,6 +6512,15 @@ function trialStart(part,c,i){
  shortOPPlayed=false;accidentPlayed=false;rainCueSeen.clear();
  if(rainRoute)prepareRainTrack();
  state={c,i,point:0,lost:part==='mage'&&c===14?['レイン']:[],...(part==='mage'&&c===14?{burnedChoices:['ep01'],lostEpisodes:[1]}:{}),slot:'trial-'+Date.now().toString(36),choice:{},complete:false};
+ if(authorMode==='author-verify'&&finaleParams.get('flags')==='1'){
+  try{
+   const P=window.GedouStoryFlagPreview;if(!P)throw Error('検証フラグ設定を読み込めません。');
+   state=P.applyProfile(state,P.read(),TIMELINE_REV,true).progress;
+  }catch(error){
+   trialMenu();
+   const notice=document.createElement('p');notice.textContent='検証フラグを適用できません：'+error.message;notice.setAttribute('role','alert');notice.style.color='#ffc0b0';ui.firstElementChild?.prepend(notice);return;
+  }
+ }
  show();
 }
 function trialFinalBattle(){
@@ -7689,7 +7715,7 @@ function visitField(place){
  if(place.name==='中庭')$('travel-field').after(archiveEntry('archive-field-entry'));
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
- const bridge={revisit:true,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge)travelMenu();},
+ const bridge={revisit:true,fieldSaveAllowed:false,authorFields:authorRuntime?.data.fields,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge)travelMenu();},
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
