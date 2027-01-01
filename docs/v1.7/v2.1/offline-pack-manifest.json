@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-fe644c67-bounty0101",
+  "id": "v21-0624c20f-playlist0101",
   "timelineRev": 90,
-  "source": "fe644c67f98a296f804ea0b957e42a52e1648480",
+  "source": "0624c20fe824bd8bcbbaaae4ca8ec8b96b502b92",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5846,13 +5846,13 @@
     },
     {
       "path": "v1.7/v2.1/sound-test.html",
-      "sha": "ca3211083f3505456a9fb4030a7ed4ee7d41c984",
-      "size": 6756
+      "sha": "9e19a4913b53b31550e2bb1635132bdc153dc427",
+      "size": 9295
     },
     {
       "path": "v1.7/v2.1/sound-test.js",
-      "sha": "92b48bcbb318e3c8b25b708140b069061179e874",
-      "size": 24874
+      "sha": "4c2e058e9668e55d410ce7ddd7c6b17091c73a87",
+      "size": 33365
     },
     {
       "path": "v1.7/v2.1/stage-model.js",
@@ -7236,8 +7236,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "138a4094f123886e90df2321cd48b6820d8187cb",
-      "size": 823271
+      "sha": "f5914e3fffeefa094f1d9ee343f5ef2513bc21c3",
+      "size": 823413
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -7246,8 +7246,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "3f22241d6886c17c8b8347ac0b112f5da80d9a52",
-      "size": 18225
+      "sha": "78145453c23463a4ef2e5df839028587f54c450e",
+      "size": 18230
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
@@ -7291,8 +7291,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "4ebefd429ec36a441e0fb6ad1bbc15878e44ce12",
-      "size": 71871
+      "sha": "c494f7a67bd8e733a1d3e235866da2fff87261a3",
+      "size": 71900
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7336,8 +7336,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-victory-gallery.html",
-      "sha": "758cd1967dfcfd517d0d29724d85379ed9bd6837",
-      "size": 9853
+      "sha": "efed4b09b85ae0c5c3d696311e8375e920552729",
+      "size": 9861
     },
     {
       "path": "v1.7/v2.1/versus-winner.css",
