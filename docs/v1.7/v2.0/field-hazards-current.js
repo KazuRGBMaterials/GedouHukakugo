@@ -290,9 +290,10 @@ export class FieldTraps{
    if(t.state==='ready'&&!air&&dist(t,p)<t.radius&&onPitFall(t)!==false){t.state='cooldown';break;}
   }
  }
- draw(c){
+ drawGround(c){for(const t of this.pits)drawPit(c,t);}
+ draw(c,{skipGround=false}={}){
   this.arrows.draw(c);
-  for(const t of this.pits)drawPit(c,t);
+  if(!skipGround)this.drawGround(c);
   for(const t of this.bombs){
    const {x,y,radius:r}=t;c.save();
    c.fillStyle=t.state==='spent'?'#29262a':'#562e37';c.strokeStyle=t.state==='spent'?'#766f7c':'#ffd18c';c.lineWidth=2;circle(c,x,y,10);c.fill();c.stroke();

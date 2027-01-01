@@ -1,6 +1,6 @@
 // FIELD v2.0: independent, temporary downstairs room reached by a pitfall.
 // Main map data, objective index, combat, inventory and experience are never mutated here.
-const W=560,H=380,R=14,M=34,TAU=Math.PI*2;
+const W=560,H=380,R=14,M=34,TAU=Math.PI*2,HANG=.82,DROP=.32;
 const ladder=Object.freeze({x:476,y:83}),spawn=Object.freeze({x:92,y:281});
 const blocks=Object.freeze([{x:210,y:78,w:52,h:146},{x:334,y:214,w:60,h:82}].map(Object.freeze));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -54,18 +54,27 @@ export function createPitFloor(){
  function snapshot(){return state?{active:true,phase:state.phase,x:state.x,y:state.y,facing:state.facing,moving:state.moving,age:state.age,nearExit:dist(state,ladder)<=43,returnX:state.returnX,returnY:state.returnY}:{active:false};}
  return Object.freeze({
   get active(){return state!==null;},
+  get upperAnimation(){return state?.phase==='hang'||state?.phase==='drop';},
+  get walking(){return state?.phase==='walk';},
+  get world(){return roomWorld;},
+  actor(fallback){return state?.phase==='walk'?state:fallback;},
   snapshot,
   reset(){state=null;},
   enter(t,p,world){
    if(state||t?.kind!=='pit')return false;
    const upper=safeReturn(t,p,world);if(!upper)return false;
-   state={phase:'fall',x:spawn.x,y:spawn.y,facing:p.facing||'E',moving:false,age:0,elapsed:0,returnX:upper.x,returnY:upper.y};return true;
+   state={phase:'hang',x:spawn.x,y:spawn.y,upperX:t.x,upperY:t.y,upperFacing:p.facing||'E',facing:p.facing||'E',halfSize:Number(p.halfSize)||R,bodyRadius:R,moving:false,downed:false,age:0,elapsed:0,returnX:upper.x,returnY:upper.y};return true;
   },
-  update(dt,direction,dash=false,reduced=false){
+  update(dt,direction,dash=false,reduced=false,normalMove=null){
    if(!state)return null;dt=clamp(Number(dt)||0,0,.1);state.age+=dt;state.elapsed+=dt;
+   if(state.phase==='hang'){state.moving=false;if(state.age>=(reduced?.08:HANG)){state.phase='drop';state.age=0;}return null;}
+   if(state.phase==='drop'){state.moving=false;if(state.age>=(reduced?.08:DROP)){state.phase='fall';state.age=0;}return null;}
    if(state.phase==='fall'){state.moving=false;if(state.age>=(reduced?.08:.45)){state.phase='walk';state.age=0;}return null;}
    if(state.phase==='climb'){
     state.moving=false;if(state.age>=(reduced?.08:.36)){const upper={x:state.returnX,y:state.returnY};state=null;return upper;}return null;
+   }
+   if(typeof normalMove==='function'){
+    const x=state.x,y=state.y;normalMove(state,roomWorld,dt);if(!stands(state.x,state.y,R,roomWorld)){state.x=x;state.y=y;state.moving=false;}return null;
    }
    let dx=Number(direction?.x)||0,dy=Number(direction?.y)||0;const n=Math.hypot(dx,dy);
    if(n<.001){state.moving=false;return null;}
@@ -80,19 +89,34 @@ export function createPitFloor(){
   },
   hint(){
    if(!state)return null;
+   if(state.phase==='hang'||state.phase==='drop')return {text:'落とし穴！',ready:false};
    if(state.phase==='fall')return {text:'落とし穴！　下層階へ落下した。',ready:false};
    if(state.phase==='climb')return {text:'上層へ戻る…',ready:false};
    const angle=Math.atan2(ladder.y-state.y,ladder.x-state.x),direction=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle/(Math.PI/4))+8)%8],ready=dist(state,ladder)<=43;
    return {text:ready?'下層階｜梯子から上層へ（A）':'下層階｜目的：上層への梯子へ '+direction+'　※再読込は上層から',ready};
   },
-  draw(c,canvas,drawActor,player,reduced=false){
+  drawUpper(c,player,drawActor,reduced=false){
+   if(!state||!['hang','drop'].includes(state.phase))return false;
+   const x=state.upperX,y=state.upperY,t=state.age,drop=state.phase==='drop',p=drop?clamp(t/(reduced?.08:DROP),0,1):0;
+   c.save();try{
+    c.globalAlpha=drop?1-p*.9:1;
+    const kicking=!reduced&&!drop&&t>.13, lift=reduced?0:(drop?9-48*p*p:9+Math.sin(t*27)*1.6);
+    const q={...player,x,y:y-lift,groundY:y,facing:'S',moving:kicking,downed:false};
+    c.translate(x,q.y);const squash=drop?1-.58*p:(kicking?1+.025*Math.sin(t*35):1.04);c.scale(squash,drop?1+.24*p:1);c.translate(-x,-q.y);
+    drawActor(c,q,{elapsed:t*2.5,walkingTime:t*2.5,airborne:false,pitSurprise:true,kicking,drop});
+    if(kicking){for(let k=0;k<3;k++){let side=k%2?-1:1,yy=q.y-7-k*3;line(c,x+side*13,yy,x+side*(21+Math.sin(t*32+k)*3),yy-3,'#f5e8ca',1.5);}}
+   }finally{c.restore();}
+   return true;
+  },
+  draw(c,canvas,drawActor,player,reduced=false,jumpOffset=0,drawEffects=null){
    if(!state)return false;
    const scale=Math.min(canvas.width/W,canvas.height/H),left=(canvas.width-W*scale)/2,top=(canvas.height-H*scale)/2;
    c.save();try{
     c.setTransform(1,0,0,1,0,0);c.fillStyle='#080e12';c.fillRect(0,0,canvas.width,canvas.height);c.translate(left,top);c.scale(scale,scale);const background=roomBackdrop();if(background)c.drawImage(background,0,0,W,H);else paintRoom(c);
     ellipse(c,state.x,state.y+4,13,4,'#0b101688');
-    const actor={...player,x:state.x,y:state.y,groundY:state.y,facing:state.facing,moving:state.moving,downed:false};
-    if(typeof drawActor==='function')drawActor(c,actor,{elapsed:state.elapsed,walkingTime:state.elapsed,airborne:false});
+    const actor={...player,x:state.x,y:state.y-jumpOffset,groundY:state.y,facing:state.facing,moving:state.moving,downed:false};
+    if(typeof drawActor==='function')drawActor(c,actor,{elapsed:state.elapsed,walkingTime:state.elapsed,airborne:jumpOffset>0});
+    if(typeof drawEffects==='function')drawEffects(c,actor);
     c.fillStyle='#e5d4ab';c.font='bold 16px system-ui';c.textAlign='left';c.fillText('下層階',M+12,M+24);
     c.font='11px system-ui';c.fillStyle='#b9b4a4';c.fillText('再読込時は上層のチェックポイントへ',M+12,H-M-12);
     if(!reduced&&(state.phase==='fall'||state.phase==='climb')){const f=state.phase==='fall'?1-clamp(state.age/.45,0,1):clamp(state.age/.36,0,1);c.fillStyle='rgba(3,6,9,'+f+')';c.fillRect(0,0,W,H);}
