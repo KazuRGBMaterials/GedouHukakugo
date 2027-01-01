@@ -1,0 +1,199 @@
+/* Lock the document; only bounded UI content may scroll. */
+html[data-game-lock]{width:100%;height:100%;max-width:100%;overflow:hidden!important;overscroll-behavior:none!important;touch-action:manipulation}
+html[data-game-lock] body{position:fixed!important;inset:0!important;width:var(--gedou-visible-width,100%)!important;height:100%!important;height:var(--gedou-visible-height,100dvh)!important;min-height:0!important;max-width:100%!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html[data-game-lock] body>main,html[data-game-lock] #setup{max-height:100%;max-height:var(--gedou-visible-height,100dvh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0}
+html[data-game-lock] iframe{max-width:100%;min-width:0}
+html[data-game-lock] #play,html[data-game-lock] #game,html[data-game-lock] #app{max-width:100%;max-height:100%;max-height:var(--gedou-visible-height,100dvh);overscroll-behavior:none;overflow:hidden}
+html[data-game-lock] #duel-canvas,html[data-game-lock] #joystick,html[data-game-lock] .stick,html[data-game-lock] .field,html[data-game-lock] .control-panel,html[data-game-lock] .action-panel,html[data-game-lock] #field,html[data-game-lock] #field-controls{touch-action:none}
+html[data-game-lock] .grid-viewport,html[data-game-lock] .timeline,html[data-game-lock] .battle-compact-sheet,html[data-game-lock] .note-content{overscroll-behavior:contain}
+html[data-game-lock="battle"] #battle-main{max-height:100%;max-height:var(--gedou-visible-height,100dvh);overflow:auto;overscroll-behavior:contain;touch-action:manipulation}
+html[data-game-lock="battle"] .grid-viewport,html[data-game-lock="battle"] .timeline{touch-action:pan-x pan-y}
+/* Scrollable overlays are not play surfaces. An ancestor touch-action:none
+   also blocks their native swipes, even when the overlay itself says pan-y. */
+html[data-game-lock="field"],html[data-game-lock="field"] body,html[data-game-lock="field"] #app,html[data-game-lock="field"] .game-frame{touch-action:manipulation!important}
+html[data-game-lock="field"] #app,html[data-game-lock="field"] #app.game-expanded .game-area{width:var(--gedou-visible-width,100%)!important;height:var(--gedou-visible-height,100dvh)!important;max-height:var(--gedou-visible-height,100dvh)!important}
+html[data-game-lock="field"] #game-menu:not([hidden]),html[data-game-lock="field"] #field-dialogue p{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html[data-game-lock="field"] .audio-options input[type="range"]{touch-action:pan-x}
+html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{overflow:hidden;min-height:0}
+html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+@media(orientation:portrait){html[data-game-lock="story"] body[data-story-mode="dialogue"]>main{height:100%;display:flex;flex-direction:column;gap:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}html[data-game-lock="story"] body[data-story-mode="dialogue"] #art{flex:0 1 auto;min-height:0}html[data-game-lock="story"] body[data-story-mode="dialogue"] #ui{flex:0 1 auto}html[data-game-lock="story"] body[data-story-mode="dialogue"] footer{flex:none;margin-top:6px}}
+html[data-game-lock] button,html[data-game-lock] a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* Do not apply visualViewport offsets a second time to the fixed document.
+   In landscape the safe-area padding is kept inside the real DOM hit targets. */
+html[data-game-lock] #play:not([hidden]),html[data-game-lock] #game:not([hidden]){position:fixed!important;inset:0!important;width:var(--gedou-visible-width,100%)!important;height:100%!important;height:var(--gedou-visible-height,100dvh)!important;max-height:none!important;transform:none!important}
+html[data-game-lock="story"] body>main:not([hidden]):has(#line){top:0!important;left:0!important;right:0!important;margin:0 auto!important;width:var(--gedou-visible-width,100%)!important;height:var(--gedou-visible-height,100dvh)!important;max-height:var(--gedou-visible-height,100dvh)!important;transform:none!important}
+html[data-game-lock="versus"] body,html[data-game-lock="battle"] body,html[data-game-lock] #field-controls,html[data-game-lock] button,html[data-game-lock] button *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none}
+html[data-game-lock] input,html[data-game-lock] textarea,html[data-game-lock] [contenteditable=true]{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default}
+
+/* The prologue is a real playfield as well. Keep its controls inside the available
+   area instead of the physical screen. The text pane may scroll independently. */
+@media(orientation:landscape) and (max-height:480px){html[data-game-lock="yard"] body>main{height:var(--gedou-visible-height,100dvh);display:grid;grid-template-columns:minmax(0,61fr) minmax(0,39fr);grid-template-rows:auto minmax(0,1fr) auto;gap:3px;min-height:0}html[data-game-lock="yard"] .field{height:100%;min-height:0}html[data-game-lock="yard"] .dialog{min-height:0;overflow-y:auto;touch-action:pan-y;justify-content:flex-start}html[data-game-lock="yard"] .yard-actions{--key-size:clamp(30px,calc(var(--gedou-visible-height,100dvh)*.13),44px)}html[data-game-lock="yard"] .stick{width:clamp(49px,calc(var(--gedou-visible-height,100dvh)*.22),68px)}}
+
+/* The arena has more header actions in network mode than just the story
+   encounter bar. Wrap the actual buttons rather than shrinking/clipping hit areas. */
+@media(max-width:600px){html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar{flex-wrap:wrap;gap:3px 5px;min-height:0;padding-block:3px}html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar>button{flex:none;min-height:32px;padding:2px 6px;white-space:nowrap;font-size:11px}html[data-game-lock="versus"] #play:has(>#net-field:not([hidden]))>#bar>#status{flex:1 0 100%;order:2;line-height:1.2;min-width:0;white-space:normal;overflow-wrap:anywhere}}
+
+/* No double-tap browser zoom on active game UI. Preserve native scroll, existing touch-none play surfaces and custom multi-taps. */
+html[data-game-lock] #ui,html[data-game-lock] .dialog,html[data-game-lock] .battle-command,html[data-game-lock] #bar{touch-action:manipulation}
+
+/* Game prose and controls are not selectable: repeated taps are gameplay, not text editing. */
+html[data-game-lock] body,html[data-game-lock] body *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+html[data-game-lock] body input,html[data-game-lock] body textarea,html[data-game-lock] body [contenteditable=true],html[data-game-lock] body [contenteditable=true] *{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
+
+/* Device profiles: use real available CSS pixels, never scale the whole UI. */
+html[data-game-lock="menu"] body>main,
+html[data-game-lock="versus"] #setup{
+ padding-inline-start:max(12px,env(safe-area-inset-left));
+ padding-inline-end:max(12px,env(safe-area-inset-right));
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){
+ html[data-game-lock="menu"] body>main{
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;
+  width:min(1100px,100%);max-width:none;align-content:center;
+  min-height:min(var(--gedou-visible-height,100dvh),100%);padding:18px 22px;
+ }
+ html[data-game-lock="menu"] body>main>header{display:flex;flex-direction:column;justify-content:center;min-height:340px;padding:24px 16px}
+ html[data-game-lock="menu"] body>main>.title-actions{margin:0;align-content:center}
+ html[data-game-lock="menu"] body>main>.footer{grid-column:1/-1;margin:0}
+ html[data-game-lock="versus"] #setup{max-width:1060px;width:100%;padding-inline:22px}
+ html[data-game-lock="versus"] #setup .vp-layout{grid-template-columns:minmax(180px,25%) minmax(0,1fr)}
+ html[data-game-lock="versus"] #setup .vp-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+ html[data-game-lock="versus"] #setup #launch{width:min(840px,calc(100% - 44px))}
+}
+@media(orientation:landscape) and (max-height:430px){
+ html[data-game-lock="menu"] body>main{gap:6px;padding-block:5px;align-items:start}
+ html[data-game-lock="menu"] body>main>header{padding:12px 8px;min-height:180px}
+ html[data-game-lock="menu"] body>main .title-actions{gap:5px;padding:7px}
+ html[data-game-lock="menu"] body>main .title-actions :is(button,a.btn){min-height:42px;padding:4px;font-size:13px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .topbar{height:36px;min-height:36px;padding-block:3px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .footer{display:none}
+ html[data-game-lock="field"] #app:not(.game-expanded) .game-area{padding-block:3px}
+ html[data-game-lock="versus"] #setup{max-width:none;padding-block:8px calc(64px + env(safe-area-inset-bottom))}
+ html[data-game-lock="versus"] #setup .vp-layout{grid-template-columns:minmax(120px,26%) minmax(0,1fr)}
+ html[data-game-lock="versus"] #setup .vp-art{max-height:clamp(78px,36dvh,150px)}
+}
+
+/* Desktop conversation uses the same scene and dialogue objects as phone layouts.
+   Explicit areas keep dynamic keyboard-help elements from creating implicit grid rows
+   that collapse the actual dialogue. PC alone overlays a readable lower message
+   window, retaining the original art's aspect ratio at maximum available size. */
+@media (orientation:landscape) and (min-width:720px) and (min-height:480px) and (hover:hover) and (pointer:fine){
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:not([hidden]):has(#line){
+  max-width:none!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(0,1fr)!important;
+  grid-template-areas:"header" "help" "scene";
+  gap:6px;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>header{
+  grid-area:header;margin:0;min-width:0;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>.gedou-device-help{
+  grid-area:help;min-width:0;margin:0;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#art{
+  grid-area:scene;position:relative;inset:auto;width:100%;height:100%;min-height:0;aspect-ratio:auto;z-index:0;border-radius:8px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"] #art canvas{width:100%;height:100%;object-fit:contain}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"] #art .scene>span{
+  top:8px;bottom:auto;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui{
+  --pc-message-limit:min(44dvh,390px);
+  grid-area:scene;z-index:3;position:relative;align-self:end;justify-self:center;
+  width:min(92%,1280px);max-height:var(--pc-message-limit);
+  min-height:0;min-width:0;margin:0 0 7px;overflow:hidden;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section{
+  display:flex;flex-direction:column;gap:5px;height:auto;max-height:var(--pc-message-limit);min-height:0;
+  padding:clamp(8px,1.1vw,16px);background:rgba(13,21,32,.88);border:1px solid #a08d715f;
+  border-top:2px solid #e0b17d;border-radius:8px;box-shadow:0 4px 22px #0009;
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section>.row,
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line)>#ui>section>#track{flex:none}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line{
+  --face-lane:clamp(80px,9vw,126px);
+  flex:0 1 auto;min-height:0;overflow:auto;max-height:min(28dvh,250px);
+  grid-template-rows:max-content max-content;column-gap:clamp(12px,1.5vw,22px);
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line>#name{
+  font-size:clamp(18px,1.3vw,23px);line-height:1.25;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line>article{
+  font-size:clamp(18px,1.45vw,24px);line-height:1.65;margin:4px 0 8px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #line[data-visual-only="true"]{min-height:0}
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #nav{
+  background:none;gap:7px;
+ }
+ html[data-game-lock="story"] body[data-story-mode="dialogue"]>main:has(#line) #nav>button{
+  min-height:42px;font-size:clamp(13px,1vw,16px);
+ }
+}
+
+/* Desktop prologue is an interactive playfield, not a narrow phone card.
+   Keep the dialogue in its own bottom row so it never covers the movement
+   stick, action buttons or characters. Explicit areas also reserve the
+   keyboard-help row without shifting the field. */
+@media (orientation:landscape) and (min-width:720px) and (min-height:481px) and (hover:hover) and (pointer:fine){
+ html[data-game-lock="yard"] body>main{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:"header" "help" "field" "dialog" "footer";
+  width:100%;max-width:none!important;height:var(--gedou-visible-height,100dvh);
+  max-height:var(--gedou-visible-height,100dvh);min-height:0;gap:5px;
+  box-sizing:border-box;overflow:hidden;padding:8px 10px;
+ }
+ html[data-game-lock="yard"] body>main>header{grid-area:header;padding:0;margin:0}
+ html[data-game-lock="yard"] body>main>.gedou-device-help{grid-area:help;margin:0}
+ html[data-game-lock="yard"] body>main>#yard-stage-shell{
+  grid-area:field;display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0;
+  container-type:size;overflow:hidden;overflow:clip;border-radius:8px;background:#0b111b;
+ }
+ html[data-game-lock="yard"] #yard-stage-shell>#field{
+  width:min(100cqw,calc(100cqh * 1199 / 675));height:min(100cqh,calc(100cqw * 675 / 1199));aspect-ratio:1199/675;
+  /* Offstage cinematic sprites can enlarge scroll overflow even while invisible.
+     This is a coordinate play surface, not a scroll container: focusing A or
+     keyboard controls must never move the world underneath the background. */
+  max-width:100%;max-height:100%;min-height:0;border-radius:8px;overflow:hidden;overflow:clip;
+ }
+ @supports not (width:1cqw){
+  html[data-game-lock="yard"] #yard-stage-shell>#field{width:100%;height:100%;aspect-ratio:auto}
+ }
+ html[data-game-lock="yard"] body>main>.dialog{
+  grid-area:dialog;min-height:0;max-height:30dvh;overflow:auto;
+  background:#182434ee;padding:9px 15px;border:1px solid #82735b;border-radius:8px;
+ }
+ html[data-game-lock="yard"] body>main>.dialog>.onlypc{margin-top:2px}
+ html[data-game-lock="yard"] body>main>.dialog .line{
+  font-size:clamp(18px,1.45vw,24px);min-height:1.65em;line-height:1.55;margin-bottom:3px;
+ }
+ html[data-game-lock="yard"] body>main>footer{grid-area:footer;margin:0;min-width:0;gap:5px}
+ html[data-game-lock="yard"] #field .actor#rain{width:clamp(118px,min(11vw,17dvh),185px)}
+ html[data-game-lock="yard"] #field .actor#riri{width:clamp(135px,min(13vw,20dvh),212px)}
+ html[data-game-lock="yard"] #field .actor#nina{width:clamp(80px,min(8vw,11.5dvh),122px)}
+ html[data-game-lock="yard"] #field .actor#rita{width:clamp(105px,min(10vw,15dvh),162px)}
+ html[data-game-lock="yard"] #field .actor#geo{width:clamp(121px,min(11.5vw,17dvh),181px)}
+ html[data-game-lock="yard"] #field .field-pad{bottom:12px;padding-inline:clamp(14px,2vw,30px)}
+ html[data-game-lock="yard"] #field .stick{width:clamp(95px,12dvh,128px)}
+ html[data-game-lock="yard"] #field .yard-actions{--key-size:clamp(48px,6dvh,64px)}
+}
+
+/* PC field chrome is compact and retains the original world/renderer coordinates.
+   The embedded field's own visible button is the only fullscreen control;
+   keep the parent fallback until the field reports that it has mounted. */
+@media (min-width:740px) and (hover:hover) and (pointer:fine){
+ html[data-game-lock="field"] #app:not(.game-expanded) .topbar{
+  height:46px;min-height:46px;padding:5px 12px;gap:8px;
+ }
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand-mark{width:32px;height:32px;font-size:18px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand h1{font-size:16px;line-height:1.15}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand h1 span{font-size:10px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .brand p{font-size:9px;margin:1px 0 0}
+ html[data-game-lock="field"] #app:not(.game-expanded) .game-area{padding:7px 9px}
+ html[data-game-lock="field"] #app:not(.game-expanded) .footer{
+  height:25px;min-height:25px;padding:2px 10px;gap:12px;
+ }
+ html[data-game-lock="field"] body:has(#app #fullscreen)>button.gedou-full-float[data-gedou-fullscreen]{display:none!important}
+ html[data-game-lock="story"] #game:not([hidden]):has(>#host>iframe[data-gedou-field-fullscreen="ready"])>#bar>:is([data-full-fit],[data-gedou-fullscreen]){display:none!important}
+}
