@@ -130,7 +130,8 @@ export class FieldEnemies{
    const player=alive.reduce((best,p)=>!best||Math.hypot(p.x-e.x,p.y-e.y)<Math.hypot(best.x-e.x,best.y-e.y)?p:best,null);
    if(!player){e.windup=null;e.dash=null;continue;}
    const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy),boss=e.type==="boss";
-   const aggro=boss?520:e.role?300:340;
+   const aggro=e.bounty?e.bountyAggro:boss?520:e.role?300:340;
+   if(e.bounty){const home={x:e.homeX,y:e.homeY};if(Math.hypot(player.x-home.x,player.y-home.y)>e.bountyLeash){e.aggro=false;e.windup=null;e.dash=null;e.route=null;const wp=nextWaypoint(e,home,world,dt);if(wp)walk(wp.x-e.x,wp.y-e.y,e.speed*.7);continue;}if(!e.aggro&&d>=aggro)continue;}
    if(e.relentless||d<aggro)e.aggro=true;
    if(e.nonAttacking){
     // Tokinootoshigo approaches and orbits the player, but never plans or casts a damaging action.
@@ -216,10 +217,10 @@ export function drawFieldEnemies(ctx,system,drawSprite,elapsed=0){
    ctx.fillStyle="#ff725c";ctx.fillRect(e.x-5*size,e.y-20*size,10*size,4*size);
   }
   if(hit){ctx.strokeStyle="#ff806e";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,20*size,0,Math.PI*2);ctx.stroke();}
-  const width=boss?(e.anchorSwarm?100:126):44,y=e.y-40*size;
+  const width=e.bounty?85:boss?(e.anchorSwarm?100:126):44,y=e.y-40*size;
   const showStatus=!e.anchorSwarm||e.parallelBoss||e.nonAttacking||hit||e.windup;
   if(showStatus){ctx.fillStyle="#34232e";ctx.fillRect(e.x-width/2,y,width,6);ctx.fillStyle=e.ink||(boss?"#e34a5b":"#e4a056");ctx.fillRect(e.x-width/2,y,width*e.hp/e.combat.maxHp,6);
-  ctx.font=boss?"bold 17px system-ui":"11px system-ui";ctx.textAlign="center";ctx.fillStyle=e.ink||"#fff0dc";ctx.lineWidth=2.3;ctx.strokeStyle="#101525";if(e.role)ctx.strokeText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);ctx.fillText(e.label+" "+e.hp+"/"+e.combat.maxHp,e.x,y-5);}
+  ctx.font=e.bounty?"bold 15px system-ui":boss?"bold 17px system-ui":"11px system-ui";ctx.textAlign="center";ctx.fillStyle=e.ink||"#fff0dc";ctx.lineWidth=2.3;ctx.strokeStyle="#101525";const label=(e.bounty?e.bountyName:e.label)+" "+e.hp+"/"+e.combat.maxHp;if(e.role)ctx.strokeText(label,e.x,y-5);ctx.fillText(label,e.x,y-5);if(e.bounty){ctx.font="bold 12px system-ui";const line="賞金首 $"+e.reward+(e.skillName?"・"+e.skillName:"");ctx.strokeText(line,e.x,y-22);ctx.fillText(line,e.x,y-22);}}
   if(e.windup){const w=e.windup,p=Math.min(1,w.elapsed/w.duration),dx=w.aim.x-e.x,dy=w.aim.y-e.y,angle=Math.atan2(dy,dx),x=e.x+Math.cos(angle)*(e.halfSize+13),yy=e.y-14+Math.sin(angle)*(e.halfSize+13);
    ctx.strokeStyle=w.index===0?"#ffbc55":w.index===1?"#f9dcde":"#d4a3ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,yy,8+18*p,0,Math.PI*2);ctx.stroke();
    ctx.fillStyle="#fff5df";ctx.beginPath();ctx.arc(x,yy,3+5*p,0,Math.PI*2);ctx.fill();

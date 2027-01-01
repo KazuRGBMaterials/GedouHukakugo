@@ -5,7 +5,7 @@ const DEFINITIONS=Object.freeze([
  {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
- {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy'}
+ {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy',downRight:'bountyPalm'}
 ]);
 const CARDINAL_DIRECTIONS=['down','right','up','left'];
 const DIAGONAL_DIRECTIONS=['downRight','upRight','upLeft','downLeft'];

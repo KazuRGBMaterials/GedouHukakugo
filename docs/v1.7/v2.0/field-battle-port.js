@@ -124,7 +124,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   const origin=win.parent?.shakudo;
   const campaignFieldBattle=!!origin&&origin.c===payload.chapter&&!origin.revisit&&!origin.freeVersus&&!origin.networkVersus&&!origin.practice&&!origin.userMap;
   const bridge={
-   campaignFieldBattle,inventoryEnabled:campaignFieldBattle&&!payload.tutorial&&origin?.inventoryEnabled===true,
+   campaignFieldBattle,bountySkills:payload.tutorial?[]:origin?.bountySkills||[],inventoryEnabled:campaignFieldBattle&&!payload.tutorial&&origin?.inventoryEnabled===true,
    inventory:origin?.inventory,commitInventory(request){if(!campaignFieldBattle||payload.tutorial||request?.kind!=="consume")return null;const result=origin?.commitInventory?.(request);if(result?.ok)bridge.inventory=result.data;return result;},
    rpgProgressEnabled:campaignFieldBattle&&!payload.tutorial&&payload.rpgProgressEnabled===true,growth:payload.growth,patzeCoreTransplanted:origin?.patzeCoreTransplanted===true,
    event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
@@ -143,7 +143,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v2.0/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'terrain0101'});
+  const url=new URL('../v2.0/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'bounty0101'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});

@@ -4963,7 +4963,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=saveshare0101')+'&fieldRev=saveshare0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=saveshare0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=bounty0101')+'&fieldRev=bounty0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=bounty0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -7709,6 +7709,15 @@ function travelMenu(){
  for(const place of places){const item=btn(place.label,()=>visitField(place));item.className='chapter';$('travel-list').append(item);}
  $('travel-nav').append(btn('元の場面へ戻る',leaveTravel,true));
 }
+function bountyBridge(bridge,event,ch,enabled){
+ const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:api?.skills(state.flags)||[],claimBounty(id){
+  if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state)return null;
+  const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
+  const result=api.claim({...state,flags:current.flags,inventory:current.inventory},id,event[0],ch,window.GedouStoryFlags,window.GedouInventory);if(!result)return null;
+  const next={...state,flags:result.flags,inventory:result.inventory};if(!gate.save(localStorage,next))return null;
+  state.flags=result.flags;state.inventory=result.inventory;bridge.inventory=result.inventory;bridge.bountySkills=api.skills(result.flags);return {ok:true,earned:result.earned,skillName:result.contract.skillName||null};
+ }};
+}
 function visitField(place){
  if(!revisitPlaces().some(p=>p.name===place.name&&p.c===place.c&&p.i===place.i)||place.name===missionDestination()?.name)return;
  revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
@@ -7719,6 +7728,7 @@ function visitField(place){
  const bridge={revisit:true,fieldSaveAllowed:false,authorFields:authorRuntime?.data.fields,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge)travelMenu();},
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
+ Object.assign(bridge,bountyBridge(bridge,bridge.event,place.c,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
 }
 // The kanzashi is a story costume, derived from the gift event rather than a save flag.
@@ -8179,6 +8189,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  {watch=setTimeout(()=>fail('読込時間超過'),15000)
   f.addEventListener('error',()=>fail('通信エラー'))
  }
+ Object.assign(bridge,bountyBridge(bridge,event,state.c,field&&growthPersist&&!trialMode&&!draftMode&&!authorMode&&!linkedMap&&!rainRoute));
  gameDirector.open({kind:field?'field':'battle',chapter:state.c,event},f,bridge)
  f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();f.focus()})
 }
