@@ -1,7 +1,7 @@
 /* Manual save slots are independent copies of the established two-part save. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouManualSaves=api;})(globalThis,root=>{
 'use strict';
-const COUNT=15,VERSION=1,copy=x=>JSON.parse(JSON.stringify(x));
+const COUNT=99,VERSION=1,copy=x=>JSON.parse(JSON.stringify(x));
 const validIndex=n=>Number.isInteger(n)&&n>=1&&n<=COUNT;
 const key=(gate,n)=>validIndex(n)?gate.SAVE+'.manual.'+String(n).padStart(2,'0'):null;
 const available=r=>!!(r?.progress||r?.rainProgress||r?.cleared);
@@ -10,19 +10,30 @@ function validField(raw){if(typeof raw!=='string'||raw.length>8000)return false;
 function fieldPrefix(gate,prefix){return (gate.qa?/^qa-shakudo17map2-\d+-\d+-$/ : /^shakudo17map2-\d+-\d+-$/).test(prefix);}
 function cleanFields(gate,record,rows){const slots=partSlots(record),seen=new Set();return (Array.isArray(rows)?rows:[]).slice(0,256).filter(x=>{if(!x||!slots.has(x.slot)||typeof x.prefix!=='string'||!fieldPrefix(gate,x.prefix)||!validField(x.raw)||seen.has(x.prefix+x.slot))return false;seen.add(x.prefix+x.slot);return true;}).map(({slot,prefix,raw})=>({slot,prefix,raw}));}
 function collectFields(gate,storage,r){const rows=[];try{for(let i=0;i<storage.length&&rows.length<256;i++){const k=storage.key(i);if(typeof k!=='string')continue;for(const slot of partSlots(r)){if(!k.endsWith(slot))continue;const prefix=k.slice(0,-slot.length);if(!fieldPrefix(gate,prefix))continue;const raw=storage.getItem(k);if(validField(raw))rows.push({slot,prefix,raw});}}}catch{}return cleanFields(gate,r,rows);}
-function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=storage.getItem(key(gate,n));if(raw===null)return null;const p=JSON.parse(raw);if(p.version!==VERSION||!['mage','rain'].includes(p.route)||!Number.isFinite(Date.parse(p.savedAt)))return null;const record=gate.validateRecord(p.record);return available(record)?{version:VERSION,route:p.route,savedAt:p.savedAt,record,fields:cleanFields(gate,record,p.fields)}:null;}catch{return null;}}
+const HEROES=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','テイマー','ヒルダ','タチバナ','コロ'];
+const cleanText=(v,max)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max):'';
+function cleanMeta(record,route,raw={}){
+ const p=record?.[route==='rain'?'rainProgress':'progress'];let fallback={};try{fallback=(root.GedouSaveMetaFor||root.parent?.GedouSaveMetaFor)?.(p,route)||{};}catch{}const names=Array.isArray(raw?.party)?raw.party.map(x=>typeof x==='string'?x:x?.name):Array.isArray(fallback.party)?fallback.party:[];
+ const hero=HEROES.includes(raw?.hero)?raw.hero:HEROES.includes(fallback.hero)?fallback.hero:route==='rain'?'レイン':'メイジ';
+ const party=[...new Set([hero,...names.filter(x=>HEROES.includes(x))])].slice(0,6);
+ return {hero,party:party.map(name=>({name,level:Math.max(1,Math.min(10,root.GedouRpgGrowth?.info(p?.growth,name)?.level||1))})),chapter:cleanText(raw?.chapter||fallback.chapter,80),place:cleanText(raw?.place||fallback.place,80)||'記録地点不明',playerName:cleanText(raw?.playerName,40),label:cleanText(raw?.label,80),favorite:raw?.favorite===true,protected:raw?.protected===true,legacy:raw?.legacy===true||!raw?.hero};
+}
+function cleanEntry(gate,p){if(!p||p.version!==VERSION||!['mage','rain'].includes(p.route)||!Number.isFinite(Date.parse(p.savedAt)))return null;const record=gate.validateRecord(p.record);return available(record)&&record[p.route==='rain'?'rainProgress':'progress']?{version:VERSION,route:p.route,savedAt:p.savedAt,record,fields:cleanFields(gate,record,p.fields),meta:cleanMeta(record,p.route,p.meta)}:null;}
+function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=storage.getItem(key(gate,n));return raw===null?null:cleanEntry(gate,JSON.parse(raw));}catch{return null;}}
 function occupied(gate,storage,n){try{return validIndex(n)&&storage.getItem(key(gate,n))!==null;}catch{return true;}}
 function list(gate,storage){return Array.from({length:COUNT},(_,i)=>{const index=i+1,slot=read(gate,storage,index);return {index,slot,occupied:occupied(gate,storage,index)};});}
+function filterSlots(entries,{chapter='',character='',label='',favorites=false}={}){const needle=cleanText(label,80).toLocaleLowerCase();return entries.filter(e=>{const m=e.slot?.meta;if(!chapter&&!character&&!needle&&!favorites)return true;if(!m)return false;const c=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress']?.c;return (!chapter||String(c)===String(chapter)||m.chapter===chapter)&&(!character||m.party.some(x=>x.name===character))&&(!needle||m.label.toLocaleLowerCase().includes(needle))&&(!favorites||m.favorite);});}
 function snapshot(gate,storage){
  const record=gate.record(storage);if(!available(record))return null;
  for(const p of [record.progress,record.rainProgress])if(p?.slot&&root.GedouRpgGrowth)p.growth=root.GedouRpgGrowth.read(storage,p.slot,p.growth);
  const clean=gate.validateRecord(record);return clean?{...clean,manualFields:collectFields(gate,storage,clean)}:null;
 }
-function save(gate,storage,n,record,route='mage',{overwrite=false}={}){
+function save(gate,storage,n,record,route='mage',{overwrite=false,meta={}}={}){
  if(!validIndex(n)||!['mage','rain'].includes(route)||gate.blockedByNewerSave?.(storage))return false;
  let clean;try{clean=gate.validateRecord(copy(record));}catch{return false;}if(!available(clean)||!clean[route==='rain'?'rainProgress':'progress'])return false;
- if(occupied(gate,storage,n)&&!overwrite)return false;
- try{storage.setItem(key(gate,n),JSON.stringify({version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields)}));return true;}catch{return false;}
+ const previous=read(gate,storage,n);if(previous?.meta.protected||(occupied(gate,storage,n)&&!overwrite))return false;
+ const names={playerName:previous?.meta.playerName||'',label:previous?.meta.label||'',favorite:previous?.meta.favorite===true,protected:false};
+ try{storage.setItem(key(gate,n),JSON.stringify({version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields),meta:cleanMeta(clean,route,{...names,...meta})}));return true;}catch{return false;}
 }
 // Loading a snapshot starts a separate growth branch. Older autosave/slot XP
 // keys are never overwritten, so future play cannot enrich a historical snapshot.
@@ -37,69 +48,157 @@ function restore(gate,storage,n){
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
  const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}storage.setItem(gate.SAVE,JSON.stringify(record));return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
-function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,chapterLabel=(p)=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{}}){
+function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};try{storage.setItem(key(gate,n),JSON.stringify(entry));return true;}catch{return false;}}
+function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(existing?.meta.protected||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;try{storage.setItem(key(gate,n),JSON.stringify(clean));return true;}catch{return false;}}
+const ENCRYPTED='GEDOU-SHAKUDO-ENCRYPTED',CRYPT_VERSION=1,ROUNDS=600000,MAX_PLAIN=4*1024*1024,MAX_FILE=6*1024*1024;
+const cryptAvailable=()=>!!root.crypto?.subtle&&typeof root.crypto.getRandomValues==='function'&&typeof TextEncoder!=='undefined';
+const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);};
+function unb64(s,min,max){if(typeof s!=='string'||s.length>Math.ceil(max/3)*4||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw Error('invalid encrypted format');const raw=atob(s);if(raw.length<min||raw.length>max)throw Error('invalid encrypted size');return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+const textBytes=s=>new TextEncoder().encode(s);
+const header=()=>({format:ENCRYPTED,version:CRYPT_VERSION,kdf:'PBKDF2-SHA256',iterations:ROUNDS,cipher:'AES-256-GCM'});
+const aad=()=>textBytes(JSON.stringify(header()));
+const passValid=p=>typeof p==='string'&&p.length>=12&&p.length<=1024;
+async function derive(pass,salt){const basis=await root.crypto.subtle.importKey('raw',textBytes(pass),{name:'PBKDF2'},false,['deriveKey']);return root.crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encryptEntry(entry,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(!passValid(pass))throw Error('パスフレーズは12文字以上で入力してください。');const plain=textBytes(JSON.stringify(entry));if(plain.length>MAX_PLAIN)throw Error('書き出し容量の上限を超えています。');const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await derive(pass,salt),cipher=new Uint8Array(await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,plain));return JSON.stringify({...header(),salt:b64(salt),iv:b64(iv),data:b64(cipher)});}
+async function decryptEntry(raw,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(typeof raw!=='string'||raw.length>MAX_FILE||!passValid(pass))throw Error('暗号化ファイルかパスフレーズが不正です。');let env;try{env=JSON.parse(raw);}catch{throw Error('暗号化セーブファイルではありません。');}const h=header();if(!env||Object.entries(h).some(([k,v])=>env[k]!==v))throw Error('対応する暗号化セーブファイルではありません。');try{const salt=unb64(env.salt,16,16),iv=unb64(env.iv,12,12),cipher=unb64(env.data,16,MAX_PLAIN+16),key=await derive(pass,salt),plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,cipher);return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));}catch{throw Error('パスフレーズが違うか、ファイルが破損・改変されています。');}}
+const PORTRAITS={
+ 'メイジ':['story-assets/portrait-studio/portraits-01.webp',1056,704,0,0,352],
+ 'ロザ':['story-assets/portrait-studio/portraits-03.webp',1056,704,352,352,352],
+ 'レイン':['rain-bun/neutral.webp',352,352,0,0,352],
+ '那由多':['story-assets/portrait-studio/portraits-06.webp',1056,704,704,0,352],
+ 'パッツェ':['../v1.3/art/birth.webp',768,960,230,280,220],
+ 'ジェシカ':['../v1.3/art/awakening.webp',768,960,307,0,155],
+ 'メイ':['../v1.3/art/awakening.webp',768,960,596,405,135],
+ 'アンジェ':["data:image/webp;base64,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",170,155,66,0,104],
+ 'タチバナ':['../v1.5/art/tachibana.webp',400,400,0,0,400]
+};
+function face(name,level){
+ const el=document.createElement('span');el.className='manual-face';el.title=name+' Lv'+level;el.setAttribute('aria-label',el.title);
+ const art=PORTRAITS[name];if(art){const [url,w,h,x,y,crop]=art;const img=document.createElement('img');img.alt=name;img.loading='lazy';img.src=url.startsWith('data:')?url:new URL(url,root.location.href).href;Object.assign(img.style,{position:'absolute',width:w/crop*100+'%',height:h/crop*100+'%',left:-x/crop*100+'%',top:-y/crop*100+'%'});img.onerror=()=>{img.remove();el.textContent=name[0];};el.append(img);}else el.textContent=name[0]||'?';
+ return el;
+}
+function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{}}){
  if(!['load','save'].includes(mode)||!gate?.ready?.()||!isAllowed())return false;
  let dialog=document.getElementById('gedou-manual-save-dialog');if(dialog?.open)return false;if(dialog)dialog.remove();
  const trigger=document.activeElement;dialog=document.createElement('dialog');dialog.id='gedou-manual-save-dialog';dialog.setAttribute('aria-labelledby','gedou-manual-title');
  const style=document.createElement('style');style.textContent=`
-#gedou-manual-save-dialog{box-sizing:border-box;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 22px);margin:auto;padding:14px;background:#182330;color:#ffecd1;border:1px solid #b58b5d;border-radius:10px;overflow:hidden;z-index:99999;box-shadow:0 8px 48px #000b}
+#gedou-manual-save-dialog{box-sizing:border-box;width:min(780px,calc(100vw - 18px));max-height:calc(100dvh - 18px);padding:12px;background:#182330;color:#ffecd1;border:1px solid #b58b5d;border-radius:10px;overflow:auto;z-index:99999;box-shadow:0 8px 48px #000b}
 #gedou-manual-save-dialog::backdrop{background:#050a12b5}
-#gedou-manual-save-dialog h2{font:700 20px/1.3 system-ui;margin:0 0 6px}
-#gedou-manual-save-dialog p{color:#d5d6d6;font:13px/1.45 system-ui;margin:4px 0}
-#gedou-manual-save-dialog .manual-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:auto;max-height:calc(100dvh - 205px);padding:6px 2px;overscroll-behavior:contain}
-#gedou-manual-save-dialog button{font:inherit;min-height:44px;color:inherit;border:1px solid #637183;border-radius:7px;background:#27384b;padding:7px 8px;cursor:pointer;text-align:left;white-space:normal}
-#gedou-manual-save-dialog .manual-slot{min-width:0;display:flex;flex-direction:column;gap:3px}
-#gedou-manual-save-dialog .manual-slot small{display:block;font-size:12px;line-height:1.35;color:#d2d5db;overflow-wrap:anywhere}
-#gedou-manual-save-dialog button:focus-visible{outline:3px solid #ffd18a;outline-offset:1px}
-#gedou-manual-save-dialog button:disabled{opacity:.4;cursor:default}
-#gedou-manual-save-dialog .manual-bottom{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#gedou-manual-save-dialog .manual-bottom button{text-align:center;min-width:70px}
-@media(max-width:650px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:350px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:1fr}}
+#gedou-manual-save-dialog [hidden]{display:none!important}
+#gedou-manual-save-dialog h2{font:700 20px/1.3 system-ui;margin:0 0 4px}
+#gedou-manual-save-dialog p{color:#d5d6d6;font:12px/1.45 system-ui;margin:3px 0}
+#gedou-manual-save-dialog .manual-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:auto;max-height:clamp(120px,48dvh,500px);padding:5px 2px;overscroll-behavior:contain}
+#gedou-manual-save-dialog button,#gedou-manual-save-dialog a.manual-download{font:600 13px/1.3 system-ui;min-height:38px;color:inherit;border:1px solid #637183;border-radius:7px;background:#27384b;padding:6px 8px;cursor:pointer;text-align:center;white-space:normal;text-decoration:none}
+#gedou-manual-save-dialog .manual-slot{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;min-height:78px}
+#gedou-manual-save-dialog .manual-slot[aria-selected=true]{background:#473922;border-color:#eac18a;box-shadow:inset 0 0 0 1px #eac18a}
+#gedou-manual-save-dialog .manual-slot small{font:12px/1.3 system-ui;color:#d2d5db;overflow-wrap:anywhere}
+#gedou-manual-save-dialog .manual-party{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#gedou-manual-save-dialog .manual-person{display:flex;align-items:center;gap:2px;font:10px/1.15 system-ui;color:#ffe3b0}
+#gedou-manual-save-dialog .manual-face{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;overflow:hidden;border:1px solid #b6a27c;border-radius:50%;background:#19212b;font-weight:bold}
+#gedou-manual-save-dialog button:focus-visible,#gedou-manual-save-dialog input:focus-visible,#gedou-manual-save-dialog select:focus-visible{outline:2px solid #ffd18a;outline-offset:1px}
+#gedou-manual-save-dialog button:disabled{opacity:.38;cursor:default}
+#gedou-manual-save-dialog .manual-bottom,#gedou-manual-save-dialog .manual-pagination,#gedou-manual-save-dialog .manual-toolbar,#gedou-manual-save-dialog .manual-filters{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:5px 0}
+#gedou-manual-save-dialog .manual-toolbar button{flex:1;min-width:92px}
+#gedou-manual-save-dialog .manual-pagination button{min-width:64px}
+#gedou-manual-save-dialog .manual-filters select,#gedou-manual-save-dialog input{box-sizing:border-box;min-height:36px;font:14px system-ui;border:1px solid #718198;border-radius:4px;background:#121f2a;color:#fff2dc;padding:5px}
+#gedou-manual-save-dialog .manual-filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#gedou-manual-save-dialog .manual-filter-fields input:not([type=checkbox]){width:100%}
+#gedou-manual-save-dialog .manual-form{display:grid;gap:9px;margin:8px 0}
+#gedou-manual-save-dialog .manual-form label{display:grid;gap:3px}
+#gedou-manual-save-dialog .manual-form input[type=checkbox]{min-height:0;width:20px;height:20px}
+#gedou-manual-save-dialog .manual-form .manual-check{display:flex;align-items:center}
+@media(max-width:620px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:repeat(2,minmax(0,1fr));max-height:42dvh}#gedou-manual-save-dialog .manual-slot{min-height:85px}#gedou-manual-save-dialog{padding:9px}}
+@media(max-width:355px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:1fr}}
 `;dialog.append(style);
- const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜15':'手動セーブから再開';
- const help=document.createElement('p');help.textContent=mode==='save'?'鳥居のセーブポイントで、現在の進行を正式に記録します。一時記録（オートセーブ）とは別の15枠です。':'セーブポイントで記録した手動枠を選びます。その時点の二部構成・成長・累計時間を復元します。';
+ const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜99':'セーブデータ　1〜99';
+ const help=document.createElement('p');help.textContent=mode==='save'?'鳥居で正式に記録します。選択したファイルへ保存してください。':'ファイルを選択し、再開・編集・暗号化出力／読込を行います。';
+ const main=document.createElement('div'),form=document.createElement('div');form.className='manual-form';form.hidden=true;
+ const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
+ const filters=document.createElement('details');const summary=document.createElement('summary');summary.textContent='絞り込み（章・キャラ・ラベル）';filters.append(summary);
+ const filterbox=document.createElement('div');filterbox.className='manual-filter-fields';
+ const chapterSelect=document.createElement('select'),charSelect=document.createElement('select'),labelFilter=document.createElement('input'),favoriteFilter=document.createElement('input');
+ chapterSelect.setAttribute('aria-label','章で絞り込み');charSelect.setAttribute('aria-label','キャラで絞り込み');labelFilter.type='search';labelFilter.placeholder='ラベル検索';labelFilter.maxLength=80;labelFilter.setAttribute('aria-label','ラベル検索');
+ favoriteFilter.type='checkbox';const favoriteLabel=document.createElement('label');favoriteLabel.append(favoriteFilter,' お気に入りのみ');
+ filterbox.append(chapterSelect,charSelect,labelFilter,favoriteLabel);filters.append(filterbox);
  const rows=document.createElement('div');rows.className='manual-slots';
- const bottom=document.createElement('div');bottom.className='manual-bottom';
- const status=document.createElement('p');status.setAttribute('role','status');
- const close=document.createElement('button');close.type='button';close.textContent='× 閉じる';close.onclick=()=>dialog.close();bottom.append(status,close);
- dialog.append(title,help,rows,bottom);document.body.append(dialog);
+ const pagination=document.createElement('div');pagination.className='manual-pagination';
+ const pageLabel=document.createElement('strong');const previous=btn('‹ 前',()=>{page--;fill();}),next=btn('次 ›',()=>{page++;fill();});pagination.append(previous,pageLabel,next);
+ const toolbar=document.createElement('div');toolbar.className='manual-toolbar';
+ const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile());toolbar.append(primary,editBtn,exportBtn,importBtn);
+ const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
+ const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
+ const close=btn('× 閉じる',()=>dialog.close());bottom.append(status,close);
+ main.append(filters,pagination,rows,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
+ const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/9),downloadURL=null,busy=false;
+ function refreshOptions(entries){const ch=chapterSelect.value,who=charSelect.value,chapters=new Map(),chars=new Set();for(const e of entries){if(!e.slot)continue;const p=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress'];chapters.set(String(p.c),e.slot.meta.chapter||chapterLabel(p,e.slot.route));for(const x of e.slot.meta.party)chars.add(x.name);}
+  function opts(select,label,values,prior){select.replaceChildren();for(const [value,text] of [['',label],...values]){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);}if([...select.options].some(o=>o.value===prior))select.value=prior;}
+  opts(chapterSelect,'すべての章',[...chapters].sort((a,b)=>Number(a[0])-Number(b[0])),ch);opts(charSelect,'すべてのキャラ',[...chars].map(c=>[c,c]),who);
+ }
+ const current=()=>read(gate,storage,selected);
  function fill(){
-  rows.replaceChildren();
-  for(const {index,slot,occupied:has} of list(gate,storage)){
-   const b=document.createElement('button');b.type='button';b.className='manual-slot';b.dataset.slot=String(index);
-   const name=document.createElement('strong');name.textContent='FILE '+String(index).padStart(2,'0');
-   const detail=document.createElement('small');
-   if(slot){const p=slot.record[slot.route==='rain'?'rainProgress':'progress'];const chapter=p?chapterLabel(p,slot.route):'クリア記録';detail.textContent=(slot.route==='rain'?'第二部':'第一部')+' ／ '+chapter+(p?.complete?'（クリア）':'')+'\n'+gate.formatPlayTime(slot.record.totalPlayMs)+'\n'+new Date(slot.savedAt).toLocaleString('ja-JP');detail.style.whiteSpace='pre-line';}
-   else detail.textContent=has?'読み込めないデータ':'空き';
-   b.append(name,detail);b.disabled=mode==='load'&&!slot;
-   b.onclick=()=>{
-    if(!isAllowed()){status.textContent='現在はセーブできません。';return;}
-    if(mode==='save'){
-     if(has&&!root.confirm('FILE '+String(index).padStart(2,'0')+' を上書きしますか？'))return;
-     if(beforeSave()===false){status.textContent='セーブポイントを記録できませんでした。安全な場所を確認してください。';return;}const record=snapshot(gate,storage);
-     if(!record||!save(gate,storage,index,record,route,{overwrite:has})){status.textContent='保存できませんでした。空き容量・保存設定をご確認ください。';return;}
-     status.textContent='FILE '+String(index).padStart(2,'0')+' に保存しました。';onDone(index);fill();rows.querySelector('[data-slot="'+index+'"]')?.focus({preventScroll:true});
-    }else{
-     if(!root.confirm('FILE '+String(index).padStart(2,'0')+' から再開しますか？\n現在のオートセーブを置き換えます。手動枠はそのまま残ります。'))return;
-     const loaded=restore(gate,storage,index);if(!loaded){status.textContent='読み込めませんでした。現在の記録は変更していません。';return;}
-     dialog.close();onDone(loaded,index);
-    }
-   };rows.append(b);
+  const entries=list(gate,storage);refreshOptions(entries);const filtered=filterSlots(entries,{chapter:chapterSelect.value,character:charSelect.value,label:labelFilter.value,favorites:favoriteFilter.checked});
+  const pages=Math.max(1,Math.ceil(filtered.length/9));page=Math.max(0,Math.min(pages-1,page));const slice=filtered.slice(page*9,page*9+9);
+  if(!slice.some(e=>e.index===selected))selected=slice[0]?.index||0;
+  rows.replaceChildren();pageLabel.textContent=(page+1)+' / '+pages+' ページ　'+filtered.length+'枠';previous.disabled=page===0;next.disabled=page>=pages-1;
+  if(!slice.length){const p=document.createElement('p');p.textContent='該当するセーブデータがありません。';rows.append(p);}
+  for(const {index,slot,occupied:has} of slice){const b=btn('',()=>{selected=index;fill();rows.querySelector('[data-slot="'+index+'"]')?.focus({preventScroll:true});});b.className='manual-slot';b.dataset.slot=String(index);b.setAttribute('aria-selected',String(index===selected));
+   const n=document.createElement('strong');n.textContent='FILE '+String(index).padStart(2,'0')+(slot?.meta.favorite?' ★':'')+(slot?.meta.protected?' 🔒':'');b.append(n);
+   if(slot){const p=slot.record[slot.route==='rain'?'rainProgress':'progress'],meta=slot.meta,caption=document.createElement('small');caption.textContent=(slot.route==='rain'?'第二部':'第一部')+' · '+(meta.chapter||chapterLabel(p,slot.route))+(p.complete?'（クリア）':'');b.append(caption);
+    const place=document.createElement('small');place.textContent=meta.place;b.append(place);const party=document.createElement('div');party.className='manual-party';for(const member of meta.party){const span=document.createElement('span');span.className='manual-person';span.append(face(member.name,member.level),'Lv'+member.level);party.append(span);}b.append(party);
+    const detail=document.createElement('small');detail.textContent=(meta.playerName?meta.playerName+'　':'')+(meta.label?meta.label+'　':'')+gate.formatPlayTime(slot.record.totalPlayMs);b.append(detail);const date=document.createElement('small');date.textContent=new Date(slot.savedAt).toLocaleString('ja-JP');b.append(date);
+   }else{const detail=document.createElement('small');detail.textContent=has?'読み込めないデータ':'空き';b.append(detail);}rows.append(b);
+  }
+  const slot=current(),protectedSlot=slot?.meta.protected===true;
+  primary.disabled=!selected||(mode==='load'?!slot:protectedSlot);editBtn.disabled=!slot;exportBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!selected||protectedSlot||!cryptAvailable();
+ }
+ for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
+ function msg(text){status.textContent=text;}
+ function commit(){
+  if(!selected||!isAllowed())return;const slot=current();
+  if(mode==='save'){
+   if(slot?.meta.protected){msg('上書き保護中です。解除してから保存してください。');return;}
+   const has=occupied(gate,storage,selected);if(has&&!root.confirm('FILE '+String(selected).padStart(2,'0')+' を上書きしますか？'))return;
+   if(beforeSave()===false){msg('セーブ地点を記録できませんでした。');return;}
+   const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存できませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');return;}
+   msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();
+  }else{
+   if(!slot||!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？\n現在の一時記録を置き換えます。正式セーブは残ります。'))return;
+   const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした。現在の記録は変更していません。');return;}const index=selected;dialog.close();onDone(loaded,index);
   }
  }
- function keys(e){
-  if(!dialog.open||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','x','X','z','Z'].includes(e.key))return;
-  e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!e.key.startsWith('Arrow'))return;
-  if(['Escape','z','Z'].includes(e.key)){dialog.close();return;}
-  const all=[...rows.querySelectorAll('button:not(:disabled)'),close];let i=all.indexOf(document.activeElement);
-  if(['Enter',' ','x','X'].includes(e.key)){(all[i]||all[0])?.click();return;}
-  const n=all.length,delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;const next=all[(i<0?0:(i+delta+n)%n)];next?.focus({preventScroll:true});next?.scrollIntoView?.({block:'nearest'});
+ function cleanDownload(){if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null;}}
+ function showMain(){cleanDownload();form.replaceChildren();form.hidden=true;main.hidden=false;busy=false;fill();}
+ function showForm(){form.replaceChildren();form.hidden=false;main.hidden=true;}
+ function fieldLabel(label,field){const l=document.createElement('label');l.append(label,field);return l;}
+ function checkbox(label,on){const x=document.createElement('input');x.type='checkbox';x.checked=on;const l=fieldLabel(label,x);l.className='manual-check';return [x,l];}
+ function editForm(){const slot=current();if(!slot)return;showForm();const name=document.createElement('input'),label=document.createElement('input');name.value=slot.meta.playerName;name.maxLength=40;label.value=slot.meta.label;label.maxLength=80;const [fav,favLabel]=checkbox('お気に入り',slot.meta.favorite),[lock,lockLabel]=checkbox('上書き保護',slot.meta.protected);
+  form.append(fieldLabel('プレイヤー名（任意）',name),fieldLabel('ラベル（任意）',label),favLabel,lockLabel,btn('変更を保存',()=>{const unlock=slot.meta.protected&&!lock.checked;if(unlock&&!root.confirm('このファイルの上書き保護を解除しますか？'))return;if(!edit(gate,storage,selected,{playerName:name.value,label:label.value,favorite:fav.checked,protected:lock.checked},{unlock})){msg('変更できませんでした。既存データは保持されています。');return;}msg('名前・ラベル・保護設定を更新しました。');showMain();}),btn('戻る',showMain));name.focus();}
+ function pickFile(){if(!selected||current()?.meta.protected){msg('上書き保護中です。');return;}choose.value='';choose.click();}
+ choose.onchange=async()=>{const f=choose.files?.[0];if(!f)return;if(f.size>MAX_FILE){msg('ファイルが大きすぎます。');return;}try{const raw=await f.text();if(dialog.open)passwordForm('import',raw);}catch{msg('ファイルを読み込めません。');}};
+ function passwordForm(action,raw=''){
+  if(action==='export'&&!current()||action==='import'&&current()?.meta.protected)return;
+  showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=action==='export'?'new-password':'current-password';pass.maxLength=1024;
+  const note=document.createElement('p');note.textContent='12文字以上のパスフレーズ。忘れると復元できません。端末やファイルにパスフレーズは保存しません。';form.append(note,fieldLabel('パスフレーズ',pass));
+  let repeat=null;if(action==='export'){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
+  const go=btn(action==='export'?'暗号化する':'復号して確認',async()=>{
+   if(busy)return;const secret=pass.value;if(!passValid(secret)||repeat&&repeat.value!==secret){msg('12文字以上のパスフレーズを正しく入力してください。');return;}
+   busy=true;go.disabled=true;pass.value='';if(repeat)repeat.value='';
+   try{
+    if(action==='export'){
+     const entry=read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download='GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
+    }else{
+     const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(read(gate,storage,target)?.meta.protected)throw Error('上書き保護中です。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に'+(has?'上書き':'読み込み')+'しますか？')){msg('読み込みを取り消しました。');showMain();return;}
+     if(!importEntry(gate,storage,target,entry,{overwrite:has}))throw Error('読み込めませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');msg('FILE '+String(target).padStart(2,'0')+' に読み込みました。一時記録は変更していません。');showMain();
+    }
+   }catch(error){if(dialog.open)msg(error.message||'処理できませんでした。');}finally{busy=false;go.disabled=false;}
+  });form.append(go,btn('戻る',()=>{if(!busy)showMain();}));pass.focus();
  }
- // Capture on window before the shared device-input handler intercepts X/Z.
+ function keys(e){if(!dialog.open||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','x','X','z','Z'].includes(e.key))return;if(e.target?.matches?.('input,select,textarea')&&e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!e.key.startsWith('Arrow'))return;if(['Escape','z','Z'].includes(e.key)){if(!form.hidden&&!busy)showMain();else dialog.close();return;}
+ const scope=form.hidden?main:form,all=[...scope.querySelectorAll('button:not(:disabled),a[href],summary,input:not([type=file]):not([type=hidden]),select')].filter(x=>x.getClientRects().length),list=[...all,close];let i=list.indexOf(document.activeElement);if(['Enter',' ','x','X'].includes(e.key)){(list[i]||list[0])?.click();return;}const n=list.length,delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;const el=list[(i<0?0:(i+delta+n)%n)];el?.focus({preventScroll:true});el?.scrollIntoView?.({block:'nearest'});}
  root.addEventListener('keydown',keys,true);
- dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
+ dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);cleanDownload();dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
- (rows.querySelector('button:not(:disabled)')||close).focus();return true;
+ (rows.querySelector('[aria-selected=true]')||close).focus();return true;
 }
-return Object.freeze({COUNT,key,read,occupied,list,snapshot,save,restore,open});
+return Object.freeze({COUNT,key,read,occupied,list,filterSlots,snapshot,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,open});
 });
