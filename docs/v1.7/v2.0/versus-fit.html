@@ -45,7 +45,7 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/rpg-growth.js?v=learning0101"></script><script src="../v2.0/story-flags.js?v=bountyflags0101"></script><script src="../v2.0/two-part-gate.js?v=rocket0101"></script><script src="../v2.0/two-part-boot.js?v=savehold0101" data-save-model-only></script><script type="module">
+<script src="../v2.0/direction.js?v=hundredmusic1227"></script><script src="../v2.0/rpg-growth.js?v=learning0101"></script><script src="../v2.0/story-flags.js?v=bountyflags0101"></script><script src="../v2.0/two-part-gate.js?v=rocket0101"></script><script src="../v2.0/two-part-boot.js?v=yardground0101" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.0/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.0/versus-field-audio.js?v=versusmusic1231";
 import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.0/versus-music.js?v=alltracks0101";
@@ -181,7 +181,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=savehold0101&t='+Date.now();
+ $('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=yardground0101&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -372,7 +372,7 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=savehold0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.0/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=yardground0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm'];

@@ -25,13 +25,14 @@
 .actor#rain{width:clamp(57px,15.1vw,118px)}
 .actor#riri{width:clamp(65px,17vw,135px)}
 .actor#nina{width:clamp(43px,10.5vw,80px)}
-.actor#rita{width:clamp(57px,13vw,105px)}
-.actor#geo{width:clamp(67px,15vw,121px)}
+.actor#rita{--yard-adult-width:clamp(57px,13vw,105px);width:var(--yard-adult-width);bottom:calc(var(--y) - var(--yard-adult-width) * .26)}
+.actor#geo{--yard-adult-width:clamp(67px,15vw,121px);width:var(--yard-adult-width);bottom:calc(var(--y) - var(--yard-adult-width) * .28)}
 @media(orientation:landscape) and (max-height:480px){
 .actor#rain{width:clamp(49px,9vw,92px)}
-.actor#riri,.actor#geo{width:clamp(56px,10vw,102px)}
+.actor#riri{width:clamp(56px,10vw,102px)}
+.actor#geo{--yard-adult-width:clamp(56px,10vw,102px)}
 .actor#nina{width:clamp(39px,6.5vw,65px)}
-.actor#rita{width:clamp(48px,8.5vw,88px)}}
+.actor#rita{--yard-adult-width:clamp(48px,8.5vw,88px)}}
 
 .yard-actions{--key-size:clamp(44px,11vw,53px);position:relative;width:calc(var(--key-size)*2.56);height:calc(var(--key-size)*2.56 + 24px);display:block;}
 .yard-actions button{position:absolute;box-sizing:border-box;min-width:0;width:var(--key-size);height:var(--key-size);border-radius:50%;border:1.5px solid #c5cbd5;background:#293038;color:#ecedee;box-shadow:0 2px 7px #15192199;font:bold clamp(15px,4vw,20px) system-ui;line-height:1;padding:0;touch-action:manipulation;}
@@ -46,7 +47,7 @@
 .yard-actions #act:disabled{background:#424952;color:#e2e5e8;border-color:#919aa7;opacity:1}
 .yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
 @media(orientation:landscape) and (max-height:480px){.yard-actions{--key-size:44px;}}
-.intruder-rising{position:absolute;left:15%;bottom:50%;transform:translateX(-50%);width:clamp(58px,14vw,108px);height:clamp(76px,17vw,144px);overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s}
+.intruder-rising{position:absolute;left:15%;bottom:43%;transform:translateX(-50%);width:clamp(58px,14vw,108px);height:clamp(76px,17vw,144px);overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s}
 .intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform .78s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
 .field.intruder-rise .intruder-rising{opacity:1}.field.intruder-rise .intruder-rising svg{transform:translateY(4%)}
 .field.intruder-rise #rita{z-index:1}
@@ -106,7 +107,7 @@ let yardClockAt=performance.now(),yardClockActive=false,yardClockKey='';
 try{if(!yardTrial&&yardRunToken&&sessionStorage.getItem('gedou.shakudo.production.v2.0.two-part.run.v1'+(yardParams.get('qa')==='1'?'.qa':''))===yardRunToken){yardClockKey='gedou.shakudo.playtime.prologue.'+yardRunToken;yardClockActive=!document.hidden;}}catch{}
 function yardClockTick(){const now=performance.now(),ms=Math.floor(Math.max(0,Math.min(30000,now-yardClockAt)));yardClockAt=now;if(yardClockActive&&yardClockKey&&ms>0){try{sessionStorage.setItem(yardClockKey,String((Number(sessionStorage.getItem(yardClockKey))||0)+ms));}catch{}}yardClockActive=!!yardClockKey&&!document.hidden;}
 setInterval(yardClockTick,1000);document.addEventListener('visibilitychange',yardClockTick);window.addEventListener('pagehide',yardClockTick);
-const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardclosing1231#awakening':'./two-part-story.html?rev=playtimecredits0101&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardground0101#awakening':'./two-part-story.html?rev=yardground0101&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const top=document.querySelector('footer a[href="./two-part-index.html"]');if(top)top.href=yardQA('./two-part-index.html');const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -335,12 +336,12 @@ function sprite(id,x,y,fam){
  '</g><text class="tag" x="48" y="123">'+s.name+'</text>';
  $('field').insertBefore(g,$('ball'));mountAtlas(g);return g;
 }
-sprite('rita',15,36,true);sprite('geo',29,38,true);const nina=sprite('nina',46,29,true);
+sprite('rita',15,32,true);sprite('geo',29,32,true);const nina=sprite('nina',46,29,true);
 const rain=sprite('rain',18,14,false),riri=sprite('riri',57,14,false);riri.classList.add('facing-left');
 const stick=new JoystickInput($('stick'),$('knob')),keys=new Set();
 let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,talkTarget=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
-const yardPeople=[['riri',57,14,'ほら、いくよ！'],['nina',46,29,'お姉ちゃん、こっち！'],['rita',15,36,'ボールはこの中庭までね。ほら、リリが待ってるよ。'],['geo',29,38,'ゆっくりでいいぞ、レイン。']];
+const yardPeople=[['riri',57,14,'ほら、いくよ！'],['nina',46,29,'お姉ちゃん、こっち！'],['rita',15,32,'ボールはこの中庭までね。ほら、リリが待ってるよ。'],['geo',29,32,'ゆっくりでいいぞ、レイン。']];
 const volleyMotions=new Map();
 const missedBall={x:43,y:10};
 let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,finishAt=0,leavingYard=false;
