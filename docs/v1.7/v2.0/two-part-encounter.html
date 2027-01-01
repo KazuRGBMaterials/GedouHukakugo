@@ -13,7 +13,8 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=learning0101"></script><script src="../../v2.0/learned-techniques.js?v=learning0101"></script>
-<script src="../../v2.0/inventory.js?v=rocket0101"></script>
+<script src="../../v2.0/battle-replay.js?v=replay0101"></script>
+<script src="../../v2.0/inventory.js?v=playplus0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -1089,6 +1090,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
         <p id="grid-defeat-tip"></p>
       </aside>
       <details class="battle-settings"><summary>戦場設定</summary>
+      <label for="battle-presentation-setup">戦闘演出 <select id="battle-presentation-setup"><option value="normal">通常</option><option value="fast">高速</option><option value="cinematic">演出重視</option></select></label>
       <div class="grid-topline">
         <label for="next-visual-mode">キャラ描画 <select id="next-visual-mode"><option value="layered" selected>戦闘ドット絵（対応キャラ）</option><option value="legacy">従来の一枚絵</option></select></label>
         <label for="next-character">味方のキャラ定義 <select id="next-character"></select></label>
@@ -1228,6 +1230,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
     
 <dialog class="battle-log-dialog" id="battle-log-dialog" aria-labelledby="battle-log-title">
       <header><strong id="battle-log-title">戦闘ログの履歴</strong><button id="battle-log-close" type="button">閉じる</button></header>
+      <label for="battle-presentation-log" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0">戦闘演出 <select id="battle-presentation-log"><option value="normal">通常</option><option value="fast">高速</option><option value="cinematic">演出重視</option></select><small id="battle-presentation-note">初回・重要演出は通常。判定や操作猶予は不変。</small></label>
       <section class="battle-log" id="battle-log" aria-label="過去の戦闘ログ"></section>
     </dialog>
   </main>
@@ -1665,7 +1668,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=saveconfirm0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=playplus0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -2704,6 +2707,9 @@ const outcomeSounds = { 勝利: "victory", 敗北: "defeat", 相打ち: "draw" }
 const planningSeconds = 8;
 const urlParams = new URLSearchParams(window.location.search);
 const onlineMode=freeVersus&&bridge.networkVersus===true;
+const presentation=window.GedouBattlePresentation;
+presentation?.bind(document.getElementById("battle-presentation-log"),{online:onlineMode});presentation?.bind(document.getElementById("battle-presentation-setup"),{online:onlineMode});
+if(onlineMode)document.getElementById("battle-presentation-note").textContent="オンライン対戦では通常固定。";
 const gridMode=true;
 let onlineState=null,onlineSide=null,onlineActive=null,onlineAvailable=[],onlineHost=false,onlineAdapter=null,onlineCode=null,onlineHasBattle=false;
 const canControl = side=>nayutaIntroLocked()?false:onlineMode?onlineAvailable.includes(side):freeVersus?(battle?.grid?.versusHumans||versusHumans).includes(side):true;
@@ -2868,6 +2874,15 @@ enemyChoiceField.selectedOptions[0].textContent=boss;
 if(six)sizeField.selectedOptions[0].textContent="1対6";
 let growthUsageBattle=null,growthUses={},growthRewarded=false;
 let battle = newBattle();
+let battleReplay=null;try{battleReplay=window.GedouBattleReplay?.create(document,window);}catch(error){console.warn("Battle replay unavailable",error);}
+let replayWarning=false;function replaySafe(fn){if(!battleReplay)return;try{return fn();}catch(error){if(!replayWarning){replayWarning=true;console.warn("Battle replay observation",error);}return undefined;}}
+// Observational snapshots only: no reservations array, dialogue, save or state mutation.
+function replaySides(b){return b.grid?gridSides(b):["player","enemy"];}
+function replayOwned(b){const sides=replaySides(b);if(!freeVersus)return sides.filter(id=>PARTY_SIDES.includes(id));const humans=onlineMode?(onlineSide?[onlineSide]:[]):(b.grid?.versusHumans||["player"]);return [...new Set(humans.flatMap(p=>window.GedouBattleReplay.ownFor(sides,p,versusMode==="ffa")))];}
+function replaySnapshot(b){return replaySafe(()=>window.GedouBattleReplay.snapshot(b,{sides:replaySides(b),own:replayOwned(b),name:id=>fighterName(b,id)}));}
+function replayCapture(b,before,processed){if(tachibanaDuel)return;replaySafe(()=>{const after=replaySnapshot(b);if(after)battleReplay.record(b,before,after,b,processed,{own:replayOwned(b),hitLabel:h=>h.attack?.name||h.attack?.id||"攻撃",actionLabel:(id,a)=>actionTitle(b,id,a)});});}
+function replayPerspective(b){if(tachibanaDuel||b.phase!=="finished")return null;if(!freeVersus)return ["敗北","相打ち"].includes(b.outcome)?replayOwned(b):null;const ffa=versusMode==="ffa",humans=onlineMode?(onlineSide?[onlineSide]:[]):(b.grid?.versusHumans||["player"]);const loser=humans.find(id=>ffa?b.grid?.versusWinner!==id:b.outcome==="相打ち"||teamOf(id)==="player"&&b.outcome==="敗北"||teamOf(id)==="enemy"&&b.outcome==="勝利");return loser?window.GedouBattleReplay.ownFor(replaySides(b),loser,ffa):null;}
+function replayShow(b){if(!battleReplay)return;const own=replayPerspective(b);battleReplay.show(!!own?.length,()=>({own:own||[],anonymous:!!(burnFight&&finalBurnState(b)?.used?.length),timeExpired:!!b.grid?.timeExpired,mask:value=>forgottenCombatText(b,value)}));}
 let controlled = "player";
 let targets = {};
 // A defeated opponent is only aimed at if the player explicitly selects its body.
@@ -4973,17 +4988,19 @@ function presentBattleTick(processed,done){
  }
  if(finalSupplyEnabled&&battle.finalSupply?.tick===battle.tick)entries.push({finalSupply:battle.finalSupply});
  if(!entries.length){if(cutinActive)clearBattleCutin();done();return;}
- closeMageGauge();clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0;
+ closeMageGauge();clearBattleCutin();const owner=cutinEpoch,current=battle,tick=battle.tick;let index=0,presentationPlan=null;
  const valid=()=>owner===cutinEpoch&&battle===current&&battle.tick===tick;
  const discard=()=>{if(owner===cutinEpoch)clearBattleCutin();};
  const fail=e=>{console.warn("Cut-in presentation:",e);if(valid()){clearBattleCutin();done();}else discard();};
  const display=node=>{hideFieldMonitor();cutinOverlay.replaceChildren(node);cutinOverlay.hidden=false;cutinActive=true;applyForgottenLabels(battle,cutinOverlay);};
  const message=text=>{const node=document.createElement('div');node.className='cutin-wait';node.textContent=text;return node;};
- const later=(fn,ms)=>{cutinTimer=setTimeout(()=>{if(valid())Promise.resolve().then(fn).catch(fail);else discard();},ms);};
+ const later=(fn,ms)=>{const wait=presentation?.duration(ms,presentationPlan)??ms;cutinTimer=setTimeout(()=>{if(valid())Promise.resolve().then(fn).catch(fail);else discard();},wait);};
  const show=async()=>{
   if(!valid()){discard();return;}
+  if(presentationPlan?.key)presentation?.mark(presentationPlan.key);
   if(index>=entries.length){clearBattleCutin();done();return;}
   const entry=entries[index++];
+  presentationPlan=presentation?.profile(entry,{online:onlineMode,scripted:finalDuel||finalSupplyEnabled||jessicaLesson,campaign:!freeVersus&&!bridge.storyPreview&&!bridge.revisit,actor:entry.side?actorName(entry.side):""})??null;
   if(entry.stanceCutin!==undefined){
    closeMageGauge();
    try{
@@ -5388,6 +5405,7 @@ function stepBattle() {
   if(!openingTorrentLocked(battle)&&!battle.grid?.finalBiteReady)prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
+  const replayBefore=replaySnapshot(battle),replayProcessed=processed||Object.fromEntries(replaySides(battle).map(id=>[id,nextAction(battle,id)]));
   const beforeItems=battle.inventory?INVENTORY.normalize(battle.inventory):null;
   advanceBattle(battle);
   if(beforeItems){
@@ -5420,6 +5438,7 @@ function stepBattle() {
   if(jessicaLesson&&battle.phase==="finished"&&battle.outcome==="勝利"&&!jessicaFanfarePlayed){jessicaFanfarePlayed=true;audio.setMusic(false);playBattleTransition("victory");}
   publishFieldResult();
   if(cage&&battle.outcome==='勝利'){battle.enemy.hp=1;battle.outcome='中枢停止';}
+  replayCapture(battle,replayBefore,replayProcessed);
   for (const hit of battle.grid?.roundHits ?? []) {
     if (teamOf(hit.to) === "player" && hit.damage > (largestHit?.damage ?? 0)) largestHit = hit;
   }
@@ -5607,7 +5626,7 @@ function renderRecovery() {
 
 function renderGridAdvice() {
   const panel = el("grid-defeat");
-  panel.hidden = battle.outcome !== "敗北" || !largestHit;
+  panel.hidden = tachibanaDuel || battle.outcome !== "敗北" || !largestHit;
   if (panel.hidden) return;
   const { tick, damage, target, attack, guardFactor, afterImpact } = largestHit;
   const retry = guardFactor < 1
@@ -5780,6 +5799,7 @@ function renderBattleIntroQuip(){
 }
 function publishFieldResult(){if(fieldEncounter||jessicaLesson)bridge.fieldResult={phase:battle.phase,outcome:battle.outcome,playerHP:battle.player.hp,enemyHP:battle.enemy.hp,techUses:growthUsageBattle===battle?growthUses:{}};}
 function render(processed) {
+  replaySafe(()=>battleReplay.sync(battle,replaySnapshot(battle)));
   rememberFinalBurnRetry(battle,bridge);
   publishFieldResult();
   if(cutinActive){queuedForecast=null;clearQueuedForecastMarkers();clearReservationPreview();if(grenadeAim)closeGrenadeAim(false);return;}
@@ -6033,6 +6053,7 @@ function render(processed) {
    if(battle.phase==='finished'&&versusMode==='team')el('battle-status').textContent=battle.outcome==='相打ち'?'引き分け':battle.outcome==='勝利'?'Aチーム 勝利':'Bチーム 勝利';
   }
   const finished=battle.phase==='finished',won=['勝利','中枢停止'].includes(battle.outcome);
+  replaySafe(()=>replayShow(battle));
   const gift=burnFight?canUseRozaGift(battle)&&!cutinActive&&!giftDialog?.open&&!algenonBurnUI?.isOpen():bridge.giftAvailable&&battle.phase==='planning'&&!battle.gift;
    if(rozaGiftButton){rozaGiftButton.hidden=finished||!bridge.giftAvailable||!!algenonBurnUI?.isOpen();rozaGiftButton.disabled=!gift;const item=rozaGiftName(battle);const label=battle.gift?(item==='スタングレネード'?'使用済':'餞別済'):item;rozaGiftButton.firstElementChild.textContent=label;rozaGiftButton.toggleAttribute("data-long-label",label==="スタングレネード");rozaGiftButton.setAttribute('aria-label',item+(battle.gift?'使用済':''));giftDialog?.setAttribute('aria-label',item);}
   const finalDefeat=finished&&!won&&!freeVersus&&!practice&&!fieldEncounter&&!bridge.revisit&&!bridge.networkVersus&&!bridge.networkView?(rainFinalFight?'rain':finalDuel?'mage':null):null;
@@ -6202,9 +6223,11 @@ if(onlineMode){
    onlineAvailable=availability?.available??(onlineSide?[onlineSide]:[]);
    onlineActive=availability?availability.active:onlineSide;
    const wasPaused=networkPaused;networkPaused=!!availability?.paused||!!availability?.hostAway;
-   const phase=battle.phase,prev=battle.tick;
+   const phase=battle.phase,prev=battle.tick,replayPrevious=onlineHasBattle?replaySnapshot(battle):null;
    if(!onlineHasBattle){battle=clone(state);onlineHasBattle=true;targets={};fallenTargets={};}
    else Object.assign(battle,clone(state));
+   if((phase==="finished"&&state.phase==="planning")||state.tick<prev)replaySafe(()=>battleReplay.recorder.reset());
+   if(state.tick>prev||!replayPrevious&&state.tick>0)replayCapture(battle,replayPrevious,processed);
    if(phase==='planning'&&battle.phase==='running'){if(!networkPaused)audio.setMusic(true);playBattleTransition('start');}
    else if(battle.phase==='running'&&wasPaused!==networkPaused)audio.setMusic(!networkPaused,{rewind:false});
    if(phase==='finished'&&battle.phase==='planning')victoryGate.reset();

@@ -4921,6 +4921,62 @@ function hundredThemeActive(){if(rainRoute||!state||!(['dialogue','play'].includ
 // Carry the very same wind across the two wasteland maps and intervening lines.
 function horizonWindActive(){if(!['dialogue','play'].includes(mode)||state?.c!==14)return false;const rows=data[14]?.events||[],start=rows.findIndex(x=>x.startsWith('@帰還・荒野｜メイジ｜')),end=rows.findIndex((x,i)=>i>start&&x.startsWith('荒野｜砂の上に横たわるメイジの傍らに'));return start>=0&&end>start&&state.i>=start&&state.i<end;}
 let directionTimer=null,directionEpoch=0,travelReturn=null,revisitMode=false;
+// Device-local read-history. The current save, editor and trial state are never used as storage.
+let readHistory=null,readSkipper=null,readSkipCurrent=null;
+try{const api=window.GedouReadSkip;if(api){let storage=null;try{storage=localStorage;}catch{}readHistory=api.createHistory(storage,{qa:finaleParams.get('qa')==='1'});readSkipper=api.createController({history:readHistory});}}catch(error){console.warn('Read-skip unavailable',error);}
+const mainReadMode=()=>!!readSkipper&&!trialMode&&!draftMode&&!authorMode&&!preview&&!revisitMode&&!!state&&!state.complete&&(fullRun||rainRoute);
+const readDialogueNames=new Set(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','コロ','ジオ','リリ','ニナ','リタ','ヘルオル','タチバナ','ナナシ','カクリ','空絶のカクリ','ジェド','ウェイン','クロイツ','シス','ヒルダ','タトール','アルゲノン','テイマー','ネームレス','バルバラッド','男A','男B','追手','監視兵','サイボーグ']);
+function stopReadSkip(){readSkipper?.stop();updateReadSkipButton();}
+function updateReadSkipButton(){
+ const q=readSkipCurrent;if(!q?.button?.isConnected)return;
+ const known=!!q.key&&readHistory?.has(q.key),on=!!readSkipper?.active;
+ q.button.textContent='既読スキップ '+(on?'ON':'OFF');q.button.setAttribute('aria-pressed',String(on));
+ const why=q.canSkip?(known?'既読の会話を連続で送る（F8）':'未読のため自動スキップしません'):q.key?'重要な進行のため自動停止':'会話以外の進行・演出は手動で確認します';
+ q.button.title=why;q.button.setAttribute('aria-label',q.button.textContent+'。'+why);
+ q.button.disabled=!on&&(!known||!q.canSkip);
+}
+function readDialogueSafe(c,l,advance,nav){
+ if(!advance||!readDialogueNames.has(l.split('｜',1)[0])||c.id<=0||c.id>=12||advance.disabled)return false;
+ // Buttons with custom actions, optional subevents and all dramatic cuts must remain interactive.
+ if([...nav.querySelectorAll('button')].some(x=>x!==advance&&x.textContent!=='前の台詞'))return false;
+ if(l===oilRainHalf||l===ROZA_SHOULDER_ROW||l==='ロザ｜よし、俺がとってやる'||l==='レイン｜あの日も、私をかばってくれた。\n……大切な人だったわ。')return false;
+ if(c.id===4&&(evacBeats.has(l)||streetReflectionRow(l)||homeRaidOrderRow()||l===streetWarning||l===streetSurrender||l===storyBeats.rozaRain||l===storyBeats.rozaEnd||gunHoldLine()||rozaRetortLine()||warningExitLine()||streetEntranceLine()||streetJoinLine()))return false;
+ if(c.id===5&&([nayutaIntroIdentify,nayutaIntroRainReply,nayutaIntroName,nayutaIntroRoza,nayutaIntroDemand,nayutaIntroSurprise,nayutaIntroExtra,jessicaWomanLine].includes(l)||jessicaComedyRows.includes(l)||l===rozaNeckLine))return false;
+ if(c.id===6&&(nanashiStompLeadRows.has(l)||l===hellorBarrierReplyRow||nanashiPebbleBeat()))return false;
+ if(c.id===7&&kanzashiRows.some(row=>row[0]===l))return false;
+ if(c.id===10&&patzeEndBeat(c.id,state.i))return false;
+ if(c.id===11&&(groundAfterRozaRows.includes(l)||nayutaFarewellRows.some(row=>Array.isArray(row)?row[0]===l:row===l)))return false;
+ return true;
+}
+function mountReadSkip(c,l,name,say,nav,advance,markable){
+ if(!mainReadMode()){stopReadSkip();return;}
+ const d=currentDirection(),epoch=directionEpoch,index=state.i,chapter=state.c;
+ const key=markable&&!d.visualOnly&&say.textContent.trim()?window.GedouReadSkip.readKey({data,chapter:c,index,route:routePart(),speaker:name.hidden?'':storyMemoryText(name.textContent),text:storyMemoryText(say.textContent),choices:state.choice}):null;
+ const next=c.events[routeNext(routePart(),c.id,index+1)]||'';
+ const directionOrdinary=!d.before&&!d.after&&!d.speed&&!d.visualOnly&&(d.effect??'none')==='none'&&(d.se??'none')==='none'&&(d.camera??'normal')==='normal'&&(d.bgm??'auto')==='auto'&&(d.picture??'auto')==='auto'&&!d.bgmHold&&!d.pictureHold;
+ const canSkip=!!key&&directionOrdinary&&!!next&&!('@!?+%'.includes(next[0]))&&!advance.disabled;
+ const button=document.createElement('button');button.id='read-skip-toggle';button.type='button';ui.firstElementChild?.firstElementChild?.append(button);
+ const ready=()=>mainReadMode()&&mode==='dialogue'&&state.c===chapter&&state.i===index&&directionEpoch===epoch&&advance?.isConnected&&!advance.disabled&&!nav.inert&&!document.hidden&&!document.querySelector('dialog[open]')&&!art.dataset.cutAssetPending;
+ const q={key,canSkip,button,ready,advance};readSkipCurrent=q;
+ const schedule=()=>readSkipper.queue({id:key,eligible:canSkip,ready,advance:()=>advance.click(),onStop:updateReadSkipButton});
+ button.onclick=()=>{if(readSkipper.active){stopReadSkip();return;}if(!ready()||!readSkipper.start(key,canSkip)){updateReadSkipButton();return;}updateReadSkipButton();schedule();};
+ if(advance&&key){
+  const original=advance.onclick;
+  advance.onclick=event=>{
+   const automatic=readSkipper.automated;
+   if(automatic&&!ready()){stopReadSkip();return;}
+   if(!automatic){if(ready())readHistory.mark(key);stopReadSkip();}
+   // Automatic advancement uses exactly the ordinary next-event action, without rapid click beeps.
+   if(automatic&&canSkip)forward();else original?.call(advance,event);
+  };
+ }
+ if(!canSkip||!readHistory.has(key))readSkipper.stop();
+ updateReadSkipButton();if(readSkipper.active)schedule();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReadSkip();});
+window.addEventListener('blur',stopReadSkip);
+document.addEventListener('keydown',event=>{if(event.key==='F8'&&!event.repeat&&readSkipCurrent?.button?.isConnected){event.preventDefault();if(readSkipper?.active)stopReadSkip();else if(!readSkipCurrent.button.disabled)readSkipCurrent.button.click();}},true);
+
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
 function patzeApproachField(){return mode==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜');}
@@ -4963,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=saveconfirm0101')+'&fieldRev=saveconfirm0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=saveconfirm0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=playplus0101')+'&fieldRev=playplus0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=playplus0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5288,6 +5344,7 @@ function illustration(){
 }
 
 function clear(m,{keepStage=false}={}){
+ readSkipper?.cancel();readSkipCurrent=null;if(m!=='dialogue')readSkipper?.stop();
  playClockTick(true);
  resetStoryCanvas();
  if(m==='dialogue'||m==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜')){patzeHummingStarted=false;patzeHummingCut=false;}
@@ -6534,7 +6591,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=saveconfirm0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=playplus0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -7437,7 +7494,7 @@ function show(){
  if(state.c===7&&l===festivalFireworkLine)festivalFirework();
  panel('<div class="row"><label>'+num(shown.id)+'　'+shown.title+'</label><small>'+rp.number+' / '+rp.total+'</small></div><div id="track"><div style="width:'+(rp.number*100/rp.total)+'%"></div></div><div id="line"><div id="speaker-picture" hidden></div><h2 style="margin:13px 0 0" id="name"></h2><article id="say"></article></div><div class="row" id="nav"></div>')
  if(priorPortrait)$('speaker-picture').replaceWith(priorPortrait);
- const nav=$('nav'),name=$('name'),say=$('say')
+ const nav=$('nav'),name=$('name'),say=$('say');let readSkipAdvance=null;
  name.textContent=state.c===0&&a==='議長席'&&b==='プロジェクト・ノア？'?'議長':((state.c===0?window.GedouCouncilArt?.label(a):null)??speakerLabel(c,state.i,a));
  if(state.c===8&&l==='拷問者｜あぁん！！？')name.textContent='拷問官';
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
@@ -7539,9 +7596,9 @@ function show(){
  }else{
  const replayBarrierIndex=hellorBarrierReplayIndex(state.c,state.i);
  const prevIndex=routePrev(routePart(),state.c,replayBarrierIndex>=0?replayBarrierIndex-1:state.i-1);
- if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{state.i=prevIndex;show()}))
+ if(prevIndex>=0&&!('@!?+%'.includes(c.events[prevIndex][0])))nav.append(btn('前の台詞',()=>{stopReadSkip();state.i=prevIndex;show()}))
  if(state.c===8&&l==='時系列｜ある日の中庭　／　パッツェと絵を描く')nav.append(archiveEntry());
- let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',state.c===5&&l===oilRainHalf?()=>showOilIris(()=>forward()):state.c===8&&l===ROZA_SHOULDER_ROW?()=>beginRozaShoulderPat(nav,name,say):forward,true);nav.append(advance);
+ let nextIndex=routeNext(routePart(),state.c,state.i+1);const next=c.events[nextIndex]?.[0];const atOpening=state.c===0&&state.i===c.events.length-1&&silentOpening;if(atOpening)silentOpening.warm(true);const advance=btn(atOpening?'オープニングへ　›':next==='@'?'フィールドへ　›':next==='!'?'戦闘へ　›':'次へ　›',state.c===5&&l===oilRainHalf?()=>showOilIris(()=>forward()):state.c===8&&l===ROZA_SHOULDER_ROW?()=>beginRozaShoulderPat(nav,name,say):forward,true);nav.append(advance);readSkipAdvance=advance;
  if(shelterOpening&&!puppetMotion.matches){
   advance.disabled=true;
   const finish=(skip=false)=>{
@@ -7578,6 +7635,7 @@ function show(){
   if(!anonymous&&newSpeaker!==a){name.textContent=newSpeaker;name.hidden=false;faceOf(newSpeaker);}
   say.textContent=newBody;say.style.whiteSpace='pre-wrap';
  }
+ try{const markable=mainReadMode()&&readDialogueSafe(c,l,readSkipAdvance,nav);mountReadSkip(c,l,name,say,nav,readSkipAdvance,markable);}catch(error){stopReadSkip();console.warn('Read-skip interface unavailable',error);}
  applyDirection(l,say,name,nav);
  if(!preview&&!draftMode&&councilOpeningArmed&&c.id===0&&state.i===c.events.length-1&&silentOpening){
   cueCouncilOpening();
@@ -8137,6 +8195,14 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
    request.kind==="buyGear"&&validShop?inventory.buyGear(state.inventory,request.id):
    request.kind==="consumeGear"&&((field&&event[1]===request.hero)||(!field&&event[2]?.split(",").includes(request.hero)))?inventory.consumeGear(state.inventory,request.hero,request.id):
    request.kind==="equipGear"&&field&&!preview&&!revisitMode&&!linkedMap&&!(state.lost||[]).includes(request.hero)?inventory.equipGear(state.inventory,request.hero,request.slot,request.id??null):null;
+  // Preset transactions are campaign-field-only; no trial, revisit or versus writes.
+  if(["registerSet","applySet","editSet","deleteSet"].includes(request.kind)&&field&&growthPersist&&!preview&&!revisitMode&&!linkedMap){
+   const members=Array.isArray(request.members)?request.members.filter(n=>inventory.GEAR_HEROES.includes(n)&&!(state.lost||[]).includes(n)):[];
+   if(request.kind==="registerSet")result=inventory.registerSet(state.inventory,request.index,members,{label:request.label,playerName:request.playerName},request.overwrite===true);
+   if(request.kind==="applySet")result=inventory.applySet(state.inventory,request.index,members);
+   if(request.kind==="editSet")result=inventory.editSet(state.inventory,request.index,{label:request.label,playerName:request.playerName});
+   if(request.kind==="deleteSet")result=inventory.deleteSet(state.inventory,request.index,request.confirmed===true);
+  }
   // Field EXP accounting owns the actual award decision. Use its exact stamp;
   // never make a separate replayable monetary reward from ordinary damage.
   if(request.kind==="fieldIncome"&&field&&growth&&typeof request.id==="string"&&request.id.length>0&&request.id.length<=100&&Number.isInteger(request.exp)&&request.exp>0&&request.exp<=20){

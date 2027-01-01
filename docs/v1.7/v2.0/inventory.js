@@ -59,18 +59,78 @@ const fireNames=new Set(['灼紅砲','灼紅閃','狐火','紅蓮掌','九煉宝
 const isFire=attack=>attack?.element==='fire'||fireNames.has(attack?.name);
 const reduceDamage=(damage,attack,list)=>damage>0?Math.max(1,Math.round(damage*(hasGear(list,'guardianScarf')?.9:1)*(hasGear(list,'firewall')&&isFire(attack)?.7:1))):damage;
 function survival(actor,damage,{consume}={}){if(!(damage>0)||!actor?.hp||damage<actor.hp||!hasGear(actor.gear,'gritBand'))return {damage,used:false};if(consume&&consume()!==true)return {damage,used:false};actor.gear=cleanGearList(actor.gear).filter(id=>id!=='gritBand');return {damage:Math.max(0,actor.hp-1),used:true};}
+// Presets are intentions, not item storage: a spent headband remains a
+// recorded request until the player edits the preset, but cannot be recreated.
+const SET_LABELS=Object.freeze(['対ボス用','探索用','対戦用']);
+const SET_COUNT=SET_LABELS.length;
+const setIndex=n=>Number.isInteger(n)&&n>=0&&n<SET_COUNT;
+const setText=(v,max)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max):'';
+function setMembers(names){return [...new Set((Array.isArray(names)?names:[]).filter(n=>GEAR_HEROES.includes(n)))];}
+function cleanSet(raw,index){
+ const label=setText(raw?.label,40)||SET_LABELS[index],playerName=setText(raw?.playerName,40);
+ if(!raw||raw.registered!==true)return {label,playerName,registered:false,equipment:{}};
+ const source=raw.equipment;
+ if(!source||typeof source!=='object'||Array.isArray(source))return {label,playerName,registered:false,equipment:{}};
+ const names=Object.keys(source),equipment={};if(!names.length||names.length>GEAR_HEROES.length||names.some(n=>!GEAR_HEROES.includes(n)))return {label,playerName,registered:false,equipment:{}};
+ for(const name of names){const a=source[name];if(!Array.isArray(a)||a.length>GEAR_SLOTS||new Set(a).size!==a.length||a.some(id=>!GEAR_IDS.includes(id)||GEAR[id].fixed&&GEAR[id].fixed!==name))return {label,playerName,registered:false,equipment:{}};equipment[name]=a.slice();}
+ return {label,playerName,registered:true,equipment};
+}
+function cleanSets(raw){return SET_LABELS.map((_,i)=>cleanSet(Array.isArray(raw)?raw[i]:null,i));}
+function registerSet(raw,index,members,meta={},overwrite=false){
+ const data=normalize(raw);if(!setIndex(index))return fail(data,'装備セットが不正です。');
+ const names=setMembers(members);if(!names.length)return fail(data,'登録する仲間がいません。');
+ const old=data.gearSets[index];if(old.registered&&!overwrite)return fail(data,'上書きの確認が必要です。');
+ data.gearSets[index]=cleanSet({label:meta.label??old.label,playerName:meta.playerName??old.playerName,registered:true,equipment:Object.fromEntries(names.map(n=>[n,gearFor(data,n)]))},index);
+ return {ok:true,data,set:data.gearSets[index]};
+}
+function editSet(raw,index,meta={}){
+ const data=normalize(raw);if(!setIndex(index))return fail(data,'装備セットが不正です。');
+ const old=data.gearSets[index];data.gearSets[index]=cleanSet({...old,label:meta.label??old.label,playerName:meta.playerName??old.playerName},index);
+ return {ok:true,data,set:data.gearSets[index]};
+}
+function deleteSet(raw,index,confirmed=false){
+ const data=normalize(raw);if(!setIndex(index)||!confirmed)return fail(data,'削除の確認が必要です。');
+ data.gearSets[index]=cleanSet(null,index);return {ok:true,data};
+}
+function previewSet(raw,index,members){
+ const data=normalize(raw);if(!setIndex(index)||!data.gearSets[index].registered)return fail(data,'装備セットが登録されていません。');
+ const target=data.gearSets[index],present=new Set(setMembers(members)),names=Object.keys(target.equipment);
+ const absent=names.filter(name=>!present.has(name));if(absent.length)return fail(data,'同行していない仲間が含まれています。別の装備セットを選ぶか、現在の仲間で登録し直してください。');
+ // Remove only this set's own characters from the proposed active loadout.
+ // Equipment belonging to characters outside the preset remains allocated.
+ const proposed=Object.fromEntries(Object.entries(data.equipment).filter(([name])=>!names.includes(name)).map(([name,a])=>[name,a.slice()]));
+ for(const name of names){
+  let list=target.equipment[name].slice();
+  if(name==='メイジ'&&data.scarfReceived&&!data.scarfUnlocked&&!list.includes('guardianScarf')){
+   if(list.length>=GEAR_SLOTS)return fail(data,'まもりのマフラーは固定装備です。装備セットに空き枠がありません。');
+   list=['guardianScarf',...list];
+  }
+  if(name==='メイジ'&&data.scarfReceived&&!data.scarfUnlocked&&list.includes('guardianScarf'))list=['guardianScarf',...list.filter(id=>id!=='guardianScarf')];
+  if(list.length)proposed[name]=list;
+ }
+ const used={};for(const list of Object.values(proposed))for(const id of list)used[id]=(used[id]||0)+1;
+ for(const id of GEAR_IDS)if((used[id]||0)>(data.gearOwned[id]||0)){
+  const label=gearLabel(id,data.scarfUnlocked?['rain']:[]);
+  return fail(data,label+'が不足しています（必要 '+used[id]+'／所持 '+(data.gearOwned[id]||0)+'）。現在の装備は変更されません。');
+ }
+ // Guard against a future normalizer silently changing an invalid assignment.
+ const candidate=normalize({...data,equipment:proposed});
+ for(const name of GEAR_HEROES)if(JSON.stringify(candidate.equipment[name]||[])!==JSON.stringify(proposed[name]||[]))return fail(data,'固定装備または装備条件を満たせません。現在の装備は変更されません。');
+ return {ok:true,data:candidate,set:target};
+}
+function applySet(raw,index,members){return previewSet(raw,index,members);}
 const ITEM_BY_COMMAND=Object.freeze({healItem:'medicalKit',stunItem:'stunGrenade',grenadeItem:'grenade',splashItem:'splashBomb'});
 function commandItem(id){return Object.hasOwn(ITEM_BY_COMMAND,id)?ITEM_BY_COMMAND[id]:null;}
 const HERO_SIDES=Object.freeze(['player','ally','ally2','ally3']);
 const HUMANS=Object.freeze(['レイン','ロザ','タチバナ']);
 const isHuman=name=>HUMANS.includes(name);
 const fail=(data,reason)=>({ok:false,data,reason});
-function empty(){return {version:1,credits:INITIAL_CREDITS,items:[],rewarded:[],gearOwned:{},equipment:{},scarfReceived:false,scarfUnlocked:false};}
+function empty(){return {version:1,credits:INITIAL_CREDITS,items:[],rewarded:[],gearOwned:{},equipment:{},scarfReceived:false,scarfUnlocked:false,gearSets:cleanSets(null)};}
 function normalize(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return empty();
  return {version:1,credits:Number.isSafeInteger(raw.credits)&&raw.credits>=0?Math.min(MAX_CREDITS,raw.credits):INITIAL_CREDITS,
  items:Array.isArray(raw.items)?raw.items.filter(id=>Object.hasOwn(CATALOG,id)).slice(0,CAPACITY):[],
- rewarded:Array.isArray(raw.rewarded)?[...new Set(raw.rewarded.filter(v=>typeof v==='string'&&/^(battle|field):/.test(v)&&v.length<=220))].slice(0,1500):[],...cleanGear(raw)};
+ rewarded:Array.isArray(raw.rewarded)?[...new Set(raw.rewarded.filter(v=>typeof v==='string'&&/^(battle|field):/.test(v)&&v.length<=220))].slice(0,1500):[],...cleanGear(raw),gearSets:cleanSets(raw.gearSets)};
 }
 const count=(raw,id)=>normalize(raw).items.filter(x=>x===id).length;
 function buy(raw,id){
@@ -144,5 +204,5 @@ function splashPath(origin,target,steps,canMove){
  return path;
 }
 function shop(chapter,scene){return chapter===1&&scene==='ラボ・歩行試験'||chapter===8&&scene==='中庭'?'ラボ・補給端末':chapter===3&&scene==='居住区'?'居住区・補給売店':null;}
-return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,CAPACITY,INITIAL_CREDITS,CURRENCY,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
+return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,SET_COUNT,SET_LABELS,cleanSets,registerSet,editSet,deleteSet,previewSet,applySet,CAPACITY,INITIAL_CREDITS,CURRENCY,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
 });
