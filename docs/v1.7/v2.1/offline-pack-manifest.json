@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-0624c20f-playlist0101",
+  "id": "v21-0effe6a3-fullscreenfield0101",
   "timelineRev": 90,
-  "source": "0624c20fe824bd8bcbbaaae4ca8ec8b96b502b92",
+  "source": "0effe6a300fabfc67a9e4d98050ea3369ec4a7b8",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7246,13 +7246,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "78145453c23463a4ef2e5df839028587f54c450e",
-      "size": 18230
+      "sha": "b5a8f2fbaed0f3fa7b66aa34e7db0de8d2c70a14",
+      "size": 18254
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "645d5366c9082bed9cf1d5bc1dc15f8e71eeb5a0",
-      "size": 29909
+      "sha": "de58cbebcc802f8eac144348bcc9d29d94cfeb8d",
+      "size": 30163
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
