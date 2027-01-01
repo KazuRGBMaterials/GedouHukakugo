@@ -72,7 +72,7 @@ function recoilFrames(g,from,to,size,cellSize=size,down=false){
  * if another legal movement in the same slot follows the magnetic action. */
 function forcedMoves(b,tick=b?.tick){
  const group=new Map();
- for(const e of b?.grid?.magneticPulls||[]){
+ for(const e of [...(b?.grid?.magneticPulls||[]),...(b?.grid?.inventoryPushes||[])]){
   if(e.tick!==tick||!e.target||!point(e.from)||!point(e.to))continue;
   let row=group.get(e.target);
   if(!row){row={side:e.target,from:{...e.from},to:{...e.to},kind:e.kind,path:[{...e.from},{...e.to}]};group.set(e.target,row);}

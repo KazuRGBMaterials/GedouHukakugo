@@ -7,6 +7,9 @@ const point=p=>({x:p.x,y:p.y,span:p.span||1});
 const dedupe=xs=>[...new Map((xs||[]).filter(valid).map(p=>[p.x+','+p.y,point(p)])).values()];
 function kind(actor,id,spec={}){
  const n=String(spec.name||'');
+ if(spec.inventoryBlast==="grenadeThrow")return 'grenadeThrow';
+ if(spec.inventoryBlast==="grenadeItem")return 'flame';
+ if(spec.inventoryBlast==="splashItem")return 'light';
  if((actor==='レイン'&&id==='heavy')||id==='magePierce'||/灼紅閃|レーザー|コアショット|十二星の奔流|光線/.test(n))return 'beam';
  if(actor==='那由多'&&(/九煉宝燈/.test(n)))return 'vortex';
  if(spec.nayutaEmbers||spec.nayutaPalm||spec.area==='fox'||spec.area==='mageFan'||/火炎|灼紅砲|狐火|炎|紅蓮掌|キャンドル/.test(n))return 'flame';
@@ -98,6 +101,12 @@ function bind(playfield,board,getCells,isGray){
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a;
   const fire=e.kind==='flame'||e.kind==='vortex',projectile=['beam','bullet','light','rush'].includes(e.kind);
   const targets=pts.length?pts:[base];
+  if(e.kind==="grenadeThrow"){
+   const t=clamp(p*2.4),end=targets[0],x=base.x+(end.x-base.x)*t,y=base.y+(end.y-base.y)*t-Math.sin(t*Math.PI)*S*.95;
+   const radius=Math.max(4,S*.13);ctx.globalAlpha=a;ctx.fillStyle="#242b2e";ctx.strokeStyle="#ffddb0";ctx.lineWidth=Math.max(1,S*.025);
+   ctx.beginPath();ctx.ellipse(x,y,radius,radius*.8,0,0,TAU);ctx.fill();ctx.stroke();
+   ctx.strokeStyle="#ffdd99";ctx.beginPath();ctx.moveTo(x-radius*.25,y-radius*.7);ctx.lineTo(x+radius*.3,y-radius*1.1);ctx.stroke();ctx.globalAlpha=1;return;
+  }
   if(fire){
    for(let j=0;j<targets.length;j++){const c=targets[j];const d=Math.hypot(c.x-base.x,c.y-base.y)/S,local=clamp(p*1.5-d*.045);if(local>0)fireCell(c,local,pal,e.kind==='vortex',j,a);}
    if(e.kind==='vortex'){const spiral=[];for(let j=0;j<=70;j++){const u=j/70,th=u*TAU*3-p*TAU*2.4;spiral.push({x:base.x+Math.cos(th)*S*(.30-.10*u),y:base.y+S*(.28-u*.80)+Math.sin(th)*S*.13});}glow(spiral,S*.13,pal,a*.93);}

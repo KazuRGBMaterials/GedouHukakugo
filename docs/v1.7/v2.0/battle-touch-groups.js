@@ -141,6 +141,8 @@ function keyboardGuideText({board=null,group=null,categoryOpen=false,categories=
 const ICONS={
  healItem:'M12 4v16M4 12h16M5 5h14v14H5z',
  stunItem:'M8 4h8v4H8zM10 4V2h4M7 8h10l3 5v6H4v-6zM10 10v7M14 10v7',
+ grenadeItem:'M12 3v4m-2-4h4M5 15a7 7 0 1 0 14 0a7 7 0 0 0-14 0zM8 9h8',
+ splashItem:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2M5 19l2-2M17 7l2-2',
  two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
  analyzer:'M3 3h18v18H3zM6 15l4-5 3 3 5-6M15 7h3v3',
  wait:'M5 4h14M5 20h14M7 4v4l5 4 5-4V4M7 20v-4l5-4 5 4v4',
@@ -284,7 +286,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
  two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0)openKeyboardCategories();});
 
- // Each row reads from the color that wins this matchup to the color it defeats.
+ // Each arrow points from the winning color to the color it defeats.
  let briefChart=null,briefTimer=0;
  function clearBriefChart(){if(briefTimer)win.clearTimeout(briefTimer);briefTimer=0;briefChart?.remove();briefChart=null;}
  function showColorChart(wheel=null){
@@ -292,7 +294,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(doc.documentElement.hasAttribute("data-burn-vision"))return;
   const chart=doc.createElement('div');chart.className='battle-color-guide';
   chart.setAttribute('role','img');chart.setAttribute('aria-label','三すくみ：黄は青に、青は赤に、赤は黄に有利');
-  chart.innerHTML='<svg viewBox="0 0 116 100" aria-hidden="true"><g font-family="system-ui,sans-serif" font-weight="bold" text-anchor="middle" dominant-baseline="central"><text x="58" y="8" fill="#f4f7fc" font-size="10">技の相性</text><text x="31" y="21" fill="#f4f7fc" font-size="10">勝ち</text><text x="85" y="21" fill="#f4f7fc" font-size="10">負け</text><g stroke="#e9eff8" stroke-width="1"><rect x="15" y="28" width="32" height="20" rx="8" fill="#f6ce48"/><rect x="69" y="28" width="32" height="20" rx="8" fill="#267dcc"/><rect x="15" y="52" width="32" height="20" rx="8" fill="#267dcc"/><rect x="69" y="52" width="32" height="20" rx="8" fill="#c83845"/><rect x="15" y="76" width="32" height="20" rx="8" fill="#c83845"/><rect x="69" y="76" width="32" height="20" rx="8" fill="#f6ce48"/></g><g font-size="15"><text x="31" y="38" fill="#172333">黄</text><text x="85" y="38" fill="#fff">青</text><text x="31" y="62" fill="#fff">青</text><text x="85" y="62" fill="#fff">赤</text><text x="31" y="86" fill="#fff">赤</text><text x="85" y="86" fill="#172333">黄</text></g><g font-size="19" fill="#fff"><text x="58" y="38">›</text><text x="58" y="62">›</text><text x="58" y="86">›</text></g></g></svg>';
+  chart.innerHTML='<svg viewBox="0 0 116 100" aria-hidden="true"><defs><linearGradient id="battle-affinity-r" x2=".2" y2="1"><stop stop-color="#ff838b"/><stop offset="1" stop-color="#a61d3b"/></linearGradient><linearGradient id="battle-affinity-y" x2=".2" y2="1"><stop stop-color="#fff6a9"/><stop offset="1" stop-color="#e6a719"/></linearGradient><linearGradient id="battle-affinity-b" x2=".2" y2="1"><stop stop-color="#82d8ff"/><stop offset="1" stop-color="#1356bb"/></linearGradient><marker id="battle-affinity-arrow" markerWidth="5" markerHeight="5" refX="4.3" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="#f4f6fe"/></marker></defs><g font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central" font-weight="bold"><text x="58" y="8" font-size="9" fill="#eaf0fa" letter-spacing="1">技の相性</text><path d="M58 20L24 77H92Z" fill="#101b2c" fill-opacity=".56" stroke="#9ab2d0" stroke-opacity=".32" stroke-width=".7"/><g fill="none" stroke="#f4f6fe" stroke-width="2.3" stroke-linecap="round" marker-end="url(#battle-affinity-arrow)"><path data-winner="red" data-loser="yellow" d="M45 39Q31 48 27 61"/><path data-winner="yellow" data-loser="blue" d="M43 79Q58 86 73 79"/><path data-winner="blue" data-loser="red" d="M87 61Q83 48 71 39"/></g><text x="58" y="62" font-size="8" fill="#e5efff">有利 →</text><g><circle cx="58" cy="29" r="17.5" fill="#050a13" fill-opacity=".7"/><circle cx="58" cy="28" r="16" fill="url(#battle-affinity-r)" stroke="#f4f6fe" stroke-width="1.15"/><circle cx="58" cy="28" r="12.7" fill="none" stroke="#fff" stroke-opacity=".27" stroke-width=".8"/><path d="M49 18Q58 13 67 18" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/><text x="58" y="28" fill="#fff" font-size="15">赤</text></g><g><circle cx="24" cy="78" r="17.5" fill="#050a13" fill-opacity=".7"/><circle cx="24" cy="77" r="16" fill="url(#battle-affinity-y)" stroke="#f4f6fe" stroke-width="1.15"/><circle cx="24" cy="77" r="12.7" fill="none" stroke="#fff" stroke-opacity=".27" stroke-width=".8"/><path d="M15 67Q24 62 33 67" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/><text x="24" y="77" fill="#332403" font-size="15">黄</text></g><g><circle cx="92" cy="78" r="17.5" fill="#050a13" fill-opacity=".7"/><circle cx="92" cy="77" r="16" fill="url(#battle-affinity-b)" stroke="#f4f6fe" stroke-width="1.15"/><circle cx="92" cy="77" r="12.7" fill="none" stroke="#fff" stroke-opacity=".27" stroke-width=".8"/><path d="M83 67Q92 62 101 67" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/><text x="92" y="77" fill="#fff" font-size="15">青</text></g></g></svg>';
   const dialog=commands.closest('dialog[open]');
   (wheel||dialog||doc.body).append(chart);
   // Stay at the top of the visible game, not the bottom of the field.
@@ -302,8 +304,8 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const corners=[[left,top],[right,top]];
   const obstructions=wheel?[...wheel.querySelectorAll('.gesture-wheel-option')].map(el=>el.getBoundingClientRect()):[];
   // PC: keep the compact chart near the top, but do not cover the current status or command guide.
-  if(win.innerWidth>=900&&win.matchMedia?.('(pointer:fine)')?.matches&&!dialog){
-   const status=doc.getElementById('battle-status'),header=doc.querySelector('#battle-main .battle-head');
+  if(!dialog){
+   const status=doc.getElementById('battle-status'),header=doc.querySelector('#battle-main .battle-head, #battle-main .page-header');
    const occupied=[status?.getBoundingClientRect(),header?.getBoundingClientRect()].filter(Boolean);
    obstructions.push(...occupied);
    const lower=Math.min(bounds.bottom-height-5,Math.max(top,...occupied.map(r=>r.bottom+5)));
@@ -509,11 +511,13 @@ function organizeSecondaryControls(doc){
   ['wait',ui?.tutorial?null:ui?.buttons.get('wait')],
   ['healItem',ui?.tutorial?null:ui?.buttons.get('healItem')],
   ['stunItem',ui?.tutorial?null:ui?.buttons.get('stunItem')],
+  ['grenadeItem',ui?.tutorial?null:ui?.buttons.get('grenadeItem')],
+  ['splashItem',ui?.tutorial?null:ui?.buttons.get('splashItem')],
   ['stance',ui?.tutorial?null:doc.getElementById('mage-stance-open')],
   ['shift',doc.getElementById('shift')],
   ['reset',doc.getElementById('reset')]
  ];
- const label=(id,b)=>id==='wait'?'待機（ST回復）':['healItem','stunItem'].includes(id)?b.firstElementChild?.textContent?.trim()+' '+(b.querySelector('.command-cost-compact')?.textContent||''):id==='stance'?(b.firstElementChild?.textContent?.trim()||'構え'):(b.textContent.trim()||id);
+ const label=(id,b)=>id==='wait'?'待機（ST回復）':['healItem','stunItem','grenadeItem','splashItem'].includes(id)?b.firstElementChild?.textContent?.trim()+' '+(b.querySelector('.command-cost-compact')?.textContent||''):id==='stance'?(b.firstElementChild?.textContent?.trim()||'構え'):(b.textContent.trim()||id);
  for(const [id,original] of candidates){
   if(!original)continue;
   const p=doc.createElement('button');p.type='button';p.textContent=label(id,original);
