@@ -186,6 +186,30 @@ function line(c,a,b,color,width=2){c.strokeStyle=color;c.lineWidth=width;c.begin
 function ellipse(c,x,y,rx,ry,color,stroke=null){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.6;c.stroke();}}
 function warning(c,t,lane=false){c.strokeStyle="#ffe5a4";c.fillStyle="#ff9d3930";c.lineWidth=2.5;c.setLineDash([7,5]);if(lane){line(c,t,endpoint(t),"#ffc36b9c",t.kind==="wall"?40:t.kind==="boulder"?32:20);line(c,t,endpoint(t),"#ffe5a4",2);}else{c.beginPath();c.arc(t.x,t.y,t.radius||28,0,TAU);c.fill();c.stroke();}c.setLineDash([]);label(c,t,NAMES[t.kind]);}
 function label(c,t,text){c.font="bold 12px system-ui";c.textAlign="center";c.fillStyle="#141520d9";c.fillRect(t.x-c.measureText(text).width/2-3,t.y-36,c.measureText(text).width+6,15);c.fillStyle="#fff3c5";c.fillText(text,t.x,t.y-25);}
+// Inverted pressed-steel washbasin: flared sides, rolled lip, brushed reflection
+// and stamped concentric rings. Gameplay hitbox/timing are unchanged.
+function drawMetalBasin(c,x,y,tilt=0){
+ c.save();try{
+  c.translate(x,y);c.rotate(tilt);
+  const shell=c.createLinearGradient(-24,-8,24,5);
+  for(const [at,color] of [[0,'#25323d'],[.12,'#8396a6'],[.24,'#e5edf0'],[.35,'#a4b4be'],[.54,'#586b7c'],[.67,'#b2c0c9'],[.82,'#e6eef2'],[1,'#435462']])shell.addColorStop(at,color);
+  // The flat base is at the top and the wide opening/rim at the bottom.
+  c.beginPath();c.moveTo(-15,-10);c.bezierCurveTo(-18,-7,-20,-1,-24,5);c.bezierCurveTo(-24,11,-12,14,0,14);c.bezierCurveTo(12,14,24,11,24,5);c.bezierCurveTo(20,-1,18,-7,15,-10);c.closePath();
+  c.fillStyle=shell;c.fill();c.strokeStyle='#21313f';c.lineWidth=1.15;c.stroke();
+  // Pressed disk with the circular tooling ridges visible in perspective.
+  const lid=c.createRadialGradient(-6,-13,1,0,-9,18);lid.addColorStop(0,'#f1f7f9');lid.addColorStop(.34,'#b9c9d1');lid.addColorStop(.63,'#8294a0');lid.addColorStop(.85,'#dbe4e9');lid.addColorStop(1,'#536573');
+  ellipse(c,0,-10,15.5,6.4,lid);c.strokeStyle='#ebf2f4';c.lineWidth=.7;c.beginPath();c.ellipse(0,-10,15.4,6.3,0,0,TAU);c.stroke();
+  c.strokeStyle='#687e8d';c.lineWidth=.8;c.beginPath();c.ellipse(0,-10,12.4,4.8,0,0,TAU);c.stroke();
+  c.strokeStyle='#eff8fcbd';c.lineWidth=.6;c.beginPath();c.ellipse(0,-10.1,9.2,3.5,0,0,TAU);c.stroke();
+  // Rolled rim: heavy dark underside with a narrow bright steel edge.
+  const rim=c.createLinearGradient(0,3,0,14);rim.addColorStop(0,'#ebf1f4');rim.addColorStop(.22,'#91a1ac');rim.addColorStop(.56,'#e9f0f3');rim.addColorStop(1,'#354652');
+  c.lineWidth=3.9;c.strokeStyle='#293944';c.beginPath();c.ellipse(0,7,23.6,6.1,0,0,TAU);c.stroke();
+  c.lineWidth=2.7;c.strokeStyle=rim;c.beginPath();c.ellipse(0,6.3,23.7,6.0,0,0,TAU);c.stroke();
+  // Fine reflected streaks on the curved steel, not a flat gray outline.
+  c.globalAlpha=.66;for(let n=0;n<9;n++){const xx=-15+n*3.8,yy=-4+Math.sin(n*.9)*2;c.strokeStyle=n%3===0?'#eff5f8':'#4f6474';c.lineWidth=.45;c.beginPath();c.moveTo(xx,yy);c.quadraticCurveTo(xx*1.15,2,xx*1.22,4.5);c.stroke();}
+  c.globalAlpha=1;
+ }finally{c.restore();}
+}
 function drawOne(c,t,clock,reduced,ground){
  c.save();try{const {x,y}=t,active=t.state==="strike",warn=t.state==="warning",lane=Number.isFinite(t.length);
  if(t.kind==="wire"){
@@ -203,7 +227,11 @@ function drawOne(c,t,clock,reduced,ground){
  if(warn)warning(c,t,lane);
  if(t.kind==="basin"){
   const k=warn?clamp(t.age/.74,0,1):active?1:0,height=warn?115*(1-k*k):active?Math.sin(Math.min(1,t.age/.30)*Math.PI)*10:118;
-  if(warn||active){ellipse(c,x,y+3,12+8*k,6+3*k,"#080a126b");ellipse(c,x,y-height,18,8,"#9facb2","#f3faff");ellipse(c,x,y-height-3,13,4,"#526273","#c4daea");}else ellipse(c,x,y,12,7,"#66788759","#c4d8e265");
+  if(warn||active){
+   const shadow=c.createRadialGradient(x,y+3,1,x,y+3,25);shadow.addColorStop(0,'#060a12'+(active?'c5':'95'));shadow.addColorStop(1,'#060a1200');ellipse(c,x,y+3,13+10*k,6+5*k,shadow);
+   drawMetalBasin(c,x,y-height-8,reduced?0:active?Math.sin(t.age*32)*.11*(1-clamp(t.age/.30,0,1)):Math.sin(t.age*7)*.035);
+   if(active&&t.age<.19){c.globalAlpha=1-clamp(t.age/.19,0,1);for(let n=0;n<8;n++){const angle=n*TAU/8,from=18+t.age*28,to=from+8;line(c,pt(x+Math.cos(angle)*from,y+Math.sin(angle)*from*.48),pt(x+Math.cos(angle)*to,y+Math.sin(angle)*to*.48),'#e7e1cf',1.5);}c.globalAlpha=1;}
+  }else ellipse(c,x,y,12,7,"#66788759","#c4d8e265");
  }else if(t.kind==="boulder"){
   const k=active?clamp(t.age,0,1):0,b=pt(x+t.dx*t.length*k,y+t.dy*t.length*k);ellipse(c,b.x,b.y+10,25,9,"#0c0c126d");
   c.save();c.translate(b.x,b.y-14);if(!reduced)c.rotate(k*9);ellipse(c,0,0,25,25,"#73645b","#ceb294");ellipse(c,-8,-10,9,6,"#aa9478");line(c,pt(-19,7),pt(14,-5),"#453b35",3);line(c,pt(-5,-22),pt(9,13),"#55463f",2);c.restore();if(active&&!reduced)for(let i=1;i<5;i++)ellipse(c,b.x-t.dx*i*10,b.y-t.dy*i*10+8,4+i*2,3+i,"#bda58340");
