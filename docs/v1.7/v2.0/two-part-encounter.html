@@ -14,7 +14,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=learning0101"></script><script src="../../v2.0/learned-techniques.js?v=learning0101"></script>
 <script src="../../v2.0/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.0/inventory.js?v=finalprices-0101"></script>
+<script src="../../v2.0/inventory.js?v=magecombos0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -1668,7 +1668,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=finalprices-0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=magecombos0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1679,7 +1679,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=compactstamina0101',location.href);
+   const url=new URL('./battle-deps.js?v=magecombos0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -10195,6 +10195,8 @@ function bindGridMotion(layer, {
       let artAction=down?"down":releasedFox?"fireBoss":hurt?"hit":guardHit?"guard":forcedMotion?.kind==="repel"?"hit":forcedMotion?"move":performed?(copiedMotion||command.commandId):moved?"move":null;
       if(artAction==="growthQuick"||artAction==="bountyPalm"||artAction==="tachibanaCounter"||artAction==="wireTrap"||artAction==="magicMarksman")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";if(artAction==="grenadeItem"||artAction==="splashItem")artAction=null;
       if(namedActor==="メイジ"){
+        if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="quick"&&artAction==="quick")artAction="mageOneTwo";
+        if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="heavy"&&artAction==="heavy")artAction="mageAxeKick";
         if(artAction==="jump")artAction="charge";
         if(artAction==="jumpSlash")artAction="rush";
       }else if(namedActor==="レイン"&&artAction==="barrier")artAction="guard";
