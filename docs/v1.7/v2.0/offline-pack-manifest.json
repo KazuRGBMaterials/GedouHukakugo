@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-31c39e04-quietlight0101",
+  "id": "v20-076be754-saveheight0101",
   "timelineRev": 90,
-  "source": "31c39e04e9482fa088fd1d0ec062db8034664296",
+  "source": "076be754daace92d9cf2cc943679eab385fd6877",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4936,7 +4936,7 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "aa7d621a1b745f5e910738cf50da67f29f69be28",
+      "sha": "5f97ec2c4cca02060b1812f062abf36d665a7787",
       "size": 11584
     },
     {
@@ -5001,8 +5001,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "de54d040218b8725ab6ad7106fe4ec856da84dd6",
-      "size": 355074
+      "sha": "ed5989dbae403c9907c1decd97cb1cd64197f7b9",
+      "size": 355075
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5216,17 +5216,17 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "67d7ca13236ee64c89a8ac58b3eed160b431650e",
+      "sha": "39de99195d434300d35184631fccbdbc20f95a77",
       "size": 26270
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "f459947d01c79a4cb7e6a222f14cf0011d368325",
+      "sha": "2b708d9e07abdf7ef848a09d4545838e0f3a4493",
       "size": 18113
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "002a03139d8dab9a6effab4032a0b8c0e62bff82",
+      "sha": "6d7a987f631126a5154e94d802cf7c5af95f5e71",
       "size": 7135
     },
     {
@@ -5266,8 +5266,8 @@
     },
     {
       "path": "v1.7/v2.0/manual-save-slots.js",
-      "sha": "12a7825027e0f6c7521ff9a67e1280d3ca6b6de2",
-      "size": 71406
+      "sha": "3a902c2e5fb61fb70ef59a7046a326de30fd770f",
+      "size": 71917
     },
     {
       "path": "v1.7/v2.0/mei-carry-current.js",
@@ -5351,12 +5351,12 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "38a879a93e9c2b35f252eb59d8e9df4309876604",
+      "sha": "76061633b2686eda11712826627f5f1e83c80409",
       "size": 5481
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "272f4dcb0aab92aaada89afdf404c5e07eabac08",
+      "sha": "1f75e37122d037b3c9153bc808d76e18418f9bdb",
       "size": 12067
     },
     {
@@ -6631,12 +6631,12 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "9b9d9a1cea877baa18fee4a390145e46615e6fc0",
+      "sha": "6766f1e235b38836310676b034320830cc48a1ba",
       "size": 735153
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "c0ec066bb6811dae54b405d3553582f1e358554a",
+      "sha": "0a7871867f58acbfe30ebd8071907d0b153b24e5",
       "size": 800087
     },
     {
@@ -6646,17 +6646,17 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "30c1b43f5af5af2fe1e7d9d8419bf61ef56b683d",
-      "size": 18115
+      "sha": "490f8647bb6771fd1ce7f73fcec231f0bf94a50c",
+      "size": 18116
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "20643b09f4ea8470edba204388f159b7d4772916",
-      "size": 29749
+      "sha": "7fa95a4ecdfc3cbf1882945a9bc55ac243fc1b38",
+      "size": 29750
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "f06a9ad40b6144639314ce2ed5cf150e8e91c33d",
+      "sha": "2d4250a54ac64bf34d74114de46f1ac0ffcc1827",
       "size": 48215
     },
     {
@@ -6666,7 +6666,7 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "0a5a3b8ed13bb6b18bf35ec344fb4dba41572a4d",
+      "sha": "77413159804200ac9306bae1e877b5b790d530d6",
       "size": 68406
     },
     {
