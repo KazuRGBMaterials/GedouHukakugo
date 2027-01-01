@@ -4963,7 +4963,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=bounty0101')+'&fieldRev=bounty0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=bounty0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=gear0101')+'&fieldRev=gear0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=gear0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -8132,7 +8132,10 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object")return null;
   const validShop=field&&inventory.shop(state.c,event[0]);
   let result=request.kind==="buy"&&validShop?inventory.buy(state.inventory,request.id):
-   request.kind==="consume"?inventory.consume(state.inventory,request.id,request.count??1):null;
+   request.kind==="consume"?inventory.consume(state.inventory,request.id,request.count??1):
+   request.kind==="buyGear"&&validShop?inventory.buyGear(state.inventory,request.id):
+   request.kind==="consumeGear"&&((field&&event[1]===request.hero)||(!field&&event[2]?.split(",").includes(request.hero)))?inventory.consumeGear(state.inventory,request.hero,request.id):
+   request.kind==="equipGear"&&field&&!preview&&!revisitMode&&!linkedMap&&!(state.lost||[]).includes(request.hero)?inventory.equipGear(state.inventory,request.hero,request.slot,request.id??null):null;
   // Field EXP accounting owns the actual award decision. Use its exact stamp;
   // never make a separate replayable monetary reward from ordinary damage.
   if(request.kind==="fieldIncome"&&field&&growth&&typeof request.id==="string"&&request.id.length>0&&request.id.length<=100&&Number.isInteger(request.exp)&&request.exp>0&&request.exp<=20){

@@ -29,7 +29,7 @@ function selectedName(names,op,y){
  if(op===26||op===30){if(y>=LEGACY_HP_COUNT)return names[EXTENDED_ROSTER+y-LEGACY_HP_COUNT];return;}
  return names[y+((op===27||op===29)?ROSTER_PAGE_SIZE:0)];
 }
-const opcode=[11,12,13,20,21,22,23,24,25,26,27,28,29,30];
+const opcode=[0,1,2,3,4,5,6,7,9,10,11,12,13,20,21,22,23,24,25,26,27,28,29,30];
 export function isLobbyInput(i){return i?.kind==='shift'&&opcode.includes(i.x);}
 export function orderedMembers(rows,owner){
  return Object.keys(rows).sort((a,b)=>a===owner?-1:b===owner?1:(rows[a].joinedAt||0)-(rows[b].joinedAt||0)||a.localeCompare(b));
@@ -48,13 +48,13 @@ export function changeSetting(s,input,uid,rosterSize,names){
  if(x===25||x===27||x===26){
   if(x===26&&y<LEGACY_HP_COUNT&&hpChoices[y]){(s.members[uid]??={}).hp=hpChoices[y];return true;}
   const name=selectedName(names,x,y);if(!name)return false;
-  const opt=(s.members[uid]??={});if(opt.character!==name){delete opt.variant;delete opt.powerMode;delete opt.growthTier;}opt.character=name;return true;
+  const opt=(s.members[uid]??={});if(opt.character!==name){delete opt.variant;delete opt.powerMode;delete opt.growthTier;delete opt.gearMask;}opt.character=name;return true;
  }
  if(x===28||x===29||x===30){
   if(!slotIds.includes(target)||y<0||y>30)return false;
   if(x===30&&y<LEGACY_HP_COUNT&&hpChoices[y]){(s.cpus[target]??={}).hp=hpChoices[y];return true;}
   const cpu=selectedName(names,x,y);if(!cpu)return false;
-  const opt=(s.cpus[target]??={});if(opt.character!==cpu){delete opt.variant;delete opt.powerMode;delete opt.growthTier;}opt.character=cpu;return true;
+  const opt=(s.cpus[target]??={});if(opt.character!==cpu){delete opt.variant;delete opt.powerMode;delete opt.growthTier;delete opt.gearMask;}opt.character=cpu;return true;
  }
  if(x===24&&y>=0&&y<=1){s.stage=y?'field':'grid';return true;}
  const next={...s};
@@ -77,7 +77,7 @@ export function buildRoster(s,rows,owner){
  const mapped={};
  slots.forEach((slot,i)=>{
   const id=users[i]||null, opt=id?s.members[id]:s.cpus[slot];
-  mapped[slot]={uid:id,label:id?String(rows[id].label).slice(0,16):'CPU '+(i-users.length+1),character:opt?.character||defaults[slotIds.indexOf(slot)],hp:clampVersusHP(opt?.hp),variant:typeof opt?.variant==='string'?opt.variant:'',powerMode:opt?.powerMode||'',growthTier:Math.max(0,Math.min(10,Math.floor(Number(opt?.growthTier)||0)))};
+  mapped[slot]={uid:id,label:id?String(rows[id].label).slice(0,16):'CPU '+(i-users.length+1),character:opt?.character||defaults[slotIds.indexOf(slot)],hp:clampVersusHP(opt?.hp),variant:typeof opt?.variant==='string'?opt.variant:'',powerMode:opt?.powerMode||'',growthTier:Math.max(0,Math.min(10,Math.floor(Number(opt?.growthTier)||0))),gearMask:Number.isInteger(opt?.gearMask)&&opt.gearMask>=0&&opt.gearMask<128?opt.gearMask:0};
  });
  return Object.fromEntries([...a,...b].map(id=>[id,mapped[id]]));
 }

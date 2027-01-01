@@ -82,9 +82,10 @@ function render(belt,axis,actors,detail){
    const label=doc.createElement('b');label.textContent=time+'枠の予定';pop.append(label);
    for(const p of slots[i]){const line=doc.createElement('div');line.className=p.typ;line.textContent=p.name+'：'+p.description;pop.append(line);}
    const close=doc.createElement('button');close.type='button';close.textContent='閉じる';close.onclick=()=>{pop.remove();state.pop=null;};pop.append(close);
-   belt.append(pop);state.pop=pop;
+   belt.append(pop);state.pop=pop;state.popIds=slots[i].map(p=>p.id);
   });return cell;
  });
+ if(state.pop&&state.popIds?.some(id=>!next.has(id))){state.pop.remove();state.pop=null;state.popIds=null;}
  state.previous=next;state.rail.style.setProperty('--face-belt-columns',String(Math.max(1,times.length)));
  state.rail.replaceChildren(...cells);state.list.replaceChildren(detail);return true;
 }

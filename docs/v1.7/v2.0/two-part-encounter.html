@@ -13,7 +13,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=bounty0101"></script>
-<script src="../../v2.0/inventory.js?v=bombs0101"></script>
+<script src="../../v2.0/inventory.js?v=gear0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=bombs0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -1212,7 +1212,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
           <p><b>中級：相手の動きを読む</b><br>敵の★と同じ枠に防御・回避や有利な技を予約。攻撃後の空き枠・待機でSTを回復する。</p>
           <p><b>上級：戦況を組み立てる</b><br>複数の敵には範囲技と射線を使い分け、危険な攻撃は割り込みで対応。技Lv差が大きければ色相性だけでは勝てない。</p>
         </section>
-        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。バリア開放は1戦につき各キャラ1回まで。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
+        <p class="hint">ソロ戦闘は開始後にポーズ（PCはPキー）で一時停止。停止中も行動を予約できます。★は発動枠。黄は青に、青は赤に、赤は黄に有利。スタミナは行動中+0.5、空き枠・待機+2、防御+1.5（各枠）回復します。割り込みは攻撃への緊急対応：次枠に挿入、重複予約を中断、4枠間隔。バリア開放は1戦につき原則各キャラ1回まで（多層バリア装備時は2回）。最大STの8割をその場で消費し、次の枠の攻撃をすべて避けます。反撃・妨害は通常の色相性を維持します。</p>
         <p class="hint" id="grid-instructions" hidden>味方の名前や盤面の味方をタップして操作キャラを選び、横のボタンで各キャラの手動／AUTOを切り替えます。敵の攻撃対象は自動選択され、★の1枠前に敵をタップすると次の攻撃だけ変更できます。空中技の着地点は緑の候補マスから変更できます。予約済みの行動は切り替えても先に実行されます。</p>
         <p class="hint">マス目版では青枠をタップすると、1枠・スタミナ0.5で移動を予約します。赤いマスは敵の攻撃範囲です。赤の範囲技は使用者を中心に縦横各2マスと斜め4マスに届きます。敵が複数いるときは敵をタップして攻撃対象を選べます。最大4対4まで編成できます。盤面は横5～15列・縦5～15行をプルダウンで指定できます。広い盤面は指でスクロールできます。地形は見た目のみで、移動・攻撃のルールは変わりません。</p>
       </div>
@@ -1664,8 +1664,8 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 </style>
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
-<script src="../../v2.0/battle-face-belt.js?v=direct1"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=bounty0101"></script>
+<script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
+<script src="../../v2.0/battle-touch-groups.js?v=gear0101"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1690,7 +1690,8 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 // Emergency dodge is an immediate interrupt, not a normal Dodge reservation.
 const EMERGENCY_DODGE_COST=Number((MAX_STAMINA*.8).toFixed(2));
 const EMERGENCY_DODGE_LIMIT=1;
-const emergencyDodgeRemaining=actor=>Math.max(0,EMERGENCY_DODGE_LIMIT-(actor?.emergencyDodgesUsed??0));
+const emergencyDodgeLimit=actor=>window.GedouInventory?.barrierLimit(actor?.gear,actor?.barrierSealed===true)??EMERGENCY_DODGE_LIMIT;
+const emergencyDodgeRemaining=actor=>Math.max(0,emergencyDodgeLimit(actor)-(actor?.emergencyDodgesUsed??0));
 const interruptLabel=kind=>kind==="dodge"?"バリア開放":INTERRUPTS[kind].label;
 const emergencyDodging=(action,tick)=>action?.interrupt==="dodge"&&action.impact===tick&&action.status!=="stopped";
 const launchParams=new URLSearchParams(location.search);
@@ -1803,15 +1804,15 @@ const rushActor=name=>name==='メイジ'||name===CENTAUR;
 function originalCharacterCommand(name,id,base){
  if(id==="bountyPalm")return {...base,id};
  if(growthSkill(id)){const rapid=id==="growthQuick",n=RPG.skillName(name,id)||base.name;const tune=name==="ロザ"?(rapid?{tc:1,impact:1,sc:1.5,damage:6,level:3}:{tc:2,impact:2,sc:2,damage:12,level:4}):name==="レイン"?(rapid?{damage:10,range:8}:{damage:22,range:8}):name==="那由多"?(rapid?{damage:6}:{damage:12}):(rapid?{damage:10}:{damage:23});return {...base,...tune,id,name:n};}
- if(name==="メイジ"&&id==="magePierce")return {...base,id};
+ if(name==="メイジ"&&id==="magePierce")return {...base,id,element:"fire"};
  let command=baseCharacterCommand(name,id,base);
  if(name===CENTAUR&&id==="jumpSlash"&&centaurRules)return centaurRules.command(command,id);
  if(name==='那由多'&&id==='quick')command={...command,name:'ビンタ'};
  if(name==='那由多'&&id==='heavy')command={...command,nayutaEmbers:true};
- if(name==='那由多'&&id==='fire'&&nayutaTrained())command={...command,name:'九煉宝燈'};
+ if(name==='那由多'&&id==='fire')command={...command,element:'fire',...(nayutaTrained()?{name:'九煉宝燈'}:{})};
  if(name==='ロザ'){if(id==='fire')command={...command,name:'居合い'};if(id==='heavy'&&rozaFinalScene())command={...command,name:'瞬命閃'};}
  if(name==='メイジ'){
-  if(id==='fire')return {...command,id,name:'灼紅砲',area:'mageFan',radius:3};
+  if(id==='fire')return {...command,id,name:'灼紅砲',element:'fire',area:'mageFan',radius:3};
   if(id==='jump')return {...command,id,name:'力溜め',mageCharge:true};
   if(id==='jumpSlash')return {...command,id,name:'突撃',area:'mageRush',radius:3,requires:null,impact:1};
  }
@@ -3169,6 +3170,7 @@ function newBattle() {
     const tunedHP=PARTY_SIDES.includes(id)&&!(id==='player'&&(six||special==='last'))?(window.GedouAuthorBattle?.adjustHP?.(actorName(id),hp)??hp):hp;
     state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(bridge.versusCanonical?.[id]===true?9999:500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):maxHp??tunedHP;
   }
+  for(const id of gridSides(state)){const power=parent.shakudo.versusPower?.[id];state[id].gear=freeVersus?power?.mode==="save"?INVENTORY.cleanGearList(power.gear):[]:state.inventory&&PARTY_SIDES.includes(id)?INVENTORY.gearFor(state.inventory,actorName(id)):[];}
   if(tachibanaDuel){
     state.player.hp=state.player.maxHp=135;state.enemy.hp=state.enemy.maxHp=135;
     state.events.unshift("タチバナとの一対一の手合わせ。");
@@ -3177,7 +3179,7 @@ function newBattle() {
     // Applied once to a newly created encounter, including retry; never stacks or writes into the save.
     const cost=Math.ceil(state.player.maxHp*.30);
     state.player.hp=Math.max(1,state.player.hp-cost);
-    state.player.emergencyDodgesUsed=EMERGENCY_DODGE_LIMIT;
+    state.player.emergencyDodgesUsed=EMERGENCY_DODGE_LIMIT;state.player.barrierSealed=true;
     state.events.unshift("機能を火に焚べた。メイジの攻撃力が1.8倍になった。HP "+cost+" 消費／バリア開放不能。");
   }
   if(!freeVersus&&!fieldEncounter)for(const id of PARTY_SIDES){const a=state[id],g=rpgProfile(actorName(id),id);if(a&&g){a.maxHp+=g.bonusHp;a.hp+=g.bonusHp;}}
@@ -3693,7 +3695,8 @@ function renderBombForecast(){
 let forecastMarkers=new Set(),queuedForecastMarkers=new Set(),queuedForecast=null,heldForecast=null,queuedForecastKey="",queuedForecastWasIn=null,queuedForecastEnteredUntil=0,heldForecastKey="",heldForecastWasIn=null;
 function hitForecast(state,side,action){
  if(!state.grid||!action?.spec?.damage||!state[side]?.hp)return null;
- const projected=plannedImpactBattle(state,action);
+ const known={...state};for(const foe of opposingSides(state,side))known[foe]={...state[foe],actions:INVENTORY.visibleReservations(state[foe].actions,state.tick,state[side]?.gear)};
+ const projected=plannedImpactBattle(known,action);
  const hits=attackTargets(projected,side,action).filter(id=>!action.interrupt||id===action.targetSide);
  return {cells:attackPreviewCells(projected,side,action),hitCells:hits.flatMap(id=>projected.grid[id]?footprint(projected.grid[id]):[]),hits};
 }
@@ -5381,7 +5384,9 @@ function stepBattle() {
   if(beforeItems){
    const consumed=Object.keys(INVENTORY.CATALOG).map(id=>[id,INVENTORY.count(beforeItems,id)-INVENTORY.count(battle.inventory,id)]).filter(([,n])=>n>0);
    for(const [id,count] of consumed)bridge.commitInventory?.({kind:"consume",id,count});
-   if(consumed.length&&bridge.inventory)battle.inventory=INVENTORY.normalize(bridge.inventory);
+   const lostGear=INVENTORY.GEAR_HEROES.filter(name=>INVENTORY.gearFor(beforeItems,name).includes("gritBand")&&!INVENTORY.gearFor(battle.inventory,name).includes("gritBand"));
+   for(const hero of lostGear)bridge.commitInventory?.({kind:"consumeGear",id:"gritBand",hero});
+   if((consumed.length||lostGear.length)&&bridge.inventory)battle.inventory=INVENTORY.normalize(bridge.inventory);
   }
 
   if(finalDuel&&battle.grid&&!battle.grid.finalMonitorPresented&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
@@ -5437,11 +5442,17 @@ function slot(className, text) {
   return item;
 }
 
+function reservationPerspective(){return onlineMode?(onlineActive||onlineSide||"player"):controlled;}
+function visibleTrackActions(actor,tick,side){
+ const perspective=reservationPerspective();
+ return battle.grid&&opposingSides(battle,perspective).includes(side)?INVENTORY.visibleReservations(actor.actions,tick,battle[perspective]?.gear):actor.actions;
+}
 function makeTrack(actor, tick, side) {
+  const visible=visibleTrackActions(actor,tick,side);
   const slots=Array.from({ length: TIMELINE_SIZE }, (_, i) => {
     const time = tick + i + 1;
     if(actor.hp&&time<= (actor.giftStunUntil??0)){const node=slot("beat","硬直");node.style.color="#ffcb80";node.title=time+"枠目："+rozaGiftName(battle)+"による硬直";return node;}
-    const action = actor.hp && actor.actions.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
+    const action = actor.hp && visible.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
     if (!action) return slot("beat", "·");
     if(action.interrupt){
       const node=slot("beat interrupt-slot "+(action.interrupt==="dodge"?"blue":action.spec?.color||""),"割★");
@@ -6666,12 +6677,7 @@ function enemyThreats(battle,perspective="player"){
   if(battle.phase==="finished")return [];
   // A queued wait, move or recovery must never hide the next damaging ★.
   // Show the earliest committed hit per enemy, even before its wind-up starts.
-  const threats=opposingSides(battle,perspective).flatMap(side=>{
-    const action=battle[side].actions.filter(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact>battle.tick&&a.impact<=battle.tick+12).sort((a,b)=>a.impact-b.impact)[0];
-    if(!action)return [];
-    const projected=plannedImpactBattle(battle,action);
-    return [{side,action,cells:attackPreviewCells(projected,side,action)}];
-  });
+  const threats=opposingSides(battle,perspective).flatMap(side=>window.GedouInventory.visibleReservations(battle[side].actions,battle.tick,battle[perspective]?.gear).filter(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact>battle.tick&&a.impact<=battle.tick+12).map(action=>{const known={...battle};for(const foe of opposingSides(battle,perspective))known[foe]={...battle[foe],actions:window.GedouInventory.visibleReservations(battle[foe].actions,battle.tick,battle[perspective]?.gear)};const projected=plannedImpactBattle(known,action);return {side,action,cells:attackPreviewCells(projected,side,action)};}));
   // The scripted defeat stays a scripted defeat, but its fixed impact is announced.
   if(tachibanaDuel&&perspective!=="enemy"&&battle.player?.hp>0&&battle.tick>=TACHIBANA_FINISH_TICK-4&&battle.tick<TACHIBANA_FINISH_TICK){
     threats.push({side:"enemy",scripted:true,action:{commandId:"heavy",start:TACHIBANA_FINISH_TICK-4,impact:TACHIBANA_FINISH_TICK,spec:{name:"決着の一撃",damage:battle.player.hp}},cells:footprint(battle.grid.player)});
@@ -7212,7 +7218,7 @@ function interruptOption(battle,side,kind,destination,requested){
  const meta=Object.hasOwn(INTERRUPTS,kind)?INTERRUPTS[kind]:null;
  if(!meta||!battle.grid||battle.phase!=="running"||!battle[side]?.hp)return {ok:false,reason:"戦闘中のみ使用可能"};
  const actor=battle[side],tick=battle.tick+1,cost=kind==="dodge"?EMERGENCY_DODGE_COST:interruptCost(kind,actorName(side));
- if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:`バリア開放はこの戦闘で${EMERGENCY_DODGE_LIMIT}回使用済み`};
+ if(kind==="dodge"&&emergencyDodgeRemaining(actor)===0)return {ok:false,reason:actor.barrierSealed?"バリア開放不能":`バリア開放はこの戦闘で${emergencyDodgeLimit(actor)}回使用済み`};
  const payer=kind==="dodge"?{...actor,stamina:Number(actor.stamina.toFixed(2))}:actor;
  if(!canPayInterrupt(payer,tick,cost))return {ok:false,reason:payer.stamina<cost||actor.recoveryReserved>0?`スタミナ不足（必要ST ${cost}）`:"再使用待ち"};
  if(!allowsCommand(actorName(side),meta.commandId,battle,side))return {ok:false,reason:"使用権限なし"};
@@ -8154,6 +8160,19 @@ function spawnPierrotArm(battle,tick){
   battle[side]=participant(24);grid[side]=cell;battle.lastHits[side]=null;
   reportGrid(battle,`ピエロの腕が${cellName(cell)}に出現！`);
 }
+// Gear only changes real health damage, never a scripted story death.
+function gearResistance(b,hit){
+ const before=hit.damage;hit.damage=INVENTORY.reduceDamage(before,hit.attack,b[hit.to]?.gear);
+ if(hit.damage<before){hit.firewallReduced=before-hit.damage;event(b,fighterName(b,hit.to)+"のファイアウォールが火属性を"+hit.firewallReduced+"軽減。",hit.to,true);}return hit;
+}
+function gearSurvival(b,side,damage){
+ const actor=b[side],name=actorName(side);
+ const result=INVENTORY.survival(actor,damage,{consume:()=>{
+  if(!b.inventory)return true;const consumed=INVENTORY.consumeGear(b.inventory,name,"gritBand");if(!consumed.ok)return false;b.inventory=consumed.data;return true;
+ }});
+ if(result.used)event(b,fighterName(b,side)+"はど根性ハチマキでHP1に耐えた！ 装備は消失。",side,true);
+ return result;
+}
 function advanceGrid(battle, tick) {
   battle.grid.fieldVfx=[];battle.grid.inventoryPushes=[];
   if(openingTorrentLocked(battle)){
@@ -8191,7 +8210,7 @@ function advanceGrid(battle, tick) {
       const hit={...assessHit(attack,a,tick,false),tick,from:"enemy",to:"player"};
       mageStanceHit(battle,hit);applyFinalBurnHits(battle,[hit]);const absorbed=absorbBarrier(player,tick,hit.damage);
       if(absorbed){hit.absorbed=absorbed;hit.damage=Math.max(0,hit.damage-absorbed);}
-      player.hp=Math.max(0,player.hp-hit.damage);grid.roundHits=[hit];battle.lastHits.player=hit;
+      gearResistance(battle,hit);hit.damage=gearSurvival(battle,"player",hit.damage).damage;player.hp=Math.max(0,player.hp-hit.damage);grid.roundHits=[hit];battle.lastHits.player=hit;
       reportGrid(battle,fighterName(battle,"enemy")+"のブーンサテライト！ "+fighterName(battle,"player")+"に "+hit.damage+" ダメージ。");
     }
     finishAction(enemy,foe,tick);
@@ -8567,6 +8586,7 @@ function advanceGrid(battle, tick) {
   applyMudDamage(hits,mudSides);
   if(applyFinalBurnHits(battle,hits))reportGrid(battle,"最後の防壁を貫けない。まだ火に焚べていないものがある。","player",false);
   for(const hit of hits){
+    gearResistance(battle,hit);
     const absorbed=absorbBarrier(battle[hit.to],tick,hit.damage);
     if(!absorbed)continue;
     hit.absorbed=absorbed;
@@ -8590,7 +8610,9 @@ function advanceGrid(battle, tick) {
     const action = actions[side];
     const incoming = hits.filter(hit => hit.to === side);
     if (incoming.length) battle.lastHits[side] = incoming.reduce((largest, hit) => hit.damage+(hit.absorbed??0) > largest.damage+(largest.absorbed??0) ? hit : largest);
-    for (const { damage, evading, comboBonus, harvestIndex,cyborgRushIndex,attack,from } of incoming) {
+    for (const hit of incoming) {
+      if(hit.damage>0){const result=gearSurvival(battle,side,hit.damage);hit.damage=result.damage;if(result.used)hit.gritBand=true;}
+      const {damage,evading,comboBonus,harvestIndex,cyborgRushIndex,attack,from}=hit;
       if (damage) {
         actor.hp = Math.max(0, actor.hp - damage);
         if(!harvestIndex&&!cyborgRushIndex)event(battle, `${tick}枠目 · ${attack?.name||"攻撃"}：${fighterName(battle, side)}に ${damage} ダメージ。${incoming.some(h=>h.damage===damage&&h.analyzed)?" 弱点クリティカル！":""}${comboBonus?`（連携 +${comboBonus}）`:""}`,side,false);
@@ -8670,8 +8692,9 @@ function advanceGrid(battle, tick) {
      for(const side of sides){
        if(!battle[side].hp||!footprint(battle.grid[side]).some(p=>embers[cellName(p)]>=tick))continue;
        if(emergencyDodging(actions[side],tick)){event(battle,`${fighterName(battle,side)}がバリア開放で残り火を避けた。`,side,true);continue;}
-       const absorbed=absorbBarrier(battle[side],tick,NAYUTA_EMBER_DAMAGE);
-       const damage=NAYUTA_EMBER_DAMAGE-absorbed;
+       const mitigated=INVENTORY.reduceDamage(NAYUTA_EMBER_DAMAGE,{element:"fire"},battle[side].gear);
+       const absorbed=absorbBarrier(battle[side],tick,mitigated);
+       const damage=gearSurvival(battle,side,mitigated-absorbed).damage;
        battle[side].hp=Math.max(0,battle[side].hp-damage);
        if(absorbed)event(battle,`${fighterName(battle,side)}のバリアが残り火を${absorbed}吸収。`,side,true);
        if(damage)event(battle,`${tick}枠目 · 地面の残り火：${fighterName(battle,side)}に ${damage} ダメージ。`,side,false);
@@ -9174,7 +9197,7 @@ function bindBattleGrid({
     if (columns !== currentColumns || rows !== currentRows) buildCells(columns, rows);
     const scene = terrainPicker?.value ?? "mixed";
     board.dataset.terrain = scene;
-    const threats = enemyThreats(battle, online ? controlled : "player");
+    const threats = enemyThreats(battle, controlled);
     const danger = new Set(threats.flatMap(threat => threat.cells.map(cellName)));
     const dangerAt=new Map();for(const threat of threats)for(const cell of threat.cells){const key=cellName(cell);dangerAt.set(key,Math.min(dangerAt.get(key)??Infinity,threat.action.impact));}
     const foxThreats=threats.filter(({side,action})=>actorName(side)==='那由多'&&action.spec?.area==='fox');
