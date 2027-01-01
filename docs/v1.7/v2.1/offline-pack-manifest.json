@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-3fcee997-polish-party-bounty0102",
+  "id": "v21-b6a8e979-trial-shortcuts-compact0102",
   "timelineRev": 99,
-  "source": "3fcee997d50e4c9a5409dbd344a99bb9c4bbb13d",
+  "source": "b6a8e9790ef9d3f75622af622e5d69f67796acd3",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5346,8 +5346,8 @@
     },
     {
       "path": "v1.7/v2.1/lore-compendium.html",
-      "sha": "b0874c04ae92b8493114b90c775a8e0d72c2a58d",
-      "size": 7142
+      "sha": "7af0a7cb758521f9c3249ebc88988adac65f68dc",
+      "size": 7146
     },
     {
       "path": "v1.7/v2.1/lore-compendium.js",
@@ -7306,8 +7306,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "5fff01994e146d58aff4b3d517897e4e2d86bb71",
-      "size": 794445
+      "sha": "ca50c1ac4ef843cfac750e98ec49b10a63d1e6ee",
+      "size": 796425
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7321,13 +7321,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "d98fd79b140b574585bddd46e65010f904e10c46",
-      "size": 18531
+      "sha": "f1e9032346f615b96e03c842c9813add50416181",
+      "size": 18535
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "4218e64cd0d1a385b23f6abc72507adc5c093509",
-      "size": 31413
+      "sha": "13ce0e202d6fd266d3b5865178f882487c0ff3f2",
+      "size": 31417
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
@@ -7371,8 +7371,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "7d67a39f6d9bbee1921e0b0f17658d3965b71199",
-      "size": 71904
+      "sha": "966dcc96676b16863539adc32f4c4acfde3df631",
+      "size": 71908
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
