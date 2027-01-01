@@ -2,15 +2,15 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouInventory=api;})(globalThis,()=>{
 'use strict';
 const CAPACITY=3,INITIAL_CREDITS=30,CURRENCY='所持金',MAX_CREDITS=999999999,INCOME_PER_EXP=100;
-const CATALOG=Object.freeze({medicalKit:Object.freeze({id:'medicalKit',name:'回復キット',price:1000,bonus:2,battleDuration:20,fieldDuration:20}),stunGrenade:Object.freeze({id:'stunGrenade',name:'スタングレネード',price:2000}),grenade:Object.freeze({id:'grenade',name:'グレネード',price:2500,delay:2,center:30,middle:20,outer:10}),splashBomb:Object.freeze({id:'splashBomb',name:'スプラッシュボム',price:2500,damage:5,normalPush:3,heavyPush:1})});
+const CATALOG=Object.freeze({medicalKit:Object.freeze({id:'medicalKit',name:'回復キット',price:1000,bonus:2,battleDuration:20,fieldDuration:20}),stunGrenade:Object.freeze({id:'stunGrenade',name:'スタングレネード',price:800}),grenade:Object.freeze({id:'grenade',name:'グレネード',price:600,delay:2,center:30,middle:20,outer:10}),splashBomb:Object.freeze({id:'splashBomb',name:'スプラッシュボム',price:1500,damage:5,normalPush:3,heavyPush:1})});
 // Optional gear is independent from the three consumable slots.
 const GEAR_SLOTS=2,GEAR_HEROES=Object.freeze(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','タチバナ','テイマー','ヒルダ']);
 const GEAR=Object.freeze({
- multiBarrier:Object.freeze({name:'多層バリア',price:12000,description:'バリア開放の使用回数＋1（消費STは通常通り）'}),
- gioWatch:Object.freeze({name:'ジオの腕時計',price:12000,description:'相手の予約を2件先まで見る'}),
- gritBand:Object.freeze({name:'ど根性ハチマキ',price:5500,description:'致死ダメージ1回だけHP1で耐え、消失'}),
- firewall:Object.freeze({name:'ファイアウォール',price:10000,description:'火属性攻撃によるダメージを30％軽減'}),
- rocketStart:Object.freeze({name:'ロケットスタート',price:16000,description:'開戦時、未装備のキャラより2枠早く行動開始'}),
+ multiBarrier:Object.freeze({name:'多層バリア',price:20000,description:'バリア開放の使用回数＋1（消費STは通常通り）'}),
+ gioWatch:Object.freeze({name:'ジオの腕時計',price:15000,description:'相手の予約を2件先まで見る'}),
+ gritBand:Object.freeze({name:'ど根性ハチマキ',price:5000,description:'致死ダメージ1回だけHP1で耐え、消失'}),
+ firewall:Object.freeze({name:'ファイアウォール',price:8000,description:'火属性攻撃によるダメージを30％軽減'}),
+ rocketStart:Object.freeze({name:'ロケットスタート',price:25000,description:'開戦時、未装備のキャラより2枠早く行動開始'}),
  guardianScarf:Object.freeze({name:'まもりのマフラー',fixed:'メイジ',description:'固定装備・全ダメージ10％軽減'})
 });
 const GEAR_IDS=Object.freeze(Object.keys(GEAR));
