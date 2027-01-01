@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-f7e61caa-magicreturn0101",
+  "id": "v21-283d51cc-randomfav0101",
   "timelineRev": 90,
-  "source": "f7e61caa0ade0b23480e313b8b6bf5f8f0567fe3",
+  "source": "283d51cccadd7c0eef6fc3ca443b5d5655b866b0",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4655,6 +4655,41 @@
       "sha": "7b13eb9fdb739102b0a2578b9538f179fd5adc24"
     },
     {
+      "path": "v1.7/v2.1/01_hai_no_junrei.mp3",
+      "sha": "5ac224b5b807228cb62268779b75f14c6c5f4f9b",
+      "size": 1334168
+    },
+    {
+      "path": "v1.7/v2.1/02_shakudou_shissou.mp3",
+      "sha": "8d4622b789a8218b75be8c9f3d1985a313c95455",
+      "size": 988725
+    },
+    {
+      "path": "v1.7/v2.1/03_chourou_no_genpu.mp3",
+      "sha": "38acc077920c01559a1c4464c4866a60f4b71ee0",
+      "size": 1314106
+    },
+    {
+      "path": "v1.7/v2.1/04_shikakusha_ichimei.mp3",
+      "sha": "bf3991dab85e799ba6648b4c83d80630260e1154",
+      "size": 1409401
+    },
+    {
+      "path": "v1.7/v2.1/05_nayuta_kikan.mp3",
+      "sha": "3fbd92707b3cc2b4735e741543d5a8f77e50b478",
+      "size": 2011262
+    },
+    {
+      "path": "v1.7/v2.1/06_saredo_sora_no_fukasa.mp3",
+      "sha": "458809fcc1ef7404a0bb916bc2a9407833ccbf54",
+      "size": 2277711
+    },
+    {
+      "path": "v1.7/v2.1/06_saredo_sora_no_fukasa_battle_v03.mp3",
+      "sha": "849d68f660a62f813283605488ea92270cc945f9",
+      "size": 2226929
+    },
+    {
       "path": "v1.7/v2.1/algenon-finale-theme-long.mp3",
       "size": 3697049,
       "sha": "148ab88f4122a8c71e5bc59be54da4cd2d1d3131"
@@ -4718,6 +4753,21 @@
       "path": "v1.7/v2.1/author-battle-data.js",
       "size": 4146,
       "sha": "c1be3cf7babcfa214a2a2c8216445fd6284b11aa"
+    },
+    {
+      "path": "v1.7/v2.1/author-dash-arrangement.mp3",
+      "sha": "7c0c7880ce985165830c205260c3df82e2995601",
+      "size": 711116
+    },
+    {
+      "path": "v1.7/v2.1/author-gentle-adventure.mp3",
+      "sha": "62e50073ed28d311bad91b59c893363858f45408",
+      "size": 905516
+    },
+    {
+      "path": "v1.7/v2.1/author-humming-instrumental.mp3",
+      "sha": "323980e927b5b891e38c8b638b7996c5bc7cdc98",
+      "size": 878732
     },
     {
       "path": "v1.7/v2.1/bad-ending-wind-organ.mp3",
@@ -5205,6 +5255,16 @@
       "sha": "38d9d6dd2aa50043e7b029cc3bf5710050619c03"
     },
     {
+      "path": "v1.7/v2.1/humming-fm-theme.mp3",
+      "sha": "c203dcfcb7deb07138ab507d42add65a17c6063a",
+      "size": 596147
+    },
+    {
+      "path": "v1.7/v2.1/humming_melody.mp3",
+      "sha": "7328c880bf18259b97dd472b6a25b44b96675737",
+      "size": 739432
+    },
+    {
       "path": "v1.7/v2.1/hundred-run.js",
       "size": 9307,
       "sha": "ec32bafe188a458d46bb3ac9d148e1353d214690"
@@ -5238,6 +5298,16 @@
       "path": "v1.7/v2.1/jessica-training-station.js",
       "size": 3448,
       "sha": "7adc212db4f2de6dd986a7ce862eb6649d1d6ee2"
+    },
+    {
+      "path": "v1.7/v2.1/kasu001_lab_slow.mp3",
+      "sha": "cc7fac4617f12e35af1e9b415c934b3ddbb302be",
+      "size": 3440817
+    },
+    {
+      "path": "v1.7/v2.1/kasu001_original.mp3",
+      "sha": "6a2d55bd2cedafbcda19e968f719435086aa4d5e",
+      "size": 2380944
     },
     {
       "path": "v1.7/v2.1/koro-scene-art.js",
@@ -5776,13 +5846,13 @@
     },
     {
       "path": "v1.7/v2.1/sound-test.html",
-      "sha": "4ad9b9527f40df637cdec300a80ce5666c53d1d6",
-      "size": 5673
+      "sha": "ca3211083f3505456a9fb4030a7ed4ee7d41c984",
+      "size": 6756
     },
     {
       "path": "v1.7/v2.1/sound-test.js",
-      "sha": "5e3ddf1f6e3449c4ed3cc0c514ef49d284fec49c",
-      "size": 19023
+      "sha": "92b48bcbb318e3c8b25b708140b069061179e874",
+      "size": 24874
     },
     {
       "path": "v1.7/v2.1/stage-model.js",
@@ -7123,6 +7193,16 @@
       "path": "v1.7/v2.1/versus-winner.test.mjs",
       "sha": "6351d0fc85a1ce8437bcbd03e9b5645cb5088bb9",
       "size": 3060
+    },
+    {
+      "path": "v1.7/v2.1/wagahai-battle-theme.mp3",
+      "sha": "dd799f4d79c3385a2eb10abdce7d5d6e59eabed8",
+      "size": 2462868
+    },
+    {
+      "path": "v1.7/v2.1/wagahai-character-theme.mp3",
+      "sha": "66fd01be00531cede72fe006fdc5b5faee698b10",
+      "size": 2401219
     },
     {
       "path": "v1.7/v2.1/wasteland-wind.mp3",
