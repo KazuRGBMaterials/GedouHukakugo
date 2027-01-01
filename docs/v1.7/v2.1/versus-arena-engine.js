@@ -1,6 +1,6 @@
 import './field-profile.js?v=2';
 import './mage-progression.js?v=shakukousen0101';
-import {sharedSkills} from './versus-story-skills.js?v=versusvariants0101';
+import {sharedSkills} from './versus-story-skills.js?v=foxguide0101';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
@@ -124,6 +124,9 @@ function cast(f,side,{kind,d}){
 }
 export function advanceField(f,roster,input){
  if(f.phase!=='running')return false;
+ // A host returning from a saved multiplayer snapshot receives a plain object.
+ // Reattach the campaign-backed skill runtime before accepting new casts.
+ if(!localSkills.has(f))localSkills.set(f,sharedSkills(f));
  f.tick++;
  const bpBefore=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,p.barrier?.bp||0]));
  const hpBefore=Object.fromEntries(Object.entries(f.p).map(([id,p])=>[id,p.hp]));
@@ -176,7 +179,9 @@ export function advanceField(f,roster,input){
   if((landing||rushEnding)&&settleOnGround(f,side))changed=true;
   // A barrier is independent of attack cooldown, just as in the campaign.
   // Preserve FIFO for attacks while allowing immediate defensive/steering input.
-  const actionIndex=p.wait?(v.actions||[]).findIndex(a=>['jump','steer','barrier'].includes(a.kind)):0;
+  const queued=v.actions||[];
+  const actionIndex=p.wait?queued.findIndex((a,index)=>['jump','barrier'].includes(a.kind)||
+   a.kind==='steer'&&!queued.slice(0,index).some(prior=>prior.kind==='fox')):0;
   const action=actionIndex>=0?v.actions?.[actionIndex]:null;
   if(action){
    v.actions.splice(actionIndex,1);if(cast(f,side,action)){audioEvent(f,side,castSound[action.kind]);changed=true;}

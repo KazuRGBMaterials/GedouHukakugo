@@ -1,5 +1,5 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=curriculum0101';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=foxguide0101';
 import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
@@ -38,7 +38,7 @@ export function makeFieldControls({root,send,player}){
   cast(index,player){const kind=index===1?(chosen()==='ロザ'&&airborne()?'dive':'slash'):index===2?'beam':'rush';
     return (kind!=='dive'||airborne())&&enqueue(kind,player.facing);}
  };
- let lastAim=0,lastFoxDir=-1;
+ let lastFoxDir=-1;
  const api={
   __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
   __gedouMageFanName:()=>chosen()==='メイジ'?'灼紅砲':null,
@@ -54,10 +54,19 @@ export function makeFieldControls({root,send,player}){
   __gedouRozaActive:()=>chosen()==='ロザ',
   __gedouMageMelee:{active:()=>chosen()==='メイジ',inAir:airborne,busy:()=>false,
    use(kind,_,face){return enqueue(({punch:'punch',low:'low',air:'kick'})[kind],face)?({punch:'パンチ',low:'下段蹴り',air:'飛び蹴り'})[kind]:false;}},
-  __gedouNayutaFoxInput:{active:()=>chosen()==='那由多',cast(kind){if(!enqueue(kind))return null;lastFoxDir=-1;lastAim=0;return kind;},aim(kind,dx,dy){
+  __gedouNayutaFoxInput:{active:()=>chosen()==='那由多',cast(kind){
+   // Common FIELD input uses 'line'; the existing arena wire opcode is 'fox'.
+   // Return the accepted wire name so the same Y gesture can steer its shot.
+   const wire=kind==='line'?'fox':kind;
+   if(!enqueue(wire))return null;
+   if(wire==='fox')lastFoxDir=-1;
+   return wire;
+  },aim(kind,dx,dy){
    if(kind!=='fox'||Math.hypot(dx,dy)<14)return;
    const face=facing(dx,dy),d=FACES.indexOf(face);
-   if(d!==lastFoxDir&&performance.now()-lastAim>90){lastFoxDir=d;lastAim=performance.now();enqueue('steer',face);}
+   // Distinct eight-direction changes only; the versus outbox already coalesces
+   // steer packets, so no time gate can swallow the final/flick direction.
+   if(d!==lastFoxDir&&enqueue('steer',face))lastFoxDir=d;
   },release(){}}
  };
  const win=new Proxy(window,{get(target,key){if(key in api)return api[key];const v=Reflect.get(target,key,target);return typeof v==='function'?v.bind(target):v;}});

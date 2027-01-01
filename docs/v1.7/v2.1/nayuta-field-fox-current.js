@@ -22,7 +22,7 @@ const active=e=>e.hp>0&&e.combat?.enabled&&typeof e.combat.damage==='function';
 export function createNayutaFieldFox(world,{targets=()=>[],onCast=()=>{},onHit=()=>{}}={}){
  let sequence=0,cooldown=0,spells=[],last=null,lastHits=[];
  function cast(kind,{x,y,facing}={}){
-  if(!['ring','line'].includes(kind)||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>world.width||y>world.height||cooldown>0)return null;
+  if(!['ring','line'].includes(kind)||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>world.width||y>world.height||cooldown>1e-6)return null;
   const angle=angles[facing]??angles.S,spell={id:++sequence,kind,x,y,startX:x,startY:y,angle,goal:null,age:0,distance:0,targets:new Set(),guided:false,dead:false,trail:[{x,y,life:.32}]};
   if(kind==='ring')spell.rays=Array.from({length:48},(_,i)=>{const a=i*Math.PI/24,d=wallDistance(x,y,Math.cos(a),Math.sin(a),world,RING);return {a,d};});
   spells.push(spell);cooldown=kind==='ring'?.58:.40;last=spell;lastHits=[];

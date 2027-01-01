@@ -2,7 +2,7 @@
 // Their targets are the opposing arena actors rather than story enemies.
 import {createMageFieldUnarmed} from '../v1.6.54/mage-field-unarmed.js?v=5';
 import {createRainFieldShot} from '../v1.6.53/rain-field-shot.js?v=2';
-import {createNayutaFieldFox} from './nayuta-field-fox-current.js?v=1';
+import {createNayutaFieldFox} from './nayuta-field-fox-current.js?v=foxguide0101';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from '../v1.6.52/mage-field-fan.js?v=1';
 import {makeRozaLanding,hitRozaLanding,drawRozaLanding,ROZA_DIVE} from './roza-field-dive-current.js?v=1';
 import {FieldCombat,attackPacket,stepEnemyFire} from './field-combat-current.js?v=versusvariants0101';

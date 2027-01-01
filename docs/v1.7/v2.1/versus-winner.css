@@ -1,0 +1,28 @@
+/* Victory overlay is confined to the game pane, leaving all lobby/rematch controls usable. */
+#play{position:relative}
+#versus-winner[hidden]{display:none!important}
+#versus-winner{position:absolute;inset:0 0 0;z-index:1000;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:clamp(8px,2.5dvh,24px) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom));color:#ffedbb;text-align:center;background:radial-gradient(ellipse at 50% 40%,#41301ddb 0,#161b2beb 50%,#080d16f5 100%);border-block-start:1px solid #e9bf7580;box-shadow:inset 0 0 65px #070911;animation:vw-in .38s ease-out}
+#versus-winner:before{position:absolute;content:"";inset:0;z-index:-1;pointer-events:none;opacity:.25;background:repeating-conic-gradient(from 15deg at 50% 43%,#ffc46c60 0deg 8deg,transparent 8deg 24deg);mask-image:radial-gradient(ellipse at center,black,transparent 72%)}
+#versus-winner .vw-badge{letter-spacing:.24em;color:#ffd377;font:900 clamp(19px,5vw,42px)/1.1 system-ui;text-shadow:0 0 20px #e8a93d9c;white-space:nowrap}
+#versus-winner .vw-title{margin:5px 0 4px;text-wrap:balance;font:900 clamp(26px,7.5vw,62px)/1.16 system-ui;color:#fff2cb;text-shadow:0 4px 0 #604019,0 0 22px #ffc06166}
+#versus-winner .vw-stage{width:min(100%,1000px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;justify-content:center;min-height:0;flex:1 1 auto;max-height:min(54dvh,530px);margin:4px auto}
+#versus-winner .vw-stage[data-count="1"]{display:flex}
+#versus-winner .vw-stage[data-count="3"],#versus-winner .vw-stage[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#versus-winner .vw-stage[data-count="0"]{display:none}
+#versus-winner .vw-fighter{min-height:0;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:2px;padding:3px 4px;position:relative;overflow:hidden}
+#versus-winner .vw-stage[data-count="1"] .vw-fighter{width:min(100%,390px);min-width:min(72vw,200px)}
+#versus-winner .vw-art{position:relative;width:100%;flex:1;min-height:48px;display:grid;place-items:end center;background:radial-gradient(ellipse at 50% 89%,#d9aa5944 0%,transparent 59%);overflow:hidden}
+#versus-winner .vw-art .vw-fallback,#versus-winner .vw-art .vw-crop{display:block;max-height:100%;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 14px #f8c55b6b)}
+#versus-winner .vw-art .vw-fallback[hidden]{display:none}
+#versus-winner .vw-art canvas.authored-battle-sprite{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+#versus-winner .vw-crop{image-rendering:auto}
+#versus-winner .vw-name{max-width:100%;overflow-wrap:anywhere;font:800 clamp(14px,4vw,32px)/1.15 system-ui;color:#fff7db}
+#versus-winner .vw-seat{max-width:100%;overflow-wrap:anywhere;color:#e3d6ad;font-size:clamp(11px,3vw,16px)}
+#versus-winner .vw-note{font-weight:800;margin:4px 0 10px;color:#ffdf91;font-size:clamp(13px,3.6vw,20px)}
+#versus-winner .vw-dismiss{min-height:39px;padding:7px 20px;border:1px solid #d0ac70;background:#2e2a30;color:#ffebba;border-radius:8px;font-size:.92rem;flex:none}
+#versus-winner[data-draw="true"] .vw-badge{color:#d5e3eb}
+#versus-winner[data-draw="true"]:before{opacity:.08}
+@keyframes vw-in{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@media(max-width:600px) and (orientation:portrait){#versus-winner .vw-stage[data-count="3"],#versus-winner .vw-stage[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}}
+@media(max-height:460px){#versus-winner{justify-content:flex-start;padding-top:4px;padding-bottom:4px}#versus-winner .vw-title{font-size:clamp(18px,5dvh,30px);margin:0}#versus-winner .vw-badge{font-size:clamp(15px,4dvh,26px)}#versus-winner .vw-note{font-size:12px;margin:1px 0 4px}#versus-winner .vw-stage{max-height:none;margin:0;min-height:70px}#versus-winner .vw-dismiss{min-height:30px;padding:2px 14px}}
+@media(prefers-reduced-motion:reduce){#versus-winner{animation:none}}
