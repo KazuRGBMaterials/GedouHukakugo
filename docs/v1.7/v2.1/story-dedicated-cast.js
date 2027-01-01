@@ -569,7 +569,13 @@
    const a=joinPose[i];g.save();g.translate(i*W,0);
    g.save();g.beginPath();g.rect(0,0,W,H);trace(g,arm.pts);g.clip('evenodd');g.drawImage(im,offset*W,0,W,H,0,0,W,H);g.restore();
    g.save();g.translate(...arm.pivot);g.rotate(arm.angle*a);g.translate(-arm.pivot[0],-arm.pivot[1]);
-   g.beginPath();trace(g,arm.pts);g.clip();g.drawImage(im,offset*W,0,W,H,0,0,W,H);g.restore();g.restore();
+   g.beginPath();trace(g,arm.pts);g.clip();g.drawImage(im,offset*W,0,W,H,0,0,W,H);g.restore();
+   // Only this handshake atlas receives the soft smile. Body, eyes, hairstyle and normal faces stay untouched.
+   const mx=offset===0?(im instanceof HTMLCanvasElement?93:91):90,my=offset===0?(im instanceof HTMLCanvasElement?89:88):70;
+   g.drawImage(im,offset*W+mx-4,my-4,9,3,mx-4,my-1,9,3);
+   g.strokeStyle='rgba(145,84,66,.87)';g.lineWidth=1.2;g.lineCap='round';g.beginPath();
+   g.moveTo(mx-3.5,my-.45);g.quadraticCurveTo(mx,my+2.6,mx+3.5,my-.45);g.stroke();
+   g.restore();
   }
   const cache=existing||{};cache[offset]=sheet;joinSheets.set(im,cache);return sheet;
  }
