@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-89395e38-fieldflags0101",
+  "id": "v20-0b2315f3-basinmetal0101",
   "timelineRev": 89,
-  "source": "89395e386302483cc7c66b24c0adf4c1b6ce3e75",
+  "source": "0b2315f386c118e6fdee8393f158b1cc64680341",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4946,8 +4946,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "ddf450a190d1bf6f2a4048aabc5b96da291ed3b2",
-      "size": 340713
+      "sha": "6dfe984ab2e8bdf7c54ddcac6b1502c9bd509b17",
+      "size": 340718
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5147,7 +5147,7 @@
     {
       "path": "v1.7/v2.0/live-author-ui.js",
       "size": 26270,
-      "sha": "7ccc30daa7e13b5a34cdb109d29ed497daab8e16"
+      "sha": "1190fe878f1fb1905f0480ababf9728736b4a522"
     },
     {
       "path": "v1.7/v2.0/mage-progression.js",
@@ -6441,12 +6441,12 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "fe92c29b91be077574301b4a5f515e8b86f5e556",
+      "sha": "b53bba90d42870780ba52e714027d89d000073b2",
       "size": 713054
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "0aec67570556d569dafd576a3534b10c4e0e4f63",
+      "sha": "47fe9611b20d5e8b4c91d9c834d1721ac56c1e9b",
       "size": 783647
     },
     {
@@ -6456,12 +6456,12 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "3491db4be692bcf3e61852853946e89c135fbd78",
+      "sha": "7715d6466c8f2d6b315157771f0a9161651452f5",
       "size": 16125
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "e8ec01a61bfc1cf450b44b874deb1cfc237cdda7",
+      "sha": "d6047a864beb91e0ad896b62dd14914c8bb89fa5",
       "size": 29022
     },
     {
@@ -6556,12 +6556,12 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "abbc0dd06815d2220c75dc9befb0321b987b8c11",
+      "sha": "97a17a374f5fae54bc8058e5d9d4314a1ce5be86",
       "size": 5481
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "bf5e1fa15a5c5f16d7021d7179a30712449bead9",
+      "sha": "055e6a57c5a76893fab6e10be6232d51400d2a8d",
       "size": 12038
     },
     {
@@ -6576,7 +6576,7 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "2d6c5b0bca3e1ef34edf7df7d62d56f760cf5ac6",
+      "sha": "989d7303d7a229b537ef62461ef6674be5684625",
       "size": 65788
     },
     {
@@ -6586,8 +6586,8 @@
     },
     {
       "path": "v1.7/v2.0/field-adventure-traps.js",
-      "sha": "e768096dae3ddfd00b70759c844ff22d38956003",
-      "size": 18039
+      "sha": "07234b06505f321934b899b993510a8dd4abccc3",
+      "size": 20710
     },
     {
       "path": "v1.7/v2.0/field-fissure.js",
@@ -6611,7 +6611,7 @@
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "9820d7b25b65948e33ae99182cc7e59d95c71da4",
+      "sha": "c4f1afd6057345d7f9eb0ac15fcc2f8f5b8c3bcf",
       "size": 18102
     }
   ]
