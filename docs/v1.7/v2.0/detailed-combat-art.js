@@ -1,0 +1,43 @@
+/* Dedicated character art only. No simulation, balance, audio or input state. */
+(function(root){
+"use strict";
+const data={"メイジ":{"file":"story-assets/mage-growth-techniques-0101.webp","moves":[["growthQuick","牽制打","story-assets/mage-growth-quick-cutin-0101.webp",[65,65,80,110]],["growthHeavy","速撃掌","story-assets/mage-growth-heavy-cutin-0101.webp",[95,90,100,130]],["bountyPalm","迎撃掌","story-assets/mage-bounty-palm-cutin-0101.webp",[75,80,95,115]]]},"ロザ":{"file":"story-assets/roza-growth-0101.webp","moves":[["growthQuick","先読み斬り","story-assets/roza-growth-quick-0101.webp",[60,65,90,65]],["growthHeavy","双閃","story-assets/roza-growth-heavy-0101.webp",[75,100,110,95]]]},"レイン":{"file":"rain-bun/growth-skills-0101.webp","moves":[["growthQuick","牽制射撃","rain-bun/growth-quick-cutin-0101.webp",[65,80,105,70]],["growthHeavy","速式コアショット","rain-bun/growth-heavy-cutin-0101.webp",[95,115,145,95]],["magicMarksman","魔弾の射手","rain-bun/magic-marksman-cutin-0101.webp",[95,125,140,100]]]},"那由多":{"file":"assets/battle/nayuta-growth-0101.webp","moves":[["growthQuick","狐火掌","assets/battle/nayuta-growth-quick-cut-in-0101.webp",[100,90,110,100]],["growthHeavy","炎爪","assets/battle/nayuta-growth-heavy-cut-in-0101.webp",[150,120,140,130]]]},"タチバナ":{"file":"story-assets/tachibana-technique-atlas-0101.webp","moves":[["tachibanaCounter","カウンター","story-assets/tachibana-counter-cutin-0101.webp",[140,100,160,120]],["wireTrap","ワイヤートラップ","story-assets/tachibana-wire-trap-cutin-0101.webp",[140,100,160,120]]]}};
+const npcFile="story-assets/npc-detailed-combat-0101.webp",npcNames=["torturer","pursuer-close","pursuer-heavy","pursuer-ranged"],atlasPaths=new Map(),skills=new Map();
+const basename=x=>x.slice(x.lastIndexOf('/')+1);
+for(const [actor,set] of Object.entries(data)){const file=basename(set.file);atlasPaths.set(file,set.file);set.moves.forEach(([id,name,cutin,times],row)=>{skills.set(actor+':'+id,Object.freeze({actor,id,name,cutin,file,row,times:Object.freeze(times),duration:times.reduce((a,b)=>a+b,0)}))})}
+atlasPaths.set(basename(npcFile),npcFile);
+const skill=(actor,id)=>skills.get(actor+':'+id)||null;
+const atlases=actor=>data[actor]?[basename(data[actor].file)]:npcRow(actor)>=0?[basename(npcFile)]:[];
+const forActor=actor=>[...skills.values()].filter(x=>x.actor===actor);
+const atlasPath=file=>atlasPaths.get(file)||null;
+const west=dir=>["W","NW","SW"].includes(dir);
+const frame=(file,row,col,dir)=>({file,x:(col+(west(dir)?4:0))*128,y:row*144,w:128,h:144,pivotX:64,pivotY:118,index:col});
+function extraFrame(actor,action,dir,elapsed,reduced=false){
+ if(!action?.startsWith("extra:"))return null;const spec=skill(actor,action.slice(6));if(!spec||!reduced&&elapsed>=spec.duration)return null;
+ let col=2;if(!reduced){let t=0;col=0;for(let i=0;i<spec.times.length;i++){t+=spec.times[i];col=i;if(elapsed<t)break}}
+ return {...frame(spec.file,spec.row,col,dir),duration:spec.duration};
+}
+function npcRow(name,role){
+ if(["拷問者","拷問官"].includes(name))return 0;
+ if(role==="runner"||name==="追手"||name==="近接型"||/^(追手|災厄部隊)・近接型$/.test(name||""))return 1;
+ if(role==="heavy"||name==="重装型"||/^(追手|災厄部隊)・重装型$/.test(name||""))return 2;
+ if(role==="shooter"||name==="射撃型"||name==="監視兵"||name==="先遣隊"||/^(追手|災厄部隊)・射撃型$/.test(name||""))return 3;
+ return -1;
+}
+function npcFrame(actor,action,dir,elapsed,reduced=false){
+ const row=npcRow(actor);if(row<0)return null;
+ const attack=["quick","heavy","fire","jumpSlash"].includes(action);
+ if(attack&& (reduced||elapsed<360)){const i=reduced?2:elapsed<75?0:elapsed<165?1:elapsed<300?2:0;return {...frame(basename(npcFile),row,i,dir),duration:360}}
+ if(action==="hit"&&(reduced||elapsed<285))return {...frame(basename(npcFile),row,3,dir),duration:285};
+ if(action==="guard"&&(reduced||elapsed<285))return {...frame(basename(npcFile),row,1,dir),duration:285};
+ if(!action&&["E","W"].includes(dir))return {...frame(basename(npcFile),row,0,dir),duration:0};
+ return null;
+}
+let npcImage=null;function image(){if(!npcImage&&typeof Image==="function"){npcImage=new Image();npcImage.decoding="async";npcImage.src=new URL("./"+npcFile,root.location.href).href;}return npcImage?.complete&&npcImage.naturalWidth===1024&&npcImage.naturalHeight===576?npcImage:null;}
+function paint(ctx,im,row,col,dir,x,sole,height){const f=frame(basename(npcFile),row,col,dir),z=height/110;ctx.drawImage(im,f.x,f.y,f.w,f.h,x-f.pivotX*z,sole-f.pivotY*z,f.w*z,f.h*z);return true;}
+function drawNpcField(ctx,e,size){const row=npcRow(e.visualName||e.label,e.role);if(row<0||e.type==="boss"||e.noiseForm||e.dormant||e.anchorSwarm||e.alarmSpawn||e.hundred)return false;const im=image();if(!im)return false;let col;if(e.combat?.flash>0)col=3;else if(e.windup)col=e.windup.elapsed/e.windup.duration>.15?1:0;else if(e.pose)col=e.pose.life>.10?2:0;else return false;return paint(ctx,im,row,col,e.facing||"E",e.x,e.y+9*size,50*size);}
+function storyRow(name,chapter){return name==="拷問者"||name==="拷問官"?0:chapter===4&&name==="追手"?1:npcRow(name)>=0&&name!=="追手"?npcRow(name):-1;}
+function drawNpcStory(ctx,name,chapter,x,sole,height,cue){const row=storyRow(name,chapter);if(row<0)return false;const im=image();if(!im)return false;return paint(ctx,im,row,0,row===0?"W":"E",x,sole,height*.83);}
+function portrait(name,kind,context){const row=storyRow(name,context?.chapter);if(row<0)return null;const n=npcNames[row],base={src:new URL("./story-assets/"+n+"-portrait-0101.webp",root.location.href).href,width:619,height:619,transparent:true};return kind==="bust"?{...base,x:0,y:0,w:619,h:619}:{...base,x:148,y:0,w:370,h:370};}
+root.GedouDetailedCombatArt=Object.freeze({skill,forActor,atlases,atlasPath,extraFrame,npcFrame,drawNpcField,drawNpcStory,portrait,npcRow});
+})(globalThis);
