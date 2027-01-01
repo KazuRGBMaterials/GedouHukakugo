@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-0fdd5890-victory-gallery0101",
+  "id": "v21-1051d8f3-tachibanafix0101",
   "timelineRev": 90,
-  "source": "0fdd589011c89e2bd7b6db863197009774382972",
+  "source": "1051d8f3622e876db5d6aee88ebc98a0a2f0e1ef",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -6965,6 +6965,11 @@
       "size": 398906
     },
     {
+      "path": "v1.7/v2.1/story-assets/versus-victory-tachibana-corrected-0101.webp",
+      "sha": "ef1bcc16372da9819fc117c6d7c619e02696984f",
+      "size": 336304
+    },
+    {
       "path": "v1.7/v2.1/story-assets/wagahai-combat-0101.webp",
       "sha": "e666a4a63eaa61452de0dd7b5f2e0307722a68c4",
       "size": 97466
@@ -7031,8 +7036,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "83bff023ca99c6f34cde00188aa2eeb4819c97e5",
-      "size": 18228
+      "sha": "3f22241d6886c17c8b8347ac0b112f5da80d9a52",
+      "size": 18225
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
@@ -7071,8 +7076,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "36a46ac29df011bef30cc98e9a36806953e073b9",
-      "size": 71740
+      "sha": "e997831cbe9d5dafc727c701ea985aaa1eb83224",
+      "size": 71743
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7091,8 +7096,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-victory-art.js",
-      "sha": "82dce24f3fbfe2d42c3a8962f2c64aa25e50c6ce",
-      "size": 9551
+      "sha": "b3d53fc47379a4067ed29aea3900572d4703e115",
+      "size": 9579
     },
     {
       "path": "v1.7/v2.1/versus-victory-comments.js",
@@ -7101,8 +7106,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-victory-gallery.html",
-      "sha": "5cce1e9275ba65f9f3dc5b6e8215c5c088462424",
-      "size": 9851
+      "sha": "d12e20cb7c6734385c1672e507afcc03d0d41c3d",
+      "size": 9864
     },
     {
       "path": "v1.7/v2.1/versus-winner.css",
@@ -7111,8 +7116,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-winner.js",
-      "sha": "6aae92dd0860a31d3aa723bb25839e8615b0358e",
-      "size": 6827
+      "sha": "97ace066eafceebdaeb0a268211c799d46310c79",
+      "size": 6833
     },
     {
       "path": "v1.7/v2.1/versus-winner.test.mjs",
