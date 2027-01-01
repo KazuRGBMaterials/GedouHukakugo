@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-8c030499-adventure0101",
+  "id": "v20-013a12f8-facefit0101",
   "timelineRev": 88,
-  "source": "8c030499d53d37f06b8c997974bb6267c6ae059a",
+  "source": "013a12f8593cf4a3f07e66c4797b72d1990090b2",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4946,8 +4946,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "297dc6b413c0a721391ccabf3568f1cbeaa70d46",
-      "size": 337331
+      "sha": "d51304b62344335bde806a84e726fc66a1b0f602",
+      "size": 337736
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -6441,13 +6441,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "9f4b59ee383a198e5277d9b3c40e72b4a06a25e6",
-      "size": 710955
+      "sha": "aa27d6484b5f805143b6d0265f2f792aa9b66443",
+      "size": 710949
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "65d0ee168b7049643f46f929800508ef967adc49",
-      "size": 783646
+      "sha": "51cd924bf22fe92f86f04816be053c4d70ccbc17",
+      "size": 783644
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6456,13 +6456,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "457ae79d5787ef708dffcb05c04b57543d8f657d",
-      "size": 16059
+      "sha": "f88534fbddfd51db6a101370fa9baea5c4a42688",
+      "size": 16039
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "06d3cd5f981503e41de0e1f280925dd2cff0cd57",
-      "size": 28882
+      "sha": "51e2c32a225b75ed2eb973a52606d330e48c1250",
+      "size": 28880
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
@@ -6556,13 +6556,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "4a30fbc6bb70b1d3ad1ff23759c8ed6cf02db27e",
-      "size": 5480
+      "sha": "ed2b5afa4d1365de617eaed20a9098f36244ab73",
+      "size": 5478
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "30612c9e31de6db8f6b86110c386d0935315417d",
-      "size": 12037
+      "sha": "ea178bece037cb95a3452dae17b87df0fc59d1c0",
+      "size": 12035
     },
     {
       "path": "v1.7/v2.0/field-engagement-terrain.js",
@@ -6576,8 +6576,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "0e9aaf66d6ea7c9dea5cbef6da173108336b786e",
-      "size": 65785
+      "sha": "4659810517489ea0913734d54184798fe23eee6c",
+      "size": 65779
     },
     {
       "path": "v1.7/v2.0/savepoint-torii.js",
