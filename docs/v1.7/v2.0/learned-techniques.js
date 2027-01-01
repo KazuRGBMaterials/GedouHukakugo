@@ -2,20 +2,29 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouLearnedTechniques=api;})(globalThis,()=>{
 'use strict';
 const SPECS=Object.freeze({
+ rozaThrust:Object.freeze({id:'rozaThrust',name:'閃突',tc:2,impact:1,sc:2.5,level:3,color:'blue',damage:9,trackingRange:2,thrust:true}),
  tachibanaCounter:Object.freeze({id:'tachibanaCounter',name:'カウンター',tc:2,impact:1,sc:4,level:2,color:'yellow',damage:12,counter:true}),
  wireTrap:Object.freeze({id:'wireTrap',name:'ワイヤートラップ',tc:3,impact:2,sc:5,level:2,color:'blue',damage:1,wire:true,trackingRange:2}),
  magicMarksman:Object.freeze({id:'magicMarksman',name:'魔弾の射手',tc:4,impact:3,sc:4,level:3,color:'blue',damage:19,homing:true,trackingRange:6})
 });
 const isSpecial=id=>Object.hasOwn(SPECS,id);
-const learnedIds=['bountyPalm','wireTrap','magicMarksman'];
+const learnedIds=['bountyPalm','wireTrap','magicMarksman','rozaThrust'];
 // Existing RTDB shift.command permits these values. Each marker belongs to
 // exactly one character; gear and EXP remain encoded by the original fields.
-const LEARNED_MARKERS=Object.freeze({'メイジ':{skill:'bountyPalm',marker:'quick',label:'迎撃掌'},'レイン':{skill:'magicMarksman',marker:'heavy',label:'魔弾の射手'},'タチバナ':{skill:'wireTrap',marker:'fire',label:'ワイヤートラップ'}});
+const LEARNED_MARKERS=Object.freeze({'ロザ':{skill:'rozaThrust',marker:'quick',label:'閃突'},'メイジ':{skill:'bountyPalm',marker:'quick',label:'迎撃掌'},'レイン':{skill:'magicMarksman',marker:'heavy',label:'魔弾の射手'},'タチバナ':{skill:'wireTrap',marker:'fire',label:'ワイヤートラップ'}});
 const skillFor=name=>LEARNED_MARKERS[name]?.skill||null;
 const markerFor=(name,skills)=>{const x=LEARNED_MARKERS[name];return x&&Array.isArray(skills)&&skills.includes(x.skill)?x.marker:'';};
 const fromMarker=(name,marker)=>marker===''?[]:LEARNED_MARKERS[name]?.marker===marker?[LEARNED_MARKERS[name].skill]:null;
 const labelFor=id=>Object.values(LEARNED_MARKERS).find(x=>x.skill===id)?.label||'';
 function allows(name,id,b,side){if(!isSpecial(id))return false;
+ if(id==='rozaThrust'){
+  if(b?.tutorial)return false;
+  if(name==='ワガハイ')return b?.fieldEncounter?.sparOnly===true;
+  if(name!=='ロザ')return false;
+  if(b?.practice)return true;
+  if(b?.freeVersus){const p=b.versusPower?.[side];return p?.mode!=='save'||p.bountySkills?.includes(id)===true;}
+  return b?.bountySkills?.includes(id)===true&&Number(b.c)>=8;
+ }
  if((id==='magicMarksman'?name!=='レイン':name!=='タチバナ')||b?.tutorial)return false;
  if(id==='tachibanaCounter')return true;
  if(b?.practice)return true;

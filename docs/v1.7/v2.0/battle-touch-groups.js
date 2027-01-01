@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouBattleTouchGroups=api;})(globalThis,()=>{
 'use strict';
 const DEFINITIONS=Object.freeze([
- {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce'},
+ {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce',leftAlt:'rozaThrust'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
  {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'},
@@ -93,7 +93,7 @@ function classify(dx,dy,allowDiagonal=false){
 }
 const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
- const entries=DIRECTIONS.flatMap(k=>{const id=def[k],b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
+ const entries=DIRECTIONS.flatMap(k=>{const base=def[k],alt=def[k+'Alt'],id=buttons.get(base)?.hidden&&alt?alt:base,b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
  if(entries.length<(['defense','magnet','item'].includes(def.key)?1:2))return null;
  const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
  const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};

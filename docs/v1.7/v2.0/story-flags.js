@@ -11,7 +11,7 @@
  const customKey=k=>typeof k==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(k)&&!['constructor','prototype','__proto__'].includes(k);
  const typeValid=(t,v)=>t==='switch'?typeof v==='boolean':t==='number'?typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=MAX_NUMBER:t==='string'?typeof v==='string'&&v.length<=MAX_STRING:false;
  const labelValid=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100;
- const bountyFlags=Object.freeze(Object.fromEntries([['wanted_bounty_iron_fang','鉄牙のガルド'],['wanted_bounty_ash_hand','灰掌のヴァルク'],['wanted_bounty_cobalt_eye','蒼眼のリゼル'],['wanted_bounty_rust_king','錆王のバルグ']].map(([key,name])=>[key,Object.freeze({label:'賞金首撃破：'+name,type:'switch',defaultValue:false,value:false})])));
+ const bountyFlags=Object.freeze(Object.fromEntries([['wanted_bounty_wagahai','ワガハイ'],['wanted_bounty_iron_fang','鉄牙のガルド'],['wanted_bounty_ash_hand','灰掌のヴァルク'],['wanted_bounty_cobalt_eye','蒼眼のリゼル'],['wanted_bounty_rust_king','錆王のバルグ'],['wanted_bounty_paulo','パウロ']].map(([key,name])=>[key,Object.freeze({label:'賞金首撃破：'+name,type:'switch',defaultValue:false,value:false})])));
  let model=null,derived=[];
  function configureDerived(defs){derived=(Array.isArray(defs)?defs:[]).filter(d=>typeof d?.id==='string'&&typeof d?.label==='string'&&typeof d?.read==='function');}
  function configure(data,routes={}){if(!Array.isArray(data))return false;model={chapters:data,routes};return true;}

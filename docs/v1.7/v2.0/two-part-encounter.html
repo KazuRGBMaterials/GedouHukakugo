@@ -12,10 +12,10 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
-<script src="../../v2.0/rpg-growth.js?v=learning0101"></script><script src="../../v2.0/learned-techniques.js?v=learning0101"></script>
+<script src="../../v2.0/rpg-growth.js?v=bountyduel0101"></script><script src="../../v2.0/learned-techniques.js?v=bountyduel0101"></script>
 <script src="../../v2.0/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.0/campaign-enemy-balance.js?v=skillart0101"></script>
-<script src="../../v2.0/inventory.js?v=skillart0101"></script>
+<script src="../../v2.0/campaign-enemy-balance.js?v=bountyduel0101"></script>
+<script src="../../v2.0/inventory.js?v=bountyduel0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -982,7 +982,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v2.0/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.0/game-viewport-lock.js?v=3"></script><script src="../../v2.0/character-layer-model.js?v=victory1231"></script><script src="../../v2.0/skill-motion-model.js?v=1"></script><script src="../../v2.0/detailed-combat-art.js?v=skillart0101"></script><style>
+<link rel="stylesheet" href="../../v2.0/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.0/game-viewport-lock.js?v=3"></script><script src="../../v2.0/character-layer-model.js?v=victory1231"></script><script src="../../v2.0/skill-motion-model.js?v=1"></script><script src="../../v2.0/detailed-combat-art.js?v=bountyduel0101"></script><style>
 #nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
 #nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
@@ -1669,7 +1669,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=skillart0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=bountyduel0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1680,7 +1680,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=skillart0101',location.href);
+   const url=new URL('./battle-deps.js?v=bountyduel0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1808,6 +1808,7 @@ const CENTAUR='ケンタウロス型サイボーグ';
 const centaurEncounter=!!centaurRules?.encounter(parent.shakudo);
 const rushActor=name=>name==='メイジ'||name===CENTAUR;
 function originalCharacterCommand(name,id,base){
+ if(name==="パウロ"&&["quick","heavy"].includes(id))return {...base,id,name:id==="quick"?"剣撃":"強斬"};
  if(LEARNED.isSpecial(id))return {...base,id};
  if(id==="bountyPalm")return {...base,id};
  if(growthSkill(id)){const rapid=id==="growthQuick",n=RPG.skillName(name,id)||base.name;const tune=name==="ロザ"?(rapid?{tc:1,impact:1,sc:1.5,damage:6,level:3}:{tc:2,impact:2,sc:2,damage:12,level:4}):name==="レイン"?(rapid?{damage:10,range:8}:{damage:22,range:8}):name==="那由多"?(rapid?{damage:6}:{damage:12}):(rapid?{damage:10}:{damage:23});return {...base,...tune,id,name:n};}
@@ -2740,6 +2741,7 @@ const actorVisual = (side, state) => {
   if(canonical==="ピエロ"||canonical==="パラレルピエロ")return {mode:"layered",width:42*span,height:56*span,columns:4,rows:2,directionFrames:[0,1,2,3,4,5,6,7],order:["cast"],layers:{cast:new URL("../v1.6.54/sprite-art/recast-pierrot.webp",location.href).href}};
   const action=state?.[side]?.actions?.find(a=>a.status==="pending"&&a.start<=state.tick+1&&a.impact>=state.tick+1);
   const pose=action?.spec?.damage||action?.commandId==="analyzer"?1:0;
+  const special=window.GedouDetailedCombatArt?.specialGraphics(canonical);if(special)return special;
   const mob=window.GedouMobArt?.graphics(canonical,{reserve:true});
   if(mob)return mob;
   const artKey=canonical+"|"+span+"|"+pose;
@@ -7687,6 +7689,7 @@ function planGridActor(battle, side) {
   }
   if(tachibanaDuel&&side==="enemy"&&planTachibanaCounter(battle,side,target))return;
   // Learned status/shot choices obey the same reserve checks and actual target lock.
+  if((actorName(side)==="ロザ"||actorName(side)==="ワガハイ")&&actor.stamina>=2.5&&!adjacent8(grid[side],grid[target])&&LEARNED.inRange(grid[side],grid[target],2)&&LEARNED.reaches(grid[side],grid[target],p=>!grid.userMap||mapPassable(grid.userMap,p))&&canChoose("rozaThrust")&&reserve(battle,side,"rozaThrust",undefined,target))return;
   if(actorName(side)==="タチバナ"&&actor.stamina>=5&&!battle[target].wireStunUsed&&LEARNED.inRange(grid[side],grid[target],2)&&canChoose("wireTrap")&&reserve(battle,side,"wireTrap",undefined,target))return;
   if(actorName(side)==="レイン"&&actor.stamina>=4&&!fireReaches(grid[side],grid[target],grid)&&LEARNED.inRange(grid[side],grid[target],6)&&canChoose("magicMarksman")&&reserve(battle,side,"magicMarksman",undefined,target))return;
   if(actorName(side)===CENTAUR&&centaurRules){
@@ -10199,7 +10202,7 @@ function bindGridMotion(layer, {
       }:facing;
       const copiedMotion=performed&&authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,namedActor,command.commandId)?.motion:null;
       let artAction=down?"down":releasedFox?"fireBoss":hurt?"hit":guardHit?"guard":forcedMotion?.kind==="repel"?"hit":forcedMotion?"move":performed?(copiedMotion||command.commandId):moved?"move":null;
-      if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&!copiedMotion&&window.GedouDetailedCombatArt?.skill(namedActor,command?.commandId))artAction="extra:"+command.commandId;else {if(artAction==="growthQuick"||artAction==="bountyPalm"||artAction==="tachibanaCounter"||artAction==="wireTrap"||artAction==="magicMarksman")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";}if(artAction==="grenadeItem"||artAction==="splashItem")artAction=null;
+      if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&!copiedMotion&&window.GedouDetailedCombatArt?.skill(namedActor,command?.commandId))artAction="extra:"+command.commandId;else {if(artAction==="growthQuick"||artAction==="bountyPalm"||artAction==="tachibanaCounter"||artAction==="wireTrap"||artAction==="magicMarksman"||artAction==="rozaThrust")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";}if(artAction==="grenadeItem"||artAction==="splashItem")artAction=null;
       if(namedActor==="メイジ"){
         if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="quick"&&artAction==="quick")artAction="mageOneTwo";
         if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="heavy"&&artAction==="heavy")artAction="mageAxeKick";

@@ -5,7 +5,7 @@ const HEROES=Object.freeze(['メイジ','ロザ','レイン','那由多','パッ
 const HP_GAIN=Object.freeze({'メイジ':5,'ロザ':4,'レイン':3,'那由多':3});
 const EXP=Object.freeze([0,15,35,60,90,125,165,210,260,320]);
 const MASTERY=Object.freeze([8,20,40,70]);
-const TECHS=Object.freeze(['quick','heavy','fire','jumpSlash','magePierce','growthQuick','growthHeavy','bountyPalm','magicMarksman']);
+const TECHS=Object.freeze(['quick','heavy','fire','jumpSlash','magePierce','growthQuick','growthHeavy','bountyPalm','magicMarksman','rozaThrust']);
 const UNLOCKS=Object.freeze({growthQuick:4,growthHeavy:7});
 const NAMES=Object.freeze({
  'メイジ':{growthQuick:'牽制打',growthHeavy:'速撃掌'},
