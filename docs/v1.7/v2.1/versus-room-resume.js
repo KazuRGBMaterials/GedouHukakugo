@@ -200,9 +200,10 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    if(s.pending.size)void drain();
    let delay=1600;
    if(tickBattle(s.state,s.members)){
-    const b=s.state.battle,keys=new Set();
+    const b=s.state.battle,keys=new Set(),harvestKeys=new Set();
     for(const hit of b?.grid?.roundHits||[]){
      if(!hit||hit.tick!==b.tick||!(hit.damage>0)||hit.evading||!hit.from)continue;
+     if(hit.harvestIndex){harvestKeys.add(hit.from);continue;}
      const id=s.state.processed?.[hit.from]?.commandId||hit.attack?.id;
      const who=s.state.roster?.[hit.from];const core=id==='heavy'&&(who?.character==='レイン'||who?.name==='レイン'||who?.label==='レイン'||who==='レイン');
      if(id!=='jumpSlash'&&hit.attack?.color!=='red'&&!core)continue;
@@ -210,7 +211,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     }
     for(const entry of b?.grid?.rainAnalyzerCutins||[])if(entry.tick===b.tick)keys.add(entry.side+'|analyzer');
     for(const entry of b?.grid?.mageCutins||[])if(entry.tick===b.tick)keys.add(entry.side+'|'+entry.id);
-    delay+=1000*keys.size;void publish(s);
+    delay+=1000*keys.size+3300*harvestKeys.size;void publish(s);
    }
    schedule(delay);
   };

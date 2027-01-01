@@ -5,7 +5,7 @@ const DEFINITIONS=Object.freeze([
  {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce',leftAlt:'rozaThrust'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
  {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
- {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'},
+ {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',upAlt:'nanashiHarvest',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'},
  {key:'item',label:'アイテム',down:'healItem',right:'stunItem',up:'grenadeItem',left:'splashItem'}
 ]);
 const CARDINAL_DIRECTIONS=['down','right','up','left'];
@@ -427,6 +427,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(doc.getElementById('battle-cutin')?.hidden===false||doc.getElementById('mage-stance-tap-layer'))return;
   if(session||groups.some(g=>g.gesture))return;
   if(boardSession&&boardSession.actor!==commands.getAttribute('aria-label'))closeBoard();
+  if(e.code==='KeyN'){const b=['foxRelease','foxReturn'].map(id=>buttons.get(id)).find(b=>b&&!b.hidden&&!b.disabled);if(b){closeKeyboard();closeBoard();b.click();e.preventDefault();}return;}
   if(e.code==='KeyI'&&activeMode()&&itemGroup&&!itemGroup.card.hidden){if(openKeyboardGroup(itemGroup))e.preventDefault();return;}if(e.code==='KeyE'&&!equip.hidden){equip.click();e.preventDefault();return;}
   if(e.code==='KeyM'||e.code==='KeyT'){if(openBoard(e.code==='KeyM'?'move':'target'))e.preventDefault();return;}
   const arrow=ARROW_DIRECTION[e.code];
