@@ -4929,7 +4929,7 @@ function cinematicSky(dark){
    window.GedouStoryEffects.engine(ac,ac.destination);
   }}else if(row.includes('修行へ出ていた那由多が、戦線に戻った')){rainCueSeen.add(row);note(392,.22);note(523,.3,.12);note(659,.4,.25);}
  }
-const frameStoryImages=new Set();let storyLoadingNav=null;
+const frameStoryImages=new Set();let storyLoadingNav=null,rozaEndVisit=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
 function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
@@ -4963,6 +4963,11 @@ function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im
   const advance=$('nav')?.querySelector('button:last-child');
   if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-puppetStart<(pebble==='sneak'?NANA_SNEAK_MS:NANA_THROW_MS);
  }
+ if(active&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
+  if(pending&&rozaEndVisit)rozaEndVisit.start=null;
+  const next=$('nav')?.querySelector('button:last-child');
+  if(next)next.disabled=pending||rozaEndVisit?.start==null||performance.now()-rozaEndVisit.start<990;
+ }
  if(active&&state?.c===4&&(line===gunDrawLine||rozaRetortLine()||warningExitLine()||streetEntranceLine()||streetJoinLine())){
   const advance=$('nav')?.querySelector('button:last-child');
   if(advance&&!puppetMotion.matches)advance.disabled=pending||performance.now()-(line===gunDrawLine?drawGunStart:puppetStart)<(line===gunDrawLine?DRAW_GUN_MS:warningExitLine()?WARNING_EXIT_MS:streetEntranceLine()?STREET_ENTRANCE_MS:streetJoinLine()?STREET_JOIN_MS:820);
@@ -4990,7 +4995,20 @@ function draw(t){
   for(let j=0;j<48;j++){const x=(rand()*420+t*(.001+rand()*.006))%420-10,y=190-(rand()*140+t*.005)%140,r=.25+rand()*.8;ctx.fillStyle=j%3?'#ffc9919a':'#ffeed0c4';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
   if(mode==='opening-montage'&&silentOpening?.draw(ctx,t))return;
   if(reordered&&mode==='dialogue'&&state?.c===4&&data[4].events[state.i]===storyBeats.rozaEnd){
-   sceneSprite('メイジ',145,176,1,1,t);sceneSprite('ロザ',250,174+Math.sin(t/135)*.7,.96,-1,t);sceneSprite('コロ',271,178,.56,1,t);return;
+   const cast=window.GedouDedicatedDialogueCast;
+    const rozaX=125,mageX=272,feet=174,dogArt=window.GedouKoroArt;
+    if(!cast?.draw(ctx,'ロザ',rozaX,feet,111,130,{time:t,chapter:4,facing:'W',reduced:puppetMotion.matches}))sceneSprite('ロザ',rozaX,feet,1,-1,t);
+    if(!cast?.draw(ctx,'メイジ',mageX,feet,114,143,{time:t,chapter:4,facing:'W',reduced:puppetMotion.matches}))sceneSprite('メイジ',mageX,feet,1.15,-1,t);
+    trackStoryImage(dogArt?.prepare?.());
+    if(!rozaEndVisit||rozaEndVisit.epoch!==directionEpoch)rozaEndVisit={epoch:directionEpoch,start:null,barked:false};
+    if(rozaEndVisit.start==null&&$('say')?.textContent===line&&!art.hasAttribute('data-asset-loading'))rozaEndVisit.start=t;
+    const age=rozaEndVisit.start==null?-1:Math.max(0,t-rozaEndVisit.start),barkAt=480,barking=age>=barkAt&&age<barkAt+230;
+    const hop=puppetMotion.matches?0:age>=barkAt&&age<barkAt+330?Math.sin(Math.PI*(age-barkAt)/330)*7:0;
+    const dogFeet=49-hop;
+    dogArt?.draw(ctx,rozaX+1,dogFeet,27,{direction:'E',happy:age>=barkAt,barking});
+    if(barking&&!puppetMotion.matches){ctx.save();ctx.strokeStyle='#ffe4ac';ctx.lineWidth=1.5;ctx.lineCap='round';for(const [x,y,X,Y] of [[rozaX+20,dogFeet-21,rozaX+26,dogFeet-25],[rozaX+23,dogFeet-15,rozaX+30,dogFeet-15]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();}ctx.restore();}
+    if(age>=barkAt&&!rozaEndVisit.barked){rozaEndVisit.barked=true;if(audible&&ac?.state==='running')window.GedouStoryEffects?.koroBark?.(ac,ac.destination);}
+    return;
   }
   if(!paintGroundArrival(t)&&!paintRescueCut(t))cast(t);
  }catch(e){

@@ -99,5 +99,18 @@ function coinClink(ac,dest){
  let peak=0;for(let i=0;i<length;i++)peak=Math.max(peak,Math.abs(v[i]));for(let i=0;i<length;i++)v[i]*=.71/Math.max(peak,.01)*Math.min(1,(length-i-1)/(rate*.016));
  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=.85;src.connect(g).connect(dest);src.start();return src;
 }
-g.GedouStoryEffects=Object.freeze({note,crash,glassBreak,firework,stomp,engine,direction,coinClink});
+// One short, bright small-dog yip. Rough vocal excitation and two resonances.
+function koroBark(ac,dest){
+ const rate=ac.sampleRate,n=Math.round(rate*.23),b=ac.createBuffer(1,n,rate),v=b.getChannelData(0);
+ let seed=7341,phase=0,lo=0,peak=.001;
+ for(let i=0;i<n;i++){
+  const t=i/rate,p=t/.23;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1;lo+=.16*(noise-lo);
+  phase+=2*Math.PI*(370+230*Math.sin(Math.PI*Math.min(1,p*2.25))-100*p)/rate;
+  const env=Math.min(1,t/.012)*Math.exp(-t*10)*Math.min(1,(.23-t)/.033),pulse=Math.sin(phase)*.43+Math.sin(phase*2)*.22+Math.sin(phase*3)*.11;
+  v[i]=Math.tanh((pulse*(.72+.28*lo)+.26*(noise-lo))*2)*env;peak=Math.max(peak,Math.abs(v[i]));
+ }
+ for(let i=0;i<n;i++)v[i]*=.66/peak;
+ const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=.72;src.connect(g).connect(dest);src.start();return src;
+}
+g.GedouStoryEffects=Object.freeze({note,crash,glassBreak,firework,stomp,engine,direction,coinClink,koroBark});
 })(window);
