@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101924">
+<title>外道不覚悟｜灼道 勝利演出一覧</title>
+<link rel="stylesheet" href="./versus-winner.css?v=winart0101">
+<style>
+:root{color-scheme:dark;background:#0e1520;color:#fff3de;font:15px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#302c28 0%,#141c28 37%,#0e1520 72%)}
+[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}
+a{color:#ffdc9b;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe09e;outline-offset:2px}
+header{max-width:1160px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px 8px}
+header h1{font-size:clamp(24px,5vw,38px);margin:8px 0 3px;letter-spacing:.05em;color:#ffdd93;text-shadow:0 0 18px #ad823d55}
+header p{margin:3px 0 12px;color:#d2cbbd;font-size:.9rem}
+.brand{letter-spacing:.11em;font-weight:800;color:#d5af72;font-size:.75rem}
+nav{display:flex;flex-wrap:wrap;gap:13px;font-size:.9rem}
+#filter-bar{position:sticky;top:0;z-index:3;background:#111925f5;border-block:1px solid #9c80543d;box-shadow:0 4px 18px #0005}
+.filters{max-width:1160px;margin:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px}
+#search{min-width:100px;flex:1}input,select{height:40px;min-width:0;border:1px solid #8a7656;background:#1c2734;border-radius:8px;padding:6px 10px}#count{flex:none;color:#efd8a4;font-weight:700;font-size:.84rem}
+main{max-width:1160px;margin:auto;padding:12px 14px max(20px,env(safe-area-inset-bottom))}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;height:100%;border:1px solid #ae8d526c;border-radius:12px;background:linear-gradient(150deg,#252d39,#111926 70%);color:#fff3dd;padding:8px 8px 11px;cursor:pointer;text-align:center;box-shadow:0 3px 12px #0004;overflow:hidden;touch-action:manipulation}
+.card:hover{border-color:#ffc66f;background:linear-gradient(150deg,#36343a,#151f29 75%)}
+.card .type{position:absolute;top:8px;left:8px;z-index:1;border-radius:5px;padding:2px 6px;font-size:10px;color:#e4ca91;background:#1a1c26d9;border:1px solid #947a4c80}
+.card .figure{display:grid;place-items:center;position:relative;width:100%;height:clamp(128px,24vw,226px);overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#ba874d38,transparent 65%);padding-top:10px}
+.card canvas{width:100%;height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 4px 8px #0a0b12)}
+.card .name{display:block;color:#ffe3a1;font-weight:900;font-size:clamp(15px,3.8vw,21px);margin:5px 0;overflow-wrap:anywhere}
+.card .quote{display:block;font-size:clamp(11px,2.8vw,15px);line-height:1.4;color:#fff2dc;overflow-wrap:anywhere;text-wrap:balance}
+.card .variants{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:7px;max-width:100%}.card .variant{font-size:10px;color:#bfcbd2;border:1px solid #af8e514f;border-radius:5px;padding:2px 5px}
+.card .loading{position:absolute;color:#a89d87;font-size:11px}.card .error{color:#f2a6a0}
+.card .view-hint{margin-top:auto;font-size:10px;color:#b3a58a;padding-top:7px}
+#empty{text-align:center;padding:36px;color:#d1c7ae}
+#versus-winner{position:fixed!important;z-index:20;overscroll-behavior:contain}
+@media(max-width:550px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}header{padding-inline:11px}main{padding-inline:8px}.filters{padding-inline:8px;gap:6px}.card{padding:7px 5px 10px}.card .figure{height:clamp(120px,42vw,185px)}.card .type{font-size:9px;top:5px;left:5px}.card .quote{font-size:12px}#count{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+<nav><a href="./versus-fit.html?rev=victory-art0101">‹ 対戦に戻る</a><a href="./two-part-index.html">タイトルへ</a></nav>
+<div class="brand">GEDOU HUKAKUGO / SHAKUDO</div>
+<h1>★ 勝利演出一覧</h1>
+<p>65キャラの勝利絵とコメント。カードを押すと対戦終了時と同じ大きなWINNER画面を確認できます。</p>
+</header>
+<div id="filter-bar"><div class="filters">
+<input type="search" id="search" aria-label="キャラクター名で検索" placeholder="キャラ名で検索">
+<select id="type" aria-label="素材の種類"><option value="all">全キャラ</option><option value="new">新規勝利絵</option><option value="old">既存素材</option></select>
+<span id="count" aria-live="polite">65 / 65</span>
+</div></div>
+<main><div id="grid" aria-label="勝利絵一覧"></div><p id="empty" hidden>該当するキャラクターがいません。</p></main>
+<section id="versus-winner" aria-label="勝利演出プレビュー" aria-live="polite" hidden></section>
+<script type="module">
+import {victoryArt} from './versus-victory-art.js?v=winart0101';
+import {victoryComments,victoryComment} from './versus-victory-comments.js?v=winquotes0101';
+import {makeVersusWinner} from './versus-winner.js?v=winart0101';
+import {spriteCrop} from './versus-picker.js?v=variants0101';
+const $=id=>document.getElementById(id),grid=$('grid'),bar=$('filter-bar');
+const preview=makeVersusWinner($('versus-winner'),bar);
+const cache=new Map(),cards=[];
+let serial=0,activeCard=null;
+function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;}
+function imageFor(path){if(!cache.has(path))cache.set(path,new Promise((resolve,reject)=>{const im=new Image();im.decoding='async';im.onload=()=>resolve(im);im.onerror=()=>reject(Error('画像読込失敗'));im.src=new URL(path,import.meta.url).href;}));return cache.get(path);}
+const labelType=kind=>kind==='new'?'新規勝利絵':kind==='victory'?'既存勝利ポーズ':'既存素材';
+function lineFor(name,v){const line=victoryComment(name,v);return line.startsWith('［')?line:'「'+line+'」';}
+const variants={メイジ:[['early','初期'],['middle','中期'],['late','後期'],['burn','火に焚べる']],アルゲノン:[['normal','通常'],['final','ラスボス仕様']]};
+function show(name,v,button){activeCard=button;preview.show('gallery-'+(++serial),{draw:false,title:name+' 勝利',rows:[{id:'player',character:name,variant:v,label:''}]});$('versus-winner').querySelector('.vw-dismiss')?.focus({preventScroll:true});}
+$('versus-winner').addEventListener('click',e=>{if(e.target.closest('.vw-dismiss'))activeCard?.focus({preventScroll:true});});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('versus-winner').hidden){preview.clear();activeCard?.focus({preventScroll:true});}});
+async function draw(record){
+ if(record.loaded)return;record.loaded=true;
+ const {canvas,loading,spec}=record;
+ try{
+  const image=await imageFor(spec.src),{x,y,w,h}=spec;
+  if(!(w>0&&h>0&&x>=0&&y>=0&&x+w<=image.naturalWidth&&y+h<=image.naturalHeight))throw Error('crop');
+  const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+  const c=tmp.getContext('2d',{willReadFrequently:true});c.drawImage(image,x,y,w,h,0,0,w,h);
+  const r=spriteCrop(c.getImageData(0,0,w,h).data,w,h,true)||{x:0,y:0,w,h};
+  canvas.width=r.w;canvas.height=r.h;canvas.getContext('2d').drawImage(tmp,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+  loading.hidden=true;canvas.hidden=false;record.button.dataset.loaded='true';
+ }catch{loading.textContent='画像を読み込めませんでした';loading.classList.add('error');record.button.dataset.loaded='error';}
+}
+const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);const r=cards.find(c=>c.button===e.target);if(r)void draw(r);}}, {rootMargin:'400px'}):null;
+const preferred=['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','ナナシ','ヘルオル','ピエロ','アルゲノン','空絶のカクリ','タチバナ','アンジェ'];
+const ordered=[...preferred,...Object.keys(victoryComments).filter(n=>!preferred.includes(n))];
+for(const name of ordered){const spec=victoryArt[name];if(!spec)continue;
+ const button=node('button','card');button.type='button';button.dataset.name=name;button.dataset.kind=spec.kind||'existing';button.setAttribute('aria-label',name+'の勝利演出を表示');
+ const badge=node('span','type',labelType(spec.kind)),figure=node('span','figure'),canvas=node('canvas'),loading=node('span','loading','画像読込中…');
+ canvas.hidden=true;canvas.setAttribute('aria-hidden','true');figure.append(canvas,loading);
+ const label=node('strong','name',name),quote=node('span','quote',lineFor(name));button.append(badge,figure,label,quote);
+ if(variants[name]){const variantTag=node('span','variants');for(const [id,desc] of variants[name]){if(lineFor(name,id)===lineFor(name))continue;const t=node('span','variant',desc+'：'+lineFor(name,id));variantTag.append(t);}if(variantTag.children.length)button.append(variantTag);}
+ button.append(node('span','view-hint','タップで拡大'));button.onclick=()=>show(name,undefined,button);
+ grid.append(button);const record={name,spec,button,canvas,loading,loaded:false};cards.push(record);if(observer)observer.observe(button);else void draw(record);
+}
+function refresh(){const q=$('search').value.trim().normalize('NFKC').toLowerCase(),t=$('type').value;let n=0;for(const r of cards){const visible=r.name.normalize('NFKC').toLowerCase().includes(q)&&(t==='all'||(t==='new'?r.spec.kind==='new':r.spec.kind!=='new'));r.button.hidden=!visible;if(visible)n++;} $('count').textContent=n+' / '+cards.length;$('empty').hidden=n!==0;}
+$('search').addEventListener('input',refresh);$('type').addEventListener('change',refresh);refresh();
+</script>
+</body></html>
