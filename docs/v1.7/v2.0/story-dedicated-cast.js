@@ -158,7 +158,7 @@
   if(trackingFrame)frameImages.add(pack.image);return pack.image;
  }
  function hasCanonical(name){return name==='ピエロ'||Object.hasOwn(lecturerSlots,name)||childHildaNames.has(name)||Object.hasOwn(epilogueSlots,name)||Object.hasOwn(frames,name);}
- function prepare(name){if(name==='ピエロ')return [imageFor(pierrotCast)];if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack),imageFor(rainBareBodyPack),imageFor(rainBareProtectPack)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(['ジェシカ','メイジ'].includes(name)?[imageFor(greetingSheets[name])]:[])]:[];}
+ function prepare(name){if(name==='ピエロ')return [imageFor(pierrotCast)];if(Object.hasOwn(lecturerSlots,name))return [imageFor(lecturerPack)];if(name==='レイン'&&!showStudy)return [imageFor(rainBunBodyPack),imageFor(rainBareBodyPack),imageFor(rainBareProtectPack),imageFor(rainBunWeaponPack),imageFor(rainProtect)];if(childHildaNames.has(name))return [imageFor(childHilda)];if(Object.hasOwn(epilogueSlots,name))return [imageFor(epilogue)];const frame=frames[name];return frame?[imageFor(frame[0]),...(name==='メイジ'?[imageFor(greetingSheets[name])]:[]),...(name==='那由多'?[imageFor(nayutaUnadorned)]:[]),...(Object.hasOwn(faceRegions,name)&&frame[0]!==proportionBodies?[imageFor(neutralFaces)]:[])]:[];}
  // The greeting reuses approved directional sheets, not generic miniature art.
  const greetingSheets={ 'メイジ':{file:'../../v1.6.54/sprite-art/mage-field-idle-walk.webp',row:0},'ジェシカ':{file:'../../v1.6.54/sprite-art/active-chibi-jessica.webp',row:0} };
  function drawGreetingDirection(ctx,name,cx,feet,width,height,facing){
@@ -297,7 +297,13 @@
    ctx.save();if(action==='roza-retort'?facing==='W':facing==='E'){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    try{return draw(ctx,name,cx,feet,width,height,{time,chapter,action,age,reduced,neutralPreview,nayutaKanzashi});}finally{ctx.restore();}
   }
-  if(facing&&greetingSheets[name])return drawGreetingDirection(ctx,name,cx,feet,width,height,facing);
+  if(name==='ジェシカ'&&facing){
+    // The conversation uses the full-detail approved body even on directional greetings.
+    // Mirror the existing illustration instead of briefly switching to the tiny field avatar.
+    ctx.save();if(facing==='E'){ctx.translate(cx*2,0);ctx.scale(-1,1);}
+    try{return draw(ctx,name,cx,feet,width,height,{time,chapter,action,age,reduced,neutralPreview,nayutaKanzashi,angeSerious});}finally{ctx.restore();}
+   }
+   if(facing&&greetingSheets[name])return drawGreetingDirection(ctx,name,cx,feet,width,height,facing);
   if(drawEpilogue(ctx,name,cx,feet,width,height,time,reduced))return true;
   if(name==='パッツェ'){
    const im=imageFor(patzeCanon);
@@ -460,14 +466,14 @@
   try{
    if(left){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    let drawn;
-   if(sheetReady&&!left){
+   if(sheetReady){
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(im,256,128,128,128,cx-64*k,feet-112*k,128*k,128*k);
     drawn=true;
    }else drawn=draw(ctx,name,cx,feet,width,height,{reduced:true});
    if(!drawn||mage)return drawn;
    // Keep the edge aligned with the sheath. Only insertion depth changes.
-   const hipX=left?cx+5*k:cx+10*k,hipY=feet-(left?48:42)*k;
+   const hipX=cx+10*k,hipY=feet-42*k;
    ctx.translate(hipX,hipY);ctx.scale(k,k);ctx.rotate(-.97);
    ctx.lineJoin='round';ctx.lineCap='round';
    const stroke=(color,size,x1,y1,x2,y2)=>{

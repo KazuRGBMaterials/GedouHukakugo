@@ -4909,7 +4909,7 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=rpgrowth0101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=rpgrowth0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=polish0101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=polish0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6611,7 +6611,7 @@ function startWordlessOpening(){
   const finish=()=>{if(finished)return;finished=true;stopAltPlayback();if(mode==='opening-montage')next();};
   $('nav').append(compactSceneSkip(btn('SKIP',finish,true),'オープニングをスキップ'));
   altAudio=new Audio(altAsset('b007-opening-arranged').replace(/\.webp$/,'.m4a'));altAudio.volume=.48;altAudio.muted=!audible;if(audible)altAudio.play().catch(()=>{});
-  const cuts=[4700,4700,4700,4900];
+  const cuts=[4700,4700,4700,5900];
   function frame(){
    if(finished||mode!=='opening-montage')return;
    const picture=images[scene];picture.id='short-op-shot';picture.style.setProperty('--short-cut-time',cuts[scene]+'ms');
@@ -6637,7 +6637,7 @@ function startWordlessOpening(){
   clear('dialogue');const epoch=directionEpoch;
   const stillHere=()=>state===visit&&state.c===1&&state.i===0&&directionEpoch===epoch&&mode==='dialogue';
   const pictures=awakeningBridgeCards.map(([id,alt])=>{const picture=new Image();picture.alt=alt;picture.decoding='async';picture.src=altAsset(id);return picture;});
-  let card=0,serial=0;
+  let card=0,serial=0,lastCard=-1;
   const finish=()=>{if(!stillHere())return;clearTimeout(directionTimer);serial++;show();};
   panel('<div class="row"><label>01　覚醒</label><small id="awakening-bridge-count">1 / '+awakeningBridgeCards.length+'</small></div><div id="line"><div id="speaker-picture" hidden></div><h2 id="name" hidden></h2><article id="say"></article></div><div class="row" id="nav"></div>');
   $('say').textContent=awakeningBridgeCopy;$('say').style.whiteSpace='pre-wrap';
@@ -6645,8 +6645,12 @@ function startWordlessOpening(){
    if(!stillHere())return;
    clearTimeout(directionTimer);const token=++serial,valid=()=>stillHere()&&serial===token;
    const [id,alt,hold]=awakeningBridgeCards[card],picture=pictures[card];
+   // The first cut is the long sleep; the second jumps forward to the excavation.
+   // Show the passage of years with a silent visual beat, not another caption.
+   const timeJump=lastCard===0&&card===1;lastCard=card;
    const shot=document.createElement('div');shot.className='scene';shot.dataset.awakeningBridge=String(card+1);shot.style.background='#0b1019';
-   picture.style.objectFit='contain';shot.append(picture);stage.replaceChildren(shot);
+   const fade=timeJump&&!puppetMotion.matches&&typeof picture.animate==='function';
+   picture.style.objectFit='contain';picture.style.opacity=fade?'0':'';shot.append(picture);stage.replaceChildren(shot);
    const status=document.createElement('span');status.className='scene-asset-status';status.textContent='画像を読み込み中…';
    if(!picture.complete||!picture.naturalWidth)shot.append(status);
    $('awakening-bridge-count').textContent=(card+1)+' / '+awakeningBridgeCards.length;
@@ -6661,7 +6665,10 @@ function startWordlessOpening(){
     if(document.hidden){directionTimer=setTimeout(schedule,350);return;}
     directionTimer=setTimeout(()=>{if(!valid())return;if(document.hidden)schedule();else step(1);},hold);
    };
-   waitStoryImage(picture).then(()=>{if(!valid())return;status.remove();schedule();}).catch(()=>{if(!valid())return;status.remove();schedule();});
+   waitStoryImage(picture).then(()=>{if(!valid())return;status.remove();
+    picture.style.opacity='';if(fade)picture.animate([{opacity:0,offset:0},{opacity:0,offset:.42},{opacity:1,offset:1}],{duration:760,easing:'ease-out'});
+    schedule();
+   }).catch(()=>{if(!valid())return;status.remove();picture.style.opacity='';schedule();});
   };
   paint();
  }

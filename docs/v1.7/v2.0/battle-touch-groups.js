@@ -126,6 +126,18 @@ function slotBlocked(b){return b?.dataset?.reservationBlock==="true";}
 function unavailable(b){return !b||b.hidden||b.disabled||slotBlocked(b);}
 function available(routes,kind){const b=routes?.[kind];return unavailable(b)?null:b;}
 function canOpen(b){return !!b&&!b.hidden&&(!b.disabled||slotBlocked(b));}
+// Keep the keyboard banner state-based; show only controls useful now.
+function keyboardGuideText({board=null,group=null,categoryOpen=false,categories=[],move=false,target=false,pause=false,list=false}={}){
+ if(board)return [board==="target"?"対象選択":"移動／着地選択","矢印で移動","X 決定","Z／Esc 取消"].join("　");
+ if(group)return [group+"：矢印を離すと予約／ASZXで予約","Esc 取消"].join("　");
+ if(categoryOpen)return ["ASZXで系統選択","Esc 取消"].join("　");
+ const parts=[...categories];if(categories.length)parts.push("→ 矢印で技");
+ if(list)parts.push("Tab／Enter で技");
+ if(move)parts.push("M 移動");
+ if(target)parts.push("T 対象");
+ if(pause)parts.push("P ポーズ／再開");
+ return parts.join("　");
+}
 const ICONS={
  two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
  analyzer:'M3 3h18v18H3zM6 15l4-5 3 3 5-6M15 7h3v3',
@@ -159,7 +171,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  const toggle=doc.createElement('button');toggle.type='button';toggle.className='battle-gesture-toggle';toggle.hidden=true;
  toggle.setAttribute('aria-label','戦闘コマンドのフリック表示切替');
  header.append(toggle);
- const keyboardHelp=doc.createElement("small");keyboardHelp.className="battle-keyboard-help";keyboardHelp.textContent="A 攻撃　X 守備　S 機動　Z 磁力　→ 矢印で技　M 移動　T 対象　X 決定 / Z 取消";header.append(keyboardHelp);
+ const keyboardHelp=doc.createElement("small");keyboardHelp.className="battle-keyboard-help";header.append(keyboardHelp);
  const groups=[];let scheduled=0;
  const main=doc.getElementById('battle-main'),viewport=doc.getElementById('grid-viewport');
  function positionFloat(){if(!main||!viewport||main.dataset.floatingCommands!=='true')return;const r=viewport.getBoundingClientRect(),m=main.getBoundingClientRect(),lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;const lessonTop=lesson&&!lesson.hidden&&lesson.getClientRects().length?lesson.getBoundingClientRect().top-m.top-4:Infinity;if(r.height>0){const belt=doc.querySelector('.battle-compact-belt:not([hidden])'),beltRect=belt?.getBoundingClientRect(),hasWheel=!!commands.querySelector('.battle-gesture-group:not([hidden])');const beltLimit=hasWheel&&beltRect?.height>0?beltRect.top-m.top-55:Infinity;const top=Math.max(48,Math.round(Math.min(r.bottom-m.top-4,m.height-64,lessonTop,beltLimit)))+'px';if(commands.style.getPropertyValue('--floating-bottom')!==top)commands.style.setProperty('--floating-bottom',top);}}
@@ -209,6 +221,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   card.addEventListener('pointerup',e=>{
    const g=group.gesture;if(!g||g.id!==e.pointerId)return;
    const kind=gestureKind(group.def,e.clientX-g.x,e.clientY-g.y,routesFor(group.def,buttons));cancel();e.preventDefault();
+   if(e.pointerType==="mouse"&&!kind&&Math.max(Math.abs(e.clientX-g.x),Math.abs(e.clientY-g.y))<12){openKeyboardGroup(group);return;}
    activate(group,kind,g.actor);
   });
   card.addEventListener('pointercancel',cancel);
@@ -239,7 +252,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const {dialog,bounds}=wheelBounds();
   const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent='① 系統を選ぶ\n指は離さない';wheel.append(center);
   for(const [k,g] of Object.entries(categories())){const cell=doc.createElement('div');cell.className='gesture-wheel-option';cell.dataset.direction=k;cell.dataset.unavailable=String(!Object.values(routesFor(g.def,buttons)).some(canOpen));
-   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(PHYSICAL_KEY_LABEL[k]?' '+PHYSICAL_KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.def.label;cell.append(row,label);wheel.append(cell);}
+   const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(PHYSICAL_KEY_LABEL[k]?' '+PHYSICAL_KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,g.def.down));const label=doc.createElement('span');label.className='gesture-wheel-name';label.textContent=g.cap.textContent;cell.append(row,label);wheel.append(cell);}
   (dialog||doc.body).append(wheel);placeWheel(wheel,x,y,Object.keys(categories()),bounds,keyOrigin(two));return wheel;
  }
  two.addEventListener('pointerdown',e=>{
@@ -264,7 +277,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const s=session;if(!s||s.id!==e.pointerId)return;
   const k=s.group&&gestureKind(s.group.def,e.clientX-s.x,e.clientY-s.y,routesFor(s.group.def,buttons)),b=s.group&&available(routesFor(s.group.def,buttons),k);
   const valid=b&&currentMode()==='two'&&!two.hidden&&!two.disabled&&two.isConnected&&two.getClientRects().length&&s.actor===commands.getAttribute('aria-label');
-  const blocked=s.group&&s.actor===commands.getAttribute("aria-label")&&slotBlocked(routesFor(s.group.def,buttons)?.[k]);closeTwo();e.preventDefault();if(valid)b.click();else if(blocked)onBlocked();
+  const blocked=s.group&&s.actor===commands.getAttribute("aria-label")&&slotBlocked(routesFor(s.group.def,buttons)?.[k]);const mouseClick=e.pointerType==="mouse"&&!s.group&&Math.max(Math.abs(e.clientX-s.x),Math.abs(e.clientY-s.y))<12;closeTwo();e.preventDefault();if(valid)b.click();else if(blocked)onBlocked();else if(mouseClick)openKeyboardCategories();
  });
  two.addEventListener('pointercancel',closeTwo);two.addEventListener('lostpointercapture',closeTwo);win.addEventListener('gedou-viewport-reset',closeTwo);
  two.addEventListener('click',e=>{e.preventDefault();if(Date.now()<ignoreTwoUntil)return;if(e.detail===0)openKeyboardCategories();});
@@ -305,19 +318,52 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   clearBriefChart();group.wheel?.remove();const live=routesFor(group.def,buttons);if(!live)return;
   const wheel=doc.createElement('div');wheel.className='battle-gesture-wheel';wheel.setAttribute('aria-hidden','true');
   const {dialog,bounds}=wheelBounds();
-  const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=group.def.label+'\n動かさず離すと取消';wheel.append(center);
+  const center=doc.createElement('div');center.className='gesture-wheel-center';center.textContent=(groups.find(g=>g.def.key===group.def.key)?.cap.textContent||group.def.label)+'\n動かさず離すと取消';wheel.append(center);
   for(const k of DIRECTIONS){const b=live[k];if(!b)continue;const line=doc.createElement('div');line.className='gesture-wheel-option '+(['yellow','blue','red'].find(c=>b.classList.contains(c))||'');line.dataset.direction=k;line.dataset.commandId=live.ids[k];line.dataset.unavailable=String(unavailable(b));if(slotBlocked(b))line.dataset.reservationBlock="true";
    const row=doc.createElement('span');row.className='gesture-wheel-icon';const arrow=doc.createElement('b');arrow.textContent=GLYPH[k]+(PHYSICAL_KEY_LABEL[k]?' '+PHYSICAL_KEY_LABEL[k]:'');row.append(arrow,makeIcon(doc,live.ids[k]));
    const name=doc.createElement('span');name.className='gesture-wheel-name';name.textContent=displayName(b);
-   line.append(row,name);wheel.append(line);
+   line.append(row,name);
+   const cost=b.querySelector(".command-cost-compact")?.textContent||"";
+   const simple=cost.match(/★\d+/)?.[0]||"",st=cost.match(/SC(\d+(?:\.\d+)?)/)?.[1]||"";
+   if(simple&&st){const meta=doc.createElement("small");meta.className="gesture-wheel-meta";meta.textContent=simple+" / ST−"+st;line.append(meta);}
+   wheel.append(line);
   }
   const parent=dialog||doc.body;parent.append(wheel);placeWheel(wheel,x,y,Object.keys(live),bounds,group.card?keyOrigin(group.card):null);group.wheel=wheel;if(group.def.key==='attack')showColorChart(wheel);
  }
  // Keyboard uses the same Nintendo-style face-button directions:
  // X above, A right, B below, Y left. No input bypasses the original buttons.
  let keyboardSession=null,boardSession=null;
- function closeBoard(){if(!boardSession)return;boardSession.cell?.removeAttribute("data-keyboard-cursor");boardSession=null;delete main.dataset.keyboardBoard;keyboardHelp.removeAttribute("data-keyboard-active");}
- function closeKeyboard(){if(keyboardSession){if(keyboardSession.held)clearPreview();keyboardSession.wheel?.remove();keyboardSession=null;}}
+ function syncKeyboardHelp(){
+  const availableGroups=categories();
+  const cats=activeMode()?["left","right","up","down"].filter(k=>availableGroups[k]&&Object.values(routesFor(availableGroups[k].def,buttons)||{}).some(canOpen)).map(k=>({left:"A",right:"X",up:"S",down:"Z"})[k]+" "+availableGroups[k].cap.textContent):[];
+  const run=doc.getElementById("start"),pause=!!run&&!run.hidden&&!run.disabled&&/ポーズ|再開/.test(run.textContent);
+  const text=keyboardGuideText({board:boardSession?.kind,group:keyboardSession?.group?groups.find(g=>g.def.key===keyboardSession.group.def.key)?.cap.textContent:null,categoryOpen:!!keyboardSession&&!keyboardSession.group,categories:cats,move:choices("move").length>0,target:choices("target").length>0,pause,list:!activeMode()&&[...buttons.values()].some(canOpen)});
+  if(keyboardHelp.textContent!==text)keyboardHelp.textContent=text;
+  keyboardHelp.hidden=!text;
+  if(boardSession||keyboardSession)keyboardHelp.dataset.keyboardActive=boardSession?.kind||"skill";else delete keyboardHelp.dataset.keyboardActive;
+ }
+ function closeBoard(){if(!boardSession)return;boardSession.cell?.removeAttribute("data-keyboard-cursor");boardSession=null;delete main.dataset.keyboardBoard;syncKeyboardHelp();}
+ function closeKeyboard(){if(keyboardSession){if(keyboardSession.held||keyboardSession.hover)clearPreview();keyboardSession.wheel?.remove();keyboardSession=null;syncKeyboardHelp();}}
+ function pointerPick(wheel){
+  wheel.dataset.pointerPick="true";
+  wheel.addEventListener("pointerover",e=>{
+   if(e.pointerType!=="mouse"||keyboardSession?.wheel!==wheel||!keyboardSession.group)return;
+   const card=e.target.closest(".gesture-wheel-option");if(!card||card.contains(e.relatedTarget))return;
+   keyboardSession.hover=true;wheel.dataset.gesturePreview=card.dataset.direction;previewChoice(keyboardSession.group.def,card.dataset.direction,keyboardSession.actor);
+  });
+  wheel.addEventListener("pointerout",e=>{
+   if(e.pointerType!=="mouse"||keyboardSession?.wheel!==wheel||!keyboardSession.hover)return;
+   const card=e.target.closest(".gesture-wheel-option");if(!card||card.contains(e.relatedTarget))return;
+   keyboardSession.hover=false;delete wheel.dataset.gesturePreview;clearPreview();
+  });
+  wheel.addEventListener("click",e=>{
+   const card=e.target.closest(".gesture-wheel-option");if(!card||keyboardSession?.wheel!==wheel)return;
+   if(keyboardSession.actor!==commands.getAttribute("aria-label")){closeKeyboard();return;}
+   const key=card.dataset.direction;e.preventDefault();e.stopPropagation();
+   if(keyboardSession.group){const live=routesFor(keyboardSession.group.def,buttons),b=available(live,key);if(!b){if(slotBlocked(live?.[key]))onBlocked();return;}closeKeyboard();b.click();}
+   else{const g=categories()[key];if(g)openKeyboardGroup(g);}
+  });
+ }
  function gridPoint(cell){const label=cell?.querySelector(".grid-cell-coord")?.textContent||"";const m=label.match(/^([A-Z]+)(\d+)$/);if(!m)return null;return {x:[...m[1]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1,y:Number(m[2])-1};}
  function choices(kind){const board=doc.getElementById("grid-board");if(!board)return [];const selector=kind==="target"?".grid-targetable":board.querySelector(".grid-landing-option:not(:disabled)")?".grid-landing-option":'[data-move-ready="true"]';return [...board.querySelectorAll("button"+selector)].filter(b=>!b.disabled&&!b.hidden&&gridPoint(b));}
  function showBoardCell(cell){
@@ -328,7 +374,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const candidates=choices(kind);if(!candidates.length)return false;closeKeyboard();closeBoard();const board=doc.getElementById("grid-board");
   const origin=kind==="target"?board.querySelector(".grid-aimed")||board.querySelector(".grid-controlled"):board.querySelector('.grid-booked[aria-label*="移動予定"]')||board.querySelector(".grid-controlled");
   boardSession={kind,actor:commands.getAttribute("aria-label"),cell:null,origin:gridPoint(origin)||gridPoint(candidates[0])};main.dataset.keyboardBoard=kind;keyboardHelp.dataset.keyboardActive=kind;
-  showBoardCell(kind==="target"&&candidates.includes(origin)?origin:origin||candidates[0]);return true;
+  showBoardCell(kind==="target"&&candidates.includes(origin)?origin:origin||candidates[0]);syncKeyboardHelp();return true;
  }
  function stepBoard(direction){
   const candidates=choices(boardSession.kind);if(!candidates.length){closeBoard();return;}
@@ -337,19 +383,19 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(ranked.length)showBoardCell(ranked[0].c);
  }
  function finishBoard(){const c=boardSession?.cell,ok=boardSession&&choices(boardSession.kind).includes(c);closeBoard();if(ok)c.click();}
- doc.addEventListener("pointerdown",()=>{closeBoard();closeKeyboard();},true);
+ doc.addEventListener("pointerdown",e=>{if(e.target?.closest?.('.battle-gesture-wheel[data-pointer-pick="true"]>.gesture-wheel-option'))return;closeBoard();closeKeyboard();},true);
  function keyOrigin(card){const r=card?.getBoundingClientRect();return r&&r.width>0?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:win.innerWidth/2,y:win.innerHeight*.57};}
  function openKeyboardGroup(g){
   if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(canOpen))return false;
   closeKeyboard();const pos=keyOrigin(g.card),group={def:g.def,wheel:null};
   showWheel(group,pos.x,pos.y);if(!group.wheel)return false;
-  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.def.label+'\n矢印 / ASZXで選択・Escで取消';
-  keyboardSession={group,wheel:group.wheel,actor:commands.getAttribute('aria-label')};return true;
+  const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.cap.textContent+'\nクリック／矢印／ASZX\nEsc 取消';
+  keyboardSession={group,wheel:group.wheel,actor:commands.getAttribute('aria-label')};pointerPick(group.wheel);syncKeyboardHelp();return true;
  }
  function openKeyboardCategories(){
   if(!activeMode()||!Object.keys(categories()).length)return false;
-  closeKeyboard();const pos=keyOrigin(two),wheel=categoryWheel(pos.x,pos.y),c=wheel.querySelector('.gesture-wheel-center');if(c)c.textContent='系統を選ぶ\nASZX';
-  keyboardSession={group:null,wheel,actor:commands.getAttribute('aria-label')};return true;
+  closeKeyboard();const pos=keyOrigin(two),wheel=categoryWheel(pos.x,pos.y),c=wheel.querySelector('.gesture-wheel-center');if(c)c.textContent='系統を選ぶ\nクリック／ASZX';
+  keyboardSession={group:null,wheel,actor:commands.getAttribute('aria-label')};pointerPick(wheel);syncKeyboardHelp();return true;
  }
  doc.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
@@ -364,6 +410,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   if(boardSession){if(arrow){stepBoard(arrow);e.preventDefault();return;}if(e.code==='Enter'||e.code==='KeyX'){finishBoard();e.preventDefault();return;}if(e.code==='KeyZ'){closeBoard();e.preventDefault();return;}if(KEY_DIRECTION[e.code])closeBoard();else return;}
   const direction=KEY_DIRECTION[e.code]||(keyboardSession?arrow:null);if(!direction||!activeMode())return;
   if(keyboardSession?.actor!==undefined&&keyboardSession.actor!==commands.getAttribute('aria-label'))closeKeyboard();
+  if(keyboardSession?.hover){keyboardSession.hover=false;clearPreview();}
   if(keyboardSession?.group){
    const b=available(routesFor(keyboardSession.group.def,buttons),direction);
    if(!b){if(slotBlocked(routesFor(keyboardSession.group.def,buttons)?.[direction]))onBlocked();e.preventDefault();return;}
@@ -413,7 +460,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
      const name=doc.createElement('span');name.className='gesture-name';name.textContent=shortName(item.name,item.id);
      line.append(row,name);g.body.append(line);
     }
-    g.card.setAttribute('aria-label',g.def.label+'：'+state.map(v=>WORD[v.k]+' '+v.detail+(v.disabled?' 使用不可':'')).join('、'));
+    g.card.setAttribute('aria-label',g.cap.textContent+'：'+state.map(v=>WORD[v.k]+' '+v.detail+(v.disabled?' 使用不可':'')).join('、'));
     g.card.title='キーボード：'+(Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)?PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===g.def.key)]:'')+'で系統を開く\n'+state.map(v=>WORD[v.k]+(PHYSICAL_KEY_LABEL[v.k]?' / '+PHYSICAL_KEY_LABEL[v.k]:'')+'：'+v.name+' '+v.cost+(v.disabled?'（使用不可）':'')).join('\n');
    }
   }
@@ -431,11 +478,13 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   toggle.textContent=mode==='two'?'操作：二段フリック → 一段へ':mode==='group'?'操作：一段フリック → 一覧へ':'操作：通常一覧 → 二段へ';
   toggle.title='二段フリック／一段フリック／通常一覧を切り替え';
   toggle.setAttribute('aria-pressed',String(enabled));
+  syncKeyboardHelp();
  }
  toggle.addEventListener('click',()=>{preference=currentMode()==='two'?'group':currentMode()==='group'?'list':'two';try{win.localStorage.setItem(KEY,preference)}catch{}sync();});
  media.addEventListener?.('change',requestSync);
  const observer=new win.MutationObserver(requestSync);
  if(main)observer.observe(main,{attributes:true,attributeFilter:['class']});observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
+ const start=doc.getElementById("start");if(start)observer.observe(start,{attributes:true,attributeFilter:["hidden","disabled"],childList:true,characterData:true,subtree:true});
  for(const b of buttons.values())observer.observe(b,{attributes:true,attributeFilter:['hidden','disabled','aria-label','class','title','data-reservation-block'],subtree:true,childList:true,characterData:true});
  sync();
  const api={sync,toggle,groups,buttons,tutorial,header,commands};installed.set(doc,api);return api;
@@ -477,5 +526,5 @@ function organizeSecondaryControls(doc){
  observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
  sheet.prepend(section);main.dataset.touchSecondaryReady='true';sync();
 }
-return Object.freeze({DEFINITIONS,classify,gestureKind,routesFor,available,spreadLayout,install,organizeSecondaryControls});
+return Object.freeze({DEFINITIONS,classify,gestureKind,routesFor,available,spreadLayout,keyboardGuideText,install,organizeSecondaryControls});
 });

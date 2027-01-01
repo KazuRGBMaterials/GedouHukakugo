@@ -748,3 +748,12 @@ body.battle-compact #battle-main #grid-units>.grid-unit.grid-unit-down>.grid-uni
 @media(max-height:530px) and (pointer:coarse){
  #battle-main #grid-units>.grid-unit.grid-unit-down[data-dummy-art]>.grid-unit-sprite.is-layered{--down-legacy-scale:.78;scale:none!important;bottom:auto!important}
 }
+
+/* Contextual keyboard/mouse assist; touch-flick drawing remains unchanged. */
+.battle-gesture-wheel[data-pointer-pick="true"]>.gesture-wheel-option {pointer-events:auto;cursor:pointer;}
+.battle-gesture-wheel[data-pointer-pick="true"]>.gesture-wheel-option[data-unavailable="true"]{cursor:not-allowed;}
+.battle-gesture-wheel[data-pointer-pick="true"]>.gesture-wheel-option:not([data-unavailable="true"]):hover{outline:2px solid #fff0b7;outline-offset:-2px;background:#28475bc4;}
+.gesture-wheel-meta{font:600 9px/1.1 system-ui;color:#f6e4a7;white-space:nowrap;text-shadow:0 1px 2px #000;}
+.battle-gesture-wheel[data-spread="true"]>.gesture-wheel-option[data-compact-card="true"] .gesture-wheel-meta{display:none}
+@media(max-height:430px),(pointer:coarse){.gesture-wheel-meta{display:none}}
+#battle-main .battle-keyboard-help[hidden]{display:none!important;}
