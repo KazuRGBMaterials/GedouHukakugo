@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-e57c7b79-cast-exam0101",
+  "id": "v21-bacb5a0e-cast-exam2-0101",
   "timelineRev": 90,
-  "source": "e57c7b790a6d06e09ad401af0ad7b1c52a09c733",
+  "source": "bacb5a0e8e352eb68c5027ae1ab2acf56a8d5122",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4966,8 +4966,8 @@
     },
     {
       "path": "v1.7/v2.1/field-battle-port.js",
-      "sha": "42530c5c4d5e2fdb0bda0d19f273d92353d881d4",
-      "size": 12118
+      "sha": "fe9e3f9b6d09779d719e4aec357e5ced7ebd3586",
+      "size": 12120
     },
     {
       "path": "v1.7/v2.1/field-bounties.js",
@@ -5036,8 +5036,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "76eb91e675eaa7ff613135738aca524087976261",
-      "size": 373171
+      "sha": "1c78e6cce560c8a00fcd68f0ae11911dba0613a2",
+      "size": 373217
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -5266,8 +5266,8 @@
     },
     {
       "path": "v1.7/v2.1/lore-compendium.html",
-      "sha": "406cd597d7d2af5438ef637d861c6ece74637b6a",
-      "size": 7133
+      "sha": "2f7a448d55e60917dd537b73f454ff3bc6019912",
+      "size": 7139
     },
     {
       "path": "v1.7/v2.1/lore-compendium.js",
@@ -5396,13 +5396,13 @@
     },
     {
       "path": "v1.7/v2.1/practice.html",
-      "sha": "8a0192ba57567a143c67679ecf45282b1fa64ffc",
-      "size": 5480
+      "sha": "30fe81e41a56177f51e58973c3d9e599939e7b13",
+      "size": 5482
     },
     {
       "path": "v1.7/v2.1/practice.js",
-      "sha": "dd38ffe295e151d4ea29f1752d1abc0d5f522086",
-      "size": 12066
+      "sha": "0bd04472f6ee330fdb2860d3de768bc94b0047f4",
+      "size": 12068
     },
     {
       "path": "v1.7/v2.1/rain-bun-field.js",
@@ -6981,13 +6981,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "2136db3f7a6d1b14dd2787dd0fe80f16e4324971",
-      "size": 757162
+      "sha": "e18db23bbbe8ae885694421be4457c029fa9d285",
+      "size": 757170
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "fc07922d5ff3edf6aa45b1084f23670e414bb617",
-      "size": 812081
+      "sha": "ea4ff04b2fc69f6b2203e3ebc5954366c86cfd3c",
+      "size": 812099
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -6996,18 +6996,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "59f56f3409fe052016fff91fb59f0a0dcb852ed1",
-      "size": 18196
+      "sha": "4bf8eb0fb2236a27317a7f7d139b7aee0ff54c47",
+      "size": 18224
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "2777ec49e18d609aca582a7a344ed0f7590b561d",
-      "size": 29895
+      "sha": "eb68d632f5ceb6e8a4b22762c473b49e59c17942",
+      "size": 29909
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "6c01850c9b581f5927fd45ea6885c98a9dc43081",
-      "size": 48213
+      "sha": "d515990291f133626e13fee3fbea407f450412c2",
+      "size": 48217
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
@@ -7036,8 +7036,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "280015fcc9959c74fceaa5c5816710f56164f19e",
-      "size": 69261
+      "sha": "8427dd774b9699842d4aa236dc85054b11a2ee0f",
+      "size": 69279
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
