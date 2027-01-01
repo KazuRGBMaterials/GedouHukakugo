@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=battlefix0101')+'&fieldRev=battlefix0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=battlefix0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=lostsix0101')+'&fieldRev=lostsix0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=lostsix0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6591,7 +6591,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=battlefix0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=lostsix0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -7500,6 +7500,18 @@ function show(){
  const anonymous=a==='メイジ'&&!name.textContent;name.toggleAttribute('data-anonymous',anonymous);name.hidden=anonymous;
  if(state.c===0)say.dataset.prologueCopy='';
  say.textContent=state.c===0?prologueCopy(b||''):b||'';
+ // The Six Exemplars of Lost History: presentation-only names; original event keys, save indices and scripted combat cues stay intact.
+ if(state.c===13){
+  const introductions={
+   '幹部｜気でも触れたか？こちらは6人だぞ':'逸史六傑、鉄陣のギルバートだ。\n気でも触れたか？こちらは6人だぞ',
+   '後継機｜俺は貴様の後継機……いわば上位互換というものだ':'凌駕のピークス。\n俺は貴様の後継機……いわば上位互換というものだ',
+   '武人｜お前の相手はこの私だ':'不動のグスタフ。\nお前の相手はこの私だ',
+   '幹部｜殲滅スル……':'殲滅ノ六式。\n殲滅スル……',
+   '幹部｜スクラップにしてやるよ！':'暴砕のヴェノムだ！\nスクラップにしてやるよ！',
+   '狭間｜最後の一人が無言で武器を展開した。':'終刃の九龍（クーロン）。\n最後の一人が無言で武器を展開した。'
+  };
+  if(Object.prototype.hasOwnProperty.call(introductions,l)){say.textContent=introductions[l];say.style.whiteSpace='pre-wrap';}
+ }
  // The dream preface is presentation-only: retain the original event key used by timeline remapping.
  if(state.c===12&&l.startsWith('狭間｜明かりがひとつ、開いた戸口から漏れている。')){say.textContent='夢を見た。かつてあった、あの日の夢。\n'+(b||'');say.style.whiteSpace='pre-wrap';}
  if(state.c===13&&l===kowloonLastStrikeLine)say.textContent='九龍は、メイジと刺し違える覚悟で最後の一撃を放った。';
