@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=fieldfix0101')+'&fieldRev=fieldfix0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=fieldfix0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=ward0101')+'&fieldRev=ward0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=ward0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5171,6 +5171,29 @@ function rozaWhiteHairActive(){
  const at=data[11]?.events?.findIndex(row=>row.startsWith('+命を燃やす一撃｜'))??-1;
  return state.c===11&&at>=0&&state.i>at;
 }
+// Treatment is confined to the day immediately after the surface battle.
+function postwarTreatmentStage(){
+ if(!rainRoute||mode!=='dialogue'||state?.c!==11)return '';
+ const rows=data[11]?.events||[],start=rows.indexOf('時系列｜翌日　／　地上'),split=rows.indexOf('那由多｜ロザ、レインの具合はどうなの。'),end=rows.indexOf('那由多｜……バカなんだから……でも、安心した。');
+ return start>=0&&split>start&&end>=split&&state.i>=start&&state.i<=end?(state.i<split?'ward':'visitors'):'';
+}
+function postwarCloth(g,x,y,w,h,angle=0){
+ g.save();g.translate(x,y);g.rotate(angle);
+ g.fillStyle='#686d78';g.beginPath();g.roundRect(-w/2-.65,-h/2-.65,w+1.3,h+1.3,1.3);g.fill();
+ const grad=g.createLinearGradient(0,-h/2,0,h/2);grad.addColorStop(0,'#f0eee2');grad.addColorStop(.62,'#d6d8ce');grad.addColorStop(1,'#a4adb0');
+ g.fillStyle=grad;g.beginPath();g.roundRect(-w/2,-h/2,w,h,1.1);g.fill();
+ g.save();g.beginPath();g.roundRect(-w/2,-h/2,w,h,1.1);g.clip();g.strokeStyle='#aeb8b8';g.lineWidth=.55;
+ for(let d=-w/2;d<w/2+h;d+=4){g.beginPath();g.moveTo(d,-h/2);g.lineTo(d-h*.53,h/2);g.stroke();}
+ g.restore();g.strokeStyle='#f9f6e8';g.lineWidth=.55;g.beginPath();g.moveTo(-w/2+1,-h/2+1);g.lineTo(w/2-1,-h/2+1);g.stroke();g.restore();
+}
+function postwarRozaBandage(cx,feet,k,sy,cheer=false){
+ if(!postwarTreatmentStage())return;
+ ctx.save();ctx.translate(cx-96*k,feet-209*sy);ctx.scale(k,sy);
+ // Wrap a wrist and the open collar; the pose supplies its own exact transform.
+ postwarCloth(ctx,cheer?120:122,cheer?143:139,10,9,.20);
+ postwarCloth(ctx,cheer?95:91,cheer?87:88,13,6,-.12);
+ ctx.restore();
+}
 const ROZA_CHEER_ROW='ロザ｜この通り元気いっぱいだぜ！',ROZA_CHEER_MS=1080;
 let rozaCheerFrames=null,rozaCheerEpoch=-1,rozaCheerStart=0,rozaCheerPainEpoch=-1;
 function activeRozaCheer(){return rainRoute&&mode==='dialogue'&&state?.c===11&&data[11]?.events[state.i]===ROZA_CHEER_ROW;}
@@ -5201,6 +5224,18 @@ function whiteRozaCheerFrames(){
   rozaCheerFrames={pose,pain};return rozaCheerFrames;
  }catch{return null}
 }
+function drawRozaPainAccent(cx,feet,k,sy){
+ // Three angular manga attention marks above and in front of the face. Drawn inside
+ // the same sprite transform, never on the pupils or the hair silhouette.
+ ctx.save();ctx.translate(cx-96*k,feet-209*sy);ctx.scale(k,sy);
+ const marks=[[[135,39],[141,29],[144,38],[151,24]],[[143,54],[153,48],[153,55],[164,48]],[[141,68],[150,70],[149,64],[161,71]]];
+ ctx.lineJoin='miter';ctx.lineCap='round';
+ for(const [color,width] of [['#332530',2.8],['#ffe2ac',1.6]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width;
+  for(const points of marks){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
+ }
+ ctx.restore();
+}
 function drawWhiteRoza(n,cx,feet,width,height,t=performance.now()){
  if(n!=='ロザ'||!rozaWhiteHairActive())return false;
  trackStoryImage(rozaWhiteBody);
@@ -5212,10 +5247,12 @@ function drawWhiteRoza(n,cx,feet,width,height,t=performance.now()){
    const flinch=phase>=2,angle=flinch?(phase===2?-.13:-.085):0;
    const lift=phase===1&&!puppetMotion.matches?Math.sin(Math.min(1,(age-140)/220)*Math.PI)*5*k:0;
    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(cx,feet-lift);ctx.scale(-1,1);ctx.rotate(angle);ctx.translate(-cx,-feet);
-   ctx.drawImage(phase===2?frames.pain:frames.pose,0,0,192,220,cx-96*k,feet-209*sy,192*k,220*sy);ctx.restore();return true;
+   ctx.drawImage(phase===2?frames.pain:frames.pose,0,0,192,220,cx-96*k,feet-209*sy,192*k,220*sy);postwarRozaBandage(cx,feet,k,sy,true);
+   if(phase===2&&!puppetMotion.matches)drawRozaPainAccent(cx,feet,k,sy);
+   ctx.restore();return true;
   }
  }
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaWhiteBody,384,0,192,220,cx-96*k,feet-209*sy,192*k,220*sy);ctx.restore();return true;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaWhiteBody,384,0,192,220,cx-96*k,feet-209*sy,192*k,220*sy);postwarRozaBandage(cx,feet,k,sy);ctx.restore();return true;
 }
 const dialogueHeight=n=>n==='那由多'?.8:n==='メイジ'?1.06:1;
 const dialogueWidth=n=>n==='メイジ'?.89:dialogueHeight(n);
@@ -5255,6 +5292,13 @@ function faceTimeline(ch,i,text){
 let illustrationGeneration=0,lastDialogueChapter=null;
 function faceOf(who){
  const box=$('speaker-picture');
+ // Keep the bed-side portrait consistent with the dressing in the scene.
+ if(!document.getElementById('postwar-portrait-dressing')){
+  const css=document.createElement('style');css.id='postwar-portrait-dressing';
+  css.textContent='#speaker-picture[data-postwar-eye="yes"]::after{content:"";position:absolute;z-index:2;pointer-events:none;left:29%;top:54%;width:53%;height:12%;border:1px solid #8c939b;border-radius:9% 5% 8% 8%;transform:rotate(-4deg);background:repeating-linear-gradient(111deg,#f1efe5 0%,#f1efe5 11%,#c4c9c4 12%,#e5e6da 13%,#e5e6da 24%);box-shadow:0 1px 2px #20304066,inset 0 -2px 3px #9fa9ad66}';
+  document.head.append(css);
+ }
+ if(postwarTreatmentStage()==='ward'&&who==='レイン')box.dataset.postwarEye='yes';else delete box.dataset.postwarEye;
  let view=portraitRenders.get(box);
  if(!view){view={request:null,shown:null};portraitRenders.set(box,view);}
  const streetFace=state.c===7&&who==='男A'&&line==='見ろよ、妖狐だぜ'?window.GedouPortraitStudio?.spec('festival-man-a-sneer','男A'):state.c===7&&who==='男B'&&line==='人間ヅラすんなよ'?window.GedouPortraitStudio?.spec('festival-man-b-contempt','男B'):state.c===7&&who==='子ども'&&['何あの子、耳がわんちゃんだよ','かわいー！'].includes(line)?window.GedouPortraitStudio?.spec('festival-girl-delighted','子ども'):state.c===7&&who==='母親'&&line==='シッ……'?window.GedouPortraitStudio?.spec('festival-mother-worried','母親'):null;
@@ -5346,7 +5390,7 @@ function portraitContrastScene(ch,i){
 }
 function illustration(){
  const generation=++illustrationGeneration;delete art.dataset.picturePending;delete art.dataset.pictureError;delete art.dataset.memoryCanvas;
- if(epilogueHistoryBeat()||patzeEndBeat(state.c,state.i)){stage.replaceChildren();return;}
+ if(postwarTreatmentStage()||epilogueHistoryBeat()||patzeEndBeat(state.c,state.i)){stage.replaceChildren();return;}
  if(speaker==="メイジ"&&line==="ロザ、お前は守りの要となる。頼んだぞ。"){stage.replaceChildren();return;}
  const d=resolvedMedia('picture');
  const manual=d.picture!=='auto';
@@ -6341,8 +6385,65 @@ function paintEpilogueHistory(t){
  return true;
 }
 
+function paintPostwarCare(t){
+ const beat=postwarTreatmentStage();if(!beat)return false;
+ const dedicated=window.GedouDedicatedDialogueCast;
+ if(!dedicated)return false;
+ const reduced=puppetMotion.matches;
+ const room=ctx.createLinearGradient(0,0,0,204);room.addColorStop(0,'#283b49');room.addColorStop(.63,'#4d5f68');room.addColorStop(.64,'#76818a');room.addColorStop(1,'#303b44');
+ ctx.save();ctx.fillStyle=room;ctx.fillRect(0,0,400,204);
+ ctx.fillStyle='#1e2e38';ctx.fillRect(9,11,111,87);ctx.fillStyle='#78909c';ctx.fillRect(12,14,105,81);
+ const windowLight=ctx.createLinearGradient(0,14,0,94);windowLight.addColorStop(0,'#b4c3cc');windowLight.addColorStop(.7,'#e9d7b4');windowLight.addColorStop(1,'#899ca5');ctx.fillStyle=windowLight;ctx.fillRect(15,17,99,75);
+ ctx.fillStyle='#596d79';ctx.fillRect(64,17,3,75);ctx.fillRect(15,54,99,3);
+ ctx.fillStyle='#313f4a';ctx.fillRect(312,18,74,99);ctx.fillStyle='#54626c';ctx.fillRect(315,21,68,94);
+ for(let i=1;i<4;i++){ctx.fillStyle='#2b3b46';ctx.fillRect(315,21+i*23,68,2);ctx.fillStyle='#a9b4b0';ctx.fillRect(345,29+i*23,9,1);}
+ ctx.strokeStyle='#43545c';ctx.lineWidth=.7;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(i*83-20,128);ctx.lineTo(i*115-45,204);ctx.stroke();}
+ const label=(n,x,y)=>{ctx.save();ctx.textAlign='center';ctx.font=(speaker===n?'bold ':'')+'10px sans-serif';ctx.fillStyle=speaker===n?'#ffe9c0':'#d8e0e8';ctx.shadowColor='#121825';ctx.shadowBlur=4;ctx.fillText(n,x,y);ctx.restore();};
+ const roza=(x,y,size)=>{ctx.save();ctx.translate(x*2,0);ctx.scale(-1,1);drawWhiteRoza('ロザ',x,y,size*.77,size,t);ctx.restore();label('ロザ',x,y+12);};
+ const nayuta=(x,y,size)=>{
+  const k=size/190;
+  if(dedicated.draw(ctx,'那由多',x,y,146*k,size,{time:t,chapter:11,reduced:true,nayutaKanzashi:nayutaHasKanzashi(data,state)})){
+   ctx.save();ctx.translate(x-96*k,y-209*k);ctx.scale(k,k);
+   postwarCloth(ctx,72,88,10,5,-.20);ctx.restore();
+  }
+  label('那由多',x,y+12);
+ };
+ if(beat==='visitors'){
+  roza(119,161,140);nayuta(278,161,112);ctx.restore();return true;
+ }
+ // The patient is composed from the adopted Rain sprite; her lower body is tucked under the bedding.
+ const x=153,y=91,w=158,h=50;
+ // Ange repeatedly leans toward the patient's pillow, gently checking the eye dressing.
+ const careLean=reduced?.13:.09+.035*Math.sin(t/710);
+ ctx.save();ctx.translate(124,137);ctx.rotate(careLean);ctx.translate(-124,-137);
+ dedicated.draw(ctx,'アンジェ',124,137,75,100,{time:t,chapter:11,angeSerious:true,reduced:true});
+ ctx.restore();
+ ctx.fillStyle='#202e39';ctx.fillRect(x+7,y+h+3,5,28);ctx.fillRect(x+w-12,y+h+3,5,28);
+ ctx.fillStyle='#24313b';ctx.beginPath();ctx.roundRect(x-5,y-5,w+10,h+11,5);ctx.fill();
+ const mattress=ctx.createLinearGradient(x,y,x,y+h);mattress.addColorStop(0,'#f2e4cf');mattress.addColorStop(1,'#939fa8');
+ ctx.fillStyle=mattress;ctx.beginPath();ctx.roundRect(x,y,w,h,5);ctx.fill();
+ ctx.fillStyle='#f5f2e5';ctx.beginPath();ctx.roundRect(x+4,y+5,38,38,6);ctx.fill();ctx.strokeStyle='#b7b8ac';ctx.lineWidth=1;ctx.stroke();
+ ctx.save();ctx.translate(x+23,y+24);ctx.rotate(-Math.PI/2);ctx.scale(.61,.61);ctx.translate(-96,-72);
+ if(dedicated.draw(ctx,'レイン',96,209,146,190,{time:t,chapter:11,reduced:true})){
+  postwarCloth(ctx,94,80,38,13,-.09);
+ }
+ ctx.restore();
+ const blanket=ctx.createLinearGradient(x+40,y,x+w,y+h);blanket.addColorStop(0,'#829fa9');blanket.addColorStop(.65,'#617e91');blanket.addColorStop(1,'#344d61');
+ ctx.fillStyle=blanket;ctx.beginPath();ctx.roundRect(x+38,y+3,w-40,h-6,4);ctx.fill();
+ ctx.strokeStyle='#aabbbd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+42,y+5);ctx.lineTo(x+42,y+h-6);ctx.stroke();
+ ctx.strokeStyle='#486377';ctx.lineWidth=1;for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(x+42+k*22,y+7);ctx.lineTo(x+49+k*22,y+h-7);ctx.stroke();}
+ label('レイン',x+79,y+h+11);
+ // Nurse Ange at the bedside and Mei beside the supply tray; no new text or dialogue.
+ label('アンジェ',124,149);
+ ctx.fillStyle='#334450';ctx.fillRect(285,150,32,5);ctx.fillRect(287,154,3,18);ctx.fillRect(312,154,3,18);
+ ctx.fillStyle='#a8b7ba';ctx.fillRect(284,147,34,4);ctx.fillStyle='#e9e7d7';ctx.fillRect(288,144,10,3);ctx.fillStyle='#93c3ce';ctx.fillRect(303,138,5,9);
+ const meiX=337+(reduced?0:1.6*Math.sin(t/820));sceneSprite('メイ',meiX,164,.54,-1,t);label('メイ',337,178);
+ roza(57,165,119);
+ ctx.restore();return true;
+}
 function cast(t){
  if(art.dataset.picturePending||art.dataset.pictureError||art.dataset.cutAssetPending)return;
+ if(paintPostwarCare(t))return;
  const c=state?.c||0
  if(epilogueStillScene())return;
  if(paintEpilogueHistory(t)||paintRozaShoulderPat(t)||paintKurenAttack(t)||paintTamerRescue(t)||paintReturnedMageCollapse(t)||paintExecutivesAftermath(t)||paintKowloonLastStand(t)||paintRefusalStance(t)||paintPatzeFinale(t))return;
@@ -6631,7 +6732,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=fieldfix0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=ward0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
