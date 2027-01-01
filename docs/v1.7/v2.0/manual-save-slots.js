@@ -1,7 +1,7 @@
 /* Manual save slots are independent copies of the established two-part save. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouManualSaves=api;})(globalThis,root=>{
 'use strict';
-const COUNT=100,PAGE_SIZE=10,VERSION=1,copy=x=>JSON.parse(JSON.stringify(x));
+const COUNT=100,PAGE_SIZE=10,OVERWRITE_HOLD_MS=1500,VERSION=1,copy=x=>JSON.parse(JSON.stringify(x));
 const validIndex=n=>Number.isInteger(n)&&n>=1&&n<=COUNT;
 const key=(gate,n)=>validIndex(n)?gate.SAVE+'.manual.'+String(n).padStart(2,'0'):null;
 const available=r=>!!(r?.progress||r?.rainProgress||r?.cleared);
@@ -129,23 +129,40 @@ function confirmOverwrite({label,backup=null,watch=()=>null,filename='GEDOU-SHAK
   if(typeof document==='undefined'||document.getElementById('gedou-overwrite-dialog')?.open){resolve(false);return;}
   let original;try{original=watch();}catch{resolve(false);return;}
   const trigger=document.activeElement,d=document.createElement('dialog');d.id='gedou-overwrite-dialog';d.setAttribute('aria-labelledby','gedou-overwrite-heading');
-  const style=document.createElement('style');style.textContent='#gedou-overwrite-dialog{box-sizing:border-box;max-width:min(92vw,540px);width:100%;max-height:90dvh;overflow:auto;color:#fff;background:#2a151a;border:2px solid #ff6b6b;border-radius:10px;padding:16px;z-index:100000}#gedou-overwrite-dialog::backdrop{background:#170007b9}#gedou-overwrite-dialog .overwrite-red{color:#ff8c8c;font:bold 17px/1.5 system-ui}#gedou-overwrite-dialog h2{font:bold 20px/1.4 system-ui;color:#ff8c8c}#gedou-overwrite-dialog p{font:14px/1.45 system-ui}#gedou-overwrite-dialog button,#gedou-overwrite-dialog a{display:block;width:100%;margin:8px 0;padding:10px;box-sizing:border-box;border:1px solid #a67a7a;background:#493139;color:#fff;text-align:center;border-radius:7px;text-decoration:none;font:600 14px/1.3 system-ui}#gedou-overwrite-dialog .overwrite-danger{background:#8b212d;border-color:#ff7575}#gedou-overwrite-dialog label{display:grid;gap:5px;margin:8px 0}#gedou-overwrite-dialog input{min-width:0;min-height:36px;padding:6px;box-sizing:border-box}#gedou-overwrite-dialog button:disabled{opacity:.4}#gedou-overwrite-dialog :focus-visible{outline:2px solid #ffe0bc;outline-offset:2px}';
+  const style=document.createElement('style');style.textContent='#gedou-overwrite-dialog{box-sizing:border-box;max-width:min(92vw,540px);width:100%;max-height:90dvh;overflow:auto;color:#fff;background:#2a151a;border:2px solid #ff6b6b;border-radius:10px;padding:16px;z-index:100000}#gedou-overwrite-dialog::backdrop{background:#170007b9}#gedou-overwrite-dialog .overwrite-red{color:#ff8c8c;font:bold 17px/1.5 system-ui}#gedou-overwrite-dialog h2{font:bold 20px/1.4 system-ui;color:#ff8c8c}#gedou-overwrite-dialog p{font:14px/1.45 system-ui}#gedou-overwrite-dialog button,#gedou-overwrite-dialog a{display:block;width:100%;margin:8px 0;padding:10px;box-sizing:border-box;border:1px solid #a67a7a;background:#493139;color:#fff;text-align:center;border-radius:7px;text-decoration:none;font:600 14px/1.3 system-ui}#gedou-overwrite-dialog .overwrite-danger{background:#8b212d;border-color:#ff7575}#gedou-overwrite-dialog label{display:grid;gap:5px;margin:8px 0}#gedou-overwrite-dialog input{min-width:0;min-height:36px;padding:6px;box-sizing:border-box}#gedou-overwrite-dialog button:disabled{opacity:.4}#gedou-overwrite-dialog :focus-visible{outline:2px solid #ffe0bc;outline-offset:2px}#gedou-overwrite-dialog .overwrite-hold{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#gedou-overwrite-dialog .overwrite-hold::after{content:"";position:absolute;bottom:0;left:0;height:5px;width:0;background:#ffe0bc;pointer-events:none}#gedou-overwrite-dialog .overwrite-hold[data-holding=true]::after{animation:gedou-overwrite-hold 1.5s linear forwards}@keyframes gedou-overwrite-hold{to{width:100%}}';
   const body=document.createElement('div'),warning='先に外部出力をしないと、あなたの大切なデータが消えます。';
   d.append(style,body);document.body.append(d);
   let answer=false,url=null,working=false;
   const btn=(text,fn,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='overwrite-danger';b.onclick=fn;return b;};
+  const holds=new Set();
+  function holdBtn(text,fn,danger=true){
+   const b=btn(text+'（1.5秒長押し）',()=>{},danger);b.classList.add('overwrite-hold');b.setAttribute('aria-label',text+'、1.5秒長押し');b.dataset.holdPress='true';
+   let timer=null,source=null,completed=false;
+   const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;source=null;delete b.dataset.holding;};
+   const start=kind=>{if(timer!==null||b.disabled||completed||!d.open||!b.isConnected)return false;source=kind;b.dataset.holding='true';timer=setTimeout(()=>{if(!d.open||!b.isConnected||b.disabled||source!==kind){stop();return;}completed=true;stop();fn();},OVERWRITE_HOLD_MS);return true;};
+   b._gedouHoldStart=start;b._gedouHoldStop=stop;holds.add(stop);
+   b.addEventListener('pointerdown',ev=>{if(ev.button!==0||!ev.isPrimary)return;ev.preventDefault();b.focus();if(start('p'+ev.pointerId))try{b.setPointerCapture(ev.pointerId);}catch{}});
+   b.addEventListener('pointermove',ev=>{if(source!=='p'+ev.pointerId)return;const r=b.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)stop();});
+   for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(type,stop);
+   b.addEventListener('contextmenu',e=>e.preventDefault());
+   b.addEventListener('click',ev=>{ev.preventDefault();ev.stopImmediatePropagation();});
+   b.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();if(!ev.repeat)start('key'+ev.key);}});
+   b.addEventListener('keyup',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();stop();}});
+   return b;
+  }
+  const cancelHolds=()=>{for(const stop of holds)stop();};root.addEventListener('blur',cancelHolds);root.addEventListener('pagehide',cancelHolds);
   const para=(text,red=false)=>{const p=document.createElement('p');p.textContent=text;if(red)p.className='overwrite-red';return p;};
   const heading=text=>{const h=document.createElement('h2');h.id='gedou-overwrite-heading';h.textContent=text;return h;};
   const cancel=()=>{answer=false;d.close();};
   const unchanged=()=>{try{return watch()===original;}catch{return false;}};
   function first(){
    const exp=btn('先に外部出力しますか？（暗号化バックアップ）',prepare);exp.disabled=!backup||!cryptAvailable();
-   const next=btn('外部出力せず次へ',()=>last(false),true),stop=btn('キャンセル',cancel);
+   const next=holdBtn('外部出力せず次へ',()=>last(false),true),stop=btn('キャンセル',cancel);
    body.replaceChildren(heading('警告 1 / 2：セーブ上書き'),para(label+' の元の記録が上書きされます。'),para(warning,true),exp,...(exp.disabled?[para('この記録は暗号化出力できません。キャンセルして元の記録を確認することを推奨します。')]:[]),next,stop);
    (exp.disabled?stop:exp).focus();
   }
   function last(exported){
-   const yes=btn('上書きする（元の記録を置き換える）',()=>{
+   const yes=holdBtn('上書きする（元の記録を置き換える）',()=>{
     if(!unchanged()){body.replaceChildren(heading('中止：記録が変更されました'),para('別の画面で記録が更新されたため、何も上書きしません。',true),btn('閉じる',cancel));return;}
     answer=true;d.close();
    },true),stop=btn('キャンセル',cancel);
@@ -157,7 +174,7 @@ function confirmOverwrite({label,backup=null,watch=()=>null,filename='GEDOU-SHAK
    const f=(text,el)=>{const l=document.createElement('label');l.append(text,el);return l;};
    const status=para('12文字以上。パスフレーズを忘れると復元できません。');status.setAttribute('role','status');
    const go=btn('暗号化する',async()=>{if(working)return;const secret=pass.value;if(!passValid(secret)||again.value!==secret){status.textContent='12文字以上の同じパスフレーズを入力してください。';return;}working=true;go.disabled=true;pass.value='';again.value='';
-    try{const encoded=await encryptEntry(backup,secret);if(!d.open)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([encoded],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=filename;link.textContent='暗号化バックアップを保存';const next=btn('保存できたので最終確認へ',()=>last(true));next.disabled=true;link.addEventListener('click',()=>{next.disabled=false;});body.replaceChildren(heading('暗号化バックアップ'),para('先にファイルを保存し、保存先を確認してください。まだ上書きは行っていません。'),link,next,btn('キャンセル',cancel));link.focus();}
+    try{const encoded=await encryptEntry(backup,secret);if(!d.open)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([encoded],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=filename;link.textContent='暗号化バックアップを保存';const next=holdBtn('保存できたので最終確認へ',()=>last(true),false);next.disabled=true;link.addEventListener('click',()=>{next.disabled=false;});body.replaceChildren(heading('暗号化バックアップ'),para('先にファイルを保存し、保存先を確認してください。まだ上書きは行っていません。'),link,next,btn('キャンセル',cancel));link.focus();}
     catch(err){status.textContent=err.message||'暗号化できませんでした。記録は変更していません。';}
     finally{working=false;go.disabled=false;}
    });
@@ -168,12 +185,13 @@ function confirmOverwrite({label,backup=null,watch=()=>null,filename='GEDOU-SHAK
    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','x','X','z','Z'].includes(ev.key))return;
    ev.preventDefault();ev.stopImmediatePropagation();if(['z','Z'].includes(ev.key)){cancel();return;}
    const controls=[...body.querySelectorAll('button:not(:disabled),a[href]')];const i=controls.indexOf(document.activeElement);
-   if(['x','X'].includes(ev.key)){controls[Math.max(0,i)]?.click();return;}
+   if(['x','X'].includes(ev.key)){const target=controls[Math.max(0,i)];if(target?._gedouHoldStart){if(!ev.repeat)target._gedouHoldStart('keyX');}else target?.click();return;}
    const direction=['ArrowUp','ArrowLeft'].includes(ev.key)?-1:1;controls[(i+direction+controls.length)%controls.length]?.focus();
   }
-  d.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);if(url)URL.revokeObjectURL(url);d.remove();trigger?.focus?.();resolve(answer);},{once:true});
+  const releaseKey=ev=>{if(['x','X'].includes(ev.key))cancelHolds();};root.addEventListener('keyup',releaseKey,true);
+  d.addEventListener('close',()=>{cancelHolds();root.removeEventListener('keydown',keys,true);root.removeEventListener('keyup',releaseKey,true);root.removeEventListener('blur',cancelHolds);root.removeEventListener('pagehide',cancelHolds);if(url)URL.revokeObjectURL(url);d.remove();trigger?.focus?.();resolve(answer);},{once:true});
   root.addEventListener('keydown',keys,true);
-  try{d.showModal();first();}catch{root.removeEventListener('keydown',keys,true);d.remove();resolve(false);}
+  try{d.showModal();first();}catch{root.removeEventListener('keydown',keys,true);root.removeEventListener('keyup',releaseKey,true);root.removeEventListener('blur',cancelHolds);root.removeEventListener('pagehide',cancelHolds);d.remove();resolve(false);}
  });
 }
 function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{},sharedHash='',onShareImported=()=>{}}){
@@ -320,5 +338,5 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
  if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();return true;
 }
-return Object.freeze({COUNT,PAGE_SIZE,key,read,occupied,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
+return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
 });
