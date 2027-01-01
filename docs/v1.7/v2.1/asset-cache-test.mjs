@@ -6,7 +6,7 @@ const local=new URL('./',import.meta.url);
 const coreSource=await readFile(new URL('asset-cache-core.js',local),'utf8');
 const workerSource=await readFile(new URL('asset-cache-worker.js',local),'utf8');
 const realCatalog=JSON.parse(await readFile(new URL('asset-cache-manifest.json',local),'utf8'));
-let base='https://hosting.example/portable/v1.7/v2.0/';
+let base='https://hosting.example/portable/v1.7/v2.1/';
 class MockCache {
  constructor(){this.m=new Map();}
  async put(k,r){this.m.set(typeof k==='string'?k:new URL(k.url||k).href,r.clone());}
@@ -36,7 +36,7 @@ vm.runInContext(workerSource,ctx);
 const core=ctx.GedouAssetCache;
 const check=(name)=>console.log('PASS',name);
 assert.equal(core.validateCatalog(realCatalog,base).entries.length,realCatalog.entries.length);
-assert.equal(core.validateCatalog(realCatalog,'https://another.host/other/layout/v1.7/v2.0/').entries.length,realCatalog.entries.length);check('manifest validation and alternate host');
+assert.equal(core.validateCatalog(realCatalog,'https://another.host/other/layout/v1.7/v2.1/').entries.length,realCatalog.entries.length);check('manifest validation and alternate host');
 assert.equal(await core.gitBlobSHA(aa.buffer.slice(aa.byteOffset,aa.byteOffset+aa.byteLength)),a.sha);check('Git SHA calculation');
 async function call(url,range,mode='cors',destination='image'){
  const wait=[];

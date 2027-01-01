@@ -1,4 +1,4 @@
-/* GEDOU Ver.2.0 — portable, content-addressed cache for game MEDIA only. */
+/* GEDOU Ver.2.1 — portable, content-addressed cache for game MEDIA only. */
 (function(g){
   'use strict';
   const mediaRe=/\.(?:webp|png|jpe?g|svg|gif|avif|wav|mp3|m4a|ogg|opus|webm|mp4)$/i;

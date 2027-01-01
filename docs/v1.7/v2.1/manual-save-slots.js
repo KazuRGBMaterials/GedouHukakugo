@@ -19,8 +19,10 @@ function cleanMeta(record,route,raw={}){
  return {hero,party:party.map(name=>({name,level:Math.max(1,Math.min(10,root.GedouRpgGrowth?.info(p?.growth,name)?.level||1))})),chapter:cleanText(raw?.chapter||fallback.chapter,80),place:cleanText(raw?.place||fallback.place,80)||'記録地点不明',playerName:cleanText(raw?.playerName,40),label:cleanText(raw?.label,80),favorite:raw?.favorite===true,protected:raw?.protected===true,legacy:raw?.legacy===true||!raw?.hero};
 }
 function cleanEntry(gate,p){if(!p||p.version!==VERSION||!['mage','rain'].includes(p.route)||!Number.isFinite(Date.parse(p.savedAt)))return null;const record=gate.validateRecord(p.record);return available(record)&&record[p.route==='rain'?'rainProgress':'progress']?{version:VERSION,route:p.route,savedAt:p.savedAt,record,fields:cleanFields(gate,record,p.fields),meta:cleanMeta(record,p.route,p.meta)}:null;}
-function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=storage.getItem(key(gate,n));return raw===null?null:cleanEntry(gate,JSON.parse(raw));}catch{return null;}}
-function occupied(gate,storage,n){try{return validIndex(n)&&storage.getItem(key(gate,n))!==null;}catch{return true;}}
+const oldKey=(gate,n)=>gate.PREVIOUS&&validIndex(n)?gate.PREVIOUS+'.manual.'+String(n).padStart(2,'0'):null;
+function rawSlot(gate,storage,n){const own=storage.getItem(key(gate,n));const old=oldKey(gate,n);return own!==null?own:old?storage.getItem(old):null;}
+function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=rawSlot(gate,storage,n);return raw===null?null:cleanEntry(gate,JSON.parse(raw));}catch{return null;}}
+function occupied(gate,storage,n){try{return validIndex(n)&&rawSlot(gate,storage,n)!==null;}catch{return true;}}
 function list(gate,storage){return Array.from({length:COUNT},(_,i)=>{const index=i+1,slot=read(gate,storage,index);return {index,slot,occupied:occupied(gate,storage,index)};});}
 function filterSlots(entries,{chapter='',character='',label='',favorites=false}={}){const needle=cleanText(label,80).toLocaleLowerCase();return entries.filter(e=>{const m=e.slot?.meta;if(!chapter&&!character&&!needle&&!favorites)return true;if(!m)return false;const c=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress']?.c;return (!chapter||String(c)===String(chapter)||m.chapter===chapter)&&(!character||m.party.some(x=>x.name===character))&&(!needle||m.label.toLocaleLowerCase().includes(needle))&&(!favorites||m.favorite);});}
 function snapshot(gate,storage){

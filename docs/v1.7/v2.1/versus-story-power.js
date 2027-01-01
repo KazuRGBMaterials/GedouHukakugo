@@ -1,7 +1,7 @@
 import './rpg-growth.js?v=0101';
 const RPG=globalThis.GedouRpgGrowth;
 // Versus-only strength policy, independent of the story save and UI.
-// Source: composed story events at v2.0, two-part-boot.js; encounter HP and hit
+// Source: composed story events at v2.1, two-part-boot.js; encounter HP and hit
 // adjustments in two-part-encounter.html. When multiple authored fights exist,
 // choose the strongest actual incarnation (not a made-up average).
 const entry=(hp,attackMultiplier,source,extra={})=>Object.freeze({hp,attackMultiplier,source,...extra});

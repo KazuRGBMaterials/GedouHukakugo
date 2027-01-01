@@ -1,4 +1,4 @@
-// FIELD v2.0 hazards. Author-approved trap damage and beam reach; existing movement and timings retained.
+// FIELD v2.1 hazards. Author-approved trap damage and beam reach; existing movement and timings retained.
 import {FieldTraps as ArrowTraps} from '../v1.6.24/field-traps.js';
 import {campaignTraps as previousTraps} from '../v1.6.40/field-hazards.js';
 import {canStand,clearRoute,trail} from '../v1.6.40/pursuit-routes.js';

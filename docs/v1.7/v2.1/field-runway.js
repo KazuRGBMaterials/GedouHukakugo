@@ -87,7 +87,7 @@ function drawRunwayApproach(c,scene){
  c.restore();
 }
 
-/* Ver.2.0: a dedicated, grounded high-speed slide. Art shares the field Mage's foot pivot. */
+/* Ver.2.1: a dedicated, grounded high-speed slide. Art shares the field Mage's foot pivot. */
 export function runwayGlideFrame(speed){
  const ratio=Math.max(0,Math.min(1,Number(speed)/1800||0));
  return ratio<.45?-1:ratio<.56?0:ratio<.78?1:2;

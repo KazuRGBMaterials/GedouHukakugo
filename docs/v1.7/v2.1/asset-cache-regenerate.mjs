@@ -1,8 +1,8 @@
-/* Run from the v2.0 checkout before deploying a changed image or audio file:
-   node docs/v1.7/v2.0/asset-cache-regenerate.mjs
+/* Run from the v2.1 checkout before deploying a changed image or audio file:
+   node docs/v1.7/v2.1/asset-cache-regenerate.mjs
    No GitHub/hosting API is needed. The path layout is the same as the game.
    --metadata is for a Git tree inventory with {path,size,sha} entries relative
-   to the v2.0 directory, where sha is the Git blob SHA. */
+   to the v2.1 directory, where sha is the Git blob SHA. */
 import {readdir,readFile,stat,writeFile} from 'node:fs/promises';
 import {dirname,relative,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -68,7 +68,7 @@ function packFor(path){
  }
  if(/^\.\.\/v1\.6\.52\/sprite-art\//.test(path)&&activeBattle.has(path.split('/').at(-1)))return 'battle';
  if(/^\.\.\/v1\.6\.52\/cutin-assets\//.test(path))return 'battle';
- // Current v2.0 still references other historical paths. They remain available
+ // Current v2.1 still references other historical paths. They remain available
  // when requested and are intentionally not bulk-downloaded.
  if(/^\.\.\/v1\.[35]\/art\//.test(path))return 'story';
  return path.startsWith('../v1.6.54/story-assets/')&&/roza-retort|rain-cool-face|rain-tea-surprise/.test(path)?'story':null;

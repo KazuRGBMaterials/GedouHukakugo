@@ -1,4 +1,4 @@
-// FIELD v2.0: independent, temporary downstairs room reached by a pitfall.
+// FIELD v2.1: independent, temporary downstairs room reached by a pitfall.
 // Main map data, objective index, combat, inventory and experience are never mutated here.
 const W=560,H=380,R=14,M=34,TAU=Math.PI*2,HANG=.82,DROP=.32;
 const ladder=Object.freeze({x:476,y:83}),spawn=Object.freeze({x:92,y:281});

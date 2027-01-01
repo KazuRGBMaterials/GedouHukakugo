@@ -1,4 +1,4 @@
-# Ver.2.0 素材事前ダウンロード
+# Ver.2.1 素材事前ダウンロード
 
 表題メニュー「素材を事前ダウンロード」は通常のWeb版を使い続けるためのオプションです。画像・音声だけを Cache Storage に保存し、Service Worker が同一内容（Git blob SHA）を使い回します。未取得素材は必要時にWebから取得する方式です。HTML/JS/CSS/セーブへのリクエストはこのキャッシュに保存しません。ゲーム本体のフルオフライン動作は保証しません。
 
@@ -11,7 +11,7 @@
 
 新しい画像や音声の追加・置換・削除を含む配布前に、リポジトリのルートで次を実行し、生成された asset-cache-manifest.json を素材と同じコミットへ入れます。
 
-    node docs/v1.7/v2.0/asset-cache-regenerate.mjs
+    node docs/v1.7/v2.1/asset-cache-regenerate.mjs
 
 旧フォルダや戦闘シートに新しい参照先を追加する際は、生成器の roots / packFor / activeBattle を必要に応じて修正してください。履歴用素材の一括保存は増やさず、最新の使用素材を中心に選択します。
 
@@ -21,6 +21,6 @@
 
 ## 検証
 
-    node docs/v1.7/v2.0/asset-cache-test.mjs
+    node docs/v1.7/v2.1/asset-cache-test.mjs
 
 モック環境でハッシュ一致・破損拒否・重複防止・Range・更新・独立したキャッシュ・非対象ファイル・オフライン時一覧復元を検証します。物理iPhoneの容量・バックグラウンド停止・ブラウザー再起動の確認は別途必要です。

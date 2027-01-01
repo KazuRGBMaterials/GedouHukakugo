@@ -723,7 +723,7 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   const adopted=adoptedPortraits.get(who);
   if(useAdoptedPortraits&&adopted){ // The adopted neutral portrait is the fallback; old face crops are reserved for explicit scene selections.
    const portrait=storyFace('adopted-'+adopted+'-1220',352);
-   return {...portrait,src:new URL('../v2.0/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
+   return {...portrait,src:new URL('../v2.1/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
   }
   if(who==='レイン'){
    if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
@@ -3365,7 +3365,7 @@ const blueFollowupRows=new Set([
  for(const key of ['origin','directions','battleRules'])if(Array.isArray(c[key])){const prior=c[key];c[key]=newRows.map(r=>r.i===null?(key==='directions'?window.GedouDirection.normalize({expression:'neutral'}):null):prior[r.i]);}
  c.events=newRows.map(r=>r.text);newRows.forEach((r,i)=>{if(r.i===null)c.timelineCast[i]=['メイジ','レイン'];});
 }
-// Ver.2.0 chapter 7: Tachibana tests Mage before giving his explanation of the future.
+// Ver.2.1 chapter 7: Tachibana tests Mage before giving his explanation of the future.
 {
  const c=data[7],anchor='タチバナ｜詳しくは言えないが、ある程度の未来が俺には見える……いつか説明するよ。',at=c.events.indexOf(anchor);
  if(at<0)throw Error('タチバナとの合流位置が見つかりません');
@@ -3380,7 +3380,7 @@ const blueFollowupRows=new Set([
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null,null);
  rows.forEach((_,j)=>{c.timelineCast[at+j]=['メイジ','タチバナ'];});
 }
-// Ver.2.0 D52, author 12/27: Mage asks about Riri over ale; this anticipates burning his memory.
+// Ver.2.1 D52, author 12/27: Mage asks about Riri over ale; this anticipates burning his memory.
 {
  const c=data[8],anchor='レイン｜ん？……私の初恋の人。素敵な人だったんだから。でも、もういいの。',at=c.events.indexOf(anchor);
  if(at<0||c.events.lastIndexOf(anchor)!==at)throw Error('吏理の回想位置が見つかりません');
@@ -3411,7 +3411,7 @@ const blueFollowupRows=new Set([
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,...rows.map(()=>null));
  rows.forEach((_,j)=>{c.timelineCast[at+j]=['レイン','ロザ','那由多','メイジ'];if(c.lateSources)c.lateSources[at+j]='author-20261227-D53';});
 }
-// Ver.2.0 D51: Tachibana's quiet funeral at AREA-OASIS.
+// Ver.2.1 D51: Tachibana's quiet funeral at AREA-OASIS.
 {
  const c=data[10],anchor='時系列｜後日　／　ラボ',at=c.events.indexOf(anchor);
  if(at<0||c.events.lastIndexOf(anchor)!==at||!c.events[at-1]?.startsWith('!空絶のカクリ｜'))throw Error('タチバナの弔い挿入位置が見つかりません');
@@ -4559,17 +4559,17 @@ function replaceStory(ch,find,newText){
  c.rev85Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,swap(i)]));
 }
 const altIllustrations=new Map();
-{const i=data[2].events.indexOf(azureRoadView);if(i>=0)altIllustrations.set('2.'+i,['../../v2.0/story-assets/opening-cut-broken-road-1229','断崖の向こうへ続く道を見つめるメイジとレイン']);}
+{const i=data[2].events.indexOf(azureRoadView);if(i>=0)altIllustrations.set('2.'+i,['../../v2.1/story-assets/opening-cut-broken-road-1229','断崖の向こうへ続く道を見つめるメイジとレイン']);}
 // This narration refers to the life being defended, not the fight that has yet to begin.
-{const c=data[13],i=c.events.indexOf('狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。');if(i>=0)altIllustrations.set('13.'+i,['../../v2.0/finale-memory-v2/memory-10','仲間たちが囲んだ食卓']);}
-for(const row of geoDiscoveryRows){const i=data[8].events.indexOf(row);if(i>=0)altIllustrations.set('8.'+i,['../../v2.0/rain-bun/geo-remains','瓦礫の隙間でジオの遺骨を見つけたレイン']);}
+{const c=data[13],i=c.events.indexOf('狭間｜アルゲノンが無に還そうとしているのは、仲間たちが生きることのできた歴史だった。');if(i>=0)altIllustrations.set('13.'+i,['../../v2.1/finale-memory-v2/memory-10','仲間たちが囲んだ食卓']);}
+for(const row of geoDiscoveryRows){const i=data[8].events.indexOf(row);if(i>=0)altIllustrations.set('8.'+i,['../../v2.1/rain-bun/geo-remains','瓦礫の隙間でジオの遺骨を見つけたレイン']);}
 const altAsset=id=>new URL('./opening-assets/'+id+'.webp'+(id.endsWith('/opening-cut-broken-road-1229')?'?v=shelter1229':''),document.baseURI).href;
 if(reordered){
  const first=replaceStory(1,'回想｜かつて、バラード家の前で行き倒れた',storyBeats.found);
  replaceStory(1,'回想｜年月を経て成長したレイン',storyBeats.findAfter);
  for(const i of [first,first+1])altIllustrations.set('1.'+i,['12','バラード一家が荒野で少年を見つける']);
  const end3=data[3].events.length;data[3].events.push(storyBeats.funeral);data[3].origin.push(null);data[3].directions.push(window.GedouDirection.normalize({effect:'dim'}));
- altIllustrations.set('3.'+end3,['../../v2.0/story-assets/14-no-riri-1231','リタの葬儀']);
+ altIllustrations.set('3.'+end3,['../../v2.1/story-assets/14-no-riri-1231','リタの葬儀']);
  // The discovery and silent recollection are now independent dialogue rows.
  const rozaEndAt=replaceStory(4,'メイジ｜…………。彼の判断基準については',storyBeats.rozaEnd);
  data[4].directions[rozaEndAt]=window.GedouDirection.normalize({...data[4].directions[rozaEndAt],visualOnly:false,expression:'neutral',facePortrait:'mage-base-1'});
@@ -4864,7 +4864,7 @@ function azureRoadSkyActive(){
  return (ruins<0||state.i<ruins)&&!altIllustrations.has('2.'+state.i);
 }
 function azureRoadSky(){
- if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v2.0/story-assets/opening-cut-broken-road-bg-1229.webp?v=shelter1229',document.baseURI).href;}
+ if(!azureRoadSkyImage){azureRoadSkyImage=new Image();azureRoadSkyImage.decoding='async';azureRoadSkyImage.src=new URL('../v2.1/story-assets/opening-cut-broken-road-bg-1229.webp?v=shelter1229',document.baseURI).href;}
  return azureRoadSkyImage;
 }
 function cinematicSky(dark){
@@ -5093,8 +5093,8 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=curriculum0101')+'&fieldRev=curriculum0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=curriculum0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
-  picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=curriculum0101')+'&fieldRev=curriculum0101&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=curriculum0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
   standing:(name,expression)=>standingUrl(name,expression),
@@ -5545,7 +5545,7 @@ const dogAtlases=Object.freeze({
  koro:'rescue-koro.webp',
  roza:'sprite-art/active-chibi-roza.webp',
  mage:'sprite-art/active-chibi-mage.webp',
- rain:'../v2.0/rain-bun/field.webp',
+ rain:'../v2.1/rain-bun/field.webp',
  injured:'../v1.6.52/sprite-art/roza-redrawn-actions.webp',
  cyborg:'../v1.6.52/mob-assets/cyborg.webp'
 });
@@ -6074,9 +6074,9 @@ const nayutaTimeskipAt=data[5].events.findIndex((e,i)=>i>nayutaBattleAt&&(e.star
 const nayutaHeadLine='メイジを見た那由多は、ロザの肩に飛び乗った。';
 const rozaNeckLine='那由多お前……首が……';
 const evacuationSheet=new Image();
-evacuationSheet.src=new URL('../v2.0/evacuation-family.webp',document.baseURI).href;
+evacuationSheet.src=new URL('../v2.1/evacuation-family.webp',document.baseURI).href;
 const centaurSheet=new Image();
-centaurSheet.src=new URL('../v2.0/evacuation-centaur.webp',document.baseURI).href;
+centaurSheet.src=new URL('../v2.1/evacuation-centaur.webp',document.baseURI).href;
 function drawEvacuation(t){
  if(mode!=='dialogue'||state?.c!==4)return false;
  const rowText=data[4].events[state.i];
@@ -6799,9 +6799,9 @@ function title(){
  const p=document.createElement('p');p.textContent=stageError|| (stageEdition==='verify'?'検証版・公開データに反映しません。':stageEdition==='published'?'公開用の承認データ。':'承認版プレビュー・この端末の承認データのみ。');$('menu').before(p);
  if(!stageError)$('menu').append(btn('章を選んで試す',chapters,true));$('menu').append(btn('本編接続エディター',()=>{location.href='../v1.6.55/author-stage.html'}));return;
  }
- if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.0/practice.html'}),btn('対戦モード',()=>{location.href='../v2.0/versus-fit.html?rev=spread1230'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
+ if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.1/practice.html'}),btn('対戦モード',()=>{location.href='../v2.1/versus-fit.html?rev=spread1230'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.0/versus-fit.html?rev=spread1230'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.1/versus-fit.html?rev=spread1230'}))
  if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu));
  const tools=btn('その他・開発ツール',otherMenu);tools.className='other-menu-entry';$('menu').append(tools);
 }
@@ -6810,7 +6810,7 @@ function otherMenu(){
  clear('tools');art.hidden=true;
  panel('<h2>その他・開発ツール</h2><div id="tool-list" class="tool-list"></div><details id="archive-menu" class="archive-menu"><summary>旧バージョン・試験版</summary><p class="muted">旧版は現在のゲームとは別の画面に移動します。</p><div id="archive-list" class="tool-list"></div></details><button id="tools-back" class="tools-back" type="button">タイトルへ戻る</button>');
  const open=path=>()=>{window.location.href=path};
- for(const [label,path] of [['戦闘練習・マップ制作','../v2.0/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','../v1.6.55/author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
+ for(const [label,path] of [['戦闘練習・マップ制作','../v2.1/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','../v1.6.55/author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
  const archives=[
   ['旧版 v1.6.53','../v1.6.53/'],
   ['旧版 v1.6.52','../v1.6.52/'],
@@ -8119,13 +8119,13 @@ function nayutaTrainingComplete(chapters,progress){
 }
 // The agreement is a separate, non-clear ending, never a battle defeat or a route unlock.
 let badEndingBonesImage=null,badEndingClothedBonesImage=null,badEndingMageImage=null,badEndingRainChairImage=null,badEndingFloorBodiesImage=null,badEndingConfrontationImage=null;
-function warmBadEndingConfrontation(retry=false){if(!badEndingConfrontationImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-henchman-echo-1231.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingConfrontationImage=im;}return badEndingConfrontationImage;}
-function warmBadEndingFloorBodies(retry=false){if(!badEndingFloorBodiesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-floor-bodies-1230.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingFloorBodiesImage=im;}return badEndingFloorBodiesImage;}
-function warmBadEndingRainChair(retry=false){if(!badEndingRainChairImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-rain-chair-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingRainChairImage=im;}return badEndingRainChairImage;}
-function warmBadEndingClothedBones(retry=false){if(!badEndingClothedBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-clothed-bones-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingClothedBonesImage=im;}return badEndingClothedBonesImage;}
-function warmBadEndingMage(retry=false){if(!badEndingMageImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-mage-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingMageImage=im;}return badEndingMageImage;}
+function warmBadEndingConfrontation(retry=false){if(!badEndingConfrontationImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-henchman-echo-1231.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingConfrontationImage=im;}return badEndingConfrontationImage;}
+function warmBadEndingFloorBodies(retry=false){if(!badEndingFloorBodiesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-floor-bodies-1230.png',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingFloorBodiesImage=im;}return badEndingFloorBodiesImage;}
+function warmBadEndingRainChair(retry=false){if(!badEndingRainChairImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-rain-chair-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingRainChairImage=im;}return badEndingRainChairImage;}
+function warmBadEndingClothedBones(retry=false){if(!badEndingClothedBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-clothed-bones-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingClothedBonesImage=im;}return badEndingClothedBonesImage;}
+function warmBadEndingMage(retry=false){if(!badEndingMageImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-mage-1229.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingMageImage=im;}return badEndingMageImage;}
 function warmBadEndingBones(retry=false){
- if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.0/story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
+ if(!badEndingBonesImage||retry){const im=new Image();im.decoding='async';const url=new URL('../v2.1/story-assets/algenon-bad-ending-bones-1228.webp',document.baseURI);if(retry)url.searchParams.set('retry',String(Date.now()));im.src=url.href;badEndingBonesImage=im;}
  warmBadEndingClothedBones(retry);warmBadEndingMage(retry);warmBadEndingRainChair(retry);warmBadEndingFloorBodies(retry);warmBadEndingConfrontation(retry);
  return badEndingBonesImage;
 }
@@ -8431,7 +8431,7 @@ function showFinalDefeatEnding(route,afterMovie=false){
   vignette.style.cssText='position:relative;width:min(52vw,180px);height:min(32vh,150px);opacity:.54;filter:grayscale(1) brightness(.55);';
   for(const [x,y,size,z] of [[0,0,100,2],[48,50,60,1]]){
    const sprite=document.createElement('div');
-   sprite.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'%;aspect-ratio:192/220;z-index:'+z+';background-image:url("'+new URL('../v2.0/evacuation-family.webp',document.baseURI).href+'");background-size:200% 200%;background-position:0 '+(z===2?'0':'100%')+';background-repeat:no-repeat;';
+   sprite.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'%;aspect-ratio:192/220;z-index:'+z+';background-image:url("'+new URL('../v2.1/evacuation-family.webp',document.baseURI).href+'");background-size:200% 200%;background-position:0 '+(z===2?'0':'100%')+';background-repeat:no-repeat;';
    vignette.append(sprite);
   }
   ending.append(vignette);
@@ -8454,7 +8454,7 @@ function showFinalDefeatEnding(route,afterMovie=false){
   frames.forEach(([file,cols,rows,i],index)=>{
    const light=document.createElement('div');light.className='defeat-history-light';
    const position=(cols>1?(i%cols)*100/(cols-1):0)+'% '+(rows>1?Math.floor(i/cols)*100/(rows-1):0)+'%';
-   light.style.cssText='height:100%;flex:1;max-width:112px;box-sizing:border-box;border-bottom:1px solid #a9c5e8;background-image:url("'+new URL('../v2.0/'+file,document.baseURI).href+'");background-repeat:no-repeat;background-size:'+cols*100+'% '+rows*100+'%;background-position:'+position+';opacity:'+(reduced?0:.82)+';';
+   light.style.cssText='height:100%;flex:1;max-width:112px;box-sizing:border-box;border-bottom:1px solid #a9c5e8;background-image:url("'+new URL('../v2.1/'+file,document.baseURI).href+'");background-repeat:no-repeat;background-size:'+cols*100+'% '+rows*100+'%;background-position:'+position+';opacity:'+(reduced?0:.82)+';';
    if(!reduced)light.style.animation='gedouHistoryExtinction 1.9s '+(index*.42)+'s ease forwards';
    history.append(light);
   });

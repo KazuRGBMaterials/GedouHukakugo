@@ -1,13 +1,13 @@
 /* Detached download subsystem: independent immutable offline pack. */
 (function(g){'use strict';
-const prefix='gedou-v20-offline-v1:', mediaRe=/\.(?:webp|png|jpe?g|svg|gif|avif|wav|mp3|m4a|ogg|opus|webm|mp4)$/i;
+const prefix='gedou-v21-offline-v1:', mediaRe=/\.(?:webp|png|jpe?g|svg|gif|avif|wav|mp3|m4a|ogg|opus|webm|mp4)$/i;
 const scope=base=>new URL('./',base), root=base=>new URL('../../',scope(base)), packCache=(base,id)=>prefix+scope(base).pathname+':'+id, metaCache=base=>prefix+scope(base).pathname+':meta', metaKey=(base,key)=>new URL('__offline_meta__/'+key,scope(base)).href, blobKey=(base,sha)=>new URL('__offline_blob__/'+sha,scope(base)).href;
 const goodId=id=>typeof id==='string'&&/^[a-z0-9-]{8,80}$/.test(id);
 function validate(data){
  if(data?.schema!==1||!goodId(data.id)||!Number.isInteger(data.timelineRev)||!Array.isArray(data.entries)||!data.entries.length)throw Error('オフライン一覧の形式が正しくありません。');
  const paths=new Set(),blobs=new Map();let size=0;
  for(const e of data.entries){if(!e||typeof e.path!=='string'||!/^[-\w./]+$/.test(e.path)||e.path.startsWith('/')||e.path.split('/').some(x=>!x||x==='.'||x==='..')||paths.has(e.path)||!Number.isSafeInteger(e.size)||e.size<0||!/^[0-9a-f]{40}$/.test(e.sha))throw Error('オフライン一覧に不正な項目があります。');paths.add(e.path);if(blobs.has(e.sha)&&blobs.get(e.sha).size!==e.size)throw Error('素材の容量が一致しません。');if(!blobs.has(e.sha)){blobs.set(e.sha,e);size+=e.size;}}
- for(const f of ['two-part-index.html','two-part-story.html','two-part-yard.html','two-part-encounter.html','field-story-fit.html'])if(!paths.has('v1.7/v2.0/'+f))throw Error('本編起動ファイルが不足しています。');
+ for(const f of ['two-part-index.html','two-part-story.html','two-part-yard.html','two-part-encounter.html','field-story-fit.html'])if(!paths.has('v1.7/v2.1/'+f))throw Error('本編起動ファイルが不足しています。');
  return {data,paths:new Map(data.entries.map(e=>[e.path,e])),blobs,size};
 }
 const typeFor=p=>({html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json; charset=utf-8',svg:'image/svg+xml',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',avif:'image/avif',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',opus:'audio/ogg',mp4:'video/mp4',webm:'video/webm'}[p.split('.').pop().toLowerCase()]||'application/octet-stream');
@@ -17,7 +17,7 @@ async function putMeta(base,key,data){const c=await caches.open(metaCache(base))
 async function active(base){const m=await readMeta(base,'active');return goodId(m?.id)?m:null;}
 async function complete(base,id){if(!goodId(id))return null;const m=await readMeta(base,'complete-'+id);return m&&m.id===id?validate(m):null;}
 async function manifests(base){const c=await caches.open(metaCache(base)),a=[];for(const r of await c.keys()){const k=new URL(r.url).pathname.split('/').pop();if(k.startsWith('complete-')){try{const d=await readMeta(base,k);if(d)a.push(validate(d).data)}catch{}}}return a;}
-const startURL=(base,id)=>new URL('__offline__/'+id+'/v1.7/v2.0/two-part-index.html',scope(base)).href;
+const startURL=(base,id)=>new URL('__offline__/'+id+'/v1.7/v2.1/two-part-index.html',scope(base)).href;
 async function manifest(base){const r=await fetch(new URL('offline-pack-manifest.json',scope(base)),{cache:'no-store'});if(!r.ok)throw Error('オフライン一覧を取得できません。');return validate(await r.json());}
 async function download(base,info,signal,onProgress=()=>{}){
  const {data,blobs,size}=info,c=await caches.open(packCache(base,data.id)),media=await caches.open(g.GedouAssetCache.cacheName(base));let done=0,count=0;

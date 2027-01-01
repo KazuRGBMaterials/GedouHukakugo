@@ -704,7 +704,7 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   const adopted=adoptedPortraits.get(who);
   if(useAdoptedPortraits&&adopted&&!main[who]?.expressions[expression]){
    const portrait=storyFace('adopted-'+adopted+'-1220',352);
-   return {...portrait,src:new URL('../v2.0/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
+   return {...portrait,src:new URL('../v2.1/story-assets/adopted-'+adopted+'-1220.webp',document.baseURI).href};
   }
   if(who==='レイン'){
    if(context?.rainPrank)return storyFace('rain-tea-surprise-face',288);
@@ -3325,7 +3325,7 @@ function selectedMusic(){if(rainRoute)return {cue:null,volume:0};if(mode==='open
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=depth1230&t='+t+draft}return '../v2.0/rain-finale-encounter.html?grid=1&rev=spread1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+'rev=depth1230&t='+t+draft}return '../v2.1/rain-finale-encounter.html?grid=1&rev=spread1230&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('./story-assets/awakening-bed.webp',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -3959,9 +3959,9 @@ function title(){
  const p=document.createElement('p');p.textContent=stageError|| (stageEdition==='verify'?'検証版・公開データに反映しません。':stageEdition==='published'?'公開用の承認データ。':'承認版プレビュー・この端末の承認データのみ。');$('menu').before(p);
  if(!stageError)$('menu').append(btn('章を選んで試す',chapters,true));$('menu').append(btn('本編接続エディター',()=>{location.href='../v1.6.55/author-stage.html'}));return;
  }
- if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.0/practice.html'}),btn('対戦モード',()=>{location.href='../v2.0/versus-fit.html?rev=spread1230'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
+ if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.1/practice.html'}),btn('対戦モード',()=>{location.href='../v2.1/versus-fit.html?rev=spread1230'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>show(),true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.0/versus-fit.html?rev=spread1230'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.1/versus-fit.html?rev=spread1230'}))
  if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu));
  const tools=btn('その他・開発ツール',otherMenu);tools.className='other-menu-entry';$('menu').append(tools);
 }
@@ -3970,7 +3970,7 @@ function otherMenu(){
  clear('tools');art.hidden=true;
  panel('<h2>その他・開発ツール</h2><div id="tool-list" class="tool-list"></div><details id="archive-menu" class="archive-menu"><summary>旧バージョン・試験版</summary><p class="muted">旧版は現在のゲームとは別の画面に移動します。</p><div id="archive-list" class="tool-list"></div></details><button id="tools-back" class="tools-back" type="button">タイトルへ戻る</button>');
  const open=path=>()=>{window.location.href=path};
- for(const [label,path] of [['戦闘練習・マップ制作','../v2.0/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','../v1.6.55/author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
+ for(const [label,path] of [['戦闘練習・マップ制作','../v2.1/practice.html'],['万能型メイジ（フィールドテスト）','../next/'],['サウンドテスト','./sound-test.html'],['制作メニュー','../v1.6.55/author.html'],['制作工房','../studio/'],['素材図鑑','./assets.html']])$('tool-list').append(btn(label,open(path)));
  const archives=[
   ['旧版 v1.6.53','../v1.6.53/'],
   ['旧版 v1.6.52','../v1.6.52/'],

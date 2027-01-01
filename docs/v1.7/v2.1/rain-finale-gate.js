@@ -1,6 +1,6 @@
 /* Production 1.6.56. Separate from v1.6.54 and the non-saving trial. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
- const PREVIOUS='gedou.shakudo.production.v1.9.record.v1',OLDER='gedou.shakudo.production.v1.8.record.v1',SAVE='gedou.shakudo.production.v2.0.record.v1',RUN='gedou.shakudo.production.v2.0.run.v1',SCHEMA='gedou.shakudo.production.v1.6.56';
+ const PREVIOUS='gedou.shakudo.production.v2.0.record.v1',PRIOR='gedou.shakudo.production.v1.9.record.v1',OLDER='gedou.shakudo.production.v1.8.record.v1',SAVE='gedou.shakudo.production.v2.1.record.v1',RUN='gedou.shakudo.production.v2.1.run.v1',SCHEMA='gedou.shakudo.production.v1.6.56';
  const bounds=[12,39,44,41,56,76,73,66,136,54,44,108,18,35,39];
  const memories=new Set(['レイン','ロザ','那由多','パッツェ']);
  function progress(s){
@@ -19,7 +19,7 @@
   if(r.progress!==null&&!p)return null;
   return {schema:SCHEMA,cleared:r.cleared,progress:p,savedAt:typeof r.savedAt==='string'?r.savedAt:null};
  }
- function record(storage){try{const txt=storage.getItem(SAVE)??storage.getItem(PREVIOUS)??storage.getItem(OLDER);return txt?validateRecord(JSON.parse(txt))||empty():empty()}catch{return empty()}}
+ function record(storage){try{const txt=storage.getItem(SAVE)??storage.getItem(PREVIOUS)??storage.getItem(PRIOR)??storage.getItem(OLDER);return txt?validateRecord(JSON.parse(txt))||empty():empty()}catch{return empty()}}
  function write(storage,r){const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
  function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function read(storage){return record(storage).progress}

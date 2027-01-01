@@ -1,9 +1,9 @@
-/* Production 2.0. Separate from v1.6.54 and the non-saving trial. */
+/* Production 2.1. Separate from v1.6.54 and the non-saving trial. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouRainGate=api;})(globalThis,()=>{
  // Only an explicit QA query opts in; ordinary users use the unchanged production keys.
  const qa=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qa')==='1',scope=qa?'.qa':'';
  const offline=typeof location!=='undefined'&&location.pathname.includes('/__offline__/');
- const PREVIOUS='gedou.shakudo.production.v1.9.two-part.record.v1'+scope,OLDER='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v2.0.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v2.0.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
+ const PREVIOUS='gedou.shakudo.production.v2.0.two-part.record.v1'+scope,PRIOR='gedou.shakudo.production.v1.9.two-part.record.v1'+scope,OLDER='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v2.1.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v2.1.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
  // The exact chapter bounds and historical migration are supplied by two-part-boot.js.
  // This module never guesses a current save limit and never writes on read.
  let model=null;
@@ -83,7 +83,7 @@
   if(!model)return empty();
   // Invalid or unreadable newer data never hides an intact older save. Reading
   // does not delete, repair or write any of these versioned keys.
-  for(const key of [SAVE,PREVIOUS,OLDER,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
+  for(const key of [SAVE,PREVIOUS,PRIOR,OLDER,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
   return empty();
  }
  function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));globalThis.GedouDurableSave?.schedule(api,storage);return true}catch{return false}}
@@ -100,6 +100,6 @@
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- const api=Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
+ const api=Object.freeze({SCHEMA,SAVE,RUN,PREVIOUS,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
 });
 

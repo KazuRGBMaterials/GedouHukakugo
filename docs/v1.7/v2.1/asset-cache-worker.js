@@ -1,4 +1,4 @@
-/* The worker is registered ONLY inside the current v2.0 game directory. */
+/* The worker is registered ONLY inside the current v2.1 game directory. */
 'use strict';
 importScripts('./asset-cache-core.js','./offline-pack-core.js');
 const core=self.GedouAssetCache, base=self.registration.scope;

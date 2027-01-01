@@ -1,5 +1,5 @@
 
-/* v2.0: actual CSS touch targets, no synthetic or widened hit-test events.
+/* v2.1: actual CSS touch targets, no synthetic or widened hit-test events.
    Keep the board and timeline layout; only the control region grows or scrolls. */
 @media (max-width:600px), (pointer:coarse), (max-height:530px) {
  body.battle-compact #battle-main { --fit-command-target:46px; --touch-primary:46px; }
@@ -94,7 +94,7 @@
 }
 
 
-/* v2.0 flick controls: the original command nodes remain the single source of truth. */
+/* v2.1 flick controls: the original command nodes remain the single source of truth. */
 #battle-main #commands[data-gesture-layout="true"]>button[data-gesture-member="true"]{display:none!important}
 #battle-main #commands>button.battle-gesture-group[hidden],#battle-main .battle-gesture-toggle[hidden]{display:none!important}
 #battle-main #commands[data-gesture-layout="true"]>button.battle-gesture-group {
@@ -243,7 +243,7 @@ body.battle-compact #battle-main[data-touch-secondary-ready] .battle-compact-she
 }
 
 
-/* v2.0 map-first cockpit: one row of real 44px touch targets; the full radial
+/* v2.1 map-first cockpit: one row of real 44px touch targets; the full radial
    legend is drawn only while the finger is down and takes no layout space. */
 #battle-main .battle-round-icon{display:none}
 @media (min-width:0px){

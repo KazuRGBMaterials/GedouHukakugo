@@ -7,7 +7,7 @@ const boot=source('two-part-boot.js'),gateSource=source('two-part-gate.js'),dire
 let checks=0;
 const check=(condition,label)=>{checks++;assert.ok(condition,label);};
 function build(qa=false){
- const location={search:qa?'?qa=1':'',href:'https://example.test/v1.9/two-part-index.html',origin:'https://example.test'};
+ const location={search:qa?'?qa=1':'',href:'https://example.test/v2.1/two-part-index.html',origin:'https://example.test'};
  const module={exports:{}};
  new Function('module','location','URLSearchParams',gateSource)(module,location,URLSearchParams);
  const gate=module.exports;
@@ -62,6 +62,7 @@ check(!gate.validateRecord(record(seed(2,1,rev,{choice:{'999-1':'x'}}))),'invali
 check(gate.validateRecord(record(seed(5,95,String(rev),{choice:{'5-12':'x'}})))?.progress.timelineRev===rev,'numeric string revision and choice');
 const st=memory(),prev='gedou.shakudo.production.v1.8.two-part.record.v1',old='gedou.shakudo.production.v1.6.56.two-part.record.v1',legacy='gedou.shakudo.production.v1.6.56.record.v1';
 const oldJson=JSON.stringify(record(seed(5,99)));
+const v20=memory();v20.setItem(gate.PREVIOUS,oldJson);check(gate.read(v20)?.i===99,'v2.0 base is inherited');check(gate.save(v20,seed(5,100))&&v20.getItem(gate.PREVIOUS)===oldJson&&gate.read(v20)?.i===100,'new v2.1 writes leave v2.0 base intact');
 st.setItem(prev,oldJson);
 check(gate.read(st)?.i===99,'fallback v1.8 late row');
 check(!st.data.has(gate.SAVE)&&st.getItem(prev)===oldJson,'read is non-mutating');
