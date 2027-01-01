@@ -7,6 +7,7 @@ const AREAS=new Set(['遺跡・外周','荒野・追跡を振り切れ','シェ�
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 const RING=1.1,BOMB=1.55,PUSH=.54,LASER_WARN=.85,LASER_ON=.58,LASER_REST=2.25;
 export const ARROW_DAMAGE=20,BOMB_DAMAGE=80,LASER_DAMAGE=12;
+export const LASER_HIT_INTERVAL=.18,LASER_MAX_HITS=3,LASER_PUSH_DISTANCE=46,LASER_PUSH_TIME=.18;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), clamp=(n,min,max)=>Math.max(min,Math.min(max,n)),tau=Math.PI*2;
 function clearLength(world,x,y,dx,dy,max,r=3){
  let n=0;for(let i=4;i<=max;i+=4){if(!canStand(x+dx*i,y+dy*i,r,world))break;n=i;}return n;
@@ -47,6 +48,23 @@ export function damageBombEnemies(t,system,world){
 function laneDistance(t,p){
  const q=clamp((p.x-t.x)*t.dx+(p.y-t.y)*t.dy,0,t.length);
  return Math.hypot(p.x-t.x-t.dx*q,p.y-t.y-t.dy*q);
+}
+function inLaser(t,p,world){return laneDistance(t,p)<19&&reachableRadius({...t,radius:t.length+19},p,world);}
+function laserPush(t){return {dx:t.dx,dy:t.dy,remaining:LASER_PUSH_DISTANCE,time:LASER_PUSH_TIME};}
+// Same ray mask, pulse amount and swept knockback contract as the player.
+// The enemy movement loop applies the impulse, preserving world and actor collisions.
+export function damageLaserEnemies(t,system,world){
+ if(t?.kind!=='laser'||!system?.active||!Array.isArray(system.enemies))return [];
+ const hits=[];
+ for(const e of system.enemies.slice()){
+  const combat=e?.combat;if(!combat?.enabled||combat.hp<=0||e.hp<=0||e.dormant||e.noiseForm||e.airborne||combat.invulnerable||!inLaser(t,e,world))continue;
+  const amount=Math.min(LASER_DAMAGE,combat.hp);combat.hp-=amount;combat.regenTimer=0;combat.flash=.45;
+  combat.impacts.push({x:e.x,y:e.y,life:.25,damage:amount});
+  if(combat.hp>0){combat.knockback=laserPush(t);e.windup=null;e.dash=null;e.moving=false;e.route=null;}
+  combat.onHp(combat.hp);hits.push({id:e.id,damage:amount,hp:combat.hp});
+ }
+ if(hits.some(h=>h.hp===0))system.enemies=system.enemies.filter(e=>e.hp>0);
+ return hits;
 }
 export function campaignTraps(scene){
  const old=previousTraps(scene).map(d=>d.kind==='bomb'?({...d,damage:BOMB_DAMAGE}):d.kind==='laser'?({...d,damage:LASER_DAMAGE}):d.direction?({...d,damage:ARROW_DAMAGE}):d);
@@ -203,8 +221,8 @@ export class FieldTraps{
   this.reset();
  }
  reset(){this.arrows.reset();for(const t of [...this.bombs,...this.pads])phase(t,'ready',0);
-  for(const t of this.lasers){phase(t,'rest',LASER_REST);t.hit=false;}}
- tick(dt,p,air,onHit,onBurst=()=>{},onBombImpact=()=>{}){
+  for(const t of this.lasers){phase(t,'rest',LASER_REST);t.hit=false;t.pulses=0;}}
+ tick(dt,p,air,onHit,onBurst=()=>{},onBombImpact=()=>{},onLaserImpact=()=>{}){
   dt=clamp(Number(dt)||0,0,.1);
   const before=this.arrows.rows.map(t=>t.state);
   this.arrows.tick(dt,p,air,damage=>onHit(damage,'arrow'));
@@ -228,9 +246,15 @@ export class FieldTraps{
   for(const t of this.lasers){
    t.timer-=dt;
    if(t.state==='rest'&&t.timer<=1e-7)phase(t,'warning',LASER_WARN);
-   else if(t.state==='warning'&&t.timer<=1e-7){phase(t,'pulse',LASER_ON);t.hit=false;onBurst(t);}
+   else if(t.state==='warning'&&t.timer<=1e-7){phase(t,'pulse',LASER_ON);t.hit=false;t.pulses=0;onBurst(t);}
    else if(t.state==='pulse'&&t.timer<=1e-7)phase(t,'rest',LASER_REST);
-   if(t.state==='pulse'&&!t.hit&&!air&&laneDistance(t,p)<19&&reachableRadius({...t,radius:t.length+19},p,this.world)){t.hit=true;onHit(t.damage,'laser');}
+   // Three fixed pulses per illumination. Hit eligibility is tested anew for every pulse,
+   // independent of rendering speed, and the same scheduled pulse reaches every target.
+   if(t.state==='pulse')while(t.pulses<LASER_MAX_HITS&&LASER_ON-t.timer+1e-7>=t.pulses*LASER_HIT_INTERVAL){
+    t.pulses++;
+    if(!air&&inLaser(t,p,this.world)){t.hit=true;onHit(t.damage,'laser',laserPush(t));}
+    onLaserImpact(t);
+   }
   }
  }
  draw(c){

@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=84;
+const TIMELINE_REV=85;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -4928,7 +4928,7 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=manual150101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=manual150101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=items0101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=items0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -8024,13 +8024,25 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const growthEnabled=!authorDone&&!linkedMap&&!draftMode;
  const growthPersist=growthEnabled&&!trialMode&&(fullRun||rainRoute);
  const growth=window.GedouRpgGrowth;
+ const inventory=window.GedouInventory;
+ const inventoryEnabled=growthEnabled&&!!inventory;
  if(growthEnabled&&growth)state.growth=growth.read(growthPersist?localStorage:null,state.slot,state.growth);
- const bridge={fail,event,rpgProgressEnabled:growthEnabled,growth:state.growth||growth?.empty(),commitGrowth(uses,participants){
+ if(inventoryEnabled)state.inventory=inventory.normalize(state.inventory);
+ const bridge={fail,event,inventoryEnabled,inventory:state.inventory,commitInventory(request){
+  if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object")return null;
+  const validShop=field&&inventory.shop(state.c,event[0]);
+  const result=request.kind==="buy"&&validShop?inventory.buy(state.inventory,request.id):
+   request.kind==="consume"?inventory.consume(state.inventory,request.id,request.count??1):null;
+  if(result?.ok){state.inventory=result.data;bridge.inventory=result.data;if(growthPersist)save();}
+  return result;
+ },rpgProgressEnabled:growthEnabled,growth:state.growth||growth?.empty(),commitGrowth(uses,participants){
   if(!growthEnabled||!growth||field||failed||window.shakudo!==bridge)return null;
   const party=event[2]?.split(',')||[],names=(participants||party).filter(n=>party.includes(n));
   const stamp='battle:'+(rainRoute?'rain':'mage')+':'+state.c+':'+state.i+':'+event[0];
   const result=growth.award(growthPersist?localStorage:null,state.slot,state.growth,stamp,names,growth.reward(Number(event[1]),Number(event[3])),uses,growthPersist);
-  state.growth=result.data;bridge.growth=result.data;if(growthPersist)save();return result;
+  state.growth=result.data;bridge.growth=result.data;
+  if(inventoryEnabled&&result.awarded>0){const money=inventory.reward(state.inventory,stamp);if(money.ok){state.inventory=money.data;bridge.inventory=money.data;result.credits=money.earned;}}
+  if(growthPersist)save();return result;
  },finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,patzeMusicOwner:field&&!authorDone&&!linkedMap&&patzeApproachField(),patzeMusicLive:()=>{if(patzeApproachField()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},rozaMusicOwner:!field&&!authorDone&&!linkedMap&&rozaJoinBattleActive(),rozaMusicLive:()=>{if(rozaJoinBattleActive()){syncStoryAudio();if(audible&&!rozaJoinThemePaused)storyMusic?.retry(true);}},rozaMusicPause:value=>{if(!rozaJoinBattleActive())return;rozaJoinThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},hundredMusicOwner:!authorDone&&!linkedMap&&hundredThemeActive(),hundredMusicLive:()=>{if(hundredThemeActive()){syncStoryAudio();if(audible&&!hundredThemePaused)storyMusic?.retry(true);}},hundredMusicPause:value=>{if(!hundredThemeActive())return;hundredThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},groundMusicPrepared:async(retry=false)=>{prepareRainTrack();if(retry){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);rainBytes=fetch(new URL("./rain-finale-theme-v4-leadin.mp3",location.href),{cache:"force-cache",signal:controller.signal}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));}let timer;try{const bytes=await Promise.race([rainBytes,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),45000)})]);return !!bytes?.byteLength;}finally{clearTimeout(timer);}},groundMusicLive:()=>{audible=readAudioPreference();if(groundBattleMusicScene()){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),mageStanceLearned:mageStanceLearned(data,state),patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';

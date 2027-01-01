@@ -124,7 +124,9 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   const origin=win.parent?.shakudo;
   const campaignFieldBattle=!!origin&&origin.c===payload.chapter&&!origin.revisit&&!origin.freeVersus&&!origin.networkVersus&&!origin.practice&&!origin.userMap;
   const bridge={
-   campaignFieldBattle,rpgProgressEnabled:campaignFieldBattle&&!payload.tutorial&&payload.rpgProgressEnabled===true,growth:payload.growth,patzeCoreTransplanted:origin?.patzeCoreTransplanted===true,
+   campaignFieldBattle,inventoryEnabled:campaignFieldBattle&&!payload.tutorial&&origin?.inventoryEnabled===true,
+   inventory:origin?.inventory,commitInventory(request){if(!campaignFieldBattle||payload.tutorial||request?.kind!=="consume")return null;const result=origin?.commitInventory?.(request);if(result?.ok)bridge.inventory=result.data;return result;},
+   rpgProgressEnabled:campaignFieldBattle&&!payload.tutorial&&payload.rpgProgressEnabled===true,growth:payload.growth,patzeCoreTransplanted:origin?.patzeCoreTransplanted===true,
    event:[payload.enemyName,payload.enemyHP,payload.hero,1,payload.tutorial?'tutorial':'field',1],c:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
    hundredMusicOwner:!!win.parent?.shakudo?.hundredMusicOwner,hundredMusicLive:()=>win.parent?.shakudo?.hundredMusicLive?.(),hundredMusicPause:value=>win.parent?.shakudo?.hundredMusicPause?.(value),nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
    fieldEncounter:payload.tutorial?null:payload,fieldResult:null,

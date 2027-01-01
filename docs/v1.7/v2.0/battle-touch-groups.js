@@ -139,6 +139,8 @@ function keyboardGuideText({board=null,group=null,categoryOpen=false,categories=
  return parts.join("　");
 }
 const ICONS={
+ healItem:'M12 4v16M4 12h16M5 5h14v14H5z',
+ stunItem:'M8 4h8v4H8zM10 4V2h4M7 8h10l3 5v6H4v-6zM10 10v7M14 10v7',
  two:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
  analyzer:'M3 3h18v18H3zM6 15l4-5 3 3 5-6M15 7h3v3',
  wait:'M5 4h14M5 20h14M7 4v4l5 4 5-4V4M7 20v-4l5-4 5 4v4',
@@ -505,11 +507,13 @@ function organizeSecondaryControls(doc){
  const pairs=[];
  const candidates=[
   ['wait',ui?.tutorial?null:ui?.buttons.get('wait')],
+  ['healItem',ui?.tutorial?null:ui?.buttons.get('healItem')],
+  ['stunItem',ui?.tutorial?null:ui?.buttons.get('stunItem')],
   ['stance',ui?.tutorial?null:doc.getElementById('mage-stance-open')],
   ['shift',doc.getElementById('shift')],
   ['reset',doc.getElementById('reset')]
  ];
- const label=(id,b)=>id==='wait'?'待機（ST回復）':id==='stance'?(b.firstElementChild?.textContent?.trim()||'構え'):(b.textContent.trim()||id);
+ const label=(id,b)=>id==='wait'?'待機（ST回復）':['healItem','stunItem'].includes(id)?b.firstElementChild?.textContent?.trim()+' '+(b.querySelector('.command-cost-compact')?.textContent||''):id==='stance'?(b.firstElementChild?.textContent?.trim()||'構え'):(b.textContent.trim()||id);
  for(const [id,original] of candidates){
   if(!original)continue;
   const p=doc.createElement('button');p.type='button';p.textContent=label(id,original);

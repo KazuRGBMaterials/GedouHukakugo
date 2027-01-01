@@ -13,6 +13,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <base href="../next/battle/">
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=0101"></script>
+<script src="../../v2.0/inventory.js?v=items0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=blow0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=mittguard0101" data-optional="true"></script>
@@ -1675,7 +1676,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=direct1"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=keren0101"></script>
+<script src="../../v2.0/battle-touch-groups.js?v=items0101"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1779,11 +1780,16 @@ function mageStanceHit(battle,hit){
 }
 const magePierceEnabled=(name,side)=>name==="メイジ"&&(['late','burn'].includes(versusVariant(name,side))||!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true));
 const RPG=window.GedouRpgGrowth;
+const INVENTORY=window.GedouInventory;
+const itemCommand=id=>!!INVENTORY?.commandItem(id);
+const inventoryCommandAllowed=(side,id)=>!!INVENTORY&&parent.shakudo.inventoryEnabled===true&&!parent.shakudo.freeVersus&&!parent.shakudo.tutorial&&INVENTORY.HERO_SIDES.includes(side)&&(id==="stunItem"||id==="healItem"&&INVENTORY.isHuman(actorName(side)));
+const recoveryKitAllowed=side=>inventoryCommandAllowed(side,"healItem");
 const growthSkill=id=>Object.hasOwn(RPG.UNLOCKS,id||"");
 function rpgProfile(name,side){const b=parent.shakudo;if(!RPG.HEROES.includes(name))return null;if(b.freeVersus){const p=b.versusPower?.[side];return p?.mode==="save"?{name,level:p.level||1,exp:p.exp||0,bonusHp:p.bonusHp||0,techniques:p.techniques||{}}:null;}return b.rpgProgressEnabled&&authorPartySides.has(side)?RPG.info(b.growth,name):null;}
 const rpgSkillAllowed=(name,id,side)=>!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&RPG.unlocked(name,id,rpgProfile(name,side)?.level||1);
-const allowsCommand=(name,id,battle,side)=>growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const allowsCommand=(name,id,battle,side)=>itemCommand(id)?inventoryCommandAllowed(side,id):growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
 const rejectAction=(name,action,battle,side)=>{
+ if(itemCommand(action?.commandId)){if(inventoryCommandAllowed(side,action.commandId))return false;action.status="stopped";return true;}
  if(growthSkill(action?.commandId)){if(rpgSkillAllowed(name,action.commandId,side))return false;action.status="stopped";return true;}
  if(action?.commandId==="magePierce"){if(magePierceEnabled(name,side))return false;action.status="stopped";return true;}
  if(action&&(!mageAzureCommand(name,action.commandId,side)||action.interrupt&&!mageAzureInterrupt(name,action.interrupt,side))){action.status="stopped";return true;}
@@ -1881,6 +1887,7 @@ function actionTitle(state,side,action){
  return skill(side,id,action.spec?.name||COMMANDS[id]?.name||'');
 }
 function characterCommand(name,id,base,side){
+ if(itemCommand(id))return base;
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
  // Standard versus pacing only; campaign, practice and canonical/story-strength builds retain their authored costs.
  const balancedVersus=parent.shakudo.freeVersus===true&&!parent.shakudo.practice&&parent.shakudo.versusCanonical?.[side]!==true;
@@ -2501,7 +2508,9 @@ const { createBattleAI }=use("battle/content/ai-services.js");
 const { withWaitHealthRecovery }=use("next/battle/rest-recovery.js");
 
 const advanceBattle = withWaitHealthRecovery(advanceCoreBattle, {
-  sidesForBattle: state => (state.grid ? gridSides(state) : ["player","enemy"])
+  sidesForBattle: state => (state.grid ? gridSides(state) : ["player","enemy"]),
+  healHp:(state,side,tick,safeWait)=>INVENTORY.recoveryForTurn(actorName(side),state[side]?.recoveryBoostThrough,state[side]?.recoveryBoostFrom,tick,safeWait),
+  labelFor:(state,side)=>fighterName(state,side)
 });
 
 const el = id => document.getElementById(id);
@@ -3214,7 +3223,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   chargeMarker.setAttribute("aria-hidden","true");
   caption.append(commandText,chargeMarker);button.append(caption);
   const data = document.createElement("small");
-  data.textContent = id === "wait" ? "TC 1 · SC 0 · ST+2／HP+2（無被弾）"
+  data.textContent = id === "wait" ? "1枠 · SC 0 · ST+2／HP回復（無被弾）"
     : `${command.tc}枠 ★${command.impact} · SC${command.sc} · Lv${command.level}`;
   data.className="command-cost-full";
   const compactCost=document.createElement("small");compactCost.className="command-cost-compact";
@@ -3225,6 +3234,9 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   el("commands").append(button);
 }
 
+// Display actual capacity independently of the unique scripted gift.
+const inventoryBadge=document.createElement("small");inventoryBadge.id="battle-inventory";inventoryBadge.hidden=!bridge.inventoryEnabled;
+inventoryBadge.setAttribute("aria-label","アイテム所持数");document.querySelector(".page-header")?.append(inventoryBadge);
 
 // One real-time gauge: only the three marked positions accept a stance change.
 const mageGaugeButton=document.createElement("button");mageGaugeButton.type="button";mageGaugeButton.id="mage-stance-open";mageGaugeButton.dataset.roundIcon="stance";mageGaugeButton.hidden=true;
@@ -5281,12 +5293,19 @@ function emitBattleEffects(){
  if(hits.length)window.dispatchEvent(new CustomEvent('gedou-impact',{detail:hits}));
 }
 function addGrowthTick(b,processed){if(growthUsageBattle!==b){growthUsageBattle=b;growthUses={};growthRewarded=false;}if(!bridge.rpgProgressEnabled||freeVersus||jessicaLesson)return;for(const [side,a] of Object.entries(processed||{})){const name=actorName(side);if(!PARTY_SIDES.includes(side)||!RPG.HEROES.includes(name)||!RPG.TECHS.includes(a?.commandId)||a.interrupt||a.status!=="resolved"||a.impact!==b.tick)continue;const row=growthUses[name]??={};row[a.commandId]=Math.min(10000,(row[a.commandId]||0)+1);}
- if(b.phase!=="finished"||growthRewarded||!(b.outcome==="勝利"||b.outcome==="中枢停止"))return;growthRewarded=true;if(fieldEncounter)return;const result=bridge.commitGrowth?.(growthUses,PARTY_SIDES.filter(id=>b[id]).map(actorName));if(result?.awarded){b.events.unshift("戦闘経験値 ＋"+result.awarded+" EXP");for(const r of result.changes||[])if(r.to>r.from||r.mastered.length||r.learned.length)b.events.unshift(r.name+(r.to>r.from?" Lv"+r.from+" → "+r.to+"　HP＋"+r.hp:"")+(r.learned.length?"　習得："+r.learned.join("・"):"")+(r.mastered.length?"　技の熟練度上昇":""));}}
+ if(b.phase!=="finished"||growthRewarded||!(b.outcome==="勝利"||b.outcome==="中枢停止"))return;growthRewarded=true;if(fieldEncounter)return;const result=bridge.commitGrowth?.(growthUses,PARTY_SIDES.filter(id=>b[id]).map(actorName));if(result?.awarded){if(result.credits)b.events.unshift("補給クレジット ＋"+result.credits);b.events.unshift("戦闘経験値 ＋"+result.awarded+" EXP");for(const r of result.changes||[])if(r.to>r.from||r.mastered.length||r.learned.length)b.events.unshift(r.name+(r.to>r.from?" Lv"+r.from+" → "+r.to+"　HP＋"+r.hp:"")+(r.learned.length?"　習得："+r.learned.join("・"):"")+(r.mastered.length?"　技の熟練度上昇":""));}}
 function stepBattle() {
   if(!openingTorrentLocked(battle)&&!battle.grid?.finalBiteReady)prepareInterruptAI(battle);
   const recovery = nextRecovery(battle, controlled);
   const processed = renderGrid ? Object.fromEntries(gridSides(battle).map(side => [side, nextAction(battle, side)])) : null;
+  const beforeItems=battle.inventory?INVENTORY.normalize(battle.inventory):null;
   advanceBattle(battle);
+  if(beforeItems){
+   const consumed=Object.keys(INVENTORY.CATALOG).map(id=>[id,INVENTORY.count(beforeItems,id)-INVENTORY.count(battle.inventory,id)]).filter(([,n])=>n>0);
+   for(const [id,count] of consumed)bridge.commitInventory?.({kind:"consume",id,count});
+   if(consumed.length&&bridge.inventory)battle.inventory=INVENTORY.normalize(bridge.inventory);
+  }
+
   if(finalDuel&&battle.grid&&!battle.grid.finalMonitorPresented&&!battle.grid.finalMonitorTick&&(battle.grid.finalSpeechTick===battle.tick||battle.phase==='finished'&&battle.enemy.hp<=0)){battle.grid.finalMonitorTick=battle.tick;battle.grid.finalMonitorMode='visible';}
   const supply=finalSupplyEnabled?supplyRules.resolve(battle,MAX_STAMINA):null;
   if(supply){
@@ -5673,6 +5692,7 @@ function render(processed) {
     el(`${side}-resources`).dataset.staminaCap=String(actorStaminaCap(battle[side]));
     el(`${side}-resources`).textContent = resources(battle[side])+(markedBy.length?' · 磁力付与 '+markedBy.map(id=>fighterName(battle,id)).join('／'):'');
     if(battle[side].giftStunUntil>battle.tick)el(`${side}-resources`).textContent+=` · 硬直${battle[side].giftStunUntil-battle.tick}T`;
+    if(battle[side].recoveryBoostThrough>battle.tick)el(`${side}-resources`).textContent+=` · 回復促進 あと${battle[side].recoveryBoostThrough-battle.tick}枠`;
      const shield=barrierFor(battle[side],battle.tick);
     if(shield)el(`${side}-resources`).textContent+=` · バリア ${shield.hp}/${BARRIER_HP}`;
     const finale=battle.grid?.rainFinalDefense;
@@ -5848,7 +5868,22 @@ function render(processed) {
     }
     if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・技Lv差1以内で敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
-    button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`+(c.damage&&RPG.TECHS.includes(id)?` Lv${c.level}`:"");
+    const healPerWait=INVENTORY.waitRecovery(actorName(controlled),battle[controlled].recoveryBoostThrough,battle.tick+1,battle[controlled].recoveryBoostFrom);
+    button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))} HP+${healPerWait}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`+(c.damage&&RPG.TECHS.includes(id)?` Lv${c.level}`:"");
+    if(id==="wait"){button.children[1].textContent=`1枠 ★1 · SC0 · ST回復・HP+${healPerWait}（無被弾）`;}
+    if(id==="healItem"){
+     const left=INVENTORY.available(battle,"medicalKit"),remaining=Math.max(0,(battle[controlled].recoveryBoostThrough||0)-battle.tick);
+     const locked=remaining>0||battle[controlled].actions.some(a=>a.commandId==="healItem"&&a.status==="pending"&&a.impact>battle.tick);
+     button.children[1].textContent=`1枠 ★1 · SC0 · 20枠のあいだ待機HP+4／その他HP+1 · 残り${left}個`;
+     button.children[2].textContent=`残${left}/3 · ${remaining>0?"有効あと"+remaining+"枠":locked?"予約済":left?"20枠促進":"空き"}`;
+     button.title=left?"人間のみ。実発動時に1個消費。次の20枠は無被弾の待機でHP4、その他でHP1回復。重ね掛け不可。取消・未発動では消費しません。":"回復キットがありません。";
+    }
+    if(id==="stunItem"){
+     const left=INVENTORY.available(battle,"stunGrenade");
+     button.children[1].textContent=`1枠 ★1 · SC0 · その枠の敵全員の発動・進行中行動を中断 · 残り${left}個`;
+     button.children[2].textContent=`残${left}/3 · 敵行動中断`;
+     button.title=left?"通常品（ロザの餞別と別）。現在枠の敵の未発動行動のみ中断、将来予約と既発動効果は維持。":"スタングレネードがありません。";
+    }
     const progress=rpgProfile(actorName(controlled),controlled);if(progress&&RPG.TECHS.includes(id)){const uses=progress.techniques[id]||0;const next=c.level>=5?null:RPG.MASTERY.find(n=>n>uses);button.title+=(button.title?"\n":"")+"熟練 "+uses+"回"+(next?" ／ 次の上昇 "+next+"回":" ／ 技Lv"+c.level+"（MAX）");}
     button.setAttribute("aria-label",`${title} ${button.children[1].textContent}`);
     button.disabled = !manual || !canReserve(battle, controlled, id);
@@ -5870,6 +5905,13 @@ function render(processed) {
       button.setAttribute("aria-label",`突撃 · ${detail}`);
     }
     if(slotBlocked){button.dataset.reservationBlock="true";button.disabled=false;button.setAttribute("aria-disabled","true");button.title=reservationSlotMessage;button.setAttribute("aria-label",title+" · "+reservationSlotMessage);}
+  }
+  inventoryBadge.hidden=!bridge.inventoryEnabled;
+  if(!inventoryBadge.hidden){
+   const total=INVENTORY.normalize(bridge.inventory).items.length,ready=INVENTORY.available(battle,"medicalKit")+INVENTORY.available(battle,"stunGrenade");
+   const actor=battle[controlled],remaining=Math.max(0,(actor?.recoveryBoostThrough||0)-battle.tick);
+   inventoryBadge.textContent="道具 "+total+"/3"+(ready<total?"（予約"+(total-ready)+"）":"")+(remaining?" · 回復促進"+remaining:"");
+   inventoryBadge.title="通常アイテムの所持容量3個（ロザの餞別は別枠）"+(!INVENTORY.isHuman(actorName(controlled))?"。回復キットは人間のみ使用可能です。":"");
   }
   if(six)for(const side of ["enemy5","enemy6"]){
     for(const suffix of ["-state","-belt","-belt-label"])el(side+suffix).hidden=false;
@@ -6689,6 +6731,8 @@ const { chooseHellorAction }=use("battle/hellor-ai.js");
 const { ENEMY_TACTICS, chooseEnemyTactic }=use("battle/grid-tactics.js");
 
 const COMMANDS = Object.freeze({
+  healItem:{id:"healItem",name:"回復キット",tc:1,impact:1,sc:0,level:0},
+  stunItem:{id:"stunItem",name:"スタングレネード（通常品）",tc:1,impact:1,sc:0,level:0},
   growthQuick:{id:"growthQuick",name:"牽制技",tc:2,impact:1,sc:2.5,level:2,color:"yellow",damage:10},
   growthHeavy:{id:"growthHeavy",name:"速攻技",tc:3,impact:2,sc:3.5,level:3,color:"blue",damage:23},
   magePierce:{id:"magePierce",name:"灼紅閃",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
@@ -6731,6 +6775,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     tick: 0, phase: "planning", outcome: "", nextId: 1, enemyTurn: 0,
     player: participant(100), enemy: participant(100), events: [], lastHits: { player: null, enemy: null }
   };
+  if(parent.shakudo.inventoryEnabled&&!parent.shakudo.freeVersus&&!parent.shakudo.tutorial)battle.inventory=INVENTORY.normalize(parent.shakudo.inventory);
   if (withGrid) {
     const players = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.players) || 1)));
     const enemies = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.enemies) || 1)));
@@ -6866,6 +6911,8 @@ function canReserve(battle, side, commandId, destination, ignoreSlotLimit=false)
   if(openingTorrentLocked(battle)&&side!=="enemy")return false;
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId,battle,side)||battle.tick<(actor.giftStunUntil??0)) return false;
+  if(itemCommand(commandId)&&(!isManual(battle,side)||INVENTORY.available(battle,INVENTORY.commandItem(commandId))<1))return false;
+  if(commandId==="healItem"&&((actor.recoveryBoostThrough||0)>battle.tick||actor.actions.some(a=>a.commandId==="healItem"&&a.status==="pending"&&a.impact>battle.tick)))return false;
   if(["finalFight","finalBite"].includes(commandId))return side==="player"&&!!battle.grid?.finalBiteReady&&commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&finalBurnComplete(battle)&&!actor.actions.some(a=>["finalFight","finalBite"].includes(a.commandId)&&a.status==="pending");
   if(battle.grid?.finalBiteReady&&(side!=="enemy"||!["heavy","wait"].includes(commandId)))return false;
   if(isMagneticAction(commandId)&&(!battle.grid||!markedTargets(battle,side).length))return false;
@@ -7764,6 +7811,33 @@ function completeMageStance(battle,side,action,tick){
  if(battle.grid)(battle.grid.mageStanceCutins??=[]).push({side,tick,stance:to});
  event(battle,fighterName(battle,side)+"："+mageStanceNames[to]+"の構え。与・被ダメージ×"+mageStanceFactor(to)+"。");
 }
+// A normal grenade resolves before attack/defense/movement. It is not the
+// authored Roza gift and cannot extend its stun. A second grenade at this same
+// tick is not consumed; a future reserved action is never deleted.
+function resolveStunGrenade(battle,actions,sides,tick){
+ const cancelled=new Map();
+ const enemies=sides.filter(side=>teamOf(side)==="enemy"&&battle[side]?.hp>0);
+ let used=false;
+ for(const side of sides){
+  const a=actions[side];
+  if(a?.commandId!=="stunItem"||a.status!=="pending"||a.impact!==tick||!inventoryCommandAllowed(side,"stunItem"))continue;
+  if(used){a.status="stopped";event(battle,"この枠では既にスタングレネードを使用済み。消費しなかった。",side,false);continue;}
+  const result=INVENTORY.use(battle.inventory,"stunGrenade",{alive:battle[side].hp>0,name:actorName(side)});
+  if(!result.ok){a.status="stopped";event(battle,result.reason+" スタングレネードは消費しなかった。",side,false);continue;}
+  used=true;battle.inventory=result.data;a.status="resolved";
+  for(const [id,action] of INVENTORY.stunActions(actions,enemies,tick))cancelled.set(id,action);
+  event(battle,`スタングレネード（通常品）！ ${cancelled.size}体の敵の行動を中断。`,side,true);
+ }
+ return cancelled;
+}
+function completeRecoveryKit(battle,side,action,tick){
+ const actor=battle[side];
+ if(action?.commandId!=="healItem"||action?.status!=="pending"||action.impact!==tick||!recoveryKitAllowed(side))return;
+ const applied=INVENTORY.use(battle.inventory,"medicalKit",{name:actorName(side),alive:actor.hp>0,active:INVENTORY.isBoosted(actor.recoveryBoostThrough,tick,actor.recoveryBoostFrom)});
+ if(!applied.ok){action.status="stopped";event(battle,applied.reason+" 回復キットは消費しなかった。",side,false);return;}
+ battle.inventory=applied.data;actor.recoveryBoostFrom=tick+1;actor.recoveryBoostThrough=tick+applied.item.battleDuration;
+ event(battle,`${fighterName(battle,side)}が回復キットを使用。次の${applied.item.battleDuration}枠、待機時HP4・その他HP1回復。`,side,true);
+}
 function finishAction(actor, action, tick) {
   if (action?.status === "pending" && action.impact === tick) action.status = "resolved";
   recoverStamina(actor,action);
@@ -7959,6 +8033,7 @@ function advanceGrid(battle, tick) {
     else if(!phase.open&&previous.open)event(battle,`ＣＡＧＥの盾が閉じた。次の開放は${phase.start}枠目。`,"player",false);
   }
   for(const side of sides)if(rejectAction(actorName(side),actions[side],battle,side))event(battle,fighterName(battle,side)+"：専用技の使用権限なし。");
+  const grenadeCancelled=resolveStunGrenade(battle,actions,sides,tick);
   // Impact resolves before damage in this slot. Each living teammate owns
   // a separate pool; recasts refresh instead of adding to that pool.
   const protectedSides=new Set();
@@ -8350,7 +8425,8 @@ function advanceGrid(battle, tick) {
       const total=sweep.reduce((sum,h)=>sum+h.damage,0);
       reportGrid(battle,sweep.every(h=>h.evading)?`${fighterName(battle, side)}が${NANASHI_HARVEST}を回避！`:`${NANASHI_HARVEST}：${fighterName(battle, side)}に${sweep.length}連撃、合計${total}ダメージ。`,side,sweep.every(h=>h.evading));
     }
-    finishAction(actor, action, tick);
+    completeRecoveryKit(battle,side,action,tick);
+    finishAction(actor, grenadeCancelled.get(side)||action, tick);
     completeMageCharge(battle,side,action,tick);
     completeMageStance(battle,side,action,tick);
   }
@@ -8477,9 +8553,10 @@ function advanceBattle(battle) {
   if (battle.phase !== "running") return;
   const tick = ++battle.tick;
   if (battle.grid){const result=advanceGrid(battle,tick);if(battle.phase==='running'&&!openingTorrentLocked(battle)&&!battle.grid.finalBiteReady)prepareInterruptAI(battle,"forecast");return result;}
-  const playerAction = activeAction(battle.player, tick);
-  const enemyAction = activeAction(battle.enemy, tick);
-  rejectAction(actorName("player"),playerAction,battle,"player");rejectAction(actorName("enemy"),enemyAction,battle,"enemy");
+  const actions={player:activeAction(battle.player,tick),enemy:activeAction(battle.enemy,tick)};
+  rejectAction(actorName("player"),actions.player,battle,"player");rejectAction(actorName("enemy"),actions.enemy,battle,"enemy");
+  const grenadeCancelled=resolveStunGrenade(battle,actions,["player","enemy"],tick);
+  const playerAction=actions.player,enemyAction=actions.enemy;
   resolveDependency(battle, "player", playerAction);
   resolveDependency(battle, "enemy", enemyAction);
   const chargeAttack=(side,action)=>{
@@ -8524,7 +8601,8 @@ function advanceBattle(battle) {
       event(battle, `${readableName[side]}が攻撃を回避した。`,side,true);
     }
     if(action?.status==="pending"&&action.impact===tick&&mageChargeAttack(action.commandId)&&mageChargeNow(battle,side))delete actor.mageChargeState;
-    finishAction(actor, action, tick);
+    completeRecoveryKit(battle,side,action,tick);
+    finishAction(actor, grenadeCancelled.get(side)||action, tick);
     completeMageCharge(battle,side,action,tick);
     completeMageStance(battle,side,action,tick);
     if(!actor.hp)delete actor.mageChargeState;
@@ -8585,10 +8663,10 @@ factories["next/battle/rest-recovery.js"]=function(exports,use){
 const WAIT_HEAL_HP = 2;
 function withWaitHealthRecovery(advanceCore, {
   sidesForBattle = battle => battle.grid ? ["player","ally","ally2","ally3","enemy","enemy2","enemy3","enemy4"] : ["player","enemy"],
-  healHp = WAIT_HEAL_HP
+  healHp = WAIT_HEAL_HP,labelFor=null
 } = {}) {
   if (typeof advanceCore !== "function") throw new TypeError("Battle core advance is required");
-  if (!Number.isInteger(healHp) || healHp < 0) throw new RangeError("Heal must be a nonnegative integer");
+  if (typeof healHp!=="function"&&(!Number.isInteger(healHp) || healHp < 0)) throw new RangeError("Heal must be a nonnegative integer or a resolver");
   return function advanceWithRestRecovery(battle) {
     if (battle.phase !== "running") return;
     const tick=battle.tick+1;
@@ -8597,20 +8675,23 @@ function withWaitHealthRecovery(advanceCore, {
       if (!actor || actor.hp <= 0) return null;
       const wait=actor.actions.find(action=>action.commandId==="wait"
         && action.status==="pending" && action.start<=tick && action.impact===tick);
-      return wait ? {side, wait, hp:actor.hp} : null;
+      return wait||typeof healHp==="function" ? {side, wait, hp:actor.hp} : null;
     }).filter(Boolean);
     advanceCore(battle);
     if (battle.tick !== tick) return;
     for (const {side,wait,hp} of candidates){
       const actor=battle[side];
-      // Completed wait, still alive, no HP damage in that slot.
-      if(!actor || actor.hp<=0 || actor.hp!==hp || wait.status!=="resolved")continue;
-      const recovered=Math.min(healHp,Math.max(0,actor.maxHp-actor.hp));
+      // Keep the original safe-wait requirement for normal recovery. A kit
+      // adds lower passive healing only when a safe wait did not occur.
+      if(!actor || actor.hp<=0)continue;
+      const safeWait=actor.hp===hp&&wait?.status==="resolved";
+      const amount=typeof healHp==="function"?healHp(battle,side,tick,safeWait):safeWait?healHp:0;
+      const recovered=Math.min(Math.max(0,Number(amount)||0),Math.max(0,actor.maxHp-actor.hp));
       if (recovered===0)continue;
       actor.hp+=recovered;
-      const label=side==="player"?"MAGE":side.startsWith("ally")?"味方":side.startsWith("enemy")?"敵":"戦闘者";
+      const label=typeof labelFor==="function"?labelFor(battle,side):side==="player"?"MAGE":side.startsWith("ally")?"味方":side.startsWith("enemy")?"敵":"戦闘者";
       if (Array.isArray(battle.events)){
-        battle.events.unshift(`${label}は待機でHPを${recovered}回復。`);
+        battle.events.unshift(`${label}は${safeWait?"待機で":"回復キットで"}HPを${recovered}回復。`);
         trackBattleTone(battle,battle.events[0],side,true);
         battle.events.length=Math.min(BATTLE_LOG_LIMIT,battle.events.length);
       }
@@ -11148,6 +11229,9 @@ body.battle-compact #battle-main .compact-vitals-st[data-low=true]{color:#ffbb96
 #battle-main .grid-cell .reservation-hit-tile{position:absolute;inset:1px;z-index:4;display:block;border:1px solid #ffe4a199;background:#e3b45328;border-radius:3px;pointer-events:none;}
 #battle-main .grid-cell .reservation-hit-tile.hit{background:#edb44d38;border:1px solid #ffe4a1;display:flex;align-items:flex-end;justify-content:flex-end;color:#fff0bb;font-weight:800;font-size:clamp(8px,1.6vw,11px);line-height:1;padding:2px;text-shadow:0 1px 2px #121212;}
 #battle-main .grid-cell .reservation-hit-tile.queued{background:transparent;border:1px dashed #ffe4a199;opacity:.82;}
+#battle-inventory{color:#c9ecda;font:700 10px/1.2 system-ui;white-space:nowrap;margin-inline:3px;}
+#battle-inventory[hidden]{display:none!important;}
+body.battle-compact #battle-inventory{font-size:9px;max-width:88px;overflow:hidden;text-overflow:ellipsis;margin-inline:0;}
 #battle-main #grid-board[data-forecast-held="true"] .reservation-hit-tile.queued{display:none}
 #battle-main .battle-guide-stages {display:grid;gap:3px;border-bottom:1px solid #7298ab66;margin:0 0 5px;padding-bottom:4px;}
 #battle-main .battle-guide-stages p {margin:3px 0;font-size:12px;line-height:1.4}
