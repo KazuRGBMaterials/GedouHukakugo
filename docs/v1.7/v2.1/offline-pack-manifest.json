@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-0effe6a3-fullscreenfield0101",
+  "id": "v21-f41739b3-redvision0101",
   "timelineRev": 90,
-  "source": "0effe6a300fabfc67a9e4d98050ea3369ec4a7b8",
+  "source": "f41739b301b364505be743815b973fa1cf6bd0a8",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7236,8 +7236,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "f5914e3fffeefa094f1d9ee343f5ef2513bc21c3",
-      "size": 823413
+      "sha": "d12f084da54e38bbcc4d1018638af11b20bf3df8",
+      "size": 824651
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
