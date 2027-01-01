@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-7a0149eb-curriculum0101",
+  "id": "v21-ab7fe0fa-baseline",
   "timelineRev": 90,
-  "source": "7a0149ebabd6d55b7249bb5e07383e94a3a17b93",
+  "source": "ab7fe0fa5f5ff972137f9a96f639ba52dc8adce3",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4655,2277 +4655,2277 @@
       "sha": "7b13eb9fdb739102b0a2578b9538f179fd5adc24"
     },
     {
-      "path": "v1.7/v2.0/algenon-finale-theme-long.mp3",
+      "path": "v1.7/v2.1/algenon-finale-theme-long.mp3",
       "size": 3697049,
       "sha": "148ab88f4122a8c71e5bc59be54da4cd2d1d3131"
     },
     {
-      "path": "v1.7/v2.0/anchor-swarm.js",
+      "path": "v1.7/v2.1/anchor-swarm.js",
       "size": 10163,
       "sha": "e5190ed992a0215f5951986850c320f5da7c2751"
     },
     {
-      "path": "v1.7/v2.0/archive-subevent.js",
+      "path": "v1.7/v2.1/archive-subevent.js",
       "size": 7240,
       "sha": "9c83ac5a1b3e3618c492d7974f0902fce35a610b"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-core.js",
+      "path": "v1.7/v2.1/asset-cache-core.js",
       "size": 7509,
-      "sha": "64a44d86a5940e4d5e5707abe552fad70b49434b"
+      "sha": "b29677f6e0b01ae56cb62b36e473cd22bfa917f8"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-manifest.json",
+      "path": "v1.7/v2.1/asset-cache-manifest.json",
       "size": 122606,
       "sha": "a4092f3dfb486af41190f9cf17df308e1ba6e2f8"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-register.js",
+      "path": "v1.7/v2.1/asset-cache-register.js",
       "size": 851,
       "sha": "83b1167ea09c0b7fa423b263a0fec49d8af32741"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-ui.css",
+      "path": "v1.7/v2.1/asset-cache-ui.css",
       "size": 3238,
       "sha": "d62ea2442c8f7201112148c91aa9d29a86998d55"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-ui.js",
+      "path": "v1.7/v2.1/asset-cache-ui.js",
       "size": 16692,
       "sha": "46272e9c2a06f1d0179eb0ca1c2d2c36ed6d6686"
     },
     {
-      "path": "v1.7/v2.0/asset-cache-worker.js",
+      "path": "v1.7/v2.1/asset-cache-worker.js",
       "size": 5849,
-      "sha": "c60634c9e7ad1b979037b62511418273d31953ac"
+      "sha": "416973285f33bdebc2d228cf19afea0d1daf2026"
     },
     {
-      "path": "v1.7/v2.0/assets/battle/nayuta-growth-0101.webp",
+      "path": "v1.7/v2.1/assets/battle/nayuta-growth-0101.webp",
       "sha": "e49f768b1b1a11ed23d3237999b66ed745f334ba",
       "size": 184128
     },
     {
-      "path": "v1.7/v2.0/assets/battle/nayuta-growth-heavy-cut-in-0101.webp",
+      "path": "v1.7/v2.1/assets/battle/nayuta-growth-heavy-cut-in-0101.webp",
       "sha": "b37edb6b83294224051c1bd7110e3ac3fdb6217b",
       "size": 106898
     },
     {
-      "path": "v1.7/v2.0/assets/battle/nayuta-growth-quick-cut-in-0101.webp",
+      "path": "v1.7/v2.1/assets/battle/nayuta-growth-quick-cut-in-0101.webp",
       "sha": "46b3fed78fb6c9b9657f43010a0c92018cab49db",
       "size": 105140
     },
     {
-      "path": "v1.7/v2.0/author-battle-data.js",
+      "path": "v1.7/v2.1/author-battle-data.js",
       "size": 4146,
       "sha": "c1be3cf7babcfa214a2a2c8216445fd6284b11aa"
     },
     {
-      "path": "v1.7/v2.0/bad-ending-wind-organ.mp3",
+      "path": "v1.7/v2.1/bad-ending-wind-organ.mp3",
       "size": 576827,
       "sha": "ba1a34956fe36309a1e90fe8425dfc3667f0b3aa"
     },
     {
-      "path": "v1.7/v2.0/battle-deps.js",
+      "path": "v1.7/v2.1/battle-deps.js",
       "size": 405710,
       "sha": "34e50421565f733d590d74f4870786215c8a5f8e"
     },
     {
-      "path": "v1.7/v2.0/battle-face-belt.js",
+      "path": "v1.7/v2.1/battle-face-belt.js",
       "sha": "39f7c4a7fa3ee99cc7aa4d29b4bf4dfc75cc0ab1",
       "size": 6868
     },
     {
-      "path": "v1.7/v2.0/battle-field-vfx.js",
+      "path": "v1.7/v2.1/battle-field-vfx.js",
       "sha": "d5ec62df623b158721bd8c7b394783a5cbea1540",
       "size": 14551
     },
     {
-      "path": "v1.7/v2.0/battle-final-supply.js",
+      "path": "v1.7/v2.1/battle-final-supply.js",
       "size": 4200,
       "sha": "ac9732b3ecb47f8465d655d0cbe6318351539d59"
     },
     {
-      "path": "v1.7/v2.0/battle-impact-feedback.js",
+      "path": "v1.7/v2.1/battle-impact-feedback.js",
       "sha": "88a8e9bb3ccd32b79df7982bf863a4f79ec005c0",
       "size": 8942
     },
     {
-      "path": "v1.7/v2.0/battle-presentation.js",
+      "path": "v1.7/v2.1/battle-presentation.js",
       "sha": "b536e6d318f7c53494d522f4e0f4b897ffc6930d",
       "size": 3914
     },
     {
-      "path": "v1.7/v2.0/battle-replay.js",
+      "path": "v1.7/v2.1/battle-replay.js",
       "sha": "0765a0f9d1bc5ca9822f253b9931172066dafdeb",
       "size": 18263
     },
     {
-      "path": "v1.7/v2.0/battle-touch-groups.js",
+      "path": "v1.7/v2.1/battle-touch-groups.js",
       "sha": "9af6a8a7dc1d9368192f3c81d8bbf33fc61cd969",
       "size": 53164
     },
     {
-      "path": "v1.7/v2.0/battle-touch.css",
-      "sha": "6be612cf4119834615d50a6646ee13f2526f6faf",
+      "path": "v1.7/v2.1/battle-touch.css",
+      "sha": "e797d7b279cbd2a1d6a7960721313b106e566d7f",
       "size": 57517
     },
     {
-      "path": "v1.7/v2.0/cage-march-theme.mp3",
+      "path": "v1.7/v2.1/cage-march-theme.mp3",
       "size": 2793730,
       "sha": "3ef41fa5c3ac2157e2d67429024fb0083b9d1614"
     },
     {
-      "path": "v1.7/v2.0/campaign-enemy-balance.js",
+      "path": "v1.7/v2.1/campaign-enemy-balance.js",
       "sha": "7e60a768c0a4805fc038cd6052c5b1e871357344",
       "size": 2651
     },
     {
-      "path": "v1.7/v2.0/centaur-battle.webp",
+      "path": "v1.7/v2.1/centaur-battle.webp",
       "size": 147490,
       "sha": "98f832661a7a4bd104ab0c61260eb9a20720cdd7"
     },
     {
-      "path": "v1.7/v2.0/centaur-rush-clash.webp",
+      "path": "v1.7/v2.1/centaur-rush-clash.webp",
       "size": 361536,
       "sha": "b1913b984a3fddceb9f7b5a200fc17f404aa871e"
     },
     {
-      "path": "v1.7/v2.0/centaur-rush.js",
+      "path": "v1.7/v2.1/centaur-rush.js",
       "size": 2018,
       "sha": "c328d4f8b645f6e1e2c8177c9b37c8e8aa71f5e6"
     },
     {
-      "path": "v1.7/v2.0/character-layer-model.js",
+      "path": "v1.7/v2.1/character-layer-model.js",
       "size": 4060,
       "sha": "338604ba5b73c6da68ccfbacea8b8f824ffe9b79"
     },
     {
-      "path": "v1.7/v2.0/common-field-actions.js",
+      "path": "v1.7/v2.1/common-field-actions.js",
       "size": 20885,
       "sha": "d78f71f85c2dfb26b0e61e8ce6aecedfc520cf13"
     },
     {
-      "path": "v1.7/v2.0/common-field-joystick.js",
+      "path": "v1.7/v2.1/common-field-joystick.js",
       "size": 7400,
       "sha": "7b988b617ae5fe4b34f08f0e8f72502221185e60"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/geo.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/geo.webp",
       "size": 33612,
       "sha": "8a8bd9fed35efe5fc2d4ce75d7c814972c204d03"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/nameless-foreground-back.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/nameless-foreground-back.webp",
       "size": 51122,
       "sha": "bde0784e9359fc4cb1993c848a273c6dab83c1b8"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/nameless-foreground-full.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/nameless-foreground-full.webp",
       "size": 81982,
       "sha": "13fd841d63b6f736fbacf76ae484f4b2e21fc50c"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/nameless-foreground.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/nameless-foreground.webp",
       "size": 56888,
       "sha": "a7993e27b7bf7afae2f948ddf20ce7edf4b8a805"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/nina-volley.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/nina-volley.webp",
       "size": 58910,
       "sha": "d529e106063f50e5840e1b2e63365bd9d964931f"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/nina.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/nina.webp",
       "size": 40074,
       "sha": "ec31ecfa2b98e832a1a3aa016a75211325ca3d05"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain-nameless-look.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain-nameless-look.webp",
       "sha": "7585adfb452934e1635cf686b351f1a08195b25b",
       "size": 45260
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain-pickup-close.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain-pickup-close.webp",
       "size": 69780,
       "sha": "524ca1be2093a1785a8b849f96326446855bfe7b"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain-volley-left.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain-volley-left.webp",
       "size": 25264,
       "sha": "58e0f85b2ade00a464243e7e036950937cab94ff"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain-volley.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain-volley.webp",
       "size": 65810,
       "sha": "48bdeff179c21d82e1d3bf5a562d708a038279e1"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain-walk-left.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain-walk-left.webp",
       "size": 31046,
       "sha": "59832496c1e04da3de5d16d458d665b4e4eea2d1"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rain.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rain.webp",
       "size": 44546,
       "sha": "183c489b02b21032745d2cf898c2ed4cfab7bccf"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/riri-alert-face.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/riri-alert-face.webp",
       "size": 35668,
       "sha": "cf48b701c355e4143cbf936d921af94c456e6bef"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/riri-rush-front.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/riri-rush-front.webp",
       "size": 17566,
       "sha": "cd9b193dae2536d1c159547ec7f0a59a5f1594e0"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/riri-rush.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/riri-rush.webp",
       "size": 39112,
       "sha": "25f5205059423b23314e767328cfaf0a67300765"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/riri-volley.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/riri-volley.webp",
       "size": 54688,
       "sha": "3d7995d1f726349fa4dc9b6e8dc02ffe5dcb4e53"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/riri.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/riri.webp",
       "size": 36684,
       "sha": "4a24b91bbedd5830258626a9b2828276fd51a5ec"
     },
     {
-      "path": "v1.7/v2.0/courtyard-sprites/rita.webp",
+      "path": "v1.7/v2.1/courtyard-sprites/rita.webp",
       "size": 39390,
       "sha": "7f39cd94e15c737816ba9cbe5f146ca404b2b74c"
     },
     {
-      "path": "v1.7/v2.0/detailed-combat-art.js",
+      "path": "v1.7/v2.1/detailed-combat-art.js",
       "sha": "dd8f039161969cd4c6b7205761937461b927ca27",
       "size": 9519
     },
     {
-      "path": "v1.7/v2.0/device-input.js",
+      "path": "v1.7/v2.1/device-input.js",
       "size": 23575,
       "sha": "1f5e9a7cc4633a88ab2df3cb04c17552b40b0203"
     },
     {
-      "path": "v1.7/v2.0/direction.js",
+      "path": "v1.7/v2.1/direction.js",
       "size": 4605,
       "sha": "b1736cf781b2884518836f79f49b323672e03808"
     },
     {
-      "path": "v1.7/v2.0/durable-standard-save.js",
+      "path": "v1.7/v2.1/durable-standard-save.js",
       "sha": "bcda857aec4bb99aa12d6b1df61569428db47dee",
       "size": 8595
     },
     {
-      "path": "v1.7/v2.0/encounter-fit.html",
-      "sha": "46008d558add6760a0cac2be67cb328645227f98",
+      "path": "v1.7/v2.1/encounter-fit.html",
+      "sha": "62e626ac54716a91680cac1860b977f35f3c1529",
       "size": 454072
     },
     {
-      "path": "v1.7/v2.0/evacuation-centaur.webp",
+      "path": "v1.7/v2.1/evacuation-centaur.webp",
       "size": 72698,
       "sha": "4785893e8a98128a11edc14fa316bf15b420b9ab"
     },
     {
-      "path": "v1.7/v2.0/evacuation-family.webp",
+      "path": "v1.7/v2.1/evacuation-family.webp",
       "size": 80398,
       "sha": "4684f6e9d54bd618a3628dac45f96f257692c3b0"
     },
     {
-      "path": "v1.7/v2.0/executive-cast.js",
+      "path": "v1.7/v2.1/executive-cast.js",
       "size": 1446,
       "sha": "1a86636bbdc8dc210b067c9ee534ee48874f81b5"
     },
     {
-      "path": "v1.7/v2.0/festival-story-music.js",
+      "path": "v1.7/v2.1/festival-story-music.js",
       "size": 13493,
       "sha": "120ef947af81d5f0bfd98d6529ec1669549a710d"
     },
     {
-      "path": "v1.7/v2.0/field-adventure-traps.js",
+      "path": "v1.7/v2.1/field-adventure-traps.js",
       "sha": "20ca706eaaa3ed8cc9b7e3387ca379027f9d8783",
       "size": 21349
     },
     {
-      "path": "v1.7/v2.0/field-authored-enemy.js",
+      "path": "v1.7/v2.1/field-authored-enemy.js",
       "size": 7021,
       "sha": "7190aad67a9fd355578fa4598c1c71fc99be3a2e"
     },
     {
-      "path": "v1.7/v2.0/field-barrier.js",
+      "path": "v1.7/v2.1/field-barrier.js",
       "size": 949,
       "sha": "1ecd085c8f99e4763a5e7f5047e18b184ca32535"
     },
     {
-      "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "c0f64e708a04b830cd8baba2dc0fbfa9f369445e",
+      "path": "v1.7/v2.1/field-battle-port.js",
+      "sha": "22c1f13010e9be26896872754d96e25733e05910",
       "size": 11767
     },
     {
-      "path": "v1.7/v2.0/field-bounties.js",
+      "path": "v1.7/v2.1/field-bounties.js",
       "sha": "69e029ab220c44c200f76805b77571399bf21595",
       "size": 5300
     },
     {
-      "path": "v1.7/v2.0/field-camera.js",
+      "path": "v1.7/v2.1/field-camera.js",
       "sha": "ab8790d18388d74ecea21b4d2b1f21cbcb152829",
       "size": 2538
     },
     {
-      "path": "v1.7/v2.0/field-combat-current.js",
+      "path": "v1.7/v2.1/field-combat-current.js",
       "size": 10501,
       "sha": "d8d3d75aad7260d069e7ce9e593daf6818da8280"
     },
     {
-      "path": "v1.7/v2.0/field-enemy-walk.js",
+      "path": "v1.7/v2.1/field-enemy-walk.js",
       "size": 4580,
       "sha": "01a55fbdbd0a31fff3833d2d2a1f63bf42353663"
     },
     {
-      "path": "v1.7/v2.0/field-engagement-terrain.js",
+      "path": "v1.7/v2.1/field-engagement-terrain.js",
       "sha": "010962bd27bb3c04e6f8078112ae033cf6f12cbc",
       "size": 10291
     },
     {
-      "path": "v1.7/v2.0/field-fissure.js",
+      "path": "v1.7/v2.1/field-fissure.js",
       "sha": "dba55e4a17d82841db2848460ab454e849263332",
       "size": 2967
     },
     {
-      "path": "v1.7/v2.0/field-hazards-current.js",
-      "sha": "936717354493ffcb845f000cb7f6b7a86af5ad06",
+      "path": "v1.7/v2.1/field-hazards-current.js",
+      "sha": "37975062e3d954e7af80224300ad15a042981e58",
       "size": 22048
     },
     {
-      "path": "v1.7/v2.0/field-pit-floor.js",
-      "sha": "a5218b5017abf2058ffdac71955ab21667aa21d3",
+      "path": "v1.7/v2.1/field-pit-floor.js",
+      "sha": "14ca43f7a13682e2337f3787628785a2b82558ac",
       "size": 9650
     },
     {
-      "path": "v1.7/v2.0/field-profile.js",
+      "path": "v1.7/v2.1/field-profile.js",
       "size": 1111,
       "sha": "73b52b080a444cf2b464add2bd519764e6999de8"
     },
     {
-      "path": "v1.7/v2.0/field-pursuers-current.js",
+      "path": "v1.7/v2.1/field-pursuers-current.js",
       "sha": "4d92871c3ff80bccce4f496f863ec91665ceb22d",
       "size": 15494
     },
     {
-      "path": "v1.7/v2.0/field-runway.js",
+      "path": "v1.7/v2.1/field-runway.js",
       "size": 8130,
-      "sha": "3152aad5607f269fda746d525cd0798ece647f70"
+      "sha": "e36fcdbf2dd77257f554991baf4ef0eaebc682a4"
     },
     {
-      "path": "v1.7/v2.0/field-sound-fit.html",
-      "sha": "d1438f2be4ead3c82b0fdbbb4194ec4012ad17c7",
+      "path": "v1.7/v2.1/field-sound-fit.html",
+      "sha": "09a8b2d4434d345df1270df3d24b1f366541ed63",
       "size": 287110
     },
     {
-      "path": "v1.7/v2.0/field-story-bodies.js",
+      "path": "v1.7/v2.1/field-story-bodies.js",
       "size": 2606,
       "sha": "1e89d15f8f7079b4bf82e46dc33d87881e22e98e"
     },
     {
-      "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "667c205651394162add34d07cf0445a52346ff73",
+      "path": "v1.7/v2.1/field-story-fit.html",
+      "sha": "a404b0c467e17d29bf8ecc26d522a5c987ef509b",
       "size": 364726
     },
     {
-      "path": "v1.7/v2.0/final-horizon-field.js",
+      "path": "v1.7/v2.1/final-horizon-field.js",
       "size": 6799,
       "sha": "a542da902985498d191d25c45444be87b3b48a22"
     },
     {
-      "path": "v1.7/v2.0/finale-art-v2/embrace.webp",
+      "path": "v1.7/v2.1/finale-art-v2/embrace.webp",
       "size": 201316,
       "sha": "9a046ee645a4b3623e4a95771b18fc46a66e627f"
     },
     {
-      "path": "v1.7/v2.0/finale-art-v2/home.webp",
+      "path": "v1.7/v2.1/finale-art-v2/home.webp",
       "size": 248100,
       "sha": "c177fbfa5bd0b1ecc47d7fb38f5f0874eb996acb"
     },
     {
-      "path": "v1.7/v2.0/finale-art-v2/leave.webp",
+      "path": "v1.7/v2.1/finale-art-v2/leave.webp",
       "size": 232952,
       "sha": "1e6f92a9cacfbacd85668c70fa47eec9302e8ebe"
     },
     {
-      "path": "v1.7/v2.0/finale-art-v2/work.webp",
+      "path": "v1.7/v2.1/finale-art-v2/work.webp",
       "size": 190286,
       "sha": "07e8e6f123a65f9519388f9a03ca9ce5fa045261"
     },
     {
-      "path": "v1.7/v2.0/finale-blast-1226/shot-explosion.webp",
+      "path": "v1.7/v2.1/finale-blast-1226/shot-explosion.webp",
       "size": 370974,
       "sha": "0d76e34bccbab85fb5b2aa4ce60dae288e4e9129"
     },
     {
-      "path": "v1.7/v2.0/finale-blast-1226/shot-rear.webp",
+      "path": "v1.7/v2.1/finale-blast-1226/shot-rear.webp",
       "size": 314882,
       "sha": "4e5629bd46696ad6b9f2b19e91e6328c30baac57"
     },
     {
-      "path": "v1.7/v2.0/finale-blast-1226/shot-tracking.webp",
+      "path": "v1.7/v2.1/finale-blast-1226/shot-tracking.webp",
       "size": 289896,
       "sha": "20801b5a8cbe297ae14b4dbc423670b9cd55ba4b"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/memory-02.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/memory-02.webp",
       "size": 261418,
       "sha": "3321675d764316e14ebd66fffcf30c6618e5e984"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/memory-05.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/memory-05.webp",
       "size": 220394,
       "sha": "9115a3ba62ce8c186c7b25c16a4ad100b91a325f"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/memory-10.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/memory-10.webp",
       "size": 401774,
       "sha": "60a96319107b393b108b1ae866589ad676cd9265"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/memory-11.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/memory-11.webp",
       "size": 235810,
       "sha": "eab83e13983c4f2f98c9aef2bc79faa616f20cf2"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/rain-charge.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/rain-charge.webp",
       "size": 193936,
       "sha": "6943ede45d84a76e2dbb10beefd893c2456f7057"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/rain-eyes-closed.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/rain-eyes-closed.webp",
       "size": 208412,
       "sha": "f3f11f9b107142cad21d45af0edcc889d0867ce8"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/rain-eyes-open.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/rain-eyes-open.webp",
       "size": 207182,
       "sha": "2269e5ef9bceadeb6d8a3c445ff74d949b1233ed"
     },
     {
-      "path": "v1.7/v2.0/finale-memory-v2/rain-flight.webp",
+      "path": "v1.7/v2.1/finale-memory-v2/rain-flight.webp",
       "size": 324262,
       "sha": "deca1418c0dad01f12dac4a0a2e7b52a1102b8c5"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/core-shot.webp",
+      "path": "v1.7/v2.1/finale-memory/core-shot.webp",
       "size": 233626,
       "sha": "7d857c704acfa6f11ff0e6a3453baa54512a6db9"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-01.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-01.webp",
       "size": 120182,
       "sha": "10fb1472700083537ceed87384ffd6c93c5cfc59"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-02.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-02.webp",
       "size": 182318,
       "sha": "0eab1bba7d26b02556f57cc0f4015974b2d3616e"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-03.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-03.webp",
       "size": 195570,
       "sha": "e64edda70c1ce9033e7c9e1a5f49121ed1c386c0"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-04.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-04.webp",
       "size": 179412,
       "sha": "c4656efc5d83193132654d65bcbbbb8384941dcf"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-05.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-05.webp",
       "size": 89902,
       "sha": "b344c8e35913ff3734a0f2d57d20ee0e773096f6"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-06.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-06.webp",
       "size": 184432,
       "sha": "9293d2a9685ff068a0e6feca2657c2c97684dce3"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-07.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-07.webp",
       "size": 146844,
       "sha": "87edbc9b247e89e6c3693fcd7e52cfc1d162f5c7"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-08.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-08.webp",
       "size": 150470,
       "sha": "a34098e6e7eedb2166cc1331cb1cac9267a098a9"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-09.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-09.webp",
       "size": 122696,
       "sha": "a2874946780cfa48a5a7fe6edc4d2f8867ce7fd3"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-10.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-10.webp",
       "size": 310662,
       "sha": "5dc1f819a29320a69118654f3ffdf2127340a4f4"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/memory-11.webp",
+      "path": "v1.7/v2.1/finale-memory/memory-11.webp",
       "size": 160388,
       "sha": "1719480105902976307f6fc0c6af62345240b5cb"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/rain-aim.webp",
+      "path": "v1.7/v2.1/finale-memory/rain-aim.webp",
       "size": 174332,
       "sha": "7619f752f351990aba9bc1ec2a1d88c4606e4264"
     },
     {
-      "path": "v1.7/v2.0/finale-memory/shield-break.webp",
+      "path": "v1.7/v2.1/finale-memory/shield-break.webp",
       "size": 281872,
       "sha": "372f3c6d687247f1d3d4a0c253a424122def8c59"
     },
     {
-      "path": "v1.7/v2.0/forgotten-hero.js",
+      "path": "v1.7/v2.1/forgotten-hero.js",
       "size": 13327,
       "sha": "78cde01dc53d998b823cf15b0cbdb28d16d63342"
     },
     {
-      "path": "v1.7/v2.0/game-viewport-lock.css",
+      "path": "v1.7/v2.1/game-viewport-lock.css",
       "size": 17171,
       "sha": "1dd16c7d44b07915f6bd8a1ff8db7cf424ab3897"
     },
     {
-      "path": "v1.7/v2.0/game-viewport-lock.js",
+      "path": "v1.7/v2.1/game-viewport-lock.js",
       "size": 5276,
       "sha": "38d9d6dd2aa50043e7b029cc3bf5710050619c03"
     },
     {
-      "path": "v1.7/v2.0/hundred-run.js",
+      "path": "v1.7/v2.1/hundred-run.js",
       "size": 9307,
       "sha": "ec32bafe188a458d46bb3ac9d148e1353d214690"
     },
     {
-      "path": "v1.7/v2.0/hundred-rush-fx.js",
+      "path": "v1.7/v2.1/hundred-rush-fx.js",
       "size": 9324,
       "sha": "b4afc5add97d677f0e26a528b68420a300c12bd7"
     },
     {
-      "path": "v1.7/v2.0/hundred-shadows.mp3",
+      "path": "v1.7/v2.1/hundred-shadows.mp3",
       "size": 3521629,
       "sha": "317ff2830b5c22be13dd81730d2fb978923cbbed"
     },
     {
-      "path": "v1.7/v2.0/inventory.js",
+      "path": "v1.7/v2.1/inventory.js",
       "sha": "955b154bc3dc50ec319e9e4dd7ff15d253b3499f",
       "size": 20474
     },
     {
-      "path": "v1.7/v2.0/jessica-curriculum.js",
+      "path": "v1.7/v2.1/jessica-curriculum.js",
       "sha": "7d81034e77fc084128873df738b6adb73ac7b62d",
       "size": 3849
     },
     {
-      "path": "v1.7/v2.0/jessica-training-station.js",
+      "path": "v1.7/v2.1/jessica-training-station.js",
       "size": 3448,
       "sha": "7adc212db4f2de6dd986a7ce862eb6649d1d6ee2"
     },
     {
-      "path": "v1.7/v2.0/koro-scene-art.js",
+      "path": "v1.7/v2.1/koro-scene-art.js",
       "size": 832,
       "sha": "ccb76aad416b1446e21266dd63d8205380923d5a"
     },
     {
-      "path": "v1.7/v2.0/kunlun-hideout-field.js",
+      "path": "v1.7/v2.1/kunlun-hideout-field.js",
       "sha": "728e8dbdc1821ff9d8d6d2a83e3dbeafb980ec8e",
       "size": 4017
     },
     {
-      "path": "v1.7/v2.0/learned-techniques.js",
+      "path": "v1.7/v2.1/learned-techniques.js",
       "sha": "98b6724e5c211cf2d5cac0f060bcf701cd51c10a",
       "size": 4751
     },
     {
-      "path": "v1.7/v2.0/live-author-model.js",
+      "path": "v1.7/v2.1/live-author-model.js",
       "size": 8908,
       "sha": "71e0c47ef91e0586badcc3e30ddc4bfd71c9735d"
     },
     {
-      "path": "v1.7/v2.0/live-author-ui.js",
+      "path": "v1.7/v2.1/live-author-ui.js",
       "sha": "83ab3b8a752a521779cdfbd1d48ba1868c9d5a6d",
       "size": 26270
     },
     {
-      "path": "v1.7/v2.0/live-author.html",
+      "path": "v1.7/v2.1/live-author.html",
       "sha": "f919bfafbb26c8c6e9d87b907b040ff62e6fe4b4",
       "size": 18112
     },
     {
-      "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "ae5c8b6c78d7f85fc8d5e9eb9255d123017e499e",
+      "path": "v1.7/v2.1/lore-compendium.html",
+      "sha": "88fcfefec012beea71aa0aa0e28d8143e26c5a1d",
       "size": 7136
     },
     {
-      "path": "v1.7/v2.0/lore-compendium.js",
+      "path": "v1.7/v2.1/lore-compendium.js",
       "sha": "6e1a8e213fe68e652c6c06b05e0c82d590fef913",
       "size": 28517
     },
     {
-      "path": "v1.7/v2.0/mage-progression.js",
+      "path": "v1.7/v2.1/mage-progression.js",
       "size": 2063,
       "sha": "d0c9c635c3a2512e59ce1c59afb47f48d5e5d0e9"
     },
     {
-      "path": "v1.7/v2.0/mage-wear-1226/charge.webp",
+      "path": "v1.7/v2.1/mage-wear-1226/charge.webp",
       "size": 470524,
       "sha": "3cd580f35c57697b7272a686f4cf28a16e60ef27"
     },
     {
-      "path": "v1.7/v2.0/mage-wear-1226/fire.webp",
+      "path": "v1.7/v2.1/mage-wear-1226/fire.webp",
       "size": 503514,
       "sha": "ea3faccb08d15b6619f5d6379680ff7e8c912bef"
     },
     {
-      "path": "v1.7/v2.0/mage-wear-1226/rush-clean.webp",
+      "path": "v1.7/v2.1/mage-wear-1226/rush-clean.webp",
       "size": 377606,
       "sha": "08ae1bebec52f827e3edde9f388f727e831edaf7"
     },
     {
-      "path": "v1.7/v2.0/mage-wear-1226/rush.webp",
+      "path": "v1.7/v2.1/mage-wear-1226/rush.webp",
       "size": 487576,
       "sha": "2a97d56d7c8a85a0ae7837aab22934b0524fcb15"
     },
     {
-      "path": "v1.7/v2.0/mage-wear-1226/standing.webp",
+      "path": "v1.7/v2.1/mage-wear-1226/standing.webp",
       "size": 232552,
       "sha": "f36fd66888de729dd09026c782f7ada4136cf64c"
     },
     {
-      "path": "v1.7/v2.0/manual-save-slots.js",
-      "sha": "3a902c2e5fb61fb70ef59a7046a326de30fd770f",
-      "size": 71917
+      "path": "v1.7/v2.1/manual-save-slots.js",
+      "sha": "0a03f7b51de1b91bb6dbf4ebc6b02002744d11ac",
+      "size": 72167
     },
     {
-      "path": "v1.7/v2.0/mei-carry-current.js",
+      "path": "v1.7/v2.1/mei-carry-current.js",
       "size": 3402,
       "sha": "09059995f177fac982c070c9dc8af1a58077607e"
     },
     {
-      "path": "v1.7/v2.0/memory-collection.js",
+      "path": "v1.7/v2.1/memory-collection.js",
       "size": 37735,
       "sha": "debafe454f52c8770f4273d6b78b3094b646db08"
     },
     {
-      "path": "v1.7/v2.0/nanashi-ritual-theme.mp3",
+      "path": "v1.7/v2.1/nanashi-ritual-theme.mp3",
       "size": 1843923,
       "sha": "4d1808ba0d2f004e4b87d9a141ea78cf0d6e648e"
     },
     {
-      "path": "v1.7/v2.0/nayuta-dialogue-scene.js",
+      "path": "v1.7/v2.1/nayuta-dialogue-scene.js",
       "size": 5737,
       "sha": "b7d1f3239f70fb9dfe7ccf955f874e4a092e3357"
     },
     {
-      "path": "v1.7/v2.0/nayuta-duel-theme.mp3",
+      "path": "v1.7/v2.1/nayuta-duel-theme.mp3",
       "size": 1920723,
       "sha": "096c2736f2f652ccd64b0b4b47b5c28869ec26f2"
     },
     {
-      "path": "v1.7/v2.0/nayuta-field-fox-current.js",
+      "path": "v1.7/v2.1/nayuta-field-fox-current.js",
       "size": 6086,
       "sha": "4a39639f0ec5b388026afc2b027be395769d03da"
     },
     {
-      "path": "v1.7/v2.0/nayuta-fox-fire.mp3",
+      "path": "v1.7/v2.1/nayuta-fox-fire.mp3",
       "size": 3546079,
       "sha": "4100a86f88f90d412ec61b592531f06982afe41b"
     },
     {
-      "path": "v1.7/v2.0/offline-pack-core.js",
+      "path": "v1.7/v2.1/offline-pack-core.js",
       "size": 6692,
-      "sha": "a66739a1dda987b24bb89fdc20b1ce959d925e09"
+      "sha": "5c06bf5b71fe963eda2afe81cd6a56106a7fb04d"
     },
     {
-      "path": "v1.7/v2.0/offline-pack-ui.css",
+      "path": "v1.7/v2.1/offline-pack-ui.css",
       "size": 1771,
       "sha": "f917b585a25ae1f8efdc997bd600db9fbc0c0dfb"
     },
     {
-      "path": "v1.7/v2.0/offline-pack-ui.js",
+      "path": "v1.7/v2.1/offline-pack-ui.js",
       "size": 9494,
       "sha": "8620d8835f1fe0d3818d9259b5c4d53c67b3a9d7"
     },
     {
-      "path": "v1.7/v2.0/page-viewport.css",
+      "path": "v1.7/v2.1/page-viewport.css",
       "size": 6686,
       "sha": "9e8e0afbca04d45e83ca7787e8b3cfdb455b44e7"
     },
     {
-      "path": "v1.7/v2.0/page-viewport.js",
+      "path": "v1.7/v2.1/page-viewport.js",
       "size": 14864,
       "sha": "793b02a23bfcecfbccf97e2ebbbb12212c33c982"
     },
     {
-      "path": "v1.7/v2.0/pierrot-nightmare-theme.mp3",
+      "path": "v1.7/v2.1/pierrot-nightmare-theme.mp3",
       "size": 2469815,
       "sha": "b497980aeac57c202d19400319310e110159e313"
     },
     {
-      "path": "v1.7/v2.0/portrait-story-plan.js",
+      "path": "v1.7/v2.1/portrait-story-plan.js",
       "size": 6060,
       "sha": "406fe68d72bfeab937ff1e303a83a6818f4648de"
     },
     {
-      "path": "v1.7/v2.0/portrait-studio-story.json",
+      "path": "v1.7/v2.1/portrait-studio-story.json",
       "size": 645136,
       "sha": "f80d6db3f0bcc7374f051c255179706ff5d8db7d"
     },
     {
-      "path": "v1.7/v2.0/portrait-studio.js",
+      "path": "v1.7/v2.1/portrait-studio.js",
       "sha": "e513bbd56bcbe6c09f8e253d351bce54db21158f",
       "size": 25279
     },
     {
-      "path": "v1.7/v2.0/practice.html",
-      "sha": "c8525042bf80781ca3099abf13db8f2e78ea01ac",
+      "path": "v1.7/v2.1/practice.html",
+      "sha": "468ccb38f7f6d89b4dc78c5f8d490fb6ac880cc4",
       "size": 5481
     },
     {
-      "path": "v1.7/v2.0/practice.js",
-      "sha": "2b789dda7990fbdbb05e80aef847f415669603b6",
+      "path": "v1.7/v2.1/practice.js",
+      "sha": "618db331b494ecde1705de89289777f5f495085e",
       "size": 12067
     },
     {
-      "path": "v1.7/v2.0/rain-bun-field.js",
+      "path": "v1.7/v2.1/rain-bun-field.js",
       "size": 3661,
       "sha": "7911ad46b939fd44c5246065686cf2c2cc33ef55"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/analyzer.webp",
+      "path": "v1.7/v2.1/rain-bun/analyzer.webp",
       "size": 143704,
       "sha": "9232895a85624875ac26b1f703716c4679031a19"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/battle-body.webp",
+      "path": "v1.7/v2.1/rain-bun/battle-body.webp",
       "size": 138286,
       "sha": "3b05ecd5bd92f46229124cd182d7f2d1159749d4"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/battle-weapon-back.webp",
+      "path": "v1.7/v2.1/rain-bun/battle-weapon-back.webp",
       "size": 3680,
       "sha": "d9c2b18be470cc66549f948d182e02fdafc3644e"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/battle-weapon-front.webp",
+      "path": "v1.7/v2.1/rain-bun/battle-weapon-front.webp",
       "size": 4364,
       "sha": "b5998ce9878a1c36ba7d2a98b5eddec1f518318f"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/blood.webp",
+      "path": "v1.7/v2.1/rain-bun/blood.webp",
       "size": 215884,
       "sha": "40f2df8e2e0c50452cf2b19e2cac4bf4189172c3"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/closed-1229.webp",
+      "path": "v1.7/v2.1/rain-bun/closed-1229.webp",
       "size": 22148,
       "sha": "a41aaeb9dcb92345e2aae9939522d46fdd81d48f"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/core.webp",
+      "path": "v1.7/v2.1/rain-bun/core.webp",
       "size": 137300,
       "sha": "49efa313f05dfd5808ee8a3f45e5b8f4e7800c89"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/daily.webp",
+      "path": "v1.7/v2.1/rain-bun/daily.webp",
       "size": 162014,
       "sha": "557b6622a75ae08f8c1ed3eee8321b90106cdc5f"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/dialogue-body-no-ornament-1231.png",
+      "path": "v1.7/v2.1/rain-bun/dialogue-body-no-ornament-1231.png",
       "sha": "8fa102fece499e9841fa48e62266981c86d58ff9",
       "size": 797032
     },
     {
-      "path": "v1.7/v2.0/rain-bun/dialogue-body.webp",
+      "path": "v1.7/v2.1/rain-bun/dialogue-body.webp",
       "size": 19782,
       "sha": "bf1e2856fc0ab315f50c9931c6e29c648e585fee"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/dialogue-weapon.webp",
+      "path": "v1.7/v2.1/rain-bun/dialogue-weapon.webp",
       "size": 1308,
       "sha": "1c4c991e4f3009b246155bd2e98464867fc4e129"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/field.webp",
+      "path": "v1.7/v2.1/rain-bun/field.webp",
       "size": 121220,
       "sha": "ecaaf4865575eda29310cb51006f4e3cad00df85"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/final-close.webp",
+      "path": "v1.7/v2.1/rain-bun/final-close.webp",
       "size": 187946,
       "sha": "50b1d526f688c71baba9c11a07de784281785e9c"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/final-shot.webp",
+      "path": "v1.7/v2.1/rain-bun/final-shot.webp",
       "size": 273070,
       "sha": "a7a0136aa97b7e9f1d316b08b11a48aca25981ff"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/geo-remains.webp",
+      "path": "v1.7/v2.1/rain-bun/geo-remains.webp",
       "size": 289946,
       "sha": "b46da054505759f84b6143cc45a103e73c85a23e"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/growth-heavy-cutin-0101.webp",
+      "path": "v1.7/v2.1/rain-bun/growth-heavy-cutin-0101.webp",
       "sha": "d474575c6b0b1ff48f2abaae59cd59068aa9462f",
       "size": 191476
     },
     {
-      "path": "v1.7/v2.0/rain-bun/growth-quick-cutin-0101.webp",
+      "path": "v1.7/v2.1/rain-bun/growth-quick-cutin-0101.webp",
       "sha": "0d32613f9b3bf8b4344e8204bb7fac0dabc6939c",
       "size": 123374
     },
     {
-      "path": "v1.7/v2.0/rain-bun/growth-skills-0101.webp",
+      "path": "v1.7/v2.1/rain-bun/growth-skills-0101.webp",
       "sha": "85f0bf02f88df490bffd3151e4885750f1ee290b",
       "size": 127712
     },
     {
-      "path": "v1.7/v2.0/rain-bun/hellor-barrier-cinematic-left-no-kanzashi.webp",
+      "path": "v1.7/v2.1/rain-bun/hellor-barrier-cinematic-left-no-kanzashi.webp",
       "size": 1626444,
       "sha": "26175b673c8c90ff2c3bc10c950b62b7b23caa3c"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/hellor-barrier-cinematic-left.webp",
+      "path": "v1.7/v2.1/rain-bun/hellor-barrier-cinematic-left.webp",
       "size": 1643652,
       "sha": "31212ab2d0e71f532084fc934bdeb93ed6a23594"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/hellor-barrier-cinematic.png",
+      "path": "v1.7/v2.1/rain-bun/hellor-barrier-cinematic.png",
       "size": 2311810,
       "sha": "098f42e091a3f4f43504657d4975444aa224ad66"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/hellor-separated-body-gun-actions.webp",
+      "path": "v1.7/v2.1/rain-bun/hellor-separated-body-gun-actions.webp",
       "size": 56844,
       "sha": "df9cef8b85b933ab0800b37e0c775381454abda9"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/hellor-separated-weapons.webp",
+      "path": "v1.7/v2.1/rain-bun/hellor-separated-weapons.webp",
       "size": 4152,
       "sha": "afe3b131d3f317b7efd23f0f3793e1d31c45478b"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/idle8.webp",
+      "path": "v1.7/v2.1/rain-bun/idle8.webp",
       "size": 68388,
       "sha": "95703732a93aea08481fd415890f02749c782d9c"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/kakuri-separated-blade.webp",
+      "path": "v1.7/v2.1/rain-bun/kakuri-separated-blade.webp",
       "size": 10274,
       "sha": "8764fd8ea6128a4aa101f8fc9975c4b4cb64afc0"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/kakuri-separated-body.webp",
+      "path": "v1.7/v2.1/rain-bun/kakuri-separated-body.webp",
       "size": 102088,
       "sha": "fce4b70058f53f121da24d016042143d6a0613ad"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/kakuri-separated-shield.webp",
+      "path": "v1.7/v2.1/rain-bun/kakuri-separated-shield.webp",
       "size": 21984,
       "sha": "be13de87eeed59978bf3f2d458c7513c61d91940"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/magic-marksman-cutin-0101.webp",
+      "path": "v1.7/v2.1/rain-bun/magic-marksman-cutin-0101.webp",
       "sha": "9784aa4935906d4d6288cdec7a5a61a92f2cc755",
       "size": 200202
     },
     {
-      "path": "v1.7/v2.0/rain-bun/nameless-separated-body.webp",
+      "path": "v1.7/v2.1/rain-bun/nameless-separated-body.webp",
       "size": 65830,
       "sha": "fcfa16a1451ac6992959eabd0cfeff0fc321c5d4"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/nameless-separated-weapon.webp",
+      "path": "v1.7/v2.1/rain-bun/nameless-separated-weapon.webp",
       "size": 21884,
       "sha": "8df5da471537169e9f75443db25c2e7a562a8d1c"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/nanashi-separated-body.webp",
+      "path": "v1.7/v2.1/rain-bun/nanashi-separated-body.webp",
       "size": 76184,
       "sha": "1d61d67678ec7310452b53f97eca0d281e7793ff"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/nanashi-separated-weapon.webp",
+      "path": "v1.7/v2.1/rain-bun/nanashi-separated-weapon.webp",
       "size": 21884,
       "sha": "8df5da471537169e9f75443db25c2e7a562a8d1c"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/neutral.webp",
+      "path": "v1.7/v2.1/rain-bun/neutral.webp",
       "size": 23990,
       "sha": "7ae346621cec2adf551eaa92099dbc9c8d69b654"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/play.webp",
+      "path": "v1.7/v2.1/rain-bun/play.webp",
       "size": 279350,
       "sha": "3c33f28f6baf2e8beed9fe5f8c46999913c9a3b6"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/recall-birth.webp",
+      "path": "v1.7/v2.1/rain-bun/recall-birth.webp",
       "size": 196294,
       "sha": "31d8e86a19db28bbb82874dbcae1fc9e787ffa7e"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/recall-farewell.webp",
+      "path": "v1.7/v2.1/rain-bun/recall-farewell.webp",
       "size": 208398,
       "sha": "da037e49539c7af3d564fc6537134a8cc51de050"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/recall-portrait.webp",
+      "path": "v1.7/v2.1/rain-bun/recall-portrait.webp",
       "size": 138124,
       "sha": "29b2ffe4e039438d9238d9b4709a649e03608efb"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/recall-table.webp",
+      "path": "v1.7/v2.1/rain-bun/recall-table.webp",
       "size": 184548,
       "sha": "bb66b705cea516b22381371867c5eb0c0a2ededd"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/roza-katana-props.webp",
+      "path": "v1.7/v2.1/rain-bun/roza-katana-props.webp",
       "size": 14966,
       "sha": "cde4806ee0898ce5ccc59ab30564a9950d61db84"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/roza-separated-body.webp",
+      "path": "v1.7/v2.1/rain-bun/roza-separated-body.webp",
       "size": 57610,
       "sha": "f55c4a11daa5339dd9077a12c6194a8bef42caef"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/roza-separated-weapon.webp",
+      "path": "v1.7/v2.1/rain-bun/roza-separated-weapon.webp",
       "size": 1256,
       "sha": "5d34d6753852e95a9e69c1f33a284ddf92294401"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/serious.webp",
+      "path": "v1.7/v2.1/rain-bun/serious.webp",
       "size": 157996,
       "sha": "4c899aa2b37ee42d3ac484ac569543bd67e064dc"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/shot-body.webp",
+      "path": "v1.7/v2.1/rain-bun/shot-body.webp",
       "size": 15422,
       "sha": "41d1296322fdb66d2758b70f80a354e5b2b4864b"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/shot-weapon-front.webp",
+      "path": "v1.7/v2.1/rain-bun/shot-weapon-front.webp",
       "size": 1402,
       "sha": "25ec4c14b6505ccbd74554a02588a59f337350e3"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/standing.webp",
+      "path": "v1.7/v2.1/rain-bun/standing.webp",
       "size": 127330,
       "sha": "187995f1c549f1340587ffbaddb50c1ee30c2e8e"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/versus-standing.webp",
+      "path": "v1.7/v2.1/rain-bun/versus-standing.webp",
       "size": 190986,
       "sha": "4f43d2d2487eff606325a453444de4965faade71"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/victory-pose-1229.webp",
+      "path": "v1.7/v2.1/rain-bun/victory-pose-1229.webp",
       "size": 34698,
       "sha": "3350012229e1b7fcb879d57bbd5c0d7af232fda0"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/victory-pose-1231.svg",
+      "path": "v1.7/v2.1/rain-bun/victory-pose-1231.svg",
       "size": 826233,
       "sha": "f37c6560200e22577d1fde6391d55b60968b8d3d"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/victory.webp",
+      "path": "v1.7/v2.1/rain-bun/victory.webp",
       "size": 13650,
       "sha": "35548b8ef9d5e6815dba4860c8f716a4fa55fc80"
     },
     {
-      "path": "v1.7/v2.0/rain-bun/weapon-props.webp",
+      "path": "v1.7/v2.1/rain-bun/weapon-props.webp",
       "size": 25264,
       "sha": "6adc92d8bb46b7d54f83a37350b054f91690edc9"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-encounter.html",
-      "sha": "f68d13f91418a130a1a889f152f3e16573e24e1c",
+      "path": "v1.7/v2.1/rain-finale-encounter.html",
+      "sha": "221dd938341230153238fdab698b2e7c352866bc",
       "size": 451025
     },
     {
-      "path": "v1.7/v2.0/rain-finale-gate.js",
-      "size": 3437,
-      "sha": "08c67684a86fab675bfb6d55b0c480adabe97ab9"
+      "path": "v1.7/v2.1/rain-finale-gate.js",
+      "size": 3509,
+      "sha": "d798a28ea919ccf61ae8b4bad5ca02025a076644"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-story-boot.js",
+      "path": "v1.7/v2.1/rain-finale-story-boot.js",
       "size": 354075,
-      "sha": "38d8a57505c18f43144f86399267c21c31dac6b3"
+      "sha": "794bd0e07c0d5bdc709f2770953520352ea90491"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-story.html",
+      "path": "v1.7/v2.1/rain-finale-story.html",
       "size": 15651,
-      "sha": "4d4a985b18553047ec9ada92e001b13655444d3e"
+      "sha": "70efd373639c882f5523bb89288cb133babf8910"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-theme-v3.mp3",
+      "path": "v1.7/v2.1/rain-finale-theme-v3.mp3",
       "size": 3095525,
       "sha": "f0521201a83ff72d41d2d87d089f9a099282d67a"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-theme-v4-leadin.mp3",
+      "path": "v1.7/v2.1/rain-finale-theme-v4-leadin.mp3",
       "size": 4766658,
       "sha": "04d227a49e0d307e4c82593e105907711a9d69df"
     },
     {
-      "path": "v1.7/v2.0/rain-finale-yard.html",
+      "path": "v1.7/v2.1/rain-finale-yard.html",
       "size": 28120,
       "sha": "052d288abcc62e7721c70988ea10b262c66d43db"
     },
     {
-      "path": "v1.7/v2.0/rain-rescue-theme.mp3",
+      "path": "v1.7/v2.1/rain-rescue-theme.mp3",
       "size": 1659395,
       "sha": "6d011250e0d6f56e731cb6e9b0f1f0525f09f41e"
     },
     {
-      "path": "v1.7/v2.0/refusal-shing.mp3",
+      "path": "v1.7/v2.1/refusal-shing.mp3",
       "size": 9761,
       "sha": "f7a79df14bfe858ac994ac719630d43767aefc3a"
     },
     {
-      "path": "v1.7/v2.0/riri-courtyard.webp",
+      "path": "v1.7/v2.1/riri-courtyard.webp",
       "size": 302454,
       "sha": "ba3e5d43899e70fd07be8185d7150d78b36dd5a9"
     },
     {
-      "path": "v1.7/v2.0/riri-playing.webp",
+      "path": "v1.7/v2.1/riri-playing.webp",
       "size": 257214,
       "sha": "015cbe8217686a6681d1ebbe607be0b539942d19"
     },
     {
-      "path": "v1.7/v2.0/roza-attic-field.js",
+      "path": "v1.7/v2.1/roza-attic-field.js",
       "size": 3463,
       "sha": "8e335942bcc2c43833b69b6f070db9585a5970fe"
     },
     {
-      "path": "v1.7/v2.0/roza-field-dive-current.js",
+      "path": "v1.7/v2.1/roza-field-dive-current.js",
       "size": 3563,
       "sha": "be3c55f0834422e51bddaf0958f0cce7e698aab1"
     },
     {
-      "path": "v1.7/v2.0/roza-gallery.js",
+      "path": "v1.7/v2.1/roza-gallery.js",
       "size": 17397,
       "sha": "82f2a53187a0482fe762b40365991920c574c52e"
     },
     {
-      "path": "v1.7/v2.0/roza-hero-theme.mp3",
+      "path": "v1.7/v2.1/roza-hero-theme.mp3",
       "size": 1646432,
       "sha": "3e9b2023ad0a7cc627fa8274fd21da9385e8a9b0"
     },
     {
-      "path": "v1.7/v2.0/rpg-growth.js",
+      "path": "v1.7/v2.1/rpg-growth.js",
       "sha": "5735f5f34103cd10f56bec01ba68e45b91a410bf",
       "size": 6104
     },
     {
-      "path": "v1.7/v2.0/savepoint-torii.js",
+      "path": "v1.7/v2.1/savepoint-torii.js",
       "sha": "697da1e435c06d9a6ed4bddba19e8b955cd58070",
       "size": 7510
     },
     {
-      "path": "v1.7/v2.0/sfx/metal-impact-1229/30_explosion_heavy.wav",
+      "path": "v1.7/v2.1/sfx/metal-impact-1229/30_explosion_heavy.wav",
       "sha": "0b598a63433eecd46ef8e9c97250e4cb03776a12",
       "size": 303452
     },
     {
-      "path": "v1.7/v2.0/sfx/metal-impact-1229/31_explosion_metal.wav",
+      "path": "v1.7/v2.1/sfx/metal-impact-1229/31_explosion_metal.wav",
       "sha": "899821dac1af6bfceec8fdd0291ae671d1882fe2",
       "size": 299924
     },
     {
-      "path": "v1.7/v2.0/sfx/metal-impact-1229/32_final_collision.wav",
+      "path": "v1.7/v2.1/sfx/metal-impact-1229/32_final_collision.wav",
       "sha": "4f6b67c2d7edb3908ef9c44605a6bf0dc46f1511",
       "size": 326384
     },
     {
-      "path": "v1.7/v2.0/sfx/trap-basin-ring-0101.wav",
+      "path": "v1.7/v2.1/sfx/trap-basin-ring-0101.wav",
       "sha": "ad034fd908b867c11beb07f799fcbc5c7825b741",
       "size": 107648
     },
     {
-      "path": "v1.7/v2.0/skill-motion-model.js",
+      "path": "v1.7/v2.1/skill-motion-model.js",
       "size": 3269,
       "sha": "56e5132d53011ee115dd6799361b41cc4c18b607"
     },
     {
-      "path": "v1.7/v2.0/sound-test.html",
-      "sha": "628ab7141c76e33b45a9c2da8f3f699ac3834e00",
+      "path": "v1.7/v2.1/sound-test.html",
+      "sha": "4ad9b9527f40df637cdec300a80ce5666c53d1d6",
       "size": 5673
     },
     {
-      "path": "v1.7/v2.0/sound-test.js",
+      "path": "v1.7/v2.1/sound-test.js",
       "sha": "5e3ddf1f6e3449c4ed3cc0c514ef49d284fec49c",
       "size": 19023
     },
     {
-      "path": "v1.7/v2.0/stage-model.js",
+      "path": "v1.7/v2.1/stage-model.js",
       "size": 6111,
       "sha": "7ff3de12e3aec5fcb20e4e5e4098db200d45abfe"
     },
     {
-      "path": "v1.7/v2.0/story-assets/14-no-riri-1231.webp",
+      "path": "v1.7/v2.1/story-assets/14-no-riri-1231.webp",
       "sha": "b14f630783c9f7c8d93e41175a092c9bee314188",
       "size": 287520
     },
     {
-      "path": "v1.7/v2.0/story-assets/adopted-mage-1220.webp",
+      "path": "v1.7/v2.1/story-assets/adopted-mage-1220.webp",
       "size": 45190,
       "sha": "c4c1f1bca476d817e6b633440503dfe4b8839ecb"
     },
     {
-      "path": "v1.7/v2.0/story-assets/adopted-nayuta-1220.webp",
+      "path": "v1.7/v2.1/story-assets/adopted-nayuta-1220.webp",
       "size": 46864,
       "sha": "99a5b702c0cca3e1d6719ae68a908a5934e5cce5"
     },
     {
-      "path": "v1.7/v2.0/story-assets/adopted-roza-1220.webp",
+      "path": "v1.7/v2.1/story-assets/adopted-roza-1220.webp",
       "size": 41904,
       "sha": "c77cf949518b0760a39075cbdc88a9419905552d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-air-rush-arms-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-air-rush-arms-tall-1229.webp",
       "size": 210738,
       "sha": "9384cc6dd3596b1a4da0e78b34bf6bc556805db1"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-air-rush-arms.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-air-rush-arms.webp",
       "size": 260008,
       "sha": "b174ace456cca69f362b29e6db397544ef1b85bf"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-bones-1228.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-bones-1228.webp",
       "size": 165146,
       "sha": "49d7bee5b1e8e1a8c33bed03bf21eda765d81f38"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-clothed-bones-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-clothed-bones-1229.webp",
       "size": 120100,
       "sha": "122b9416d9090c1ea2e65352775176e56562f98f"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-floor-bodies-1230.png",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-floor-bodies-1230.png",
       "size": 883446,
       "sha": "139baa361f6c096d4360b004c9f736d1d0c6a26f"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-henchman-1231.png",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-henchman-1231.png",
       "size": 2419794,
       "sha": "e6e5445c7a5effdccf35113fdffc97f925efc0bc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-henchman-echo-1231.png",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-henchman-echo-1231.png",
       "size": 2358365,
       "sha": "9d2774f2f68ea9812d2a66b8122e3191d91ad939"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-mage-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-mage-1229.webp",
       "size": 42452,
       "sha": "ed529f0d6967e33d195e1978f5d5d7199c532722"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-bad-ending-rain-chair-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-bad-ending-rain-chair-1229.webp",
       "size": 17284,
       "sha": "891baf3dfcb2bf295cbd16150150c090d27d93d8"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-bite-balanced-1227.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-bite-balanced-1227.webp",
       "size": 485386,
       "sha": "b2dab1e41f37b0fbb0860b687edd38fa7104f245"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-bite-canon-1227.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-bite-canon-1227.webp",
       "size": 495500,
       "sha": "7a5af538f8ab7ec2458f7fb82b20b4a667f294fe"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-bite-max.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-bite-max.webp",
       "size": 375632,
       "sha": "7be3dad9b131a5943459698d62229628dfe6b31b"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-bite-sept-1226.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-bite-sept-1226.webp",
       "size": 660000,
       "sha": "9fac2f323d1738f57a3fba345257fd28ed3bbcec"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-bite.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-bite.webp",
       "size": 207072,
       "sha": "d08bddbd97bf7e6ec77e021b12a4ce8870ca2440"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-rush-atlas-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-rush-atlas-tall-1229.webp",
       "size": 374028,
       "sha": "74cf4fe72cb5909836107b519447cd57b71ab8f6"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-rush-atlas.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-rush-atlas.webp",
       "size": 466226,
       "sha": "84d20c57e36253c58ff93e4bf7a3e0fa4b26b607"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-final-speech.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-final-speech.webp",
       "size": 281208,
       "sha": "b4659fbb09348e8e46146267711cc4c9cf0f57a5"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-future-history-1230.mp4",
+      "path": "v1.7/v2.1/story-assets/algenon-future-history-1230.mp4",
       "size": 6228036,
       "sha": "98101bd453ab563943edd33a8f4dc4a26f78724d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-future-history-short-1230.mp4",
+      "path": "v1.7/v2.1/story-assets/algenon-future-history-short-1230.mp4",
       "size": 1908591,
       "sha": "aa396c0cc759059a9b912db314e4c7f456cc8c39"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-future-history-wasteland-hold-1230.mp4",
+      "path": "v1.7/v2.1/story-assets/algenon-future-history-wasteland-hold-1230.mp4",
       "size": 2217518,
       "sha": "ff609eac3bc12c74f2be8ad2d3ef178593a0acb6"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-memory-farewell.png",
+      "path": "v1.7/v2.1/story-assets/algenon-memory-farewell.png",
       "size": 676178,
       "sha": "5fbc800ab496c1b9d96bb28bf6b07854e35fabef"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-rush-variety-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-rush-variety-tall-1229.webp",
       "size": 363088,
       "sha": "b4cf0987cc380f1c88b9f1e0890af5c4e87e7c6e"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-rush-variety.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-rush-variety.webp",
       "size": 420008,
       "sha": "ca5e938b55b4e55b085b757154de2401f6feb3f8"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-surrender-extinction-1230.mp4",
+      "path": "v1.7/v2.1/story-assets/algenon-surrender-extinction-1230.mp4",
       "size": 3535266,
       "sha": "008380365eaecaae7ce2a4562daa66b6d0764c35"
     },
     {
-      "path": "v1.7/v2.0/story-assets/algenon-twelve-star-ultimate.webp",
+      "path": "v1.7/v2.1/story-assets/algenon-twelve-star-ultimate.webp",
       "size": 461028,
       "sha": "714d52a580668ee3f65e164bf0326dcbac34b077"
     },
     {
-      "path": "v1.7/v2.0/story-assets/anchor-beasts-1229.webp",
+      "path": "v1.7/v2.1/story-assets/anchor-beasts-1229.webp",
       "size": 63584,
       "sha": "b07dafa990b5ddee77d9b5ec53b004f48fafebfa"
     },
     {
-      "path": "v1.7/v2.0/story-assets/anchor-blackiron-1229.webp",
+      "path": "v1.7/v2.1/story-assets/anchor-blackiron-1229.webp",
       "size": 37664,
       "sha": "6fd29531504324364c64582217741f203c042b54"
     },
     {
-      "path": "v1.7/v2.0/story-assets/anchor-seahorse-1229.webp",
+      "path": "v1.7/v2.1/story-assets/anchor-seahorse-1229.webp",
       "size": 63394,
       "sha": "930bc7fcd62b7798566bd83798865e6cf14107c0"
     },
     {
-      "path": "v1.7/v2.0/story-assets/ange-memory-run.webp",
+      "path": "v1.7/v2.1/story-assets/ange-memory-run.webp",
       "size": 102444,
       "sha": "85430e4a7fcf9c93b77ba02881ed8ecd58de674a"
     },
     {
-      "path": "v1.7/v2.0/story-assets/ange-serious-1228.webp",
+      "path": "v1.7/v2.1/story-assets/ange-serious-1228.webp",
       "size": 87092,
       "sha": "440a0b656cf8130d46189553c3188ff961c8fdec"
     },
     {
-      "path": "v1.7/v2.0/story-assets/art-lecturers-1229.webp",
+      "path": "v1.7/v2.1/story-assets/art-lecturers-1229.webp",
       "size": 302366,
       "sha": "d16a3f879277cd137a88c35e851ff50a99cefb47"
     },
     {
-      "path": "v1.7/v2.0/story-assets/art-lecturers-1229b.webp",
+      "path": "v1.7/v2.1/story-assets/art-lecturers-1229b.webp",
       "size": 301026,
       "sha": "65701c51ade11153b8d4704725ce847886ef3b12"
     },
     {
-      "path": "v1.7/v2.0/story-assets/awakening-bed.webp",
+      "path": "v1.7/v2.1/story-assets/awakening-bed.webp",
       "size": 251330,
       "sha": "f5b802800e90eef0db752c723ca4bb6b636fe437"
     },
     {
-      "path": "v1.7/v2.0/story-assets/candle-end.webp",
+      "path": "v1.7/v2.1/story-assets/candle-end.webp",
       "size": 281518,
       "sha": "02d866f3b05826a63e27ac2563d08909bd8e27c5"
     },
     {
-      "path": "v1.7/v2.0/story-assets/cyborg-armored-rush-1231.webp",
+      "path": "v1.7/v2.1/story-assets/cyborg-armored-rush-1231.webp",
       "sha": "a8f23430821941dab53e2b5d47ae4c3c77192638",
       "size": 213952
     },
     {
-      "path": "v1.7/v2.0/story-assets/cyborg-taunt-1231.webp",
+      "path": "v1.7/v2.1/story-assets/cyborg-taunt-1231.webp",
       "sha": "6c6f511d4236fcc388a1862b49075bad611b22fa",
       "size": 102816
     },
     {
-      "path": "v1.7/v2.0/story-assets/cyborg-victim-mage-1231.webp",
+      "path": "v1.7/v2.1/story-assets/cyborg-victim-mage-1231.webp",
       "sha": "a72816e2bd5344fade6a72d4f55d89cea79c5d3f",
       "size": 251466
     },
     {
-      "path": "v1.7/v2.0/story-assets/cyborg-victim-rain-1231.webp",
+      "path": "v1.7/v2.1/story-assets/cyborg-victim-rain-1231.webp",
       "sha": "b2afc568b93aa0d837eabe0d713bf50aff00f265",
       "size": 162304
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-1655.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-1655.webp",
       "size": 181506,
       "sha": "8e719bb2a69ddd63b64336e336ab04316b7d8610"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-adjustments-1655.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-adjustments-1655.webp",
       "size": 71470,
       "sha": "15192dafa0c0dab4691323fc99b624a265aaf333"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-epilogue-1227.png",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-epilogue-1227.png",
       "size": 1181695,
       "sha": "3c1e225eb8007d8c679096771b452b1919976ecf"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-others-1655.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp",
       "size": 291814,
       "sha": "db1ac9ebf92d9c9da6ac786f5c0573e4d36a37ca"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-reference-study.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-reference-study.webp",
       "size": 111134,
       "sha": "b63f1eae9ae30d33c7ed000a49aa493aee185562"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-refined-1220b.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-refined-1220b.webp",
       "size": 265868,
       "sha": "97218a59e7f281862c69fc3821e70316bef4a705"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-cast-support-1655.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-cast-support-1655.webp",
       "size": 91418,
       "sha": "b83dca8bc798672ab3d8581a9d0ff86fa2e0a592"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-hilda-child-1227.png",
+      "path": "v1.7/v2.1/story-assets/dialogue-hilda-child-1227.png",
       "size": 775586,
       "sha": "f9a83c58dc211b5e1a4c0e32713262d874eab92b"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-mage-roza-proportions-0101.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp",
       "sha": "5902989d54e8e4b6f49e237e38f4f0d3e5ce42a8",
       "size": 112244
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-nayuta-entrance-1228.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-nayuta-entrance-1228.webp",
       "size": 172764,
       "sha": "480c7b969201b576ec3da3b3b3a1f6703f2ee3e4"
     },
     {
-      "path": "v1.7/v2.0/story-assets/dialogue-nayuta-no-kanzashi.webp",
+      "path": "v1.7/v2.1/story-assets/dialogue-nayuta-no-kanzashi.webp",
       "size": 14766,
       "sha": "e179cc75ad2594d6cd9672d584efd1e00a11e9e9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-farewell-pair-wave-0101.png",
+      "path": "v1.7/v2.1/story-assets/epilogue-farewell-pair-wave-0101.png",
       "sha": "c6e6c2d3233ab1df30e5bcb104a01ad7e0629ce0",
       "size": 1136954
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-hilda-buzz-0101.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-hilda-buzz-0101.webp",
       "sha": "065c082556cff0fb6407eeecb13d86888daab6dd",
       "size": 517148
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-hilda-village-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-hilda-village-1231.webp",
       "sha": "3d364ca4f8e2790de081199635e91af3b2da144b",
       "size": 461674
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-hilda-village-dog-0101.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-hilda-village-dog-0101.webp",
       "sha": "a7807920fd06bcf0020e8933b0f45bf716e34096",
       "size": 461430
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-history-family-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-history-family-1231.webp",
       "sha": "0b0dc2b2f941817a39a7e0473dc8c69848a8ee3c",
       "size": 329952
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-history-journey-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-history-journey-1231.webp",
       "sha": "a8b33809bb222e22ce5f31858241d3d485f3567d",
       "size": 351734
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-history-legacy-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-history-legacy-1231.webp",
       "sha": "3e3cbcb43acb531590d70bef803659126df9b254",
       "size": 309732
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp",
       "sha": "1d030b59247b226bb9825be7e6812de9e641b6fd",
       "size": 376200
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-history-notice-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-history-notice-1231.webp",
       "sha": "9213793554c7c5bdf40afef416b43a3a31b1c247",
       "size": 159346
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-nina-child-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-nina-child-1231.webp",
       "sha": "9f37a9b8007ce54f91eb940d1e8f13260f7a0e42",
       "size": 407652
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-rain-years-0101.png",
+      "path": "v1.7/v2.1/story-assets/epilogue-rain-years-0101.png",
       "sha": "dac71c103f0d556f7adf9ccebefc9ae3283ad55d",
       "size": 3138067
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-roza-depart-koro-family-0101.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-roza-depart-koro-family-0101.webp",
       "sha": "33fa87bb000e620893255aeeed7aff45a849db1e",
       "size": 534030
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-true-dawn-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-true-dawn-1231.webp",
       "sha": "8fd34f4aac6131e0a7841d54e299c68f1f7a83c7",
       "size": 273144
     },
     {
-      "path": "v1.7/v2.0/story-assets/epilogue-wasteland-1231.webp",
+      "path": "v1.7/v2.1/story-assets/epilogue-wasteland-1231.webp",
       "sha": "78f5eab55e39517e133f3482bd30f905e9f12e51",
       "size": 303532
     },
     {
-      "path": "v1.7/v2.0/story-assets/event-mage.webp",
+      "path": "v1.7/v2.1/story-assets/event-mage.webp",
       "size": 157396,
       "sha": "f3643317ea26be014a4b97542e371a21d789af64"
     },
     {
-      "path": "v1.7/v2.0/story-assets/event-nayuta.webp",
+      "path": "v1.7/v2.1/story-assets/event-nayuta.webp",
       "size": 225076,
       "sha": "89b50be34b4f3a2e17b40558f16e83b3efcfaa7f"
     },
     {
-      "path": "v1.7/v2.0/story-assets/event-rain-drawgun.png",
+      "path": "v1.7/v2.1/story-assets/event-rain-drawgun.png",
       "size": 30780,
       "sha": "c6420c74caa9d3c2181541e04c88820ac51c7be5"
     },
     {
-      "path": "v1.7/v2.0/story-assets/event-roza.webp",
+      "path": "v1.7/v2.1/story-assets/event-roza.webp",
       "size": 121960,
       "sha": "ffe446c62a3a0d0a5395e343daff3bc588da2649"
     },
     {
-      "path": "v1.7/v2.0/story-assets/executive-burst-0101.webp",
+      "path": "v1.7/v2.1/story-assets/executive-burst-0101.webp",
       "sha": "cdedca845490a579348d5ce4db839f5baee70b30",
       "size": 413672
     },
     {
-      "path": "v1.7/v2.0/story-assets/festival-gallery-prizes-1229.webp",
+      "path": "v1.7/v2.1/story-assets/festival-gallery-prizes-1229.webp",
       "size": 81172,
       "sha": "81d2d267c8cf5776ab5292005b5be717a683fa7b"
     },
     {
-      "path": "v1.7/v2.0/story-assets/finale-worn-faces-1229.webp",
+      "path": "v1.7/v2.1/story-assets/finale-worn-faces-1229.webp",
       "size": 91238,
       "sha": "8ed85c2fd03eb5e9f01613537a14e9beca1c2213"
     },
     {
-      "path": "v1.7/v2.0/story-assets/finale-worn-sprites-1229.webp",
+      "path": "v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp",
       "size": 138590,
       "sha": "c65e0437712ec698348103973dd29b867a8e4dce"
     },
     {
-      "path": "v1.7/v2.0/story-assets/hellor-glasses-taunt-1227.webp",
+      "path": "v1.7/v2.1/story-assets/hellor-glasses-taunt-1227.webp",
       "size": 174836,
       "sha": "9c5237685d461ef79ce82957c384bfc3085374c7"
     },
     {
-      "path": "v1.7/v2.0/story-assets/hellor-memory-gesture.webp",
+      "path": "v1.7/v2.1/story-assets/hellor-memory-gesture.webp",
       "size": 162196,
       "sha": "799cb46f924f5961600e8ba0d7c9a4d0ca9d66ec"
     },
     {
-      "path": "v1.7/v2.0/story-assets/jessica-memory-farewell.webp",
+      "path": "v1.7/v2.1/story-assets/jessica-memory-farewell.webp",
       "size": 126524,
       "sha": "5d450ba57890a70a58628ce6f6a9b367ac6816bf"
     },
     {
-      "path": "v1.7/v2.0/story-assets/koro-memory-run.webp",
+      "path": "v1.7/v2.1/story-assets/koro-memory-run.webp",
       "size": 66738,
       "sha": "5c25f08c9b101343758f76a8cca6032b41b26969"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-bounty-palm-cutin-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-bounty-palm-cutin-0101.webp",
       "sha": "55603156e0c8e326ad48e7c1c16e1119f2376d8d",
       "size": 123280
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-collapse-1229.webp",
+      "path": "v1.7/v2.1/story-assets/mage-collapse-1229.webp",
       "size": 108582,
       "sha": "548e27bc496c7c5c370018be92a8e3ed2f3bdd9f"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-growth-heavy-cutin-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-growth-heavy-cutin-0101.webp",
       "sha": "14c48cf2b14d527ba4d8542bd107256b07098bae",
       "size": 166690
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-growth-quick-cutin-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-growth-quick-cutin-0101.webp",
       "sha": "5f6efa4ea4c16b918443396783dcb19b943333d6",
       "size": 115764
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-growth-techniques-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-growth-techniques-0101.webp",
       "sha": "2cc9bc6163abdf6adcf01487bfdfd62d29b4ac70",
       "size": 366096
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-one-two-axe-kick-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-one-two-axe-kick-0101.webp",
       "sha": "fba29a51d96cdbe1515b8091f5a302bb6a09e78f",
       "size": 212302
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-pierce-1231.jpg",
+      "path": "v1.7/v2.1/story-assets/mage-pierce-1231.jpg",
       "sha": "7bb0b56bce757c4f5cc156b13fb318180b52fb0b",
       "size": 716395
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-runway-glide-1227.webp",
+      "path": "v1.7/v2.1/story-assets/mage-runway-glide-1227.webp",
       "size": 33964,
       "sha": "3c2c762504718e85fb2f5361b90a77afc5a3b95d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-roundhouse-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-roundhouse-tall-1229.webp",
       "size": 308874,
       "sha": "8b661be2bbdc6ac48095cfabd397b3a5321c9a5d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-roundhouse.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-roundhouse.webp",
       "size": 431782,
       "sha": "fbba45e22e2ccf0185dda2ae20e6b720865666f8"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-strikes-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-strikes-tall-1229.webp",
       "size": 356970,
       "sha": "72044c278810296e090de683e795fc082c7485dc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-strikes.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-strikes.webp",
       "size": 391330,
       "sha": "2997109c22340abc84a0f4d863cc89afcf31170d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-transitions-tall-1229.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-transitions-tall-1229.webp",
       "size": 406378,
       "sha": "04bb65a220904501949deafd43ed10ac81ac0342"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-rush-transitions.webp",
+      "path": "v1.7/v2.1/story-assets/mage-rush-transitions.webp",
       "size": 446928,
       "sha": "5f5acbeae8059c16b3f24459a5ec007a0d1a20c7"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-shakukousen-both-wear0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-shakukousen-both-wear0101.webp",
       "sha": "88284c0d87841ee30a0267009d751b6bad2cc41c",
       "size": 603680
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-shakukousen-both0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-shakukousen-both0101.webp",
       "sha": "75656a31493046de789ce24eda66ab5f7ba306d5",
       "size": 404946
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-stance-attack-1228.webp",
+      "path": "v1.7/v2.1/story-assets/mage-stance-attack-1228.webp",
       "size": 133242,
       "sha": "13d853ec348646508d0fea1b3f9f7a420581e053"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-stance-guard-1228.webp",
+      "path": "v1.7/v2.1/story-assets/mage-stance-guard-1228.webp",
       "size": 128370,
       "sha": "a8b98cef329b031ad6faf3fe08bc776383aa351e"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-stance-neutral-1228.webp",
+      "path": "v1.7/v2.1/story-assets/mage-stance-neutral-1228.webp",
       "size": 104988,
       "sha": "42d2fb1b3d0dd309eb7c00c92f80679230632df0"
     },
     {
-      "path": "v1.7/v2.0/story-assets/mage-worn-right-0101.webp",
+      "path": "v1.7/v2.1/story-assets/mage-worn-right-0101.webp",
       "sha": "e2703de7aac833997e56b5b9707a262fcada8998",
       "size": 64290
     },
     {
-      "path": "v1.7/v2.0/story-assets/mei-memory-run.webp",
+      "path": "v1.7/v2.1/story-assets/mei-memory-run.webp",
       "size": 46332,
       "sha": "3059fc1d08c7e9ef266ad5256315c6f0ec91b460"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nanashi-memory-farewell.png",
+      "path": "v1.7/v2.1/story-assets/nanashi-memory-farewell.png",
       "size": 676178,
       "sha": "deb8ed8a23baa3bd67b36ad4eb87c5e77304531d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-aftermath-atlas-no-kanzashi.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-aftermath-atlas-no-kanzashi.webp",
       "size": 188780,
       "sha": "e60d72eae81289c7e4af56400e543c419cbb5ce9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-aftermath-atlas.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-aftermath-atlas.webp",
       "size": 86020,
       "sha": "29df8e72ca63e98a336784fc0d75a7fe8d080fea"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-farewell-wave-0101.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-farewell-wave-0101.webp",
       "sha": "0f9673291e4237ff6ac86e6556b6b1956f5484c1",
       "size": 205380
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-memory-pout.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-memory-pout.webp",
       "size": 129842,
       "sha": "446e35540f4c4d6d53edfb1bbaa492d5e382268c"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-nine-tail-1229.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-nine-tail-1229.webp",
       "size": 116820,
       "sha": "b2939d97264d73a6974db3766793cb8e91882416"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-rehab-hand.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-rehab-hand.webp",
       "size": 304290,
       "sha": "57737031e05832322e988b9806ce45bbdc5391c6"
     },
     {
-      "path": "v1.7/v2.0/story-assets/nayuta-standing-no-kanzashi-1230.webp",
+      "path": "v1.7/v2.1/story-assets/nayuta-standing-no-kanzashi-1230.webp",
       "size": 342756,
       "sha": "701563900e5648a8020dfc6bd5e9bee25af10d33"
     },
     {
-      "path": "v1.7/v2.0/story-assets/npc-detailed-combat-0101.webp",
+      "path": "v1.7/v2.1/story-assets/npc-detailed-combat-0101.webp",
       "sha": "6798dca325c10e11ccb4c7bc14e51d1000784eab",
       "size": 436166
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-01-walk.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-01-walk.webp",
       "size": 297862,
       "sha": "84fed6cb388f16863685505003e37c2de9980f4d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-02-ruins.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-02-ruins.webp",
       "size": 263760,
       "sha": "94c7812380ac47d75f6c2fad51b59c6c75f54c08"
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-03-scarf.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-03-scarf.webp",
       "size": 175804,
       "sha": "182180f170c2688c7f67434d31d0c20c54bcd3fa"
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-04-horizon.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-04-horizon.webp",
       "size": 131372,
       "sha": "ee88ed9f2510f761daed787ed2d7d07a639191a7"
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-broken-road-1229.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-broken-road-1229.webp",
       "size": 156032,
       "sha": "690045fe3d50d628360594ff52c2b8b3a5ab0914"
     },
     {
-      "path": "v1.7/v2.0/story-assets/opening-cut-broken-road-bg-1229.webp",
+      "path": "v1.7/v2.1/story-assets/opening-cut-broken-road-bg-1229.webp",
       "size": 123388,
       "sha": "9160a558344ebccc6e0a2804bbc68ee62d02be16"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-exhausted-party-1229.webp",
+      "path": "v1.7/v2.1/story-assets/patze-exhausted-party-1229.webp",
       "size": 96462,
       "sha": "f4cb5f9653776b8b30d0934ba404e072229c9e71"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-farewell-battle-1229.webp",
+      "path": "v1.7/v2.1/story-assets/patze-farewell-battle-1229.webp",
       "size": 53786,
       "sha": "ce85f4b2d8cc6acee49eff74b785307e58653678"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-giant-manipulator-1230.png",
+      "path": "v1.7/v2.1/story-assets/patze-giant-manipulator-1230.png",
       "size": 2521395,
       "sha": "7c4e76fc21b81f76355af3cdbebbd7149c8ce946"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-giant-stomp-core-1230.png",
+      "path": "v1.7/v2.1/story-assets/patze-giant-stomp-core-1230.png",
       "size": 1722550,
       "sha": "c3a3c320fc64f6cdf8f003bebde2a6dc49f97eca"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-mage-outrage-1230.png",
+      "path": "v1.7/v2.1/story-assets/patze-mage-outrage-1230.png",
       "size": 1689910,
       "sha": "dd45c4ec20868556b4d3e462da7286c81a378be9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-memory-farewell.png",
+      "path": "v1.7/v2.1/story-assets/patze-memory-farewell.png",
       "size": 143768,
       "sha": "81047c3734b3da3fa9e2d581ae5a35575f3db546"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-nina-collection-1230.png",
+      "path": "v1.7/v2.1/story-assets/patze-nina-collection-1230.png",
       "size": 1783752,
       "sha": "9019e4e7160aeb77530cc8381c82775f9dc380a6"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-ripple-laser-1227.png",
+      "path": "v1.7/v2.1/story-assets/patze-ripple-laser-1227.png",
       "size": 3007206,
       "sha": "d9a22e9e574097f4e79e6ac870642d8a3bdf49d4"
     },
     {
-      "path": "v1.7/v2.0/story-assets/patze-walk-1230.png",
+      "path": "v1.7/v2.1/story-assets/patze-walk-1230.png",
       "size": 735616,
       "sha": "1304008a79262289bb6a0c2937c28eee0570dc7a"
     },
     {
-      "path": "v1.7/v2.0/story-assets/paulo-actions-0101.webp",
+      "path": "v1.7/v2.1/story-assets/paulo-actions-0101.webp",
       "sha": "453fba90c8e9f7f971b93560390b28ebdafb2aa7",
       "size": 186362
     },
     {
-      "path": "v1.7/v2.0/story-assets/paulo-face-0101.webp",
+      "path": "v1.7/v2.1/story-assets/paulo-face-0101.webp",
       "sha": "3475bf834c8899b9f6035e8dd693618689150a0f",
       "size": 69382
     },
     {
-      "path": "v1.7/v2.0/story-assets/paulo-standing-0101.webp",
+      "path": "v1.7/v2.1/story-assets/paulo-standing-0101.webp",
       "sha": "2eb64666c71e37a0f5020550330f2e3ddf01366a",
       "size": 159234
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/festival-girl-delighted.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/festival-girl-delighted.webp",
       "size": 44760,
       "sha": "fb07191adeb7e28ead3841e658ee181c6a854507"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/festival-man-a-sneer.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/festival-man-a-sneer.webp",
       "size": 32436,
       "sha": "06dc5b07f35b2d2fc488fe71069963e4c60116f7"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/festival-man-b-contempt.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/festival-man-b-contempt.webp",
       "size": 29074,
       "sha": "f29bb08808a097ca1e505c95c8bc4b2a53c8997a"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/festival-mother-worried.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/festival-mother-worried.webp",
       "size": 44472,
       "sha": "cf89be497dc3fa50554c50d47f77f619fcecec09"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/mage-undershirt-faces-0101.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/mage-undershirt-faces-0101.webp",
       "sha": "1f2004f3730134fa46af699a7af83e6925d2b56d",
       "size": 207114
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/nayuta-farewell-1231.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/nayuta-farewell-1231.webp",
       "sha": "474c05ac592f3458fc363d7b5e36023b952ce76e",
       "size": 82600
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-01.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-01.webp",
       "size": 179026,
       "sha": "e1965904a9cd876bbf1c60d4701d086cfe488b7f"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-02.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-02.webp",
       "size": 179566,
       "sha": "5728aa0108cd38befc9d7f8582c951a4c87a0c53"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-03.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-03.webp",
       "size": 183246,
       "sha": "08193148120423dbb2b8551e77396a107590ec70"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-04.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-04.webp",
       "size": 153928,
       "sha": "cecd3ef647131270c54ca8ceee649d47bb090aa9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-05.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-05.webp",
       "size": 159798,
       "sha": "e93d4d1679936bb5e3698748f9c8096e4803e632"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-06.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-06.webp",
       "size": 188946,
       "sha": "9730001d82688430b4d2a6c4282ea494385a06cc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-07.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-07.webp",
       "size": 195940,
       "sha": "9cf02fe8faef508d151da35a8cf52c4b9819f3bc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-08.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-08.webp",
       "size": 187500,
       "sha": "1d51fd4665c1005549dbc5dbc84bc556ae6e58c1"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-09.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-09.webp",
       "size": 174932,
       "sha": "087845b49a05147ab6f8865671142eed1f1108e9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-10.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-10.webp",
       "size": 182278,
       "sha": "da5c250c1ff19b183460b72b27b897f75583b677"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-11.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-11.webp",
       "size": 191284,
       "sha": "011e8d51f0aae76b1982c96cf2dc40975d5154bf"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-12.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-12.webp",
       "size": 188750,
       "sha": "ae63421e21292b64e47d5aa72f900955c20581ad"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-13.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-13.webp",
       "size": 132510,
       "sha": "52c81cbbe40b563f99e7f32e4dfaf371a527d2d8"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-festival.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-festival.webp",
       "size": 103386,
       "sha": "2921db4f92b3035182293d515de3a3f3514d4ab6"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-rehab.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-rehab.webp",
       "size": 101442,
       "sha": "c3e8b311c92c34d3d1432c984ee8e814f77b5af9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/portraits-roza-natural.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/portraits-roza-natural.webp",
       "size": 102200,
       "sha": "88859b20c319103f7b923727b5e4995b1a23a028"
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/rain-bun-downcast-0101.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/rain-bun-downcast-0101.webp",
       "sha": "28038039497fab8db0fbc2f2bdbaff5a7dd60300",
       "size": 67176
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/rain-postwar-bandaged-0101.png",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/rain-postwar-bandaged-0101.png",
       "sha": "b8c511f1f11fc56d956f493dcb3b13a16b85b80d",
       "size": 2236875
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/rain-postwar-bandaged-loose-hair-0101.png",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/rain-postwar-bandaged-loose-hair-0101.png",
       "sha": "b217e4bb7b690ce9a713ccbd2227db55db1b5770",
       "size": 2342401
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/roza-white-neutral-1231.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/roza-white-neutral-1231.webp",
       "sha": "73e474a2fc08442ea7892c8504c8b4a9ebd73a18",
       "size": 109038
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/roza-white-smile-1231.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/roza-white-smile-1231.webp",
       "sha": "216a96ff56448a989ddcd76a79a43fe7bb13ae9e",
       "size": 102428
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/roza-white-sweat-smile-0101.png",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/roza-white-sweat-smile-0101.png",
       "sha": "ead69d494b2ba3150e1735dc5ae2290978943307",
       "size": 2411258
     },
     {
-      "path": "v1.7/v2.0/story-assets/portrait-studio/roza-white-worried-1231.webp",
+      "path": "v1.7/v2.1/story-assets/portrait-studio/roza-white-worried-1231.webp",
       "sha": "bfa00493f753c2ee040b272c593ba7c5ea729bd9",
       "size": 95216
     },
     {
-      "path": "v1.7/v2.0/story-assets/postwar-bandaged-cast-0101.png",
+      "path": "v1.7/v2.1/story-assets/postwar-bandaged-cast-0101.png",
       "sha": "d09339f5177898c866cdbe8fe7dd3d64aa2aa479",
       "size": 1956159
     },
     {
-      "path": "v1.7/v2.0/story-assets/postwar-roza-bodybuilder-0101.png",
+      "path": "v1.7/v2.1/story-assets/postwar-roza-bodybuilder-0101.png",
       "sha": "33e06a990719c4920f2261cf685a4e891fba6417",
       "size": 1156089
     },
     {
-      "path": "v1.7/v2.0/story-assets/postwar-roza-sweat-smile-0101.png",
+      "path": "v1.7/v2.1/story-assets/postwar-roza-sweat-smile-0101.png",
       "sha": "f6f5789c84b15fc1b3338bc6363ec2035a737658",
       "size": 1859232
     },
     {
-      "path": "v1.7/v2.0/story-assets/pursuer-close-portrait-0101.webp",
+      "path": "v1.7/v2.1/story-assets/pursuer-close-portrait-0101.webp",
       "sha": "407e895eca60f7098fa20b9974752c9b945bc29d",
       "size": 125748
     },
     {
-      "path": "v1.7/v2.0/story-assets/pursuer-heavy-portrait-0101.webp",
+      "path": "v1.7/v2.1/story-assets/pursuer-heavy-portrait-0101.webp",
       "sha": "82a1a5a80b63cf3b609ad02d22d34d988b7e098c",
       "size": 143254
     },
     {
-      "path": "v1.7/v2.0/story-assets/pursuer-ranged-portrait-0101.webp",
+      "path": "v1.7/v2.1/story-assets/pursuer-ranged-portrait-0101.webp",
       "sha": "4d07cc1e63f446bdbeec6c7d85d17f3e11b9749b",
       "size": 106688
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-hellor-confrontation-1227.webp",
+      "path": "v1.7/v2.1/story-assets/rain-hellor-confrontation-1227.webp",
       "size": 63830,
       "sha": "65d04d0efabf2aac4c94d8050c985d94cc839d84"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-hellor-no-ornament-1231.png",
+      "path": "v1.7/v2.1/story-assets/rain-hellor-no-ornament-1231.png",
       "sha": "59543eec07b1110040eafd77209980e25249df75",
       "size": 1110448
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-memory-concern.webp",
+      "path": "v1.7/v2.1/story-assets/rain-memory-concern.webp",
       "size": 86940,
       "sha": "b90993ad5880f87773e6a9c3c72925b92c2fd5a0"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-memory-wind.webp",
+      "path": "v1.7/v2.1/story-assets/rain-memory-wind.webp",
       "size": 83592,
       "sha": "66bed8100e41853f107eeabd515c19ac0e7c7168"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-patze-battleworn-1229.webp",
+      "path": "v1.7/v2.1/story-assets/rain-patze-battleworn-1229.webp",
       "size": 42876,
       "sha": "71fdc2635de5ab102d9981be16e83ccdb8aec341"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-portrait-after-1229.webp",
+      "path": "v1.7/v2.1/story-assets/rain-portrait-after-1229.webp",
       "size": 260622,
       "sha": "d2747b5f390f788319f4a09ac14efcdd75327b2d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-portrait-before-1229.webp",
+      "path": "v1.7/v2.1/story-assets/rain-portrait-before-1229.webp",
       "size": 266988,
       "sha": "3531a57bf483759af0ced955e375ec3e45339a00"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-postwar-bed-loose-hair-0101.png",
+      "path": "v1.7/v2.1/story-assets/rain-postwar-bed-loose-hair-0101.png",
       "sha": "ef150fc73aa4467c8018f2dd5e7b18f318a0607c",
       "size": 1782203
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-postwar-natural-bed-sheet-0101.png",
+      "path": "v1.7/v2.1/story-assets/rain-postwar-natural-bed-sheet-0101.png",
       "sha": "cdfff800f21a8c366a335ba5ee0ef8b1b454a46e",
       "size": 1398710
     },
     {
-      "path": "v1.7/v2.0/story-assets/rain-proposal-downcast-0101.webp",
+      "path": "v1.7/v2.1/story-assets/rain-proposal-downcast-0101.webp",
       "sha": "ba553ef54f03de1ee0fa0af69f48ddc2b97084ed",
       "size": 60258
     },
     {
-      "path": "v1.7/v2.0/story-assets/rescue-cyborg-1228.webp",
+      "path": "v1.7/v2.1/story-assets/rescue-cyborg-1228.webp",
       "size": 199512,
       "sha": "44a64d944b794a6172e79a45c3e828096335be43"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rescue-rain-1228.webp",
+      "path": "v1.7/v2.1/story-assets/rescue-rain-1228.webp",
       "size": 93166,
       "sha": "36de13b82bf7451c9862e3367b2d04279e6be8d4"
     },
     {
-      "path": "v1.7/v2.0/story-assets/rescue-roza-shield-1228.webp",
+      "path": "v1.7/v2.1/story-assets/rescue-roza-shield-1228.webp",
       "size": 95470,
       "sha": "68a097dacdfaf9fe4ad2585a41b877957e426db4"
     },
     {
-      "path": "v1.7/v2.0/story-assets/riri-memory-farewell.webp",
+      "path": "v1.7/v2.1/story-assets/riri-memory-farewell.webp",
       "size": 100034,
       "sha": "5b0fbe123d42bd6cd0fd3424671b3ccac006b73b"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-captive-chair-1229.webp",
+      "path": "v1.7/v2.1/story-assets/roza-captive-chair-1229.webp",
       "size": 42746,
       "sha": "20aa6429f9f6232e792cd43b1add4c85b3ebab5a"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-growth-0101.webp",
+      "path": "v1.7/v2.1/story-assets/roza-growth-0101.webp",
       "sha": "78b30315d68d0250317d1b3cd24fcdf31d2f43fb",
       "size": 158028
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-growth-heavy-0101.webp",
+      "path": "v1.7/v2.1/story-assets/roza-growth-heavy-0101.webp",
       "sha": "5fed7e886f0764992920c567d87f9d2ef28aa4fe",
       "size": 175416
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-growth-quick-0101.webp",
+      "path": "v1.7/v2.1/story-assets/roza-growth-quick-0101.webp",
       "sha": "8661a7d50f37b8070d923f1d90867ea2e4462610",
       "size": 115904
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-mage-shoulder-1229.webp",
+      "path": "v1.7/v2.1/story-assets/roza-mage-shoulder-1229.webp",
       "size": 66490,
       "sha": "28a35714669f53a991d439904624de6c8785e857"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-memory-farewell-turn.webp",
+      "path": "v1.7/v2.1/story-assets/roza-memory-farewell-turn.webp",
       "size": 86384,
       "sha": "6eea361134e347ec895ece89f1c106b42aba62fc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-memory-farewell.webp",
+      "path": "v1.7/v2.1/story-assets/roza-memory-farewell.webp",
       "size": 18274,
       "sha": "284525c4b8cca45bd3419fc1c2e87830eeea055e"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-motorcycle-arrival-1229.webp",
+      "path": "v1.7/v2.1/story-assets/roza-motorcycle-arrival-1229.webp",
       "size": 108546,
       "sha": "7fced663864f9fa65d5d157b94c9e1241574665d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp",
       "sha": "7d284396baa5db8c10435c57a4e091c6f1a8d6ae",
       "size": 99582
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-dialogue-v2-no-kanzashi.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-dialogue-v2-no-kanzashi.webp",
       "size": 92130,
       "sha": "f4123e77c9987f9366d4a2166dd05e7044580e28"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-dialogue-v2.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-dialogue-v2.webp",
       "size": 34706,
       "sha": "0c4bd372e1ccbead6eda182f3855ed2bd52a9f65"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-field-short-1231.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-field-short-1231.webp",
       "sha": "abfff0c5438ad188223b6d67686e0deabfc8fcd4",
       "size": 423886
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-field-v2-no-kanzashi.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-field-v2-no-kanzashi.webp",
       "size": 369728,
       "sha": "1ff1dfa088167bf4cb23474db9f34d9934918099"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-field-v2.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-field-v2.webp",
       "size": 175228,
       "sha": "86802403a2084761b14545ee7ad06c0d6207d028"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder-walk.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder-walk.webp",
       "size": 173156,
       "sha": "fefdf47273ed1bda7efa4c537a332005e1ff6620"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-nayuta-shoulder.webp",
+      "path": "v1.7/v2.1/story-assets/roza-nayuta-shoulder.webp",
       "size": 51136,
       "sha": "14103004bfe0c9949d94e616ef7adb65a75b468c"
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-thrust-0101.webp",
+      "path": "v1.7/v2.1/story-assets/roza-thrust-0101.webp",
       "sha": "d29f641bd82e4d4b180fe5b3ff2b973492711577",
       "size": 100684
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-thrust-combat-0101.webp",
+      "path": "v1.7/v2.1/story-assets/roza-thrust-combat-0101.webp",
       "sha": "f31612fd7bce3eee18cc7d846770f8c61ddb0fda",
       "size": 67466
     },
     {
-      "path": "v1.7/v2.0/story-assets/roza-white-dialogue-1231.webp",
+      "path": "v1.7/v2.1/story-assets/roza-white-dialogue-1231.webp",
       "sha": "c607d805477ab9869bd97d3c00aac76f9bc0ad16",
       "size": 24834
     },
     {
-      "path": "v1.7/v2.0/story-assets/six-executive-faces.webp",
+      "path": "v1.7/v2.1/story-assets/six-executive-faces.webp",
       "size": 142182,
       "sha": "d9ac77b47fc2405e179d917a14f5bb5fd6b9622d"
     },
     {
-      "path": "v1.7/v2.0/story-assets/table-drinks-1229.webp",
+      "path": "v1.7/v2.1/story-assets/table-drinks-1229.webp",
       "size": 64196,
       "sha": "be4b2d95e73b220b051462ca563bb3ffff9f1dc8"
     },
     {
-      "path": "v1.7/v2.0/story-assets/tachibana-counter-cutin-0101.webp",
+      "path": "v1.7/v2.1/story-assets/tachibana-counter-cutin-0101.webp",
       "sha": "632b31801faf56c1a44ede842432f346a0933b52",
       "size": 296398
     },
     {
-      "path": "v1.7/v2.0/story-assets/tachibana-memory-farewell.png",
+      "path": "v1.7/v2.1/story-assets/tachibana-memory-farewell.png",
       "size": 676178,
       "sha": "9b113289a770e4d9fd24032fea0157aa9e9de8cc"
     },
     {
-      "path": "v1.7/v2.0/story-assets/tachibana-technique-atlas-0101.webp",
+      "path": "v1.7/v2.1/story-assets/tachibana-technique-atlas-0101.webp",
       "sha": "f9d0552ee18187e5ff50ef332c27da9848f8f4bd",
       "size": 168620
     },
     {
-      "path": "v1.7/v2.0/story-assets/tachibana-wire-trap-cutin-0101.webp",
+      "path": "v1.7/v2.1/story-assets/tachibana-wire-trap-cutin-0101.webp",
       "sha": "9795a685e7ba9416bd6e7d2b00216fc1ccb47ce7",
       "size": 214010
     },
     {
-      "path": "v1.7/v2.0/story-assets/tamer-rescue-1229.webp",
+      "path": "v1.7/v2.1/story-assets/tamer-rescue-1229.webp",
       "size": 96452,
       "sha": "cb0382e20655e38547e60181a53f62f1e4a742f7"
     },
     {
-      "path": "v1.7/v2.0/story-assets/torturer-portrait-0101.webp",
+      "path": "v1.7/v2.1/story-assets/torturer-portrait-0101.webp",
       "sha": "2c31f857efd2e991c38968cd7acb211512bce72b",
       "size": 132748
     },
     {
-      "path": "v1.7/v2.0/story-assets/trial-neutral-faces-1220.webp",
+      "path": "v1.7/v2.1/story-assets/trial-neutral-faces-1220.webp",
       "size": 27898,
       "sha": "91d557c17929f03b3e12d1823ffc89a5ea304bae"
     },
     {
-      "path": "v1.7/v2.0/story-assets/umi-missing-report-clench-1231.webp",
+      "path": "v1.7/v2.1/story-assets/umi-missing-report-clench-1231.webp",
       "size": 257566,
       "sha": "9752d173319714a68b30e1a8dd1dbd9ecae744a9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/umi-missing-report-motion-1231.mp4",
+      "path": "v1.7/v2.1/story-assets/umi-missing-report-motion-1231.mp4",
       "size": 1010580,
       "sha": "fb1161a058e92e871892d61566b1def8caba5cd9"
     },
     {
-      "path": "v1.7/v2.0/story-assets/wagahai-combat-0101.webp",
+      "path": "v1.7/v2.1/story-assets/wagahai-combat-0101.webp",
       "sha": "e666a4a63eaa61452de0dd7b5f2e0307722a68c4",
       "size": 97466
     },
     {
-      "path": "v1.7/v2.0/story-assets/wagahai-face-0101.webp",
+      "path": "v1.7/v2.1/story-assets/wagahai-face-0101.webp",
       "sha": "e9baa29ee6c3f3341ce70717442679833d5ee8de",
       "size": 40454
     },
     {
-      "path": "v1.7/v2.0/story-assets/wagahai-portrait-0101.webp",
+      "path": "v1.7/v2.1/story-assets/wagahai-portrait-0101.webp",
       "sha": "115d404e5dcda5895241775c08a6a6cb3d90e7d5",
       "size": 152116
     },
     {
-      "path": "v1.7/v2.0/story-dedicated-cast.js",
+      "path": "v1.7/v2.1/story-dedicated-cast.js",
       "size": 38036,
       "sha": "dd176ac36936cb242fa6a12f08f405a881e1fb45"
     },
     {
-      "path": "v1.7/v2.0/story-flag-preview.js",
+      "path": "v1.7/v2.1/story-flag-preview.js",
       "sha": "796f497e9f805d64873229400ed85476182eee5b",
       "size": 4913
     },
     {
-      "path": "v1.7/v2.0/story-flags-editor.js",
+      "path": "v1.7/v2.1/story-flags-editor.js",
       "sha": "f86ea20e09978f1f63b2a2060de354d3cba3784a",
       "size": 9263
     },
     {
-      "path": "v1.7/v2.0/story-flags.js",
+      "path": "v1.7/v2.1/story-flags.js",
       "sha": "b902e470f67fd7f9b07144306ec7256b9cb15ec8",
       "size": 9816
     },
     {
-      "path": "v1.7/v2.0/story-read-skip.js",
+      "path": "v1.7/v2.1/story-read-skip.js",
       "sha": "e5ab1fd20c4bbf4eb50b75698dff6f3c12c5ff2b",
       "size": 3355
     },
     {
-      "path": "v1.7/v2.0/story-sound-effects.js",
+      "path": "v1.7/v2.1/story-sound-effects.js",
       "size": 7359,
       "sha": "9f308ee11d18c03ed3a34a1d23699e33d9d41b43"
     },
     {
-      "path": "v1.7/v2.0/title-maintenance.js",
+      "path": "v1.7/v2.1/title-maintenance.js",
       "sha": "0e98079811676985c6831a19945e5d40ea1a499c",
       "size": 7278
     },
     {
-      "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "a5ddc58535dec5151447b15fc7ff4f6043383b52",
+      "path": "v1.7/v2.1/two-part-boot.js",
+      "sha": "0c89845ceba7bc854a6520bf512a2afb48613261",
       "size": 750627
     },
     {
-      "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "ae931a9f15e272aa86d0f17889cde720c6cc187b",
+      "path": "v1.7/v2.1/two-part-encounter.html",
+      "sha": "169ef5527d34971dceff551fd53c90661ade6c0a",
       "size": 804830
     },
     {
-      "path": "v1.7/v2.0/two-part-gate.js",
-      "sha": "b3722352894e7ab211c041c034dfb1547781c05f",
-      "size": 11192
+      "path": "v1.7/v2.1/two-part-gate.js",
+      "sha": "dfab32d2a90a862bae0edc02f9da7cf437e47b34",
+      "size": 11270
     },
     {
-      "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "efe1e7eb1e1e12ed096fb4b15dca30094648a79c",
-      "size": 18117
+      "path": "v1.7/v2.1/two-part-index.html",
+      "sha": "96c9040f14d26dd83f8d121b56c09ba6197b75ab",
+      "size": 18210
     },
     {
-      "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "e6a0813f549f5abad1bb8f390c1ccbf0d1d9ee27",
+      "path": "v1.7/v2.1/two-part-story.html",
+      "sha": "04178d2ad9fd1898346a055adb04cb63a0224c4f",
       "size": 29902
     },
     {
-      "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "b7614709672f346a28784b044a4d997dc1141a3e",
+      "path": "v1.7/v2.1/two-part-yard.html",
+      "sha": "64cbbfddcafd46575f3af506905ae0343d42d363",
       "size": 48215
     },
     {
-      "path": "v1.7/v2.0/versus-arena-controls.js",
+      "path": "v1.7/v2.1/versus-arena-controls.js",
       "sha": "e842397ad7db40799e18857c2a88f17cae2f3d59",
       "size": 6648
     },
     {
-      "path": "v1.7/v2.0/versus-arena-engine.js",
+      "path": "v1.7/v2.1/versus-arena-engine.js",
       "sha": "2ac1e9a93b8a122caba28f2fe089eda61794091f",
       "size": 14731
     },
     {
-      "path": "v1.7/v2.0/versus-arena-ui.js",
+      "path": "v1.7/v2.1/versus-arena-ui.js",
       "sha": "04089280dd05929cd1b019aad23210d174e9d721",
       "size": 8055
     },
     {
-      "path": "v1.7/v2.0/versus-arena-view.js",
+      "path": "v1.7/v2.1/versus-arena-view.js",
       "sha": "cad2bd84aa12efa887f2c8165c4fc05d7a087322",
       "size": 8103
     },
     {
-      "path": "v1.7/v2.0/versus-field-effects.js",
+      "path": "v1.7/v2.1/versus-field-effects.js",
       "sha": "bf4a30291023480dd4cb7b4da28dcb1e548e913d",
       "size": 5359
     },
     {
-      "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "12a05b3425962f437b4f89b06def9faeeb42317d",
+      "path": "v1.7/v2.1/versus-fit.html",
+      "sha": "10775371d2167c340e990bfc3450b3919838372e",
       "size": 69074
     },
     {
-      "path": "v1.7/v2.0/versus-lobby-v19.js",
+      "path": "v1.7/v2.1/versus-lobby-v19.js",
       "sha": "42ece4d2c0906f0150680217965f0f746a7a0240",
       "size": 5434
     },
     {
-      "path": "v1.7/v2.0/wasteland-wind.mp3",
+      "path": "v1.7/v2.1/wasteland-wind.mp3",
       "size": 576827,
       "sha": "d09a97547f74b85da057cac82833379c656b7955"
     },
     {
-      "path": "v1.7/v2.0/yard-nameless-pov.webp",
+      "path": "v1.7/v2.1/yard-nameless-pov.webp",
       "size": 357314,
       "sha": "1d2b12ebb3f27eedb1e1effbf3eaf907f643f6fb"
     }
