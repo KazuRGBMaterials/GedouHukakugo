@@ -8,8 +8,14 @@ const paths=Object.freeze({
  "active-chibi-victory-mage.webp":"story-assets/mage-proportions-victory-0101.webp",
  "mage-one-two-axe-kick-0101.webp":"story-assets/mage-proportions-combo-0101.webp",
  "mage-growth-techniques-0101.webp":"story-assets/mage-proportions-growth-0101.webp",
- "mage-proportions-extra-0101.webp":"story-assets/mage-proportions-extra-0101.webp"
+ "mage-proportions-extra-0101.webp":"story-assets/mage-proportions-extra-0101.webp",
+ "rain-field-body.webp":"story-assets/rain-proportions-battle-0101.webp",
+ "rain-active-shot.webp":"story-assets/rain-proportions-shot-0101.webp",
+ "active-chibi-victory-rain.webp":"story-assets/rain-proportions-victory-0101.webp",
+ "growth-skills-0101.webp":"story-assets/rain-proportions-growth-0101.webp"
 });
+const composite=new Set(["rain-field-body.webp","rain-active-shot.webp","active-chibi-victory-rain.webp"]);
+const isComposite=name=>composite.has(name);
 const atlasPath=name=>Object.hasOwn(paths,name)?paths[name]:null;
 const mageExtras=Object.freeze({hit:[0,285],charge:[2,380],fire:[3,465],fireTrained:[3,465],fireBoss:[3,465]});
 function extraFrame(actor,action,dir,elapsed,reduced){
@@ -21,7 +27,9 @@ function extraFrame(actor,action,dir,elapsed,reduced){
 function widthScale(actor,file,original){
  // Old S-facing chibi file had 1.34x whole-figure width compensation.
  // The replacement already uses the intended silhouette.
- return actor==="メイジ"&&file==="mage-field-idle-walk.webp"?1:original;
+ if(actor==="メイジ"&&file==="mage-field-idle-walk.webp")return 1;
+ if(actor==="レイン"&&Object.hasOwn(paths,file))return 1.16;
+ return original;
 }
-root.GedouBattleProportions=Object.freeze({atlasPath,extraFrame,widthScale,paths});
+root.GedouBattleProportions=Object.freeze({atlasPath,extraFrame,widthScale,paths,isComposite});
 })(globalThis);
