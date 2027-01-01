@@ -68,8 +68,6 @@ function drawSanctuary(ctx,point,radius,t=0,reduced=false){
   g.addColorStop(.96,'rgba(211,249,226,'+(.014+.015*pulse)+')');
   g.addColorStop(1,'rgba(211,249,226,0)');
   ctx.fillStyle=g;ctx.fillRect(point.x-radius,point.y-radius,radius*2,radius*2);
-  ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(221,250,229,.65)';
-  ctx.fillText('安全地帯',point.x,point.y+radius-10);
  }finally{ctx.restore();}return true;
 }
 function drawAura(ctx,player,amount,t=0,front=false,reduced=false){
