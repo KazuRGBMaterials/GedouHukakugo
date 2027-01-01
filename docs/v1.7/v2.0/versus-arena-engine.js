@@ -6,7 +6,7 @@ const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgress
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
 const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land'};
 function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
-function storyEvent(f,side,kind,d,held=0,combo=1,extra={}){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,combo,tick:f.tick,x:p.x,y:p.y,...extra});if(q.length>32)q.shift();}
+function storyEvent(f,side,kind,d,held=0,combo=1,extra={}){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,combo,tick:f.tick,x:p.x,y:p.y,...extra});if(q.length>72)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
 export const WALLS=Object.freeze([[310,40,60,88],[310,272,60,88],[145,174,66,52],[469,174,66,52]]);
@@ -89,8 +89,8 @@ function cast(f,side,{kind,d}){
  if(!ACTIONS.includes(kind)||!Number.isInteger(d)||d<0||d>7)return false;
  if(!variants.fieldAllows(name,p.variant,kind.replace(/^(fan|fire)[1-4]$/,'$1')))return false;
  let held=0;if(/^(fan|fire)[1-4]$/.test(kind)){held=PROFILE.fireChargeMax*Number(kind.slice(-1))/4;kind=kind.slice(0,-1);}
- if(kind==='barrier'){return name==='レイン'&&p.hp>0&&activateBarrier(p.barrier);}
- if(kind==='jump'){if(p.air||p.rush)return false;p.air=Math.ceil(PROFILE.jumpSeconds/dt);return true;}
+ if(kind==='barrier'){const ok=name==='レイン'&&p.hp>0&&activateBarrier(p.barrier);if(ok)storyEvent(f,side,'barrier',d,0,1,{bp:p.barrier.bp});return ok;}
+ if(kind==='jump'){if(p.air||p.rush)return false;p.air=Math.ceil(PROFILE.jumpSeconds/dt);storyEvent(f,side,'jump',d);return true;}
  if(kind==='steer'){
   const shared=localSkills.get(f)?.cast(side,kind,d);if(shared!=null){if(shared)storyEvent(f,side,kind,d);return shared;}
   if(name!=='那由多')return false;
@@ -119,7 +119,7 @@ function cast(f,side,{kind,d}){
   return true;
  }
  if(kind!=='dive')return false;
- p.dive=d;p.diveTime=PROFILE.rozaDiveDuration;p.air=Math.ceil(PROFILE.rozaDiveDuration/dt);p.wait=Math.ceil(PROFILE.rozaDiveDuration/dt)+2;
+ p.dive=d;p.diveTime=PROFILE.rozaDiveDuration;p.air=Math.ceil(PROFILE.rozaDiveDuration/dt);p.wait=Math.ceil(PROFILE.rozaDiveDuration/dt)+2;storyEvent(f,side,'dive',d);
  return true;
 }
 export function advanceField(f,roster,input){
@@ -146,7 +146,8 @@ export function advanceField(f,roster,input){
    }
   }
   const diving=p.dive!=null,landing=p.air===1&&!diving,rushEnding=p.rush===1;
-  if(landing)audioEvent(f,side,'land');
+  if(landing){audioEvent(f,side,'land');storyEvent(f,side,'groundLand',Math.max(0,FACES.indexOf(p.face)));}
+  const wasDashing=!!p.dashing;p.dashing=false;
   if(p.wait)p.wait--;if(p.flash){p.flash--;changed=true;}
   if(diving){const d=p.dive,[dx,dy]=vec(d),step=Math.min(dt,p.diveTime),oldX=p.x,oldY=p.y;move(f,side,dx*PROFILE.rozaDiveSpeed*step,dy*PROFILE.rozaDiveSpeed*step,{rush:true});p.diveTime=Math.max(0,p.diveTime-step);p.air=Math.ceil(p.diveTime/dt);changed=true;if(p.diveTime<=1e-6||Math.hypot(p.x-oldX,p.y-oldY)<PROFILE.rozaDiveSpeed*step*.35){p.air=0;delete p.dive;delete p.diveTime;localSkills.get(f)?.land(side,d);storyEvent(f,side,'land',d);audioEvent(f,side,'land');settleOnGround(f,side);}}
   else if(p.air>0){p.air--;changed=true;}
@@ -167,10 +168,11 @@ export function advanceField(f,roster,input){
     const speed=(row.uid?(v.dash?PROFILE.dashSpeed:PROFILE.walkSpeed):105)*dt/Math.max(1,mag);
     const face=facing(dx,dy);if(p.face!==face){p.face=face;changed=true;}
     const oldX=p.x,oldY=p.y;move(f,side,dx*speed,dy*speed,{air:p.air>0});changed=true;
-    if(!p.air&&Math.hypot(p.x-oldX,p.y-oldY)>1&&row.uid){if(v.dash&&!p.dashSound)audioEvent(f,side,'dash');if(f.tick%5===0)audioEvent(f,side,'step');}p.dashSound=!!v.dash;
+    if(!p.air&&Math.hypot(p.x-oldX,p.y-oldY)>1&&row.uid){if(v.dash&&!p.dashSound)audioEvent(f,side,'dash');if(f.tick%5===0)audioEvent(f,side,'step');p.dashing=!!v.dash;}p.dashSound=!!v.dash;
    }
   }
   if(!(v.dash&&(Math.abs(Number(v.dx)||0)+Math.abs(Number(v.dy)||0)>.025)))p.dashSound=false;
+  if(wasDashing!==p.dashing)changed=true;
   if((landing||rushEnding)&&settleOnGround(f,side))changed=true;
   // A barrier is independent of attack cooldown, just as in the campaign.
   // Preserve FIFO for attacks while allowing immediate defensive/steering input.
@@ -193,7 +195,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p))if(p.hp<hpBefore[side]||(p.barrier?.bp||0)<bpBefore[side]){audioEvent(f,side,'hit');changed=true;}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p)){const activated=(f.storyEvents||[]).find(e=>e.tick===f.tick&&e.side===side&&e.kind==='barrier'),baseline=Math.max(bpBefore[side],activated?.bp||0),damage=Math.max(0,hpBefore[side]-p.hp),blocked=Math.max(0,baseline-(p.barrier?.bp||0));if(damage||blocked){audioEvent(f,side,'hit');storyEvent(f,side,damage?'hit':'guard',Math.max(0,FACES.indexOf(p.face)),0,1,{damage,blocked});changed=true;}}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}

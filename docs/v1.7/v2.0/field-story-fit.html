@@ -355,7 +355,7 @@ html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-
  #field-dialogue {height: clamp(145px,55%,174px);}
 }
 </style>
-<link rel="stylesheet" href="./v2.0/game-viewport-lock.css?v=pcfield1231"><script defer src="./v2.0/game-viewport-lock.js?v=3"></script><script src="./v2.0/field-profile.js?v=pcfieldfix1231"></script><script src="./v2.0/field-camera.js?v=fieldview0101"></script><style>#field-view-toggle{min-width:0;font-variant-numeric:tabular-nums}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}@media(max-width:420px){.game-actions{max-width:calc(100% - 138px)!important}#field-view-toggle{padding-inline:6px!important}}</style><style>#hundred-checkpoint{position:absolute;top:27%;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#ffe5ae;background:#170f20de;border-top:1px solid #f7ca7a;border-bottom:1px solid #f7ca7a;padding:7px 12px;font-size:clamp(12px,2.6vw,18px);font-weight:700;box-shadow:0 3px 15px #10091b99;text-shadow:0 1px 3px #000;}</style><style>#hundred-exp{position:absolute;top:12%;right:6%;z-index:8;color:#ffe7a2;font-size:clamp(16px,4vw,25px);font-weight:900;text-shadow:0 1px 4px #000,0 0 9px #ea9b29;pointer-events:none;}</style><script defer src="./v2.0/device-input.js?v=devmenu1231"></script><style>html[data-game-lock="field"] #app>.topbar,html[data-game-lock="field"] #app>.footer{display:none!important}html[data-game-lock="field"] #app>.game-area{flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:100%!important;padding:4px!important;box-sizing:border-box}html[data-game-lock="field"] #app>.game-area>.game-frame{height:100%!important;min-height:0!important}</style></head>
+<link rel="stylesheet" href="./v2.0/game-viewport-lock.css?v=pcfield1231"><script defer src="./v2.0/game-viewport-lock.js?v=3"></script><script src="./v2.0/field-profile.js?v=pcfieldfix1231"></script><script src="./v2.0/field-camera.js?v=fieldfx0101"></script><style>#field-view-toggle{min-width:0;font-variant-numeric:tabular-nums}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}@media(max-width:420px){.game-actions{max-width:calc(100% - 138px)!important}#field-view-toggle{padding-inline:6px!important}}</style><style>#hundred-checkpoint{position:absolute;top:27%;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#ffe5ae;background:#170f20de;border-top:1px solid #f7ca7a;border-bottom:1px solid #f7ca7a;padding:7px 12px;font-size:clamp(12px,2.6vw,18px);font-weight:700;box-shadow:0 3px 15px #10091b99;text-shadow:0 1px 3px #000;}</style><style>#hundred-exp{position:absolute;top:12%;right:6%;z-index:8;color:#ffe7a2;font-size:clamp(16px,4vw,25px);font-weight:900;text-shadow:0 1px 4px #000,0 0 9px #ea9b29;pointer-events:none;}</style><script defer src="./v2.0/device-input.js?v=devmenu1231"></script><style>html[data-game-lock="field"] #app>.topbar,html[data-game-lock="field"] #app>.footer{display:none!important}html[data-game-lock="field"] #app>.game-area{flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:100%!important;padding:4px!important;box-sizing:border-box}html[data-game-lock="field"] #app>.game-area>.game-frame{height:100%!important;min-height:0!important}</style></head>
 <body>
   <div id="app">
     <header class="topbar">
@@ -570,7 +570,7 @@ import {STORY_RUNWAY,prepareRunwayApproach,paintRunwayTile,paintRunwayApproach,c
 import {createFissureFall} from './v2.0/field-fissure.js?v=fissureair0101';
 import {createProximityTracker} from './v1.6.31/field-engagement.js';
 import './v2.0/field-engagement-terrain.js?v=terrain0101';
-import {createFieldBattlePort} from './v2.0/field-battle-port.js?v=fieldview0101';
+import {createFieldBattlePort} from './v2.0/field-battle-port.js?v=fieldfx0101';
 import {loadFieldTextures,paintFieldHD} from './v1.6.31/field-hd.js';
 import {fieldArtScale,paintCinematicField} from './v1.6.39/field-cinematic.js?v=1';
 import {createJessicaTrainingStation} from './v2.0/jessica-training-station.js?v=depth1230';
@@ -579,7 +579,7 @@ import {prepareAwakeningLab,paintAwakeningLab,paintLabRainHint} from './v1.6.54/
 window.GedouFieldBarrier={activateBarrier,barrierLabel,drawBarrier};
 window.GedouFieldEngagement={createProximityTracker,fieldBattleMap:window.GedouEncounterTerrain.project,createFieldBattlePort};
 import './v2.0/rpg-growth.js?v=learning0101';
-import './v2.0/inventory.js?v=fieldview0101';
+import './v2.0/inventory.js?v=fieldfx0101';
 const createFieldExperience=window.GedouRpgGrowth.fieldExperience;
 import {FieldTraps,campaignTraps,paintFieldKnockbackPose,createFieldKnockbackFx,damageBombEnemies,damageLaserEnemies} from './v2.0/field-hazards-current.js?v=pitlayer0101';
 import {createPitFloor} from './v2.0/field-pit-floor.js?v=comicpit0101';
