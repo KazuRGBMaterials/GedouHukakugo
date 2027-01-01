@@ -6721,7 +6721,7 @@ function cast(t){
    if(q>0){
     const k=q*q*(3-2*q),dogX=rozaX+(x+w/2-rozaX)*k,feet=y+h-17-(reveal?Math.sin(Math.PI*q)*4:0);
     ctx.beginPath();ctx.rect(rozaX+11,0,400-rozaX,184);ctx.clip();
-    window.GedouKoroArt?.draw(ctx,dogX,feet,43,{direction:'E'});
+    window.GedouKoroArt?.draw(ctx,dogX,feet,43,{direction:reveal&&q<1?'E':'W'});
     if(q>.76){ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(mode==='dialogue'?storyMemoryText(n):n,x+w/2,y+h-5,w-4);}
    }
    ctx.restore();return;
@@ -6748,7 +6748,7 @@ function cast(t){
   const puppet=(floating||riding&&n==='ロザ'||streetLayout||warningExit&&n==='追手')?null:puppetPose(t,n,names,c);
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
-  const ratio=streetLayout?110/w:dialogueWidth(n),spriteH=streetLayout?streetHeights[n]:(h-17)*dialogueHeight(n);
+  const ratio=streetLayout?110/w:n==='メイジ'&&koroRescueBeat()?1.04:dialogueWidth(n),spriteH=streetLayout?streetHeights[n]:(h-17)*dialogueHeight(n);
   const cue=n==='レイン'&&c===14&&data[14].events[state.i]==='レイン｜……ありがとう……\nでも、ごめんなさい。'?'rain-proposal-downcast':rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&(streetEntering||nayutaMeeting&&entranceRow===nayutaIntroIdentify)?'rain-turn-right':n==='レイン'&&nayutaMeeting?'rain-look-right':n==='レイン'&&koroRescueBeat()?'rain-look-right':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-raise-gun'?Math.max(0,t-drawGunStart):cue==='roza-retort'&&!puppetMotion.matches?Math.max(0,swapAge-480):swapAge;
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
