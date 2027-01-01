@@ -14,7 +14,8 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=learning0101"></script><script src="../../v2.0/learned-techniques.js?v=learning0101"></script>
 <script src="../../v2.0/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.0/inventory.js?v=superjump0101"></script>
+<script src="../../v2.0/campaign-enemy-balance.js?v=enemybalance0101"></script>
+<script src="../../v2.0/inventory.js?v=enemybalance0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.0/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.0/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -1668,7 +1669,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=superjump0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.0/battle-presentation.js?v=presets0101"></script><script src="../../v2.0/battle-touch-groups.js?v=enemybalance0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1679,7 +1680,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=superjump0101',location.href);
+   const url=new URL('./battle-deps.js?v=enemybalance0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1912,7 +1913,7 @@ function characterCommand(name,id,base,side){
  const authored=chapterTenSpecs[chapterTen];
  if(authored&&authored.id===id&&(chapterTen==="pierrot"?side==="enemy":side?.startsWith("enemy")))return {...d,...authored};
  if(guardSquad&&side==="enemy3"&&id==="heavy"){
-   return {...d,id,name:"援護射撃",range:6,area:"ray",concentrated:true,damage:18};
+   return window.GedouCampaignBalance.damage(parent.shakudo,side,{...d,id,name:"援護射撃",range:6,area:"ray",concentrated:true,damage:18});
  }
  if(cyborgLesson&&side==="enemy"&&name==="サイボーグ"&&id==="heavy"){
    return {...d,id,name:"装甲拳",tc:d.impact+CYBORG_SEAM_TURNS,cyborgHeavy:true};
@@ -1924,7 +1925,7 @@ function characterCommand(name,id,base,side){
  if(chapterTen==='secondWave'&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
  const profile=rpgProfile(name,side);if(profile&&d.damage>0&&RPG.TECHS.includes(id)&&d.color)d={...d,level:RPG.techniqueLevel(d.level,profile.techniques[id]||0)};
  if(d.damage>0&&d.color)d={...d,level:Math.min(5,d.level||0)};
- return d;
+ return window.GedouCampaignBalance.damage(parent.shakudo,side,d);
 }
 const moveNames={
  メイジ:{magePierce:'灼紅閃',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
@@ -3187,7 +3188,7 @@ function newBattle() {
        six?SIX_BASE_HP:special==='last'?220:team[0]==='メイジ'?135:105;
     const maxHp=authorCharacters&&PARTY_SIDES.includes(id)?authorCharacters[actorName(id)]?.maxHp:undefined;
     const tunedHP=PARTY_SIDES.includes(id)&&!(id==='player'&&(six||special==='last'))?(window.GedouAuthorBattle?.adjustHP?.(actorName(id),hp)??hp):hp;
-    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(bridge.versusCanonical?.[id]===true?9999:500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):maxHp??tunedHP;
+    state[id].hp=state[id].maxHp=jessicaLesson&&id==='enemy'?24:practice?(id==="enemy"?practice.dummyHP:practice.character?.hp||100):freeVersus?Math.min(bridge.versusCanonical?.[id]===true?9999:500,Math.max(1,Math.round(Number(bridge.versusHP?.[id])||100))):window.GedouCampaignBalance.hp(bridge,id,maxHp??tunedHP);
   }
   // Recruited script-only enemies inherit the opening floor of the initial foe;
   // gear and opening timing were installed before any AI reservation in createBattle.
