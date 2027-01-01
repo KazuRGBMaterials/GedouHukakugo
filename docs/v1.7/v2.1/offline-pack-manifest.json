@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-33206c69-hellorpierce0101",
+  "id": "v21-f7e61caa-magicreturn0101",
   "timelineRev": 90,
-  "source": "33206c69c843d6e07bd916509edd8922dc67a672",
+  "source": "f7e61caa0ade0b23480e313b8b6bf5f8f0567fe3",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7026,8 +7026,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "abcb35eb13b4ece9c35a8f858f69f043a9067b76",
-      "size": 813692
+      "sha": "148d74ba1580d8639b44db7bbf6b605c1f576b85",
+      "size": 815869
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
