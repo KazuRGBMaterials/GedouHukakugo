@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-9044c5d3-marriage0101",
+  "id": "v20-297c3af7-rainbed0101",
   "timelineRev": 90,
-  "source": "9044c5d30090ba019d97a699934da60a60bbbcda",
+  "source": "297c3af71e41ac4b0947cd80adda235dbac14dad",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4936,8 +4936,8 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "868f17c41b85d96671b0c209ba5c2f187de3b1b0",
-      "size": 11582
+      "sha": "069ad9b51cc28107c5b2feec09ceac022da362c1",
+      "size": 11581
     },
     {
       "path": "v1.7/v2.0/field-bounties.js",
@@ -5001,8 +5001,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "5ae38cc1f849183f6c78f93317181b1b622ce264",
-      "size": 355073
+      "sha": "112d1c8e8e99afd74764d9d2d7abbdaff99cb717",
+      "size": 355072
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5216,18 +5216,18 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "725c785aefad0568e886930106d9aae804c23d54",
-      "size": 26268
+      "sha": "04082305fb198067f9175fee84ed81c742c9a8ef",
+      "size": 26267
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "a9ee2016b0bd98f3d5cc5d84d62007329ab424c6",
-      "size": 18109
+      "sha": "9e2e601c67856b5ccf553c0e5261d361f5045a73",
+      "size": 18107
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "78a4841b3139a336b98f14b294631d8f03ec226e",
-      "size": 7133
+      "sha": "b3c70eb75fe2d642fe344edb221a12f44b376a77",
+      "size": 7132
     },
     {
       "path": "v1.7/v2.0/lore-compendium.js",
@@ -5351,13 +5351,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "da73ab20cf055a891c5c2ced8ed650193372593b",
-      "size": 5479
+      "sha": "5afaf8d4195eaabcadadd25c73b9d4d64a372789",
+      "size": 5478
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "1ab80b9eeaf0460070709aef99fe6d805da32ed5",
-      "size": 12065
+      "sha": "af57038537ff6260f0ac0a8cda9cc2313c43ad0c",
+      "size": 12064
     },
     {
       "path": "v1.7/v2.0/rain-bun-field.js",
@@ -6500,6 +6500,11 @@
       "size": 1782203
     },
     {
+      "path": "v1.7/v2.0/story-assets/rain-postwar-natural-bed-sheet-0101.png",
+      "sha": "cdfff800f21a8c366a335ba5ee0ef8b1b454a46e",
+      "size": 1398710
+    },
+    {
       "path": "v1.7/v2.0/story-assets/rain-proposal-downcast-0101.webp",
       "sha": "ba553ef54f03de1ee0fa0af69f48ddc2b97084ed",
       "size": 60258
@@ -6666,13 +6671,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "ac57fbad73c32351fc39ebe0b2140456812169cf",
-      "size": 736209
+      "sha": "c56c5cd19d1d2d26dbf5570ea31204db2de736f5",
+      "size": 737029
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "17344f0d3a2b1dfce97b28162becc8af6c8fcb8e",
-      "size": 800085
+      "sha": "f37f7ea4662fad259b14e23cbf65bf2760bca30e",
+      "size": 800084
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6681,18 +6686,18 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "877155d04b2d1f464a52308eaba66e3a1c77ce34",
-      "size": 18092
+      "sha": "b81f21aa710e1c1ec6bd2a4a555620a95fcd1779",
+      "size": 18080
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "08b36ffa6948b2ea65f9157544cd2a6c758ab46f",
-      "size": 29748
+      "sha": "ea32774cfbb8550cfcaee29cdc6778f731b1182f",
+      "size": 29747
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "e5ae0eb7fff293840913caad55b94ea88f7ec4b1",
-      "size": 48211
+      "sha": "6e5d1cc3ee47284488758474186b8dda0956dd9b",
+      "size": 48209
     },
     {
       "path": "v1.7/v2.0/versus-arena-ui.js",
@@ -6701,8 +6706,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "00924004331d7944e8384f2717c25c0e3b6c4600",
-      "size": 68400
+      "sha": "cb32e7e6a517deae54180e2d1f363a532bfa863f",
+      "size": 68397
     },
     {
       "path": "v1.7/v2.0/versus-lobby-v19.js",
