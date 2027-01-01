@@ -4760,6 +4760,8 @@ if(!selectedScenario){
   }
  }
 }
+// Author: Rain's offer of dinner is matter-of-fact, not teasing.
+{const c=data[5],i=c.events.indexOf('レイン｜作りすぎちゃったから……。');if(i>=0)c.directions[i]=window.GedouDirection.normalize({...c.directions[i],expression:'neutral',facePortrait:'rain-bun-neutral'});}
 // All canonical scenario mutations are complete. The title uses this identical source
 // solely for save validation, and returns before any UI/audio/stored-progress work.
 if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges,p=>p.c>=1&&!mageBeforeScarf(data[p.c],p.i)))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
@@ -5565,7 +5567,8 @@ function faceOf(who){
  const wardRainFace=identity==='レイン'&&postwarTreatmentStage()==='ward'?POSTWAR_RAIN_PORTRAIT:null;
  const jobFace=state.c===4?rozaJobPortrait(data[4].events[state.i]):null;
  const geoMageFace=identity==='メイジ'&&geoCarryBeat(state.c,state.i)?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(8,data[8].events.indexOf(geoCarryStart),geoCarryStart)):null;
- const assigned=geoMageFace??wardRainFace??jobFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const dinnerRainFace=identity==='レイン'&&state.c===5&&line==='作りすぎちゃったから……。'?window.GedouPortraitStudio?.spec('rain-bun-neutral',identity):null;
+ const assigned=dinnerRainFace??geoMageFace??wardRainFace??jobFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
