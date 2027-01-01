@@ -1,32 +1,62 @@
-// FIELD v2.0 hazard presentation only. Keep historical arrow mechanics, bomb placement and all timings.
+// FIELD v2.0 hazards. Author-approved trap damage and beam reach; existing movement and timings retained.
 import {FieldTraps as ArrowTraps} from '../v1.6.24/field-traps.js';
 import {campaignTraps as previousTraps} from '../v1.6.40/field-hazards.js';
-import {canStand,trail} from '../v1.6.40/pursuit-routes.js';
+import {canStand,clearRoute,trail} from '../v1.6.40/pursuit-routes.js';
 
 const AREAS=new Set(['遺跡・外周','荒野・追跡を振り切れ','シェルター深部','収容区・ロザを捜せ','遺跡・父の足跡','前線・退路確保','増援の発生源へ','次元城・係留区']);
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 const RING=1.1,BOMB=1.55,PUSH=.54,LASER_WARN=.85,LASER_ON=.58,LASER_REST=2.25;
+export const ARROW_DAMAGE=20,BOMB_DAMAGE=80,LASER_DAMAGE=12;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), clamp=(n,min,max)=>Math.max(min,Math.min(max,n)),tau=Math.PI*2;
 function clearLength(world,x,y,dx,dy,max,r=3){
  let n=0;for(let i=4;i<=max;i+=4){if(!canStand(x+dx*i,y+dy*i,r,world))break;n=i;}return n;
 }
+// Exact ray to the first solid obstruction or world edge (including non-cardinal editor beams).
+export function laserWallLength(world,x,y,dx,dy,r=3){
+ const len=Math.hypot(dx,dy);if(!Number.isFinite(len)||len<1e-8||!canStand(x,y,r,world))return 0;
+ dx/=len;dy/=len;
+ const edge=(p,v,min,max)=>Math.abs(v)<1e-8?Infinity:(v>0?(max-p)/v:(min-p)/v);
+ let reach=Math.min(edge(x,dx,r,world.width-r),edge(y,dy,r,world.height-r));
+ function slab(p,v,lo,hi){if(Math.abs(v)<1e-8)return p>lo&&p<hi?[-Infinity,Infinity]:null;const a=(lo-p)/v,b=(hi-p)/v;return [Math.min(a,b),Math.max(a,b)];}
+ for(const o of world.obstacles||[]){
+  const ix=slab(x,dx,o.x-r,o.x+o.w+r),iy=slab(y,dy,o.y-r,o.y+o.h+r);if(!ix||!iy)continue;
+  const start=Math.max(ix[0],iy[0],0),end=Math.min(ix[1],iy[1]);if(start<end&&start<reach)reach=start;
+ }
+ return Number.isFinite(reach)?Math.max(0,reach):0;
+}
 function reachableRadius(t,p,world){
  const d=dist(t,p);
- return d<=t.radius&&(d<.01||clearLength(world,t.x,t.y,(p.x-t.x)/d,(p.y-t.y)/d,d+4,2)+4>=d);
+ return d<=t.radius&&(d<.01||clearRoute(t.x,t.y,p.x,p.y,2,world));
+}
+// Use the same center-radius and wall-shadow test as the player. Keep authored invulnerability
+// and the existing enemy HP/death callback (including one-time EXP); no special kill shortcut.
+export function damageBombEnemies(t,system,world){
+ if(t?.kind!=='bomb'||!system?.active||!Array.isArray(system.enemies))return [];
+ const hits=[];
+ for(const e of system.enemies.slice()){
+  const combat=e?.combat;if(!combat?.enabled||combat.hp<=0||e.hp<=0||e.dormant||e.noiseForm||e.airborne||combat.invulnerable||!reachableRadius(t,e,world))continue;
+  const amount=Math.min(BOMB_DAMAGE,combat.hp);
+  combat.hp-=amount;combat.regenTimer=0;combat.flash=.45;
+  combat.impacts.push({x:e.x,y:e.y,life:.25,damage:amount});
+  combat.onHp(combat.hp);hits.push({id:e.id,damage:amount,hp:combat.hp});
+ }
+ // Invalidate proximity targets immediately, as the ordinary enemy tick does after death.
+ if(hits.some(h=>h.hp===0))system.enemies=system.enemies.filter(e=>e.hp>0);
+ return hits;
 }
 function laneDistance(t,p){
  const q=clamp((p.x-t.x)*t.dx+(p.y-t.y)*t.dy,0,t.length);
  return Math.hypot(p.x-t.x-t.dx*q,p.y-t.y-t.dy*q);
 }
 export function campaignTraps(scene){
- const old=previousTraps(scene);
+ const old=previousTraps(scene).map(d=>d.kind==='bomb'?({...d,damage:BOMB_DAMAGE}):d.kind==='laser'?({...d,damage:LASER_DAMAGE}):d.direction?({...d,damage:ARROW_DAMAGE}):d);
  if(scene.revisit||scene.runway||scene.userTiles||!AREAS.has(scene.name))return old;
  const options=[],extras=[];
  for(const a of scene.paths||[])for(let y=a.y+32;y<a.y+a.h;y+=64)for(let x=a.x+32;x<a.x+a.w;x+=64){
   const n={x,y};
   if(dist(n,scene.spawn)<148||options.some(b=>dist(n,b)<30)||old.some(b=>dist(n,b)<84)||
    scene.targets.some(b=>dist(n,b)<76)||!canStand(x,y,18,scene.world)||!trail(scene.world,scene.spawn,n,12).length)continue;
-  const dir=DIRS.map(([dx,dy])=>({dx,dy,push:clearLength(scene.world,x,y,dx,dy,144,17),beam:clearLength(scene.world,x,y,dx,dy,192)}));
+  const dir=DIRS.map(([dx,dy])=>({dx,dy,push:clearLength(scene.world,x,y,dx,dy,144,17),beam:clearLength(scene.world,x,y,dx,dy,192),fullBeam:laserWallLength(scene.world,x,y,dx,dy)}));
   options.push({...n,dir});
  }
  options.sort((a,b)=>dist(a,scene.spawn)-dist(b,scene.spawn));
@@ -34,10 +64,11 @@ export function campaignTraps(scene){
  for(const n of options){const d=n.dir.filter(m=>m.push>=80).sort((a,b)=>b.push-a.push)[0];if(!d)continue;pad={kind:'push',x:n.x,y:n.y,dx:d.dx,dy:d.dy};extras.push(pad);break;}
  for(const n of options){if(pad&&dist(pad,n)<96)continue;
   const d=n.dir.filter(m=>{
-   const probe={...n,...m,length:m.beam};
+   // Recheck authored spawn and required objectives against the extended beam, not just its former 192px preview.
+   const probe={...n,...m,length:m.fullBeam};
    return m.beam>=116&&laneDistance(probe,scene.spawn)>60&&!scene.targets.some(t=>laneDistance(probe,t)<53);
   }).sort((a,b)=>b.beam-a.beam)[0];
-  if(!d)continue;extras.push({kind:'laser',x:n.x,y:n.y,dx:d.dx,dy:d.dy,length:d.beam,damage:12});break;
+  if(!d)continue;extras.push({kind:'laser',x:n.x,y:n.y,dx:d.dx,dy:d.dy,length:d.fullBeam,damage:LASER_DAMAGE});break;
  }
  return [...old,...extras];
 }
@@ -164,16 +195,16 @@ export function createFieldKnockbackFx(){
 
 export class FieldTraps{
  constructor(world,defs=[]){
-  this.world=world;this.arrows=new DetailedArrowTraps(world,defs.filter(d=>!['bomb','push','laser'].includes(d.kind)));
-  this.bombs=defs.filter(d=>d.kind==='bomb').map(d=>({...d}));
+  this.world=world;this.arrows=new DetailedArrowTraps(world,defs.filter(d=>!['bomb','push','laser'].includes(d.kind)).map(d=>({...d,damage:ARROW_DAMAGE})));
+  this.bombs=defs.filter(d=>d.kind==='bomb').map(d=>({...d,damage:BOMB_DAMAGE}));
   if(this.bombs.length)explosionAtlas();
   this.pads=defs.filter(d=>d.kind==='push').map(d=>({...d}));
-  this.lasers=defs.filter(d=>d.kind==='laser').map(d=>({...d,length:clearLength(world,d.x,d.y,d.dx,d.dy,d.length||192)})).filter(d=>d.length>32);
+  this.lasers=defs.filter(d=>d.kind==='laser').map(d=>{const n=Math.hypot(d.dx,d.dy)||1,dx=d.dx/n,dy=d.dy/n;return {...d,dx,dy,damage:LASER_DAMAGE,length:laserWallLength(world,d.x,d.y,dx,dy)};}).filter(d=>d.length>32);
   this.reset();
  }
  reset(){this.arrows.reset();for(const t of [...this.bombs,...this.pads])phase(t,'ready',0);
   for(const t of this.lasers){phase(t,'rest',LASER_REST);t.hit=false;}}
- tick(dt,p,air,onHit,onBurst=()=>{}){
+ tick(dt,p,air,onHit,onBurst=()=>{},onBombImpact=()=>{}){
   dt=clamp(Number(dt)||0,0,.1);
   const before=this.arrows.rows.map(t=>t.state);
   this.arrows.tick(dt,p,air,damage=>onHit(damage,'arrow'));
@@ -183,6 +214,7 @@ export class FieldTraps{
    else if(t.state==='warning'&&(t.timer-=dt)<=1e-7){
     phase(t,'burst',BOMB);onBurst(t);
     if(!air&&reachableRadius(t,p,this.world))onHit(t.damage,'bomb');
+    onBombImpact(t);
    }else if(t.state==='burst'&&(t.timer-=dt)<=0)phase(t,'spent',0);
   }
   for(const t of this.pads){
@@ -225,7 +257,15 @@ export class FieldTraps{
   for(const t of this.lasers){
    const {x,y,dx,dy,length:l}=t,ex=x+dx*l,ey=y+dy*l;c.save();c.strokeStyle='#96aeef';c.fillStyle='#292946';c.lineWidth=2;c.fillRect(x-9,y-9,18,18);c.strokeRect(x-9,y-9,18,18);
    if(t.state==='warning'){c.globalAlpha=.67+.31*Math.sin(t.timer*15)**2;c.setLineDash([9,7]);line(c,x,y,ex,ey,'#ffde86',5);c.setLineDash([]);label(c,t,'レーザー注意','#fff0b1');}
-   if(t.state==='pulse'){line(c,x,y,ex,ey,'#9537e952',31);line(c,x,y,ex,ey,'#d36cf6b5',17);line(c,x,y,ex,ey,'#ffe1ff',6);circle(c,ex,6);c.fillStyle='#f9d2ff';c.fill();}
+   if(t.state==='pulse'){
+    const shimmer=.86+.14*Math.sin(t.timer*70);c.lineCap='round';
+    line(c,x,y,ex,ey,'#9526e54d',40);line(c,x,y,ex,ey,'#be53f6b5',23);line(c,x,y,ex,ey,'#ffb2ff',10);
+    c.globalAlpha=shimmer;line(c,x,y,ex,ey,'#fff7ff',4.5);c.globalAlpha=1;
+    const segments=Math.min(34,Math.max(3,Math.ceil(l/34)));c.strokeStyle='#efcbffbc';c.lineWidth=1.8;c.beginPath();
+    for(let j=0;j<=segments;j++){const q=j/segments,offset=j===0||j===segments?0:Math.sin(j*4.1-t.timer*80)*9;const xx=x+dx*l*q-dy*offset,yy=y+dy*l*q+dx*offset;j?c.lineTo(xx,yy):c.moveTo(xx,yy);}c.stroke();
+    glow(c,ex,ey,18+4*shimmer,[[0,'#fffaff'],[.35,'#f8b9ffc9'],[.70,'#b344f56b'],[1,'#a033ff00']]);
+    for(let i=0;i<7;i++){const a=i*2.39996+t.timer*9,r=8+13*(.5+.5*Math.sin(i*3.1+t.timer*40));line(c,ex,ey,ex+Math.cos(a)*r,ey+Math.sin(a)*r,'#e9c2ffaa',1.2);}
+   }
    c.restore();
   }
  }
