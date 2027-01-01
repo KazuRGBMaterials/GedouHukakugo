@@ -212,6 +212,23 @@ function confirmOverwrite({label,backup=null,watch=()=>null,filename='GEDOU-SHAK
   try{d.showModal();first();}catch{root.removeEventListener('keydown',keys,true);root.removeEventListener('keyup',releaseKey,true);root.removeEventListener('blur',cancelHolds);root.removeEventListener('pagehide',cancelHolds);d.remove();resolve(false);}
  });
 }
+// These stroke icons are decorative; action names remain normal button text.
+const MANUAL_ACTION_PATHS={
+ save:['M4 3h13l4 4v14H3V3h1Z','M7 3v7h10V4','M7 21v-7h10v7'],
+ resume:['M3 4h11v16H3Z','M9 12h12','m17 8 4 4-4 4'],
+ edit:['M4 20l4.3-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z','m13.5 7.5 3 3'],
+ export:['M4 10h10v10H4Z','M7 10V6a3 3 0 0 1 6 0v4','M15 14h7','m19 11 3 3-3 3'],
+ import:['M10 10h10v10H10Z','M13 10V6a3 3 0 0 1 6 0v4','M2 14h7','m6 11 3 3-3 3'],
+ share:['M10 13.5a4 4 0 0 0 5.7.1l4-4a4 4 0 0 0-5.7-5.7l-2.1 2.1','M14 10.5a4 4 0 0 0-5.7-.1l-4 4A4 4 0 0 0 10 20.1l2.1-2.1'],
+ close:['m6 6 12 12M18 6 6 18']
+};
+function decorateManualAction(button,kind){
+ const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
+ icon.setAttribute('class','manual-action-icon');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('viewBox','0 0 24 24');
+ icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');
+ for(const d of MANUAL_ACTION_PATHS[kind]){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);icon.append(path);}
+ const label=document.createElement('span');label.className='manual-action-label';label.textContent=button.textContent;button.classList.add('manual-action');button.replaceChildren(icon,label);return button;
+}
 function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{},sharedHash='',onShareImported=()=>{}}){
  if(!['load','save'].includes(mode)||!gate?.ready?.()||!isAllowed())return false;
  let dialog=document.getElementById('gedou-manual-save-dialog');if(dialog?.open)return false;if(dialog)dialog.remove();
@@ -242,6 +259,11 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog button:disabled{opacity:.38;cursor:default}
 #gedou-manual-save-dialog .manual-bottom,#gedou-manual-save-dialog .manual-pagination,#gedou-manual-save-dialog .manual-toolbar,#gedou-manual-save-dialog .manual-filters{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:5px 0}
 #gedou-manual-save-dialog .manual-toolbar button{min-width:0;min-height:42px}
+#gedou-manual-save-dialog button.manual-action{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;text-align:center}
+#gedou-manual-save-dialog .manual-action-icon{width:19px;height:19px;flex:0 0 19px;pointer-events:none}
+#gedou-manual-save-dialog .manual-action-label{min-width:0;max-width:100%;overflow-wrap:anywhere;pointer-events:none}
+@media(max-width:620px){#gedou-manual-save-dialog .manual-toolbar button.manual-action{flex-direction:column;gap:2px;min-height:46px}#gedou-manual-save-dialog .manual-action-icon{width:17px;height:17px;flex-basis:17px}}
+@media(max-width:620px) and (max-height:480px){#gedou-manual-save-dialog .manual-toolbar button.manual-action{flex-direction:row;gap:3px;min-height:34px}#gedou-manual-save-dialog .manual-action-icon{width:16px;height:16px;flex-basis:16px}}
 #gedou-manual-save-dialog .manual-toolbar button:first-child{border-color:#c2a374;background:#4a3c29;color:#ffdfaf}
 #gedou-manual-save-dialog .manual-pagination button{min-width:64px}
 #gedou-manual-save-dialog .manual-filters select,#gedou-manual-save-dialog input{box-sizing:border-box;min-height:36px;font:14px system-ui;border:1px solid #718198;border-radius:4px;background:#121f2a;color:#fff2dc;padding:5px}
@@ -283,10 +305,10 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  const pagination=document.createElement('div');pagination.className='manual-pagination';
  const pageLabel=document.createElement('strong');const previous=btn('‹ 前',()=>{page--;fill();}),next=btn('次 ›',()=>{page++;fill();});pagination.append(previous,pageLabel,next);
  const toolbar=document.createElement('div');toolbar.className='manual-toolbar';
- const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile()),shareBtn=btn('共有URL',()=>passwordForm('share'));toolbar.append(primary,editBtn,exportBtn,importBtn,shareBtn);
+ const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile()),shareBtn=btn('共有URL',()=>passwordForm('share'));toolbar.append(decorateManualAction(primary,mode==='save'?'save':'resume'),decorateManualAction(editBtn,'edit'),decorateManualAction(exportBtn,'export'),decorateManualAction(importBtn,'import'),decorateManualAction(shareBtn,'share'));
  const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
  const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
- const close=btn('× 閉じる',()=>dialog.close());bottom.append(status,close);
+ const close=decorateManualAction(btn('閉じる',()=>dialog.close()),'close');bottom.append(status,close);
  const fileWindow=document.createElement('section');fileWindow.className='manual-file-window';fileWindow.setAttribute('aria-label','セーブファイル一覧・ページ送り');fileWindow.append(pagination,rows);main.append(filters,fileWindow,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
  const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/PAGE_SIZE),downloadURL=null,busy=false,lastRenderedPage=-1;
  function refreshOptions(entries){const ch=chapterSelect.value,who=charSelect.value,chapters=new Map(),chars=new Set();for(const e of entries){if(!e.slot)continue;const p=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress'];chapters.set(String(p.c),e.slot.meta.chapter||chapterLabel(p,e.slot.route));for(const x of e.slot.meta.party)chars.add(x.name);}
