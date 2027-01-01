@@ -1853,7 +1853,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=86;
+const TIMELINE_REV=87;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -4944,7 +4944,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=fieldmenu0101')+'&fieldRev=fieldmenu0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=fieldmenu0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=torii0101')+'&fieldRev=torii0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=torii0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4966,7 +4966,7 @@ function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s
 function read(){try{return gate.read(localStorage)}catch{return null}}
 // Cumulative foreground story play time, independent of scene indices and branch saves.
 let playClockAt=performance.now(),playClockActive=false,playClockPending=0;
-function isTimedPlay(){return !document.getElementById('gedou-manual-save-dialog')?.open&&!trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
+function isTimedPlay(){return !formalSaveSession&&!document.getElementById('gedou-manual-save-dialog')?.open&&!trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
 function playClockTick(force=false){
  const now=performance.now(),delta=Math.max(0,Math.min(30000,now-playClockAt));playClockAt=now;
  if(playClockActive)playClockPending+=delta;playClockActive=isTimedPlay();
@@ -4976,26 +4976,26 @@ setInterval(()=>playClockTick(false),1000);
 document.addEventListener('visibilitychange',()=>playClockTick(true));
 window.addEventListener('pagehide',()=>playClockTick(true));
 function claimYardPlayTime(token){if(!token)return;try{const key='gedou.shakudo.playtime.prologue.'+token,ms=Number(sessionStorage.getItem(key)||0);if(Number.isSafeInteger(ms)&&ms>0&&gate.addPlayTime(localStorage,ms))sessionStorage.removeItem(key);}catch{}}
-let manualFieldAllowed=false;
-function manualSaveAllowed(){
- if(trialMode||draftMode||authorMode||revisitMode||!state||(!fullRun&&!rainRoute&&!(mode==='end'&&state.complete)))return false;
- if(mode==='dialogue'||mode==='end')return true;
- if(mode!=='play'||!manualFieldAllowed||window.shakudo?.fieldSaveAllowed!==true)return false;
- try{const frame=$('host')?.querySelector('iframe'),doc=frame?.contentDocument;if(!doc?.body)return false;return ![...doc.querySelectorAll('iframe')].some(x=>x.getClientRects().length>0&&!x.hidden);}catch{return false;}
+let manualFieldAllowed=false,formalSaveSession=null;
+function syncManualSaveButtons(){for(const id of ['manual-save','manual-save-field']){const b=$(id);if(b)b.hidden=true;}}
+function openToriiSave(bridge,request){
+ const allowed=()=>!trialMode&&!draftMode&&!authorMode&&!revisitMode&&!!state&&(fullRun||rainRoute)&&mode==='play'&&manualFieldAllowed&&window.shakudo===bridge&&bridge.fieldSaveAllowed===true&&!!request?.canSave?.();
+ if(!allowed()||formalSaveSession||typeof request.open!=='function'||typeof request.prepare!=='function')return false;
+ playClockTick(true);formalSaveSession=request;
+ const close=()=>{if(formalSaveSession===request)formalSaveSession=null;request.onClose?.();};
+ const beforeSave=()=>{if(!allowed()||request.prepare()===false)return false;save();const rec=gate.record(localStorage),p=rainRoute?rec.rainProgress:rec.progress;return !!p&&p.slot===state.slot&&p.c===state.c&&p.i===state.i&&p.point===state.point;};
+ const ok=request.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:allowed,beforeSave,chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='セーブポイント・FILE '+String(index).padStart(2,'0')+' 保存済み';},onClose:close});
+ if(!ok)close();return !!ok;
 }
-function syncManualSaveButtons(){const b=$('manual-save'),f=$('manual-save-field');if(b)b.hidden=!manualSaveAllowed()||mode==='play';if(f)f.hidden=!manualSaveAllowed()||mode!=='play';}
-function openManualSave(){if(!manualSaveAllowed())return false;playClockTick(true);return !!window.GedouManualSaves?.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:manualSaveAllowed,beforeSave:()=>playClockTick(true),chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='手動 FILE '+String(index).padStart(2,'0')+' 保存済み';}});}
-function manualSaveKey(e){if(e.key!=='F8'||e.repeat||!manualSaveAllowed())return;e.preventDefault();e.stopImmediatePropagation();openManualSave();}
-$('manual-save')?.addEventListener('click',openManualSave);$('manual-save-field')?.addEventListener('click',openManualSave);window.addEventListener('keydown',manualSaveKey,true);
 function save(){
  if(state?.slot&&window.GedouRpgGrowth)state.growth=window.GedouRpgGrowth.read(trialMode?null:localStorage,state.slot,state.growth);
  if(!trialMode)playClockTick(true);
  if(trialMode){$('save').textContent='試遊中・セーブなし';return;}
- if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部の記録を保存済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
+ if(rainRoute){state.timelineRev=TIMELINE_REV;try{$('save').textContent=gate.saveRain(localStorage,state)?'第二部・一時記録済み':'保存不可'}catch{$('save').textContent='保存不可'}return;}
  if(preview||draftMode||!fullRun){$('save').textContent='本編の記録は変わりません';return;}
  state.timelineRev=TIMELINE_REV;
  try{
-  const saved=gate.save(localStorage,state);$('save').textContent=saved?'端末に保存済み':'保存不可';
+  const saved=gate.save(localStorage,state);$('save').textContent=saved?'一時記録済み（正式保存は鳥居へ）':'保存不可';
   // A new-game launch token is deliberately single-use. Once its initial save is durable,
   // reload/back-forward must reopen Continue instead of trying the consumed token again.
   if(saved&&finaleParams.has('run')){try{const url=new URL(location.href);url.searchParams.delete('run');url.searchParams.set('continue','1');history.replaceState(null,'',url.href);finaleParams.delete('run');}catch(error){console.warn('Continue URL',error);}}
@@ -5288,7 +5288,7 @@ function clear(m,{keepStage=false}={}){
  art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;manualFieldAllowed=false;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;manualFieldAllowed=false;formalSaveSession=null;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons();syncManualSaveButtons();
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -7388,7 +7388,10 @@ function show(){
  $('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
  }
  const kind=l[0],params=l.slice(1).split('｜')
- if(kind==='@'||kind==='!')return play(kind,params)
+ if(kind==='@'||kind==='!'){
+  if(kind==='@'&&offerExplorationMap()){travelReturn='story';return worldMap(false);}
+  return play(kind,params);
+ }
 
  const sameDialogue=mode==='dialogue'&&lastDialogueChapter===state.c;
  const priorPortrait=sameDialogue?$('speaker-picture'):null;
@@ -7551,9 +7554,52 @@ function show(){
   cueCouncilOpening();
  }
 }
-function revisitPlaces(){return preview||draftMode?[]:window.GedouTravel.allowed(state,data);}
-function updateTravelButtons(){const can=trialMode||revisitPlaces().length>0;$('travel').textContent='ワールドマップ';$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
-function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitMode=false;dest==='title'?title():show();}
+// Map choices never change the active story event or its saved checkpoint.
+const additionalRevisits=new Set(['アジト潜入','収容区・ロザを捜せ','前線・退路確保','盾の前','増援の発生源へ']);
+const freeExplorationMissions=new Set(['シェルター外縁','遺跡・外周','居住区','アジト潜入','シェルター深部','バベル出口','収容区・ロザを捜せ','遺跡・父の足跡','帰路','中庭','岩場・出力試験']);
+function revisitPlaces(){
+ if(preview||draftMode)return [];
+ const base=window.GedouTravel.allowed(state,data);
+ // Respect the existing one-way departure and finale restriction.
+ if(!base.length)return base;
+ const visited=new Map(base.map(p=>[p.name,p]));
+ for(const c of data){
+  if(c.id>state.c)break;
+  for(let i=0;i<c.events.length&&(c.id<state.c||i<state.i);i++){
+   const row=c.events[i];if(!row.startsWith('@'))continue;
+   const event=row.slice(1).split('｜'),name=event[0];
+   if(additionalRevisits.has(name)&&!visited.has(name))visited.set(name,{name,label:name,c:c.id,i,event});
+  }
+ }
+ return [...visited.values()].sort((a,b)=>a.c-b.c||a.i-b.i);
+}
+function missionDestination(){
+ if(preview||draftMode||trialMode||!state||state.complete||state.c<2||state.c>11)return null;
+ const row=data[state.c]?.events[state.i];
+ if(!row?.startsWith('@'))return null;
+ const event=row.slice(1).split('｜'),name=event[0];
+ // Preserve the existing irreversible departure and trial/editor boundaries.
+ if(!window.GedouTravel.names.includes(name)&&!additionalRevisits.has(name))return null;
+ const departure=data[11]?.events.findIndex(e=>e.startsWith('@滑走路・加速｜'))??-1;
+ if(state.c===11&&(departure<0||state.i>=departure))return null;
+ return {name,label:name,c:state.c,i:state.i,event,mission:true};
+}
+function offerExplorationMap(){
+ const mission=missionDestination();
+ return !!mission&&freeExplorationMissions.has(mission.name)&&!(Number(state.point)>0)&&revisitPlaces().length>0;
+}
+function worldDestinations(){
+ const mission=missionDestination(),places=revisitPlaces().filter(p=>p.name!==mission?.name);
+ return mission?[mission,...places]:places;
+}
+function resumeMission(place=missionDestination()){
+ const live=missionDestination();
+ if(!place||!live||place.name!==live.name||place.c!==live.c||place.i!==live.i)return false;
+ travelReturn=null;revisitMode=false;
+ play('@',live.event);return true;
+}
+function updateTravelButtons(){const can=trialMode||worldDestinations().length>0;$('travel').textContent='ワールドマップ';$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
+function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitMode=false;if(dest==='title')title();else if(!resumeMission())show();}
 
 const worldAreas=[
  {id:'lab',title:'山上ラボ',x:20,y:21,match:/ラボ|居住区|中庭/},
@@ -7561,7 +7607,7 @@ const worldAreas=[
  {id:'town',title:'州境の街',x:80,y:21,match:/ロザの家|アジト|収容区/},
  {id:'ruins',title:'遺跡',x:22,y:53,match:/遺跡/},
  {id:'babel',title:'シェルター・バベル',x:55,y:53,match:/シェルター深部|バベル/},
- {id:'front',title:'地上の戦線',x:80,y:77,match:/前線|退路|盾の前|増援|滑走路|地上|赤銅色/},
+ {id:'front',title:'崑崙山・地上の戦線',x:80,y:77,match:/前線|退路|盾の前|増援|滑走路|地上|赤銅色/},
  {id:'between',title:'時空の狭間',x:22,y:85,match:/次元城|百の影|係留区/}
 ];
 const worldLinks=[['lab','wild'],['wild','town'],['wild','ruins'],['wild','babel'],['town','babel'],['ruins','babel'],['babel','front'],['front','between'],['ruins','between']];
@@ -7597,12 +7643,12 @@ function ensureWorldStyle(){
 }
 function worldMap(isTrial=false){
  ensureWorldStyle();
- const places=isTrial?worldMapEntries():revisitPlaces();
+ const places=isTrial?worldMapEntries():worldDestinations();
  if(!isTrial&&!places.length)return;
  if(!isTrial&&travelReturn===null)travelReturn=mode==='title'?'title':'story';
  if(isTrial)finishRainMusic();
  revisitMode=false;clear('world-map');art.hidden=true;
- panel('<label>WORLD MAP</label><h2>ワールドマップ</h2><p class="world-legend">'+(isTrial?'試遊：各地域・マップから直接開始できます。セーブなし。':'探索済みの地域へ移動できます。過去の任務は再発生しません。')+'　※地理的な位置関係は暫定の概略図。</p><div class="world-board" id="world-board"></div><div class="world-selection" id="world-selection"></div><div class="shelf" id="world-destinations"></div><div class="row" id="world-nav"></div>');
+ panel('<label>WORLD MAP</label><h2>ワールドマップ</h2><p class="world-legend">'+(isTrial?'試遊：各地域・マップから直接開始できます。セーブなし。':'本編の目的地か、訪問済みの地域を選んで移動できます。再訪で本編の進行は変わりません。')+'　※地理的な位置関係は暫定の概略図。</p><div class="world-board" id="world-board"></div><div class="world-selection" id="world-selection"></div><div class="shelf" id="world-destinations"></div><div class="row" id="world-nav"></div>');
  const board=$('world-board'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
  const ns='http://www.w3.org/2000/svg',nodes=new Map();
@@ -7612,16 +7658,16 @@ function worldMap(isTrial=false){
   const subset=places.filter(p=>areaFor(p.name)===area.id);
   $('world-selection').textContent=area.title+'　'+subset.length+'マップ';
   $('world-destinations').replaceChildren();for(const [key,node] of nodes)node.setAttribute('aria-pressed',String(key===area.id));
-  for(const place of subset){const item=btn('',()=>isTrial?trialStart(place.part,place.c,place.i):visitField(place));item.className='chapter';
-   const tag=document.createElement('small');tag.textContent=(isTrial?(place.part==='rain'?'第二部':'第一部')+'　':'')+num(place.c)+'-'+num(place.i+1);item.append(tag,document.createTextNode(place.label));$('world-destinations').append(item);}
+  for(const place of subset){const item=btn('',()=>isTrial?trialStart(place.part,place.c,place.i):place.mission?resumeMission(place):visitField(place));item.className='chapter'+(place.mission?' gold':'');
+   const tag=document.createElement('small');tag.textContent=place.mission?'本編の目的地'+(Number(state.point)>0?'・続きから':''):isTrial?(place.part==='rain'?'第二部':'第一部')+'　'+num(place.c)+'-'+num(place.i+1):'訪問済み・自由探索';item.append(tag,document.createTextNode(place.label));$('world-destinations').append(item);}
  };
  for(const area of worldAreas){
   const count=places.filter(p=>areaFor(p.name)===area.id).length;
   const node=btn('',()=>select(area));node.className='world-node';node.style.left=area.x+'%';node.style.top=area.y+'%';node.disabled=!count;
-  node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=count?count+' マップ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
+  node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=places.some(p=>p.mission&&areaFor(p.name)===area.id)?'★ 本編の目的地':count?count+' マップ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
  }
- const first=worldAreas.find(a=>places.some(p=>areaFor(p.name)===a.id));if(first)select(first);
- $('world-nav').append(btn(isTrial?'試遊一覧へ':'元の場面へ戻る',isTrial?trialMenu:leaveTravel,true));
+ const first=worldAreas.find(a=>places.some(p=>p.mission&&areaFor(p.name)===a.id))||worldAreas.find(a=>places.some(p=>areaFor(p.name)===a.id));if(first)select(first);
+ $('world-nav').append(btn(isTrial?'試遊一覧へ':missionDestination()&&travelReturn!=='title'?'本編の目的地へ戻る':'元の場面へ戻る',isTrial?trialMenu:leaveTravel,true));
  if(isTrial)$('world-nav').append(btn('正式版の表題へ',rainTitle));
 }
 
@@ -7636,13 +7682,13 @@ function travelMenu(){
  $('travel-nav').append(btn('元の場面へ戻る',leaveTravel,true));
 }
 function visitField(place){
- if(!revisitPlaces().some(p=>p.name===place.name))return;
+ if(!revisitPlaces().some(p=>p.name===place.name&&p.c===place.c&&p.i===place.i)||place.name===missionDestination()?.name)return;
  revisitMode=true;clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false;
  $('exit').textContent='元の場面へ';$('travel-field').textContent='ワールドマップ';$('travel-field').hidden=false;
  if(place.name==='中庭')$('travel-field').after(archiveEntry('archive-field-entry'));
  const f=document.createElement('iframe'),action=$('act'),h=$('hint');f.title=place.label+'・自由探索';f.allowFullscreen=true;f.allow='autoplay; fullscreen';
  action.hidden=true;h.textContent=place.label+'　読込中…';let ready=false,watch;
- const bridge={revisit:true,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),objectDialogue:()=>'',reached:()=>{},done:()=>travelMenu(),
+ const bridge={revisit:true,patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),event:[place.name,'メイジ',place.event[2],'自由探索'],c:place.c,i:place.i,point:0,slot:'revisit-'+state.slot,allowedNPCs:window.GedouTravel.availableActors(state,data),playerNameHidden:beforeMageNaming(data[state.c],state.i),objectDialogue:()=>'',reached:()=>{},done:()=>{if(window.shakudo===bridge)travelMenu();},
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
@@ -8021,7 +8067,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
  manualFieldAllowed=field&&!linkedMap&&!authorDone;
- f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!(trialMode||revisitPlaces().length)
+ f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!(trialMode||worldDestinations().length)
  if(field&&event[0]==='中庭'&&state.c===8&&!authorDone)$('travel-field').after(archiveEntry('archive-field-entry'));
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
  let ready=false,failed=false,watch
@@ -8044,7 +8090,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const inventoryEnabled=growthEnabled&&!!inventory;
  if(growthEnabled&&growth)state.growth=growth.read(growthPersist?localStorage:null,state.slot,state.growth);
  if(inventoryEnabled)state.inventory=inventory.normalize(state.inventory);
- const bridge={fail,event,inventoryEnabled,inventory:state.inventory,commitInventory(request){
+ const bridge={fail,event,openToriiSave:request=>openToriiSave(bridge,request),toriiIntroSeen(){const rec=gate.record(localStorage);return state.toriiIntroduced===true||(rainRoute&&rec.progress?.toriiIntroduced===true);},markToriiIntro(){if(!field||failed||trialMode||draftMode||authorMode||revisitMode||!manualFieldAllowed||window.shakudo!==bridge||!(fullRun||rainRoute))return false;state.toriiIntroduced=true;save();return true;},inventoryEnabled,inventory:state.inventory,commitInventory(request){
   if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object")return null;
   const validShop=field&&inventory.shop(state.c,event[0]);
   let result=request.kind==="buy"&&validShop?inventory.buy(state.inventory,request.id):
@@ -8106,7 +8152,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  gameDirector.open({kind:field?'field':'battle',chapter:state.c,event},f,bridge)
- f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();if(manualFieldAllowed)try{f.contentWindow.addEventListener('keydown',manualSaveKey,true);}catch{}f.focus()})
+ f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();f.focus()})
 }
 $('travel').onclick=$('travel-field').onclick=travelMenu;
 $('exit').onclick=()=>{if(trialMode){trialMenu();return;}if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(trialMode){trialMenu();return;}if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};

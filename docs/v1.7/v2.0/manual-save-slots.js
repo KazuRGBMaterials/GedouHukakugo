@@ -37,7 +37,7 @@ function restore(gate,storage,n){
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
  const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}storage.setItem(gate.SAVE,JSON.stringify(record));return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
-function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,chapterLabel=(p)=>'第'+p.c+'章',onDone=()=>{}}){
+function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,chapterLabel=(p)=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{}}){
  if(!['load','save'].includes(mode)||!gate?.ready?.()||!isAllowed())return false;
  let dialog=document.getElementById('gedou-manual-save-dialog');if(dialog?.open)return false;if(dialog)dialog.remove();
  const trigger=document.activeElement;dialog=document.createElement('dialog');dialog.id='gedou-manual-save-dialog';dialog.setAttribute('aria-labelledby','gedou-manual-title');
@@ -56,8 +56,8 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-bottom button{text-align:center;min-width:70px}
 @media(max-width:650px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:350px){#gedou-manual-save-dialog .manual-slots{grid-template-columns:1fr}}
 `;dialog.append(style);
- const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'手動セーブ　1〜15':'手動セーブから再開';
- const help=document.createElement('p');help.textContent=mode==='save'?'直近のオートセーブ地点を選んだ手動枠にコピーします。オートセーブと別に保存されます。':'手動枠を選択すると、その時点の二部構成・成長・累計時間を復元します。';
+ const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜15':'手動セーブから再開';
+ const help=document.createElement('p');help.textContent=mode==='save'?'鳥居のセーブポイントで、現在の進行を正式に記録します。一時記録（オートセーブ）とは別の15枠です。':'セーブポイントで記録した手動枠を選びます。その時点の二部構成・成長・累計時間を復元します。';
  const rows=document.createElement('div');rows.className='manual-slots';
  const bottom=document.createElement('div');bottom.className='manual-bottom';
  const status=document.createElement('p');status.setAttribute('role','status');
@@ -76,7 +76,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
     if(!isAllowed()){status.textContent='現在はセーブできません。';return;}
     if(mode==='save'){
      if(has&&!root.confirm('FILE '+String(index).padStart(2,'0')+' を上書きしますか？'))return;
-     beforeSave();const record=snapshot(gate,storage);
+     if(beforeSave()===false){status.textContent='セーブポイントを記録できませんでした。安全な場所を確認してください。';return;}const record=snapshot(gate,storage);
      if(!record||!save(gate,storage,index,record,route,{overwrite:has})){status.textContent='保存できませんでした。空き容量・保存設定をご確認ください。';return;}
      status.textContent='FILE '+String(index).padStart(2,'0')+' に保存しました。';onDone(index);fill();rows.querySelector('[data-slot="'+index+'"]')?.focus({preventScroll:true});
     }else{
@@ -97,7 +97,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  }
  // Capture on window before the shared device-input handler intercepts X/Z.
  root.addEventListener('keydown',keys,true);
- dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);dialog.remove();trigger?.focus?.({preventScroll:true});},{once:true});
+ dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
  (rows.querySelector('button:not(:disabled)')||close).focus();return true;
 }

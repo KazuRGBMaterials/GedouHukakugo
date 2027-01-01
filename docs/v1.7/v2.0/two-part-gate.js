@@ -62,6 +62,7 @@
    if(inventory)clean.inventory=inventory.normalize(s.inventory);
    else if(s.inventory&&typeof s.inventory==='object'&&!Array.isArray(s.inventory)&&JSON.stringify(s.inventory).length<=350000)clean.inventory=JSON.parse(JSON.stringify(s.inventory));
   }
+  if(s.toriiIntroduced===true)clean.toriiIntroduced=true;
   if(s.giftConsumed===true)clean.giftConsumed=true;
   if(s.finalBitePresented===true)clean.finalBitePresented=true;
   return clean;
