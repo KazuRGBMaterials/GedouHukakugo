@@ -123,12 +123,13 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   }
   const origin=win.parent?.shakudo;
   const campaignFieldBattle=!!origin&&origin.c===payload.chapter&&!origin.revisit&&!origin.freeVersus&&!origin.networkVersus&&!origin.practice&&!origin.userMap;
+  const inherited=origin?.revisit===true&&payload.revisitContext?payload.revisitContext:null;
   const bridge={
-   campaignFieldBattle,bountySkills:payload.tutorial?[]:origin?.bountySkills||[],inventoryEnabled:campaignFieldBattle&&!payload.tutorial&&!payload.sparOnly&&origin?.inventoryEnabled===true,
+   campaignFieldBattle,bountySkills:payload.tutorial?[]:origin?.bountySkills||[],revisitBattleContext:inherited,inventoryEnabled:campaignFieldBattle&&!payload.tutorial&&!payload.sparOnly&&origin?.inventoryEnabled===true,
    inventory:origin?.inventory,commitInventory(request){if(!campaignFieldBattle||payload.tutorial||payload.sparOnly||!["consume","consumeGear"].includes(request?.kind)||request.kind==="consumeGear"&&request.hero!==payload.hero)return null;const result=origin?.commitInventory?.(request);if(result?.ok)bridge.inventory=result.data;return result;},
-   rpgProgressEnabled:campaignFieldBattle&&!payload.tutorial&&payload.rpgProgressEnabled===true,growth:payload.growth,patzeCoreTransplanted:origin?.patzeCoreTransplanted===true,
-   event:[payload.enemyName,payload.enemyHP,payload.hero,payload.tutorial?payload.enemyCount||1:1,payload.tutorial?'tutorial':'field',1],c:payload.tutorialTier===3?7:payload.chapter||0,i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
-   hundredMusicOwner:!!win.parent?.shakudo?.hundredMusicOwner,hundredMusicLive:()=>win.parent?.shakudo?.hundredMusicLive?.(),hundredMusicPause:value=>win.parent?.shakudo?.hundredMusicPause?.(value),nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialTier:payload.tutorialTier||1,mageStanceLearned:payload.tutorialTier===3,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
+   rpgProgressEnabled:!!inherited||campaignFieldBattle&&!payload.tutorial&&payload.rpgProgressEnabled===true,growth:inherited?.growth||payload.growth,patzeCoreTransplanted:origin?.patzeCoreTransplanted===true,nayutaTrained:origin?.nayutaTrained===true,
+   event:[payload.enemyName,payload.enemyHP,payload.hero,payload.tutorial?payload.enemyCount||1:1,payload.tutorial?'tutorial':'field',1],c:inherited?.chapter??(payload.tutorialTier===3?7:payload.chapter||0),i:0,revisit:true,scenarioTitle:payload.tutorial?'シェルター外縁・戦闘訓練':'フィールド近接戦',giftAvailable:false,
+   hundredMusicOwner:!!win.parent?.shakudo?.hundredMusicOwner,hundredMusicLive:()=>win.parent?.shakudo?.hundredMusicLive?.(),hundredMusicPause:value=>win.parent?.shakudo?.hundredMusicPause?.(value),nayutaKanzashi:win.parent?.shakudo?.nayutaKanzashi,tutorial:payload.tutorial===true,tutorialTier:payload.tutorialTier||1,mageStanceLearned:payload.tutorialTier===3||origin?.mageStanceLearned===true,tutorialPortrait:payload.tutorial?payload.tutorialPortrait:null,playerNameHidden:payload.playerNameHidden===true,
    fieldEncounter:payload.tutorial?null:payload,fieldResult:null,
    hint(message){
     if(!isCurrent())return;
@@ -143,7 +144,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v2.1/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'tachibana0101'});
+  const url=new URL('../v2.1/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'revisit0101'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});

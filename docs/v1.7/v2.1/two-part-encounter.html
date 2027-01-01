@@ -12,10 +12,10 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.1/mage-progression.js?v=shakukousen0101"></script>
-<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=tachibana0101"></script><script src="../../v2.1/learned-techniques.js?v=tachibana0101"></script><script src="../../v2.1/jessica-curriculum.js?v=tachibana0101"></script>
+<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=revisit0101"></script><script src="../../v2.1/learned-techniques.js?v=revisit0101"></script><script src="../../v2.1/jessica-curriculum.js?v=revisit0101"></script>
 <script src="../../v2.1/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.1/campaign-enemy-balance.js?v=tachibana0101"></script>
-<script src="../../v2.1/inventory.js?v=tachibana0101"></script>
+<script src="../../v2.1/campaign-enemy-balance.js?v=revisit0101"></script>
+<script src="../../v2.1/inventory.js?v=revisit0101"></script>
   <script src="../../v2.1/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.1/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.1/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -982,7 +982,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=tachibana0101"></script><script src="../../v2.1/battle-proportions.js?v=tachibana0101"></script><style>
+<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=revisit0101"></script><script src="../../v2.1/battle-proportions.js?v=revisit0101"></script><style>
 #nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
 #nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
@@ -1505,6 +1505,10 @@ body.clock-paused #battle-main>.controls #start {background:#ffd781; color:#241a
 #battle-main .interrupt-panel button:disabled{opacity:.42}
 #battle-main #interrupt-hint{display:block;font-size:10px;color:#bac4c9;line-height:1.5;padding:2px}
 #battle-main .beat.interrupt-slot{outline:1px solid #f1be78;outline-offset:-1px;color:#ffe3a9;font-weight:800}
+#battle-main #commands #wait-command{white-space:nowrap;font-weight:700;color:#eaffdb!important;border-color:#7aa97a!important;background:#24462f!important} #battle-main #commands #wait-command>.command-name{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;font-size:11px!important;line-height:1.15!important;text-align:center!important;color:#eaffdb!important} #battle-main #commands #wait-command>svg,#battle-main #commands #wait-command>.command-cost-full,#battle-main #commands #wait-command>.command-cost-compact{display:none!important} #battle-main #commands #wait-command:disabled{opacity:.48}
+html:not([data-burn-vision]) #battle-main :is(.beat,.compact-belt-beat).barrier-open{color:#d6fcff!important;background:#174a68!important;border-color:#75dbf5!important;outline:1px solid #a0e9fb;outline-offset:-1px;font-weight:800}
+html:not([data-burn-vision]) #battle-main #emergency-dodge:not(:disabled){color:#dcfbff!important;background:linear-gradient(#295779,#16344a)!important;border-color:#73d8f0!important;box-shadow:inset 0 0 0 1px #83d7eb44}
+html[data-burn-vision] #battle-main :is(.beat,.compact-belt-beat).barrier-open{background:#414141!important;color:#f2f2f2!important;border-color:#b3b3b3!important;outline-color:#b3b3b3}
 </style>
 <style id="v1627-terrain-art">
 /* Continuous, textured terrain; the tactical grid is a subtle overlay, not separate tiles. */
@@ -1669,7 +1673,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.1/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.1/executive-cast.js?v=1226"></script>
 <script src="../../v2.1/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=tachibana0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=revisit0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1680,7 +1684,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=tachibana0101',location.href);
+   const url=new URL('./battle-deps.js?v=revisit0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1736,9 +1740,9 @@ const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.
 const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
 const versusVariant=(name,side)=>window.GedouMageProgression.variant(parent.shakudo,name,side);
-const mageAzureLimited=(name,side)=>window.GedouMageProgression.azureLimited(parent.shakudo,name,side);
-const mageAzureCommand=(name,id,side)=>window.GedouMageProgression.allowsBattleCommand(parent.shakudo,name,id,side);
-const mageAzureInterrupt=(name,kind,side)=>window.GedouMageProgression.allowsInterrupt(parent.shakudo,name,kind,side);
+const mageAzureLimited=(name,side)=>{const current=parent.shakudo;return window.GedouMageProgression.azureLimited(current?.revisitBattleContext?{...current,revisit:false}:current,name,side);};
+const mageAzureCommand=(name,id,side)=>{const current=parent.shakudo;return window.GedouMageProgression.allowsBattleCommand(current?.revisitBattleContext?{...current,revisit:false}:current,name,id,side);};
+const mageAzureInterrupt=(name,kind,side)=>{const current=parent.shakudo;return window.GedouMageProgression.allowsInterrupt(current?.revisitBattleContext?{...current,revisit:false}:current,name,kind,side);};
 const MAGE_STANCE_IDS=Object.freeze({stanceAttack:1,stanceNeutral:0,stanceGuard:-1});
 const mageStanceNames={"1":"攻","0":"中","-1":"守"};
 const isMageStanceCommand=id=>Object.hasOwn(MAGE_STANCE_IDS,id);
@@ -3224,6 +3228,7 @@ function newBattle() {
     state.events.unshift("巨大魔法機械：シールド／発生源不明のバリア。ロザと那由多で防御を破り、レインの血涙アナライザーとコアショットで決着を狙え！");
   }
   if(fieldEncounter){state.player.hp=fieldEncounter.playerHP;state.player.maxHp=fieldEncounter.playerMaxHP;state.enemy.hp=fieldEncounter.enemyHP;state.enemy.maxHp=fieldEncounter.enemyMaxHP;}
+  if(jessicaLesson&&bridge.revisitBattleContext){const c=bridge.revisitBattleContext;state.player.maxHp=Math.max(1,Math.round(c.playerMaxHP||state.player.maxHp));state.player.hp=Math.max(1,Math.min(state.player.maxHp,Math.round(c.playerHP||state.player.maxHp)));}
   return state;
 }
 
@@ -3261,6 +3266,7 @@ for (const [id, command] of Object.entries(COMMANDS)) {
   if (command.requires) button.title = "直前にジャンプを予約してください";
   button.addEventListener("click", () => queue(id));
   buttons.set(id, button);
+  if(id==="wait"){button.id="wait-command";button.setAttribute("aria-label","待機（ST回復）");}
   el("commands").append(button);
 }
 
@@ -5506,7 +5512,7 @@ function makeTrack(actor, tick, side) {
     const action = actor.hp && visible.find(item => item.start <= time && item.end >= time && item.status !== "stopped");
     if (!action) return slot("beat", "·");
     if(action.interrupt){
-      const node=slot("beat interrupt-slot "+(action.interrupt==="dodge"?"blue":action.spec?.color||""),"割★");
+      const node=slot("beat interrupt-slot "+(action.interrupt==="dodge"?"blue barrier-open":action.spec?.color||""),"割★");
       node.title=interruptLabel(action.interrupt)+" · "+time+"枠目";return node;
     }
     if (["move","climb"].includes(action.commandId)) {
@@ -6952,7 +6958,7 @@ function createBattle(withGrid = false, enemyProfile, gridOptions = {}) {
     tick: 0, phase: "planning", outcome: "", nextId: 1, enemyTurn: 0,
     player: participant(100), enemy: participant(100), events: [], lastHits: { player: null, enemy: null }
   };
-  if(parent.shakudo.inventoryEnabled&&!parent.shakudo.freeVersus&&!parent.shakudo.tutorial)battle.inventory=INVENTORY.normalize(parent.shakudo.inventory);
+  if(parent.shakudo.revisitBattleContext?.inventory)battle.inventory=INVENTORY.normalize(parent.shakudo.revisitBattleContext.inventory);else if(parent.shakudo.inventoryEnabled&&!parent.shakudo.freeVersus&&!parent.shakudo.tutorial)battle.inventory=INVENTORY.normalize(parent.shakudo.inventory);
   if (withGrid) {
     const players = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.players) || 1)));
     const enemies = Math.min(4, Math.max(1, Math.trunc(Number(gridOptions.enemies) || 1)));
@@ -7745,9 +7751,9 @@ function planGridActor(battle, side) {
     }
   }
   if((jessicaBasicLesson||jessicaMiddleLesson)&&side==="enemy"){
-    if((jessicaMiddleLesson||grid.jessicaStep>=2)&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,"heavy",undefined,"player")){
+    if((jessicaMiddleLesson||grid.jessicaStep>=2)&&adjacent8(grid.enemy,grid.player)&&reserve(battle,side,jessicaMiddleLesson?"fire":"heavy",undefined,"player")){
       const drill=actor.actions.at(-1);
-      drill.spec={...drill.spec,name:"訓練強打",damage:jessicaMiddleLesson?6:8,level:1,jessicaDrill:true};
+      drill.spec={...drill.spec,name:jessicaMiddleLesson?"訓練火炎":"訓練強打",damage:jessicaMiddleLesson?6:8,level:1,jessicaDrill:true};
       grid.jessicaPauseCue=true;
       return;
     }

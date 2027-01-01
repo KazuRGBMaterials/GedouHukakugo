@@ -20,20 +20,20 @@ function hazardSafe(p,t,world){
 // the trial list, or free revisit does not create/remove equipment.
 const TORII_MAPS=new Set(['シェルター外縁','遺跡・外周','アジト潜入','シェルター深部','バベル出口','収容区・ロザを捜せ','遺跡・父の足跡','帰路','中庭','前線・退路確保','盾の前','増援の発生源へ','岩場・出力試験']);
 function eligible(scene,chapter){
- return TORII_MAPS.has(scene?.name)&&!scene?.userTiles&&!chapter?.userMap&&!chapter?.linkedCampaign;
+ return (TORII_MAPS.has(scene?.name)||chapter?.revisit===true&&chapter?.fieldSaveAllowed===true)&&!scene?.userTiles&&!chapter?.userMap&&!chapter?.linkedCampaign;
 }
 function geometry(scene){
  const copyRows=rows=>(rows||[]).map(row=>Array.isArray(row)?[...row]:{...row});
  return {...scene,revisit:false,spawn:{...scene.spawn},targets:copyRows(scene.targets),route:copyRows(scene.route),enemies:copyRows(scene.enemies),paths:copyRows(scene.paths),objects:copyRows(scene.objects),world:{...scene.world,obstacles:copyRows(scene.world?.obstacles)}};
 }
 function formalAccess(chapter,{preview=false,revisit=false}={}){
- return !!chapter&&chapter.fieldSaveAllowed===true&&typeof chapter.openToriiSave==='function'&&!preview&&!revisit&&!chapter.userMap&&!chapter.linkedCampaign;
+ return !!chapter&&chapter.fieldSaveAllowed===true&&typeof chapter.openToriiSave==='function'&&!preview&&(!revisit||chapter.revisit===true)&&!chapter.userMap&&!chapter.linkedCampaign;
 }
-function choose(scene,{reserved=[],traps=[],enemies=[]}={}){
+function choose(scene,{reserved=[],traps=[],enemies=[],revisit=false}={}){
  const world=scene?.world,spawn=scene?.spawn;if(!world||!valid(spawn))return null;
  const objectives=[...(scene.targets||[]),...(scene.route||[]).map(p=>({x:p[0],y:p[1]})),...reserved].filter(valid);
  const danger=[...(scene.enemies||[]),...enemies].filter(valid);
- const safe=p=>dist(p,spawn)>=58&&dist(p,spawn)<=350&&!blocks(world,p.x,p.y,27)&&objectives.every(t=>dist(p,t)>=112)&&danger.every(t=>dist(p,t)>=148)&&traps.every(t=>hazardSafe(p,t,world));
+ const safe=p=>dist(p,spawn)>=58&&dist(p,spawn)<=350&&!blocks(world,p.x,p.y,27)&&objectives.every(t=>dist(p,t)>=(revisit?72:112))&&danger.every(t=>dist(p,t)>=148)&&traps.every(t=>hazardSafe(p,t,world));
  // A deterministic flood from the actual spawn: choose the closest safe cell on
  // the same walkable region. Existing route, target and world data are untouched.
  const step=8,maxDistance=360,seen=new Set(),queue=[{x:spawn.x,y:spawn.y}],id=(x,y)=>x+','+y;
@@ -43,6 +43,9 @@ function choose(scene,{reserved=[],traps=[],enemies=[]}={}){
   if(safe(p)){const value=Math.abs(d-82)+Math.abs(p.y-spawn.y)*.08;if(value<score){score=value;best=p;}}
   for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]]){const x=p.x+dx,y=p.y+dy,k=id(x,y);if(seen.has(k)||dist({x,y},spawn)>maxDistance||blocks(world,x,y,16))continue;seen.add(k);queue.push({x,y});}
  }
+ // Rare compact revisit maps may lack an entrance tile 72px from a retired objective.
+ // Reuse the reachable flood only, never relax walls, enemy or hazard clearance.
+ if(!best&&revisit){for(const point of queue){const d=dist(point,spawn);if(d<26||d>350||blocks(world,point.x,point.y,27)||reserved.some(t=>valid(t)&&dist(point,t)<44)||danger.some(t=>dist(point,t)<148)||traps.some(t=>!hazardSafe(point,t,world)))continue;const value=Math.abs(d-82)+Math.abs(point.y-spawn.y)*.08;if(value<score){score=value;best=point;}}}
  return best?{id:'torii-save',x:best.x,y:best.y,radius:R,name:'トリイ'}:null;
 }
 function nearby(point,player){return valid(point)&&valid(player)&&Math.hypot(player.x-point.x,(player.groundY??player.y)-point.y)<=R;}

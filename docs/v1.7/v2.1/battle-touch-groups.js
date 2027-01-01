@@ -520,7 +520,6 @@ function organizeSecondaryControls(doc){
  const title=doc.createElement('b');title.textContent='裏コマンド';section.append(title);
  const pairs=[];
  const candidates=[
-  ['wait',ui?.tutorial?null:ui?.buttons.get('wait')],
   ['stance',ui?.tutorial?null:doc.getElementById('mage-stance-open')],
   ['shift',doc.getElementById('shift')],
   ['reset',doc.getElementById('reset')]

@@ -14,7 +14,7 @@
   if(!rainChapters.size||!rainChapters.has(last)||[...rainChapters].some(c=>!Number.isInteger(c)||c<1||c>last))return false;
   const ends=new Set([bounds[last]]);
   for(let rev=1;rev<revision;rev++){const n=limit(rev,last);if(Number.isInteger(n)&&n>=0)ends.add(n);}
-  model={bounds,last,revision,migrate,limit,ends,rainChapters,scarf:typeof scarf==='function'?scarf:null};globalThis.GedouStoryFlags?.configure(data,routes);return true;
+  model={bounds,last,revision,migrate,limit,ends,rainChapters,fieldNames:data.map(c=>c.events.map(row=>typeof row==='string'&&row.startsWith('@')?row.slice(1).split('｜')[0]:null)),scarf:typeof scarf==='function'?scarf:null};globalThis.GedouStoryFlags?.configure(data,routes);return true;
  }
  const ready=()=>!!model;
  function parseRevision(value){
@@ -64,6 +64,18 @@
   }
   if(model.scarf&&globalThis.GedouInventory?.withScarf)clean.inventory=globalThis.GedouInventory.withScarf(clean.inventory,model.scarf(clean),globalThis.GedouInventory.scarfMemoryLost(clean));
   if(s.flags!==undefined){const registry=globalThis.GedouStoryFlags;if(!registry)return null;const flags=registry.normalize(s.flags);if(!flags)return null;clean.flags=flags;}
+  // A revisit is a checkpoint location, not a story cursor. Invalid optional metadata never invalidates the main save.
+  const loc=s.revisitLocation;
+  if(!s.complete&&loc&&typeof loc==='object'&&!Array.isArray(loc)&&Number.isInteger(loc.c)&&loc.c>=1&&loc.c<=moved.c&&Number.isInteger(loc.i)&&loc.i>=0&&typeof loc.name==='string'&&loc.name.length<=80){
+   const rows=model.fieldNames[loc.c]||[], candidates=rows.map((name,i)=>name===loc.name?i:-1).filter(i=>i>=0);
+   const i=rows[loc.i]===loc.name?loc.i:revision!==model.revision&&candidates.length===1?candidates[0]:-1;
+   if(i>=0&&(loc.c<moved.c||i<moved.i)){
+    const r={c:loc.c,i,name:loc.name};
+    if(Number.isFinite(loc.x)&&Number.isFinite(loc.y)&&loc.x>=0&&loc.y>=0&&loc.x<=100000&&loc.y<=100000&&typeof loc.mapFingerprint==='string'&&/^[0-9a-f]{8}$/.test(loc.mapFingerprint)&&['N','NE','E','SE','S','SW','W','NW'].includes(loc.facing)&&Number.isInteger(loc.skill)&&loc.skill>=0&&loc.skill<=3&&Number.isInteger(loc.xSkill)&&loc.xSkill>=0&&loc.xSkill<=3)Object.assign(r,{x:loc.x,y:loc.y,mapFingerprint:loc.mapFingerprint,facing:loc.facing,skill:loc.skill,xSkill:loc.xSkill});
+    if(typeof loc.hero==='string'&&['メイジ','レイン','ロザ','那由多','パッツェ','タチバナ','ジェシカ'].includes(loc.hero)&&!clean.lost.includes(loc.hero))r.hero=loc.hero;
+    clean.revisitLocation=r;
+   }
+  }
   if(s.toriiIntroduced!==undefined){if(typeof s.toriiIntroduced!=='boolean')return null;clean.toriiIntroduced=s.toriiIntroduced;}
   if(s.giftConsumed!==undefined){if(typeof s.giftConsumed!=='boolean')return null;clean.giftConsumed=s.giftConsumed;}
   if(s.finalBitePresented!==undefined){if(typeof s.finalBitePresented!=='boolean')return null;clean.finalBitePresented=s.finalBitePresented;}
