@@ -4932,9 +4932,19 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
  return {cue:d.bgm==='mute'?null:defaultCue?window.GedouStoryMusic.cueFor(mode,chapter,state?.i??0):d.bgm,volume:d.volume/100};}
 // Composition root: browser/legacy adapter bindings, never accessed by typed domain systems.
 const gameDirector=GedouCore.createGame({
- host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
+ host:{mount(frame,bridge,url){window.shakudo=bridge;
+  if(String(url).includes('field-story-fit.html')){
+   const nav=$('game');bridge.fieldNavigation={
+    exitLabel:$('exit').textContent,worldAvailable:!$('travel-field').hidden,
+    ready(){if(window.shakudo===bridge)nav.dataset.fieldNav='menu';},
+    parentPaused(){return !!document.querySelector('dialog[open]');},
+    exit(){if(window.shakudo===bridge)$('exit').click();},
+    world(){if(window.shakudo===bridge&&!$('travel-field').hidden)$('travel-field').click();}
+   };
+  }
+  frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=dialogpause0101')+'&fieldRev=dialogpause0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=dialogpause0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=fieldmenu0101')+'&fieldRev=fieldmenu0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=fieldmenu0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -8018,7 +8028,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  function run(){bridge.act?.();f.focus()}
  function fail(reason){
   if(failed||window.shakudo!==bridge)return
-  failed=true;clearTimeout(watch);document.getElementById('final-defeat-abandon')?.remove();
+  failed=true;delete $('game').dataset.fieldNav;clearTimeout(watch);document.getElementById('final-defeat-abandon')?.remove();
   h.textContent=(ready?'画面でエラーが発生しました　':'画面を開始できません　')+String(reason).slice(0,100)
   f.remove()
   action.classList.remove('victory-next');action.textContent='再読込';action.hidden=false
