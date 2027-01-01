@@ -12,10 +12,10 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.1/mage-progression.js?v=shakukousen0101"></script>
-<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=proportion0101b"></script><script src="../../v2.1/learned-techniques.js?v=proportion0101b"></script><script src="../../v2.1/jessica-curriculum.js?v=proportion0101b"></script>
+<script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=tachibana0101"></script><script src="../../v2.1/learned-techniques.js?v=tachibana0101"></script><script src="../../v2.1/jessica-curriculum.js?v=tachibana0101"></script>
 <script src="../../v2.1/battle-replay.js?v=replay0101"></script>
-<script src="../../v2.1/campaign-enemy-balance.js?v=proportion0101b"></script>
-<script src="../../v2.1/inventory.js?v=proportion0101b"></script>
+<script src="../../v2.1/campaign-enemy-balance.js?v=tachibana0101"></script>
+<script src="../../v2.1/inventory.js?v=tachibana0101"></script>
   <script src="../../v2.1/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
 <script src="../../v2.1/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
 <script src="../../v2.1/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
@@ -982,7 +982,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=proportion0101b"></script><script src="../../v2.1/battle-proportions.js?v=proportion0101b"></script><style>
+<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=tachibana0101"></script><script src="../../v2.1/battle-proportions.js?v=tachibana0101"></script><style>
 #nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
 #nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
@@ -1669,7 +1669,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.1/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.1/executive-cast.js?v=1226"></script>
 <script src="../../v2.1/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=proportion0101b"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=tachibana0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1680,7 +1680,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=proportion0101b',location.href);
+   const url=new URL('./battle-deps.js?v=tachibana0101',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -1934,7 +1934,7 @@ function characterCommand(name,id,base,side){
  const profile=rpgProfile(name,side);if(profile&&d.damage>0&&RPG.TECHS.includes(id)&&d.color)d={...d,level:RPG.techniqueLevel(d.level,profile.techniques[id]||0)};
  if(d.damage>0&&d.color)d={...d,level:Math.min(5,d.level||0)};
  // Advanced training tests coordination, not a three-foe damage race; use nonlethal training damage only.
- if(jessicaAdvancedLesson&&FOE_SIDES.includes(side)&&d.damage>0)d={...d,damage:Math.max(1,Math.round(d.damage*.46))};
+ if(jessicaAdvancedLesson&&typeof side==='string'&&side.startsWith('enemy')&&d.damage>0)d={...d,damage:Math.max(1,Math.round(d.damage*.46))};
  return window.GedouCampaignBalance.damage(parent.shakudo,side,d);
 }
 const moveNames={
