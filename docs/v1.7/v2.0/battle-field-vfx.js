@@ -44,7 +44,56 @@ function bind(playfield,board,getCells,isGray){
   else for(let k=0;k<5;k++){const xx=c.x+s*.29*Math.sin(k*1.8+phase),bottom=c.y+s*.35,ht=s*(.25+.42*(.5+.5*Math.sin(phase+k*2.1)));ctx.globalAlpha=a*(.36+k*.07);ctx.fillStyle=k%2?pal[1]:pal[0];ctx.beginPath();ctx.moveTo(xx-s*.10,bottom);ctx.bezierCurveTo(xx-s*.2,bottom-ht*.4,xx+s*.14,bottom-ht*.67,xx+s*.06*Math.sin(phase+k),bottom-ht);ctx.bezierCurveTo(xx+s*.17,bottom-ht*.44,xx+s*.18,bottom-ht*.13,xx+s*.10,bottom);ctx.closePath();ctx.fill();}
   ctx.restore();
  }
+ function flight(e,p){
+  const dst=center(e.cells?.at(-1),0);if(!dst)return;
+  const start=center(e.from,0);if(!start)return;
+  const reducedMotion=reduced(),isHit=e.kind==='force-hit',repel=e.kind==='force-repel';
+  const S=dst.scale,pal=colors(repel||isHit?'strike':'light'),duration=isHit?590:repel?680:520;
+  const t=clamp(p*1100/duration);
+  const landing=isHit?.58:.75;
+  const delta={x:dst.x-start.x,y:dst.y-start.y},distance=Math.hypot(delta.x,delta.y);
+  const axis=distance?{x:delta.x/distance,y:delta.y/distance}:{x:1,y:0},normal={x:-axis.y,y:axis.x};
+  ctx.globalCompositeOperation='source-over';
+  if(!reducedMotion&&t<landing+.04){
+   const alpha=(1-Math.max(0,(t-.54)/.28))*.86;
+   if(alpha>0){
+    const path=(e.path||[]).map(pt=>center(pt,0)).filter(Boolean);
+    const route=isHit?[dst,{x:dst.x+axis.x*S*.55,y:dst.y+axis.y*S*.55}]:path.length>1?path:[start,dst];
+    const f=isHit?clamp(t/.30):clamp(t/landing),steps=route.length-1;
+    const progress=Math.min(steps-1,Math.floor(f*steps)),u=clamp(f*steps-progress);
+    const a=route[progress],b=route[progress+1];
+    const d=Math.hypot(b.x-a.x,b.y-a.y)||1,hx=(b.x-a.x)/d,hy=(b.y-a.y)/d;
+    const x=a.x+(b.x-a.x)*u,y=a.y+(b.y-a.y)*u-S*(isHit?.15:.24)*Math.sin(u*Math.PI);
+    // Reuse the current authored canvas as a translucent afterimage. No
+    // replacement sprites or downloaded art; legacy art falls back to streaks.
+    const art=typeof e.side==="string"&&/^(player|ally[234]?|enemy[23456]?)$/.test(e.side)?playfield.querySelector?.(".grid-unit-"+e.side+" > .authored-battle-sprite:not([hidden])"):null;
+    if(art?.width&&art?.height&&art.clientWidth&&art.clientHeight&&ctx.drawImage&&!isGray()){
+      const ratio=Math.min(1,S*2.2/Math.max(art.clientWidth,art.clientHeight)),aw=art.clientWidth*ratio,ah=art.clientHeight*ratio;
+      for(let j=2;j>=1;j--){
+        ctx.globalAlpha=alpha*(j===1?.19:.09);
+        ctx.drawImage(art,x-hx*S*.22*j-aw/2,y-hy*S*.22*j+S*.39-ah,aw,ah);
+      }
+    }
+    for(let k=-2;k<=2;k++){
+      const width=Math.max(1,S*(k===0?.08:.035)),spread=k*S*.12;
+      const length=S*(.30+.12*(2-Math.abs(k)));
+      glow([{x:x-hx*length-hy*spread,y:y-hy*length+hx*spread},{x:x+hx*S*.08-hy*spread,y:y+hy*S*.08+hx*spread}],width,pal,alpha*(k===0?1:.72));
+    }
+   }
+  }
+  const age=reducedMotion?.32:Math.max(0,t-landing)/(1-landing);
+  if((t>=landing||reducedMotion)&&age<1){
+    const a=reducedMotion?.48:1-age,landingShift=isHit&&!reducedMotion?S*.34:0,landX=dst.x+axis.x*landingShift,feet=dst.y+S*.24+axis.y*landingShift,rad=S*(.16+.57*age);
+    ctx.globalAlpha=a*.8;ctx.strokeStyle=pal[1];ctx.lineWidth=Math.max(1.3,S*.065*(1-age*.45));ctx.beginPath();ctx.ellipse(landX,feet,rad,rad*.32,0,0,TAU);ctx.stroke();
+    if(!reducedMotion)for(let i=0;i<6;i++){
+      const th=i*TAU/6+.20,len=S*(.17+.46*age),sx=landX+Math.cos(th)*rad*.55,sy=feet+Math.sin(th)*rad*.19;
+      line([{x:sx,y:sy},{x:sx+Math.cos(th)*len,y:sy-Math.abs(Math.sin(th))*len*.55}],Math.max(1,S*.043),pal[i%2?1:2],a*.85);
+    }
+  }
+  ctx.globalAlpha=1;
+ }
  function draw(e,p){
+  if(e.kind.startsWith('force-')){flight(e,p);return;}
   const a=clamp(Math.min(1,p*7)*(1-Math.max(0,(p-.62)/.38)));if(a<=0)return;const base=center(e.from);if(!base)return;const pal=colors(e.kind),pts=e.cells.map(c=>center(c)).filter(Boolean),S=base.scale;
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a;
   const fire=e.kind==='flame'||e.kind==='vortex',projectile=['beam','bullet','light','rush'].includes(e.kind);
@@ -81,6 +130,7 @@ function bind(playfield,board,getCells,isGray){
   // Older snapshots and scripted attacks can still show actual struck cells.
   for(const h of hits){if(!h.from||!valid(b.grid[h.from])||!valid(b.grid[h.to])||!h.attack)continue;if(!cards.some(e=>e.side===h.from)){const a=processed[h.from]||{};cards.push({tick:b.tick,side:h.from,id:a.commandId,kind:kind('',a.commandId,h.attack),from:point(b.grid[h.from]),cells:[],targets:[],beams:1});}const e=cards.find(e=>e.side===h.from);if(!e.wide&&!h.evading&&!e.targets?.includes(h.to)&&!e.cells.some(c=>c.x===b.grid[h.to].x&&c.y===b.grid[h.to].y))e.cells=dedupe([...e.cells,b.grid[h.to]]);}
   for(const e of cards){e.impacts=e.impactCells||dedupe(hits.filter(h=>h.from===e.side&&!h.evading&&(h.damage>0||(h.absorbed||0)>0)).map(h=>b.grid[h.to]));}
+  cards.push(...(window.GedouImpactFeedback?.motionCards(b)||[]));
   if(!cards.length)return;if(frame)cancelAnimationFrame(frame);events=cards;started=performance.now();canvas.style.display='block';canvas.dataset.effects=cards.map(e=>e.kind).join(',');canvas.dataset.cells=String(cards.reduce((n,e)=>n+e.cells.length,0));frame=requestAnimationFrame(loop);
  }
  return {play};

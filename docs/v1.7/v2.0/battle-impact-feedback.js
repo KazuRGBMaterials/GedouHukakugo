@@ -36,32 +36,91 @@ function cueFor(g){
   if(heavy)tone(t+.052,.20,245,78,.09,"triangle");
  };
 }
-function recoilFrames(g,from,to,size){
+const rest={translate:"0px 0px",rotate:"0deg",opacity:1};
+const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+const center=p=>p&&{x:p.x+((p.span||1)-1)/2,y:p.y+((p.span||1)-1)/2};
+function vec(from,to){
  const dx=Number(to?.x)-Number(from?.x),dy=Number(to?.y)-Number(from?.y),len=Math.hypot(dx,dy);
- const ux=len?dx/len:1,uy=len?dy/len:0;
- const heavy=g.strength==="heavy",medium=g.strength==="medium";
- const bound=Math.max(4,Math.min(20,number(size)*.20||13));
- const mag=g.mode==="hit"?Math.min(bound,heavy?19:medium?13:8):Math.min(bound,2.5);
- const tilt=g.mode==="hit"?(heavy?16:medium?11:7)*(Math.abs(ux)>.12?Math.sign(ux):.65):2*Math.sign(ux||1);
- const pos=(factor,y=0)=>((ux*mag*factor).toFixed(2))+"px "+((uy*mag*factor+y).toFixed(2))+"px";
- const rest={translate:"0px 0px",rotate:"0deg",opacity:1};
- if(g.mode!=="hit")return {frames:[{...rest,offset:0},{translate:pos(.85),rotate:tilt+"deg",opacity:.97,offset:.23},{...rest,offset:1}],duration:165};
- // Hold the pushed-back silhouette briefly as visual hit-stop. The battle timer
- // is deliberately untouched, including on the guest side of an online match.
- return {frames:[{...rest,offset:0},{translate:pos(1,-1),rotate:tilt+"deg",opacity:.94,offset:.13},{translate:pos(1,-1),rotate:tilt+"deg",opacity:.94,offset:.37},{translate:pos(.48,.5),rotate:(tilt*.42)+"deg",opacity:1,offset:.68},{...rest,offset:1}],duration:heavy?410:medium?330:255};
+ return len?{x:dx/len,y:dy/len}:{x:1,y:0};
 }
-function reactUnit(unit,g,{from,to,reduced=false,down=false}={}){
- if(!unit||!g||g.mode==="dodge")return;
- unit.hitReaction?.cancel?.();unit.hitReaction=null;
- const node=unit.node;
- if(!node)return;
- const art=node.hasAttribute?.("data-final-rush-battered")&&unit.rushWorn?unit.rushWorn:node.querySelector?.(".authored-battle-sprite:not([hidden])")||unit.sprite;
- // A newly fallen character retains its authoritative down pose and footprint;
- // only a quick opacity cue is used. Also no spatial motion in reduced mode.
- if(art?.animate&&!reduced&&(!down||g.mode==="hit")){
-  if(down)unit.hitReaction=art.animate([{opacity:.82},{opacity:1}],{duration:145});
-  else{const spec=recoilFrames(g,from,to,art.getBoundingClientRect?.().height||node.clientHeight||0);unit.hitReaction=art.animate(spec.frames,{duration:spec.duration,easing:"linear"});}
+function recoilFrames(g,from,to,size,cellSize=size,down=false){
+ const u=vec(from,to),heavy=g.strength==="heavy",medium=g.strength==="medium";
+ const sizePx=number(size)||45,tile=number(cellSize)||sizePx;
+ const bound=Math.min(tile*(heavy?.65:medium?.38:.25),sizePx*(heavy?.57:medium?.30:.16));
+ const mag=g.mode==="hit"?Math.max(4,Math.min(heavy?44:medium?24:10,bound)):Math.min(2.5,sizePx*.12);
+ const direction=Math.abs(u.x)>.12?Math.sign(u.x):.65;
+ const tilt=g.mode==="hit"?(heavy?27:medium?14:7)*direction:2*Math.sign(u.x||1);
+ const lift=heavy?Math.min(20,mag*.52):medium?5:1;
+ // Rotation of a down pose is kept intact; translate only.
+ const at=(f,h=0,tiltFactor=0,offset=0,opacity=1)=>({translate:(u.x*mag*f).toFixed(2)+"px "+(u.y*mag*f-h).toFixed(2)+"px",...(down?{}:{rotate:(tilt*tiltFactor).toFixed(2)+"deg"}),opacity,offset});
+ if(g.mode!=="hit")return {frames:[at(0,0,0,0),at(.85,0,.85,.23,.97),at(0,0,0,1)],duration:165};
+ if(heavy)return {frames:[at(0,0,0,0),at(.12,1,.1,.06),at(.87,lift,1,.19,.93),at(1,lift*.77,1,.32,.96),at(.82,lift*.35,.86,.47),at(.63,0,.72,.58),at(.45,0,.50,.67),at(.30,2,.28,.77),at(.12,0,.10,.89),at(0,0,0,1)],duration:590,landing:.58};
+ // Medium and light hits retain a brief suspended knock-back pose on impact.
+ return {frames:[at(0,0,0,0),at(1,lift,1,.13,.94),at(1,lift,1,.37,.94),at(.48,0,.42,.68),at(0,0,0,1)],duration:medium?370:260,landing:.68};
+}
+/* Actual forced moves already committed by the authoritative rules. Start
+ * from the first displacement origin and finish at the committed tile, even
+ * if another legal movement in the same slot follows the magnetic action. */
+function forcedMoves(b,tick=b?.tick){
+ const group=new Map();
+ for(const e of b?.grid?.magneticPulls||[]){
+  if(e.tick!==tick||!e.target||!point(e.from)||!point(e.to))continue;
+  let row=group.get(e.target);
+  if(!row){row={side:e.target,from:{...e.from},to:{...e.to},kind:e.kind,path:[{...e.from},{...e.to}]};group.set(e.target,row);}
+  else{row.to={...e.to};row.kind=e.kind;row.path.push({...e.to});}
  }
+ return [...group.values()].flatMap(row=>{
+  const final=b.grid[row.side];if(!point(final)||final.retired)return [];
+  if(final.x!==row.to.x||final.y!==row.to.y)row.path.push({...final});
+  return [{...row,to:{...final}}];
+ });
 }
-return {groupHits,confirmedHits,selectCue,cueFor,recoilFrames,reactUnit};
+function forcedFrames(move,cellW,cellH,artSize,down=false){
+ if(!move||!Array.isArray(move.path)||move.path.length<2)return null;
+ const final=center(move.to),path=move.path.map(center).filter(point);if(!point(final)||path.length<2)return null;
+ const w=Math.max(12,number(cellW)||42),h=Math.max(12,number(cellH)||42);
+ const repel=move.kind==="repel",lift=Math.min(40,number(artSize)*(repel?.48:.22)||12);
+ const unit=vec(path[0],path.at(-1)),sign=Math.abs(unit.x)>.12?Math.sign(unit.x):.65;
+ const tilt=(repel?31:17)*sign;
+ const offset=(p,k)=>({x:(p.x-final.x)*w,y:(p.y-final.y)*h-k});
+ const frame=(p,k,f,o)=>{const q=offset(p,k);return {translate:q.x.toFixed(2)+"px "+q.y.toFixed(2)+"px",...(down?{}:{rotate:(tilt*f).toFixed(2)+"deg"}),opacity:1,offset:o};};
+ const frames=[frame(path[0],0,0,0)];
+ const segments=path.length-1,travelEnd=.75;
+ for(let i=0;i<segments;i++){
+  const a=path[i],b=path[i+1],start=i*travelEnd/segments,end=(i+1)*travelEnd/segments;
+  const mid={x:a.x+(b.x-a.x)*.78,y:a.y+(b.y-a.y)*.78};
+  frames.push(frame(mid,lift,1,start+(end-start)*.36),frame(b,i===segments-1?0:lift*.46,i===segments-1?.25:.85,end));
+ }
+ const settle={x:final.x+unit.x*Math.min(.12,10/w),y:final.y+unit.y*Math.min(.08,6/h)};
+ frames.push(frame(settle,0,.2,.83),frame(final,2,.06,.92),frame(final,0,0,1));
+ return {frames,duration:repel?680:520,landing:travelEnd};
+}
+function motionCards(b,groups=groupHits(confirmedHits(b),b.tick)){
+ const forced=forcedMoves(b),moved=new Set(forced.map(x=>x.side)),cards=[];
+ for(const row of forced){
+  cards.push({tick:b.tick,kind:row.kind==="repel"?"force-repel":"force-pull",from:row.from,cells:[row.to],path:row.path,side:row.side});
+ }
+ for(const g of groups){
+  if(g.mode!=="hit"||g.strength!=="heavy"||moved.has(g.side))continue;
+  const attackCard=(b.grid?.fieldVfx||[]).find(card=>card.tick===b.tick&&card.side===g.hit?.from);
+  const from=attackCard?.from||b.grid?.[g.hit?.from],to=b.grid?.[g.side];if(!point(from)||!point(to)||to.retired)continue;
+  cards.push({tick:b.tick,kind:"force-hit",from,cells:[to],side:g.side});
+ }
+ return cards;
+}
+function reactUnit(unit,g,{from,to,reduced=false,down=false,move=null,cellW,cellH}={}){
+ if(!unit||!g&&!move||g?.mode==="dodge"&&!move)return;
+ unit.hitReaction?.cancel?.();unit.hitReaction=null;
+ const node=unit.node;if(!node)return;
+ const art=node.hasAttribute?.("data-final-rush-battered")&&unit.rushWorn?unit.rushWorn:node.querySelector?.(".authored-battle-sprite:not([hidden])")||unit.sprite;
+ if(!art?.animate||reduced)return;
+ const artSize=art.getBoundingClientRect?.().height||node.clientHeight||0;
+ const tileSize=Math.min(number(cellW)||artSize,number(cellH)||artSize);
+ const forced=move&&forcedFrames(move,cellW,cellH,artSize,down);
+ if(forced){unit.hitReaction=art.animate(forced.frames,{duration:forced.duration,easing:"linear"});return;}
+ if(down&&g?.strength!=="heavy"){if(g?.mode==="hit")unit.hitReaction=art.animate([{opacity:.82},{opacity:1}],{duration:145});return;}
+ if(!g)return;
+ const spec=recoilFrames(g,from,to,artSize,tileSize,down);unit.hitReaction=art.animate(spec.frames,{duration:spec.duration,easing:"linear"});
+}
+return {groupHits,confirmedHits,selectCue,cueFor,recoilFrames,forcedMoves,forcedFrames,motionCards,reactUnit};
 });

@@ -299,6 +299,14 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   const left=Math.max(5,bounds.left+5),top=Math.max(5,bounds.top+5),right=Math.max(left,Math.min(win.innerWidth-5,bounds.right-5)-width);
   const corners=[[left,top],[right,top]];
   const obstructions=wheel?[...wheel.querySelectorAll('.gesture-wheel-option')].map(el=>el.getBoundingClientRect()):[];
+  // PC: keep the compact chart near the top, but do not cover the current status or command guide.
+  if(win.innerWidth>=900&&win.matchMedia?.('(pointer:fine)')?.matches&&!dialog){
+   const status=doc.getElementById('battle-status'),header=doc.querySelector('#battle-main .battle-head');
+   const occupied=[status?.getBoundingClientRect(),header?.getBoundingClientRect()].filter(Boolean);
+   obstructions.push(...occupied);
+   const lower=Math.min(bounds.bottom-height-5,Math.max(top,...occupied.map(r=>r.bottom+5)));
+   if(lower>top)corners.push([left,lower],[right,lower]);
+  }
   const lesson=tutorial?doc.getElementById('jessica-lesson-dialog'):null;
   const lessonBox=lesson&&!lesson.hidden?lesson.getBoundingClientRect():null;
   const overlap=(x,y,r)=>r?Math.max(0,Math.min(x+width,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+height,r.bottom)-Math.max(y,r.top)):0;

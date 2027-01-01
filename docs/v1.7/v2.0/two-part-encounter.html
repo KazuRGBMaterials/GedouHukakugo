@@ -14,8 +14,8 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../../v2.0/mage-progression.js?v=shakukousen0101"></script>
 <script src="../../v2.0/rpg-growth.js?v=0101"></script>
   <script src="../../v2.0/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
-<script src="../../v2.0/battle-field-vfx.js?v=kind0101" data-optional="true"></script>
-<script src="../../v2.0/battle-impact-feedback.js?v=impact0101" data-optional="true"></script>
+<script src="../../v2.0/battle-field-vfx.js?v=blow0101" data-optional="true"></script>
+<script src="../../v2.0/battle-impact-feedback.js?v=blow0101" data-optional="true"></script>
 <script>
 /* WebKit can report the outer viewport inside a nested iframe. Use the actual
    allocated iframe box so the toolbar and last grid row never share space. */
@@ -1675,7 +1675,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.0/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.0/executive-cast.js?v=1226"></script>
 <script src="../../v2.0/battle-face-belt.js?v=direct1"></script>
-<script src="../../v2.0/battle-touch-groups.js?v=guide0101"></script>
+<script src="../../v2.0/battle-touch-groups.js?v=keren0101"></script>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -9752,6 +9752,8 @@ function bindGridMotion(layer, {
     currentBattle = battle;
     const feedback=window.GedouImpactFeedback;
     const reactions=new Map(processed&&feedback?feedback.groupHits(feedback.confirmedHits(battle),battle.tick).map(g=>[g.side,g]):[]);
+    const forcedMotions=new Map(processed&&feedback?.forcedMoves?feedback.forcedMoves(battle).map(m=>[m.side,m]):[]);
+    const cellW=layer.clientWidth/(battle.grid.columns||5),cellH=layer.clientHeight/(battle.grid.rows||5);
 
     units.forEach((unit, index) => {
       const { node, sprite } = unit;
@@ -9819,10 +9821,10 @@ function bindGridMotion(layer, {
       const presentation=spriteContext(side);
       const authoredOn=!!presentation.enabled&&!graphics?.dummyArt;
       const down=battle[side].hp===0||(presentation.cage&&side==="enemy"&&battle.outcome==="中枢停止");
-      const reaction=reactions.get(side);
+      const reaction=reactions.get(side),forcedMotion=forcedMotions.get(side);
       const hurt=processed&&(reaction?reaction.mode==="hit":battle.lastHits[side]?.tick===battle.tick&&battle.lastHits[side].damage>0);
       const guardHit=reaction?.mode==="guard";
-      if((hurt||guardHit)&&unit.motionActive)stopStepped(unit);
+      if((hurt||guardHit||forcedMotion)&&unit.motionActive)stopStepped(unit);
       const releasedFox=processed&&side==="enemy"&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&battle[side].hp>0;
       const targetForArt=command?.performedTarget??command?.targetSide??targetFor(battle,side,presentation.target);
       const currentTarget=previous[targetForArt]??battle.grid[targetForArt];
@@ -9831,7 +9833,7 @@ function bindGridMotion(layer, {
         y:currentTarget.y-from.y+((currentTarget.span||1)-(from.span||1))/2
       }:facing;
       const copiedMotion=performed&&authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,namedActor,command.commandId)?.motion:null;
-      let artAction=down?"down":releasedFox?"fireBoss":hurt?"hit":guardHit?"guard":performed?(copiedMotion||command.commandId):moved?"move":null;
+      let artAction=down?"down":releasedFox?"fireBoss":hurt?"hit":guardHit?"guard":forcedMotion?.kind==="repel"?"hit":forcedMotion?"move":performed?(copiedMotion||command.commandId):moved?"move":null;
       if(artAction==="growthQuick")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";
       if(namedActor==="メイジ"){
         if(artAction==="jump")artAction="charge";
@@ -9864,7 +9866,7 @@ function bindGridMotion(layer, {
           const stepped=command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
             if(!mageCharge)playAction(unit,command.commandId==="barrier"?"guard":command.commandId,facing);else node.dataset.acting="charge";
-            if(stepped&&!authoredVisible&&battle[side].hp>0&&!hurt&&!guardHit)playStepped(unit,copiedMotion||command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,namedActor,battle.tick);
+            if(stepped&&!authoredVisible&&battle[side].hp>0&&!hurt&&!guardHit&&!forcedMotion)playStepped(unit,copiedMotion||command.commandId,command.commandId==='move'&&moved?travel:facing,graphics,isHellor,layerRenderer,namedActor,battle.tick);
           }
         }
         if(steppedMotion&&side==='enemy'&&nayutaBoost&&battle.grid.nayutaBlastTick===battle.tick&&unit.motionTick!==battle.tick&&battle[side].hp>0){
@@ -9874,11 +9876,13 @@ function bindGridMotion(layer, {
       }
       if(processed&&unit.feedbackTick!==battle.tick){
         const hit=battle.lastHits[side];
-        if((reaction&&(reaction.damage>0||reaction.absorbed>0))||(!feedback&&hit?.tick===battle.tick&&hit.damage>0)){
+        const showDamage=!!(reaction&&(reaction.damage>0||reaction.absorbed>0))||!!(!feedback&&hit?.tick===battle.tick&&hit.damage>0);
+        if(forcedMotion||showDamage){
           unit.feedbackTick=battle.tick;
-          const g=reaction||{mode:"hit",strength:"medium",damage:hit.damage,hit};
+          const g=reaction||(showDamage?{mode:"hit",strength:"medium",damage:hit.damage,hit}:null);
           const center=p=>p&&{x:p.x+((p.span||1)-1)/2,y:p.y+((p.span||1)-1)/2};
-          feedback?.reactUnit(unit,g,{from:center(previous[g.hit?.from]??battle.grid[g.hit?.from]),to:center(cell),reduced:!!motionPreference?.matches,down});
+          feedback?.reactUnit(unit,g,{from:center(previous[g?.hit?.from]??battle.grid[g?.hit?.from]),to:center(cell),reduced:!!motionPreference?.matches,down,move:forcedMotion,cellW,cellH});
+          if(!showDamage){unit.previous=cell;return;}
           if(!feedback&&!motionPreference?.matches)sprite.animate?.([{opacity:1},{opacity:.65,offset:.2},{opacity:1}],260);
           unit.damageBadge?.remove();
           const impact=document.createElement("span");impact.className="v14-impact";impact.setAttribute("aria-hidden","true");
