@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-6f6b90c8-nayutarelief0101",
+  "id": "v20-6fcc0747-farewellwave0101",
   "timelineRev": 90,
-  "source": "6f6b90c81d227cf5f383a6890a2f5ac1faa9b995",
+  "source": "6fcc074789875647b9ba70343e47e416c6b92ccd",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4936,7 +4936,7 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "a303c7f916c9ab66cca3d8b1d83bcd15c0b81b4a",
+      "sha": "7743deb089b722ae2cecd271ff1da860502a7922",
       "size": 11586
     },
     {
@@ -5001,7 +5001,7 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "4da5a47a5bc623cc9eac530f8ffaed13af80a6e9",
+      "sha": "2282df083db76fce78361b3657d40c08c21f74c1",
       "size": 355077
     },
     {
@@ -5216,17 +5216,17 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "081bf9a3ea0df4885b11cdee89ffe4836b0dacbd",
+      "sha": "cef7e651deb46da52daa4e9f004d959303699632",
       "size": 26272
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "62198c005668498018c8463100c4df488776c5c9",
+      "sha": "a9045b4f2dd6a570f79580b3748aa71719167df1",
       "size": 18117
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "72207217f39f5ad1dfaf75bbc43ac938c6afc3e8",
+      "sha": "ffb6d0d767e4e443e39f721c7c1d7ae7a07ecb92",
       "size": 7137
     },
     {
@@ -5351,12 +5351,12 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "7c0bdbcafdc82c5056f60bd96e0d389abc4651aa",
+      "sha": "557831b9e93cf6d9cd01c102e931a9e65fa47075",
       "size": 5483
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "25102341186d23c712855c74d8a4f2e35c85aeef",
+      "sha": "af85c27b8042c656e41e74cc1968cbddb62db820",
       "size": 12069
     },
     {
@@ -5983,6 +5983,11 @@
       "path": "v1.7/v2.0/story-assets/dialogue-nayuta-no-kanzashi.webp",
       "size": 14766,
       "sha": "e179cc75ad2594d6cd9672d584efd1e00a11e9e9"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/epilogue-farewell-pair-wave-0101.png",
+      "sha": "c6e6c2d3233ab1df30e5bcb104a01ad7e0629ce0",
+      "size": 1136954
     },
     {
       "path": "v1.7/v2.0/story-assets/epilogue-hilda-buzz-0101.webp",
@@ -6671,12 +6676,12 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "5c123f9e6ca879574f3a4173257234a646b359fb",
-      "size": 737065
+      "sha": "eca1d1fe0b8aef874c0bc43d32aa0717f437d415",
+      "size": 738661
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "06a970f76ad7bbb27437e422349b46b954ff0ffb",
+      "sha": "e558882c6756d1cc43224e2158196b74105fe7d6",
       "size": 800089
     },
     {
@@ -6686,17 +6691,17 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "2b8abc47dd2502804c1119adeed168974afc1fc6",
+      "sha": "014104086157ababb46925913aa5e63d4e635d76",
       "size": 18140
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "e806ec5aa16dd7268dc4d58a90bd2b694c38c7f5",
+      "sha": "c8bb8a1864b749e38d0d0d2603b0b6f984f21b14",
       "size": 29752
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "d371ccf297c9e81ccf47fb548f86dd5dd96f209e",
+      "sha": "da239c44339a833fe8fce2c32030ffaec0116bbc",
       "size": 48219
     },
     {
@@ -6706,7 +6711,7 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "2a503ce8e163f8236693149927f4ff3679b0f013",
+      "sha": "e6314108e21422b1af5eeae0370c26eb2233a9bd",
       "size": 68412
     },
     {
