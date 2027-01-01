@@ -1,7 +1,7 @@
 /* Authored fictional FIELD hazards and sanctuary. Pure state/geometry plus canvas presentation. */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.GedouAdventureTraps=api;})(typeof globalThis==="object"?globalThis:this,function(){
 "use strict";
-const SAFE=110,TAU=Math.PI*2,clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),pt=(x,y)=>({x,y}),valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y),DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const SAFE=110,JUMP_PAD_RADIUS=50,JUMP_HEIGHTS=Object.freeze([2.45,3.2,4]),TAU=Math.PI*2,clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),pt=(x,y)=>({x,y}),valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y),DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const NAMES=Object.freeze({boulder:"転がる巨石",basin:"金だらい",jump:"スーパージャンプ台",turret:"ガトリング砲台",wire:"ピアノ線",siren:"警報装置",wall:"迫る壁"});
 const DISTRIBUTION=Object.freeze({
  "シェルター外縁":["jump","basin"],"遺跡・外周":["boulder","wire"],"シェルター深部":["wall","siren"],
@@ -30,7 +30,7 @@ function legacyLane(t,world){
 }
 function overlapsZone(t,zone,w,buffer=0){
  if(!valid(zone)||!valid(t))return false;
- const extra=(t.kind==="bomb"?Number(t.radius)||68:t.kind==="pit"?Number(t.radius)||22:t.kind==="boulder"?32:t.kind==="wall"?42:t.kind==="turret"?18:20)+buffer;
+ const extra=(t.kind==="bomb"?Number(t.radius)||68:t.kind==="pit"?Number(t.radius)||22:t.kind==="boulder"?32:t.kind==="wall"?42:t.kind==="turret"?18:t.kind==="jump"?JUMP_PAD_RADIUS:20)+buffer;
  if(dist(zone,t)<SAFE+extra)return true;
  const lane=Number.isFinite(t.dx)&&Number.isFinite(t.length)?t:legacyLane(t,w);
  return !!lane&&distanceToSegment(zone,lane,endpoint(lane))<SAFE+extra;
@@ -80,7 +80,7 @@ function place(scene,legacy=[],opts={}){
  pool.sort((a,b)=>Number(onPath(b))-Number(onPath(a))||dist(a,start)-dist(b,start)||a.y-b.y||a.x-b.x);
  const out=[];
  for(const kind of kinds){
-  const area=kind==="siren"?48:kind==="basin"?29:kind==="jump"?25:kind==="wall"?42:kind==="boulder"?32:kind==="turret"?18:12;
+  const area=kind==="siren"?48:kind==="basin"?29:kind==="jump"?JUMP_PAD_RADIUS:kind==="wall"?42:kind==="boulder"?32:kind==="turret"?18:12;
   for(const p of pool){
    if(!spacing(p,area)||out.some(t=>dist(p,t)<124||Number.isFinite(t.length)&&distanceToSegment(p,t,endpoint(t))<76))continue;
    if(["boulder","wall","turret","wire"].includes(kind)){
@@ -100,7 +100,7 @@ function place(scene,legacy=[],opts={}){
     }
     if(out.at(-1)?.kind===kind)break;
    }else{
-    if(!stand(world,p.x,p.y,kind==="siren"?20:17))continue;
+    if(!stand(world,p.x,p.y,kind==="siren"?20:kind==="jump"?38:17))continue;
     const t={...p,kind,radius:area,id:kind+"-"+out.length};
     if(kind==="siren"){
      t.spawnSites=pool.filter(q=>dist(q,p)>=96&&dist(q,p)<=192&&spacing(q,18)&&!insideSanctuary(zone,q,26)&&out.every(o=>dist(q,o)>74)).slice(0,18);
@@ -117,29 +117,31 @@ const push=(dx,dy,remaining=52)=>{const n=Math.hypot(dx,dy)||1;return{dx:dx/n,dy
 // Intentionally preserve the existing landing/re-jump timing quirk. Only an
 // actual pad landing invokes this opt-in second jump; ordinary input, tick,
 // jump duration and normal airborne handling are not rewritten.
-function openBounce(actions){
+function openBounce(actions,boost=JUMP_HEIGHTS[0]){
  if(!actions||actions.jumpElapsed!==null)return false;
  const natural=actions.__trapJumpDuration??actions.jumpDuration;
  if(!actions.__trapJumpWrapped){
   const old=actions.jumpOffset.bind(actions);actions.__trapJumpWrapped=true;actions.__trapJumpDuration=natural;
-  actions.jumpOffset=function(){if(this.__trapJump&&this.jumpElapsed===null){this.__trapJump=false;this.jumpDuration=this.__trapJumpDuration;}return old()*(this.__trapJump?2.45:1);};
+  actions.jumpOffset=function(){if(this.__trapJump&&this.jumpElapsed===null){this.__trapJump=false;this.jumpDuration=this.__trapJumpDuration;}return old()*(this.__trapJump?this.__trapJumpHeight:1);};
  }
- actions.__trapJump=true;actions.jumpDuration=natural*1.6;actions.jumpElapsed=0;return true;
+ actions.__trapJump=true;actions.__trapJumpHeight=clamp(Number(boost)||JUMP_HEIGHTS[0],JUMP_HEIGHTS[0],4);actions.jumpDuration=natural*1.6*Math.sqrt(actions.__trapJumpHeight/JUMP_HEIGHTS[0]);actions.jumpElapsed=0;return true;
 }
 function resetBounce(actions){if(actions?.__trapJump){actions.__trapJump=false;actions.jumpDuration=actions.__trapJumpDuration;}}
 class AdventureTraps{
  constructor(world,defs=[],zone=null){this.world=world;this.zone=zone;this.rows=defs.map(x=>({...x}));this.reset();}
- reset(){this.clock=0;this.priorAir=false;this.rows.forEach(t=>{phase(t,"ready",0);t.triggered=false;t.hit=false;t.pulses=0;t.waves=0;});}
+ reset(){this.clock=0;this.priorAir=false;this.jumpChain=0;this.rows.forEach(t=>{phase(t,"ready",0);t.triggered=false;t.hit=false;t.pulses=0;t.waves=0;});}
  suspend(){this.priorAir=false;}
+ cancelChain(){this.jumpChain=0;this.priorAir=false;}
  tick(dt,p,{active=true,air=false,jumpAir=air,fast=false,before=p,onHit=()=>{},onCue=()=>{},onJump=()=>false,onSpawn=()=>0}={}){
   if(!active||!valid(p)||insideSanctuary(this.zone,p)){this.suspend();return;}
   dt=clamp(Number(dt)||0,0,.1);if(!dt)return;this.clock+=dt;
   const landed=this.priorAir&&!jumpAir;this.priorAir=!!jumpAir;
+  if(landed){const pad=!air?this.rows.filter(t=>t.kind==="jump"&&dist(t,p)<(t.radius||JUMP_PAD_RADIUS)).sort((a,b)=>dist(a,p)-dist(b,p))[0]:null;if(pad){const n=Math.min(JUMP_HEIGHTS.length,this.jumpChain+1);if(onJump(pad,JUMP_HEIGHTS[n-1])){this.jumpChain=n;phase(pad,"cooldown",.45);onCue(pad,"jump");}else this.jumpChain=0;}else this.jumpChain=0;}
   for(const t of this.rows){
    const near=dist(t,p),trigger=t.kind==="siren"?52:t.kind==="basin"?29:t.kind==="jump"?25:50;
    if(t.state==="ready"){
     if(t.kind==="wire"){if(!air&&fast&&crossesWire(before,p,t)){phase(t,"cooldown",2.2);onCue(t,"hit");onHit(16,t.kind,push(p.x-before.x,p.y-before.y,32));}continue;}
-    if(t.kind==="jump"){if(landed&&!air&&near<25&&onJump(t)){phase(t,"cooldown",2.0);onCue(t,"jump");}continue;}
+    if(t.kind==="jump")continue;
     const lane=["boulder","wall","turret"].includes(t.kind);
     if(!air&&(lane?distanceToSegment(p,t,endpoint(t))<trigger&&near<t.length+40:near<trigger)){
      phase(t,"warning",t.kind==="basin"?.74:t.kind==="siren"?1.0:.95);onCue(t,"warning");
@@ -219,9 +221,9 @@ function drawOne(c,t,clock,reduced,ground){
   if(reduced||Math.floor(clock*1.8)%5===0){const u=reduced?.55:(clock*.8)%1,p=pt(x+t.dx*t.length*u,y+t.dy*t.length*u);line(c,pt(p.x-4,p.y-4),pt(p.x+4,p.y+4),"#fff6d9",1.6);line(c,pt(p.x-4,p.y+4),pt(p.x+4,p.y-4),"#fff6d9",1.2);}return;
  }
  if(t.kind==="jump"){
-  if(!ground){if(t.state==="cooldown"){const r=22+clamp(t.age,0,.38)*48;if(t.age<.45){c.strokeStyle="#c7fff0";c.lineWidth=2;c.beginPath();c.ellipse(x,y,r,r*.48,0,0,TAU);c.stroke();}}return;}
-  ellipse(c,x,y,19,14,"#174e55","#99ecdf");ellipse(c,x,y-3,14,9,"#71bfa6","#defdf2");
-  c.fillStyle="#eaffff";c.beginPath();c.moveTo(x,y-10);c.lineTo(x-7,y-2);c.lineTo(x+7,y-2);c.fill();return;
+  if(!ground){if(t.state==="cooldown"){const r=44+clamp(t.age,0,.38)*48;if(t.age<.45){c.strokeStyle="#c7fff0";c.lineWidth=2;c.beginPath();c.ellipse(x,y,r,r*.48,0,0,TAU);c.stroke();}}return;}
+  ellipse(c,x,y,38,28,"#174e55","#99ecdf");ellipse(c,x,y-6,28,18,"#71bfa6","#defdf2");
+  c.fillStyle="#eaffff";c.beginPath();c.moveTo(x,y-20);c.lineTo(x-14,y-4);c.lineTo(x+14,y-4);c.fill();return;
  }
  if(t.kind==="siren"){if(ground){c.fillStyle="#353b42";c.fillRect(x-8,y-11,16,19);ellipse(c,x,y-12,10,6,t.state==="spent"?"#71666a":"#d64b37","#f39667");return;}if(warn||t.state==="wave"){ellipse(c,x,y-12,13,9,"#ff685f72");warning(c,t,false);}return;}
  if(warn)warning(c,t,lane);
