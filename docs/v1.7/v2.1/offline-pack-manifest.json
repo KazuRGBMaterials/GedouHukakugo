@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-b6a8e979-trial-shortcuts-compact0102",
+  "id": "v21-4b7a201e-battle-flick-space0102",
   "timelineRev": 99,
-  "source": "b6a8e9790ef9d3f75622af622e5d69f67796acd3",
+  "source": "4b7a201e9c72c8edc07bd52ff47431050c729657",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4821,8 +4821,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-touch.css",
-      "sha": "e797d7b279cbd2a1d6a7960721313b106e566d7f",
-      "size": 57517
+      "sha": "6eecb7df61fc8b663f50c960fa3f82745b5c2482",
+      "size": 58430
     },
     {
       "path": "v1.7/v2.1/cage-march-theme.mp3",
@@ -7311,8 +7311,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "f3a4415000ffefa6132bfa6ac6dc4548f29c99de",
-      "size": 826670
+      "sha": "7051354bb20ea9ec802929fff037ebcee233803a",
+      "size": 826682
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
