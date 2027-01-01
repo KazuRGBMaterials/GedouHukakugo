@@ -5,7 +5,7 @@
 #local-stage-box{border:1px solid #546272;border-radius:9px;padding:10px;margin:10px 0}.arena-row{display:flex;gap:6px;flex-wrap:wrap}.arena-row button{flex:1;min-width:80px;font-size:.86rem}.arena-row label{flex:1;min-width:100px;margin:4px 0}.arena-row input{width:100%}#arena-grid{display:grid;gap:2px;margin:6px 0}#arena-grid button{min-height:19px;padding:0;border-radius:2px;aspect-ratio:1;background:#405c56;font-size:10px}#arena-grid button[data-wall=true]{background:#828a98;color:#17212e}#arena-message{min-height:1rem;color:#f4d098;font-size:.85rem}#arena-label,#growth-state{font-size:.8rem;overflow-wrap:anywhere}#arena-editor{margin:8px 0;border-top:1px solid #586877;padding-top:8px}#growth-box summary{cursor:pointer;padding:8px 0}
 </style><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><script src="../v2.1/koro-scene-art.js?v=1"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
-<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.1/versus-picker.css?v=variants0101"><script src="../v2.1/portrait-studio.js?v=bun1224"></script><script src="../v2.1/character-layer-model.js?v=1"></script><script src="../v2.1/battle-deps.js?v=rushclean1226"></script><script src="./author-music.js"></script><script src="../v2.1/festival-story-music.js?v=hundredmusic1227"></script><link rel="stylesheet" href="../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.1/game-viewport-lock.js?v=3"></script><script defer src="../v2.1/device-input.js?v=devmenu1231"></script><script src="../v2.1/field-camera.js?v=curriculum0101"></script><style>#field-view-toggle{pointer-events:auto;margin-left:auto;min-height:28px;padding:4px 7px;white-space:nowrap;font:700 11px system-ui;background:#102330ed;color:#fff3db;border-color:#789198}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}</style></head><body>
+<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.1/versus-picker.css?v=variants0101"><script src="../v2.1/portrait-studio.js?v=bun1224"></script><script src="../v2.1/character-layer-model.js?v=1"></script><script src="../v2.1/battle-deps.js?v=rushclean1226"></script><script src="./author-music.js"></script><script src="../v2.1/festival-story-music.js?v=hundredmusic1227"></script><link rel="stylesheet" href="../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.1/game-viewport-lock.js?v=3"></script><script defer src="../v2.1/device-input.js?v=devmenu1231"></script><script src="../v2.1/field-camera.js?v=v21check0101"></script><style>#field-view-toggle{pointer-events:auto;margin-left:auto;min-height:28px;padding:4px 7px;white-space:nowrap;font:700 11px system-ui;background:#102330ed;color:#fff3db;border-color:#789198}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}</style></head><body>
 <main id="setup"><a href="../v2.1/two-part-index.html">‹ 正式トップへ</a><h1>自由対戦・キャラクター選択</h1><button type="button" id="select-audio" aria-pressed="true">音 ON</button><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
@@ -45,7 +45,7 @@
  <div id="field-toast" aria-live="polite"></div>
 </section>
 </section>
-<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=curriculum0101"></script><script src="../v2.1/story-flags.js?v=curriculum0101"></script><script src="../v2.1/two-part-gate.js?v=rocket0101"></script><script src="../v2.1/two-part-boot.js?v=curriculum0101" data-save-model-only></script><script type="module">
+<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=v21check0101"></script><script src="../v2.1/story-flags.js?v=v21check0101"></script><script src="../v2.1/two-part-gate.js?v=rocket0101"></script><script src="../v2.1/two-part-boot.js?v=v21check0101" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.1/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.1/versus-field-audio.js?v=versusmusic1231";
 import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=alltracks0101";
@@ -56,10 +56,10 @@ import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=sync0101";
 import {createGuestGateway,connectVersusParticipant} from "../v2.1/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.1/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=curriculum0101";
+import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=v21check0101";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=curriculum0101";
-import {makeFieldView} from "../v2.1/versus-arena-view.js?v=curriculum0101";
+import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=v21check0101";
+import {makeFieldView} from "../v2.1/versus-arena-view.js?v=v21check0101";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v2.1/versus-picker.js?v=variants0101";
 import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.1/versus-story-power.js?v=growth0101";
@@ -183,7 +183,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=curriculum0101&t='+Date.now();
+ $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=v21check0101&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -374,7 +374,7 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=curriculum0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=v21check0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm','rozaThrust'];

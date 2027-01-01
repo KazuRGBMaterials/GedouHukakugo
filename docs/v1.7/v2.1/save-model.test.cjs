@@ -7,7 +7,7 @@ const boot=source('two-part-boot.js'),gateSource=source('two-part-gate.js'),dire
 let checks=0;
 const check=(condition,label)=>{checks++;assert.ok(condition,label);};
 function build(qa=false){
- const location={search:qa?'?qa=1':'',href:'https://example.test/v2.1/two-part-index.html',origin:'https://example.test'};
+ const location={search:qa?'?qa=1':'',pathname:'/v2.1/two-part-index.html',href:'https://example.test/v2.1/two-part-index.html',origin:'https://example.test'};
  const module={exports:{}};
  new Function('module','location','URLSearchParams',gateSource)(module,location,URLSearchParams);
  const gate=module.exports;

@@ -5093,7 +5093,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=curriculum0101')+'&fieldRev=curriculum0101&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=curriculum0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=v21check0101')+'&fieldRev=v21check0101&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=v21check0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6840,12 +6840,15 @@ const trialGroups=[
 ];
 const trialGroupFor=(part,c)=>trialGroups.find(g=>g.part===part&&g.chapters.includes(c));
 const trialFirst=(group)=>{const c=group.chapters[0];return [c,routeNext(group.part,c,0)];};
-function trialStart(part,c,i){
+let jessicaDemoTier=0;
+function trialStart(part,c,i,trainingDemo=0){
  if(!trialMode||!trialGroupFor(part,c)||!Number.isInteger(i)||i<0||i>=data[c].events.length||!finaleVisible(part,c,i)){trialMenu();return;}
+ jessicaDemoTier=part==='mage'&&c===2&&data[c].events[i].startsWith('@シェルター外縁｜')&&[1,2,3].includes(trainingDemo)?trainingDemo:0;
  finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=part==='rain';
  shortOPPlayed=false;accidentPlayed=false;rainCueSeen.clear();
  if(rainRoute)prepareRainTrack();
  state={c,i,point:0,lost:part==='mage'&&c===14?['レイン']:[],...(part==='mage'&&c===14?{burnedChoices:['ep01'],lostEpisodes:[1]}:{}),slot:'trial-'+Date.now().toString(36),choice:{},complete:false};
+ if(jessicaDemoTier>1){const api=window.GedouJessicaCurriculum,flags=window.GedouStoryFlags;for(let tier=1;tier<jessicaDemoTier;tier++){const key=api.keys[tier];state=flags.define(state,{key,label:'ジェシカ戦闘訓練：'+api.names[tier]+'修了',type:'switch',defaultValue:false});state=flags.apply(state,'custom.switch.'+key,true);}}
  if(authorMode==='author-verify'&&finaleParams.get('flags')==='1'){
   try{
    const P=window.GedouStoryFlagPreview;if(!P)throw Error('検証フラグ設定を読み込めません。');
@@ -6862,11 +6865,13 @@ function trialFinalBattle(){
  if(i>=0)trialStart('rain',11,i);else trialMenu();
 }
 function trialMenu(){
+ jessicaDemoTier=0;
  ensureWorldStyle();finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=false;
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=curriculum0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=3;tier++)$('trial-shortcuts').append(btn('ジェシカ・'+window.GedouJessicaCurriculum.names[tier],()=>trialStart('mage',2,trainingIndex,tier),true));}
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=v21check0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -8079,12 +8084,13 @@ function bountyBridge(bridge,event,ch,enabled){
 }
 function jessicaTrainingBridge(bridge,enabled){
  const api=window.GedouJessicaCurriculum;
- const available=()=>api.next(state.flags,mageStanceLearned(data,state));
- return {trainingStatus:()=>({tier:available(),stance:mageStanceLearned(data,state),completed:[1,2,3].filter(t=>api.completed(state.flags,t))}),completeJessicaTraining(tier,result){
-  if(window.shakudo!==bridge||!state||bridge.event[0]!=='シェルター外縁'||bridge.c!==2||!api||!api.allowed(state.flags,mageStanceLearned(data,state),tier))return null;
-  if(!enabled){if(!trialMode&&!draftMode&&!authorMode)return null;const next=api.withCompletion(state,window.GedouStoryFlags,tier,mageStanceLearned(data,state),result);if(!next)return null;state.flags=next.flags;return {ok:true,saved:false};}
+ const stance=()=>trialMode&&jessicaDemoTier===3||mageStanceLearned(data,state);
+ const available=()=>api.next(state.flags,stance());
+ return {trainingStatus:()=>({tier:available(),stance:stance(),completed:[1,2,3].filter(t=>api.completed(state.flags,t))}),completeJessicaTraining(tier,result){
+  if(window.shakudo!==bridge||!state||bridge.event[0]!=='シェルター外縁'||bridge.c!==2||!api||!api.allowed(state.flags,stance(),tier))return null;
+  if(!enabled){if(!trialMode&&!draftMode&&!authorMode)return null;const next=api.withCompletion(state,window.GedouStoryFlags,tier,stance(),result);if(!next)return null;state.flags=next.flags;return {ok:true,saved:false};}
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
-  const next=api.withCompletion({...state,flags:current.flags},window.GedouStoryFlags,tier,mageStanceLearned(data,state),result);if(!next||!gate.save(localStorage,next))return null;
+  const next=api.withCompletion({...state,flags:current.flags},window.GedouStoryFlags,tier,stance(),result);if(!next||!gate.save(localStorage,next))return null;
   state.flags=next.flags;return {ok:true,saved:true};
  }};
 }
