@@ -32,5 +32,8 @@ handle.addEventListener('click',e=>{e.preventDefault();if(performance.now()-last
 mq.addEventListener?.('change',()=>{drag=null;schedule()});window.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});
 if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(schedule);ro.observe(ui);ro.observe(main)}
 new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['data-story-mode']});
+// The story clears and rebuilds #ui for a new dialogue. Reattach the same
+// control (and its listeners), never duplicate it or alter the section.
+new MutationObserver(()=>{if(handle.parentElement!==ui)ui.append(handle);schedule()}).observe(ui,{childList:true});
 schedule();
 })();
