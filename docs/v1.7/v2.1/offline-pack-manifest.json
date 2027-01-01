@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-59a27ee3-roza-job0102",
+  "id": "v21-5866913f-burn-ear-red0102",
   "timelineRev": 96,
-  "source": "59a27ee3b12321d342579e2b2af5bb944436772c",
+  "source": "5866913f9c6246438742dd55c3b0ef0ddf3fb464",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4776,8 +4776,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-deps.js",
-      "size": 406314,
-      "sha": "9af2bfe8660fca817cd9683ac0de1d9a91f4a137"
+      "size": 407113,
+      "sha": "b17c25bd613ed086db3c91fc77e1c281b8376677"
     },
     {
       "path": "v1.7/v2.1/battle-face-belt.js",
@@ -4976,8 +4976,8 @@
     },
     {
       "path": "v1.7/v2.1/encounter-fit.html",
-      "sha": "8a92471b0e70e9b4acc6ff46df278fe0ac681f6c",
-      "size": 454062
+      "sha": "ee7e4d40cc8bc8f85dc79496541c93b258b5dc04",
+      "size": 454069
     },
     {
       "path": "v1.7/v2.1/evacuation-centaur.webp",
@@ -7241,13 +7241,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "f3080100588917d702b21be09d0ad4ad2f434e1a",
-      "size": 767361
+      "sha": "d8b3d4d3a1d1bdcf2c946f058ca0e9a3d8c913b6",
+      "size": 767362
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "6c064cee91bc4e66785f15878dea5701287bc1c4",
-      "size": 824641
+      "sha": "eadedd2f52b144e39f62e241af69fec5e83214fc",
+      "size": 826658
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -7256,13 +7256,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "3e3b5ec98eb7be1d988201483abd2e5f0b786550",
-      "size": 18217
+      "sha": "0205479cb04003b3bcb8876245b0784fce2f20b6",
+      "size": 18221
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "9d38f940207be3d955fc5da5599807ca29cea5e0",
-      "size": 31378
+      "sha": "16336b4ec5990e84838d819d9868a20cfcafb922",
+      "size": 31382
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
