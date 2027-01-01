@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-979470a0-roza-name0102",
-  "timelineRev": 97,
-  "source": "979470a0527dc056637868f68794086d78f1376e",
+  "id": "v21-375ae4f6-patze-gags0102",
+  "timelineRev": 98,
+  "source": "375ae4f616c05162998ff8d828bd5a47d8a08c41",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5401,8 +5401,8 @@
     },
     {
       "path": "v1.7/v2.1/nayuta-dialogue-scene.js",
-      "size": 5737,
-      "sha": "b7d1f3239f70fb9dfe7ccf955f874e4a092e3357"
+      "size": 8464,
+      "sha": "bc7f9d78788b13309b1bba0d03e1ba9f5ad299a9"
     },
     {
       "path": "v1.7/v2.1/nayuta-duel-theme.mp3",
@@ -7241,8 +7241,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "e600d27cd569664e66e0f10b184652ebbd52991f",
-      "size": 770338
+      "sha": "5b1aa76cbd88fbe27ab5505759622eed3e9ce087",
+      "size": 776446
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7256,12 +7256,12 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "1170cbb15b652ae04b4b0ad582a22ef5bb6e92f9",
-      "size": 18218
+      "sha": "443544778ef522ea19dde02eaf7fd30e11818f1e",
+      "size": 18219
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "f8b2344719f90fa98775ce96750d9ded81e3d391",
+      "sha": "64e6afd2af04221c25149db072462be2ca2f3779",
       "size": 31381
     },
     {
