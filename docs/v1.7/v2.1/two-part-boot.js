@@ -5229,7 +5229,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=mage-heart-wagahai0102')+'&fieldRev=mage-heart-wagahai0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=wanted-board-chibi0102')+'&fieldRev=wanted-board-chibi0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -8251,7 +8251,11 @@ function currentRevisitContext(){
  const row=data[state.c]?.events[state.i]||'',parts=row.slice(1).split('｜');
  const fromEvent=row.startsWith('@')?[parts[1]]:row.startsWith('!')?(parts[2]||'').split(','):[];
  const candidate=[live?.hero,...fromEvent,rainRoute?'レイン':'メイジ',...allowed].find(eligible)||'メイジ';
- const roster=[...new Set([candidate,...(live?.roster||fromEvent)])].filter(eligible);
+ const authoredRoster=live?.roster||fromEvent;
+ const geoStart=data[8].events.indexOf('メイジ｜私も行く。'),geoEnd=data[8].events.findIndex(e=>e.startsWith('時系列｜遺骨を持ち帰った後'));
+ const geoAway=state.c===8&&geoStart>=0&&state.i>=geoStart&&state.i<geoEnd;
+ const canRozaJoin=!live&&!fromEvent.length&&wagahaiPeriod(state)&&!geoAway&&(state.c===8||castFor(data[state.c],state.i,row.split('｜')[0],row.split('｜')[1]||'').includes('ロザ'));
+ const roster=[...new Set([candidate,...authoredRoster,...(canRozaJoin?['ロザ']:[])])].filter(eligible);
  const growth=n?.read(trialMode||draftMode||authorMode?null:localStorage,state.slot,state.growth)??state.growth??null;
  return {hero:candidate,roster:roster.length?roster:[candidate],c:state.c,i:state.i,slot:state.slot,liveHP:live?.hero===candidate&&Number.isFinite(live.hp)&&live.hp>0?live.hp:null,
   liveMaxHP:live?.hero===candidate&&Number.isFinite(live.maxHp)&&live.maxHp>0?live.maxHp:null,
@@ -8289,6 +8293,7 @@ function worldMap(isTrial=false){
   node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=places.some(p=>p.mission&&areaFor(p.name)===area.id)?'★ 本編の目的地':count?count+' マップ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
  }
  const first=worldAreas.find(a=>places.some(p=>p.mission&&areaFor(p.name)===a.id))||worldAreas.find(a=>places.some(p=>areaFor(p.name)===a.id));if(first)select(first);
+ $('world-nav').append(btn('賞金首掲示板',()=>openWantedBoard(),false));
  $('world-nav').append(btn(isTrial?'試遊一覧へ':missionDestination()&&travelReturn!=='title'?'本編の目的地へ戻る':'元の場面へ戻る',isTrial?trialMenu:leaveTravel,true));
  if(isTrial)$('world-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -8303,10 +8308,72 @@ function travelMenu(){
  for(const place of places){const item=btn(place.label,()=>visitField(place));item.className='chapter';$('travel-list').append(item);}
  $('travel-nav').append(btn('元の場面へ戻る',leaveTravel,true));
 }
+// Wanted notices are derived from saved progress, not the location being revisited.
+function wantedPhase(s,part='mage'){
+ if(!s)return null;
+ const rows=data[11].events,order=rows.findIndex(e=>e.startsWith('時系列｜後日　／　政府からの命令')),ended=rows.findIndex(e=>e.startsWith('時系列｜翌日　／　地上'));
+ if((s.c===11&&order>=0&&s.i>=order&&(ended<0||s.i<ended))||(!s.complete&&part==='mage'&&[12,13].includes(s.c)))return 'late';
+ if([5,6].includes(s.c))return 'early';
+ return null;
+}
+function wagahaiPeriod(s){
+ if(!s||s.complete||s.lost?.includes('ロザ'))return false;
+ const onset=data[8].events.indexOf('那由多｜……ロザだってカッコいいよ'),depart=data[11].events.findIndex(e=>e.startsWith('@滑走路・加速｜'));
+ return (s.c===8&&onset>=0&&s.i>=onset)||[9,10].includes(s.c)||s.c===11&&depart>=0&&s.i<depart;
+}
+function bountyBoardRows(s,all=false){
+ const api=window.GedouBounties,chapter=s?.c||1,phase=wantedPhase(s,rainRoute?'rain':'mage');
+ const rows=(api?.CONTRACTS||[]).filter(c=>all||chapter>=(c.availableFromChapter||c.chapter)||api.claimed(s?.flags,c.id)).map(c=>({
+  id:c.id,name:c.name,scene:c.scene,reward:c.reward,skill:c.skillName,status:api.claimed(s?.flags,c.id)?(c.nonlethal?'勝負済':'討伐済'):c.sparOnly?(wagahaiPeriod(s)||all?'手合わせ受付中':'手合わせ期間終了'):c.nonlethal?'手合わせ':'DEAD or ALIVE',nonlethal:c.nonlethal
+ }));
+ if(phase==='early')rows.push({id:'early-nayuta',name:'那由多',status:'DEAD or ALIVE',wanted:true,issuer:'指名手配'});
+ if(phase==='late')for(const name of ['メイジ','ロザ','那由多'])rows.push({id:'late-'+name,name,status:'DEAD or ALIVE',wanted:true,issuer:'政府・対立勢力の指名手配'});
+ return {rows,phase};
+}
+let wantedBoardPopup=null;
+function openWantedBoard({onClose,roster}={}){
+ if(wantedBoardPopup)return false;
+ const view=bountyBoardRows(state,!!trialMode),d=document,overlay=d.createElement('div'),sheet=d.createElement('section');
+ const savedFocus=d.activeElement;wantedBoardPopup=overlay;
+ overlay.setAttribute('role','presentation');overlay.style.cssText='position:fixed;inset:0;z-index:40000;background:#090909dc;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));';
+ sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','賞金首掲示板');sheet.setAttribute('aria-modal','true');
+ sheet.style.cssText='width:min(780px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(130deg,#4c2f1d,#2b2119);color:#f2dfb7;border:5px double #c09258;padding:14px;border-radius:9px;box-shadow:0 12px 40px #000;overscroll-behavior:contain;';
+ const head=d.createElement('header');head.style.cssText='position:sticky;top:0;z-index:2;background:#38281e;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0 10px;';
+ const title=d.createElement('h2');title.textContent='賞金首掲示板';title.style.margin='0';const close=d.createElement('button');close.type='button';close.textContent='閉じる';close.style.cssText='padding:8px 18px;color:#f9e6be;background:#6a4327;border:1px solid #e5c68e;border-radius:6px;';head.append(title,close);sheet.append(head);
+ const desc=d.createElement('p');desc.textContent='手配書・挑戦状　｜　討伐状況は現在の記録に連動';desc.style.cssText='margin:4px 0 12px;font-size:12px';sheet.append(desc);
+ const cards=d.createElement('div');cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:10px;';sheet.append(cards);
+ const textLine=(tag,value,style='')=>{const x=d.createElement(tag);x.textContent=value;x.style.cssText=style;return x;};
+ for(const row of view.rows){
+  const card=d.createElement('article');card.style.cssText='position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:9px;background:linear-gradient(145deg,#e4c899,#baa176);color:#2c1e16;border:2px solid #59402b;box-shadow:2px 4px 4px #1118;transform:rotate('+(row.wanted?-.5:.3)+'deg);';
+  card.append(textLine('small',row.nonlethal?'CHALLENGE':'WANTED','font:bold 14px Georgia,serif;letter-spacing:1px'));
+  const picture=d.createElement('div');picture.style.cssText='position:relative;width:100%;aspect-ratio:1;max-width:160px;overflow:hidden;border:2px solid #60462f;background:#ad956e;';
+  const spec=row.wanted&&row.name==='ロザ'?window.GedouPortraitStudio?.spec('roza-anger-2','ロザ'):row.wanted?gameDirector.dialogue.character(row.name,'neutral','face',faceTimeline(state?.c||8,state?.i||0,'')):window.GedouDetailedCombatArt?.portrait(row.name,'face',{nonBattle:true});
+  if(spec){const img=makeFaceImage(spec,row.name);img.style.filter='sepia(.85) contrast(1.25) saturate(.55)';picture.append(img);}
+  if(row.id==='late-メイジ'){
+   const svg=d.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+   for(const path of ['M60 57q-8 9-20 12','M61 58q-2 13-14 19','M62 58q6 11 1 18','M63 58q12 7 15 15','M64 57q12 3 20 7']){const p=d.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path);p.setAttribute('fill','none');p.setAttribute('stroke','#2a1811');p.setAttribute('stroke-width','1.9');p.setAttribute('stroke-linecap','round');svg.append(p);}picture.append(svg);
+  }
+  card.append(picture,textLine('strong',row.name,'font-size:16px;line-height:1.3;margin-top:5px;'),textLine('b',row.status,'font:900 14px system-ui;color:'+(row.status==='討伐済'||row.status==='勝負済'?'#155838':'#8a1814')+';padding:4px 2px;'));
+  if(row.wanted)card.append(textLine('small',row.issuer,'font-size:11px;'));
+  else {card.append(textLine('small',row.scene,'font-size:11px;'),textLine('small',row.nonlethal?'非殺傷の手合わせ':'賞金 $'+Number(row.reward).toLocaleString('en-US'),'font-size:11px;'));if(row.skill)card.append(textLine('small','習得：'+row.skill,'font-size:11px;'));}
+  cards.append(card);
+ }
+ if(!view.rows.length)cards.append(textLine('p','現在掲示中の手配書はありません。'));
+ if(view.phase==='late'){
+  const participants=roster||['メイジ','ロザ','那由多'],react=d.createElement('div');react.style.cssText='margin-top:14px;padding:12px;color:#fff1d5;background:#241b14;border:1px solid #c2a16d;border-radius:6px;';
+  for(const [who,quote] of [['ロザ','なんでこんな悪役面なんだよ！'],['メイジ','こんなに鼻毛の生えている人間は存在しない。']])if(participants.includes(who)&&!state?.lost?.includes(who))react.append(textLine('p',who+'「'+quote+'」','margin:4px 0;font-size:15px;'));
+  if(react.childElementCount)sheet.append(react);
+ }
+ const finish=()=>{if(wantedBoardPopup!==overlay)return;wantedBoardPopup=null;overlay.remove();d.removeEventListener('keydown',key,true);onClose?.();savedFocus?.focus?.();};
+ const key=e=>{if(e.key==='Escape'||e.key==='z'||e.key==='Z'){e.preventDefault();e.stopImmediatePropagation();finish();}else if(e.key!=='Tab'){e.stopPropagation();}};
+ close.onclick=finish;overlay.addEventListener('click',e=>{if(e.target===overlay)finish();});d.addEventListener('keydown',key,true);overlay.append(sheet);d.body.append(overlay);close.focus();return true;
+}
+
 function bountyBridge(bridge,event,ch,enabled){
- const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
+ const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,wagahaiAllowed:wagahaiPeriod(state),openBountyBoard:(args)=>openWantedBoard(args),bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
   if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state)return null;
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
+  if(id==='bounty-wagahai'&&!wagahaiPeriod(state))return null;
   const result=api.claim({...state,flags:current.flags,inventory:current.inventory},id,event[0],ch,window.GedouStoryFlags,window.GedouInventory,hero);if(!result)return null;
   const next={...state,flags:result.flags,inventory:result.inventory};if(!gate.save(localStorage,next))return null;
   state.flags=result.flags;state.inventory=result.inventory;bridge.inventory=result.inventory;bridge.bountySkills=api.skills(result.flags);return {ok:true,earned:result.earned,skillName:result.contract.skillName||null};
