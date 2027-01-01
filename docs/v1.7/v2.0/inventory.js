@@ -1,7 +1,7 @@
 /* Campaign consumables. No combat or story state is mutated by these helpers. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouInventory=api;})(globalThis,()=>{
 'use strict';
-const CAPACITY=3,INITIAL_CREDITS=30,CURRENCY='所持金',MAX_CREDITS=999999999,INCOME_PER_EXP=1000;
+const CAPACITY=3,INITIAL_CREDITS=30,CURRENCY='所持金',MAX_CREDITS=999999999,INCOME_PER_EXP=100;
 const CATALOG=Object.freeze({medicalKit:Object.freeze({id:'medicalKit',name:'回復キット',price:10,bonus:2,battleDuration:20,fieldDuration:20}),stunGrenade:Object.freeze({id:'stunGrenade',name:'スタングレネード',price:20}),grenade:Object.freeze({id:'grenade',name:'グレネード',price:25,delay:2,center:30,middle:20,outer:10}),splashBomb:Object.freeze({id:'splashBomb',name:'スプラッシュボム',price:25,damage:5,normalPush:3,heavyPush:1})});
 // Optional gear is independent from the three consumable slots.
 const GEAR_SLOTS=2,GEAR_HEROES=Object.freeze(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','タチバナ','テイマー','ヒルダ']);
