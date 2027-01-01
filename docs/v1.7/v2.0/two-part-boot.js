@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=nayutarelief0101')+'&fieldRev=nayutarelief0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=nayutarelief0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=farewellwave0101')+'&fieldRev=farewellwave0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=farewellwave0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6149,6 +6149,25 @@ const nayutaFarewellFlightImage=new Image();
 nayutaFarewellFlightImage.decoding='async';
 nayutaFarewellFlightImage.src=new URL('./story-assets/nayuta-farewell-wave-0101.webp',location.href).href;
 const NAYUTA_FAREWELL_FLIGHT_MS=2100;
+// On Nayuta's departure only, the grounded pair returns her wave. Pixel anchors
+// are measured independently per atlas cell so neither sprite slides between frames.
+const farewellPairImage=new Image();
+farewellPairImage.decoding='async';
+farewellPairImage.src=new URL('./story-assets/epilogue-farewell-pair-wave-0101.png',location.href).href;
+const FAREWELL_PAIR_WAVE_FRAMES={
+ 'ロザ':[{x:153,y:0,h:640,foot:629,body:616},{x:708,y:0,h:640,foot:629,body:616}],
+ 'レイン':[{x:157,y:655,h:645,foot:636,body:626},{x:715,y:655,h:645,foot:636,body:626}]
+};
+function paintFarewellPair(ctx,n,cx,feet,width,height,age,reduced){
+ const poses=FAREWELL_PAIR_WAVE_FRAMES[n],im=farewellPairImage;
+ if(!poses)return false;
+ trackStoryImage(im);if(!im.complete||im.naturalWidth!==1200||im.naturalHeight!==1310)return false;
+ const frame=reduced||age>=NAYUTA_FAREWELL_FLIGHT_MS?0:Math.floor(Math.max(0,age)/210+(n==='レイン'?.5:0))%2;
+ const p=poses[frame],k=Math.min(height*.99/p.body,width/330);
+ ctx.save();ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(im,p.x,p.y,330,p.h,cx-165*k,feet-p.foot*k,330*k,p.h*k);
+ ctx.restore();return true;
+}
 function nayutaFarewellFlightPose(age,reduced){
  const t=Math.max(0,Math.min(NAYUTA_FAREWELL_FLIGHT_MS,age));
  const p=Math.max(0,(t-360)/(NAYUTA_FAREWELL_FLIGHT_MS-360)),q=p*p*(3-2*p);
@@ -6553,6 +6572,11 @@ function cast(t){
     ctx.fillText(mode==='dialogue'?storyMemoryText(n):n,cx,y+h-5,w-4);ctx.restore();return;
    }
   }
+  if(farewellDeparture&&['ロザ','レイン'].includes(n)&&paintFarewellPair(ctx,n,x+w/2,y+h-17,w*dialogueWidth(n),(h-17)*dialogueHeight(n),departAge,puppetMotion.matches)){
+   ctx.save();ctx.shadowColor='#080b13';ctx.shadowBlur=4;ctx.shadowOffsetY=1;
+   ctx.fillStyle=active?'#ffe9c0':'#d8e0e8';ctx.font=(active?'bold ':'')+(rows===1?11:9)+'px sans-serif';ctx.textAlign='center';
+   ctx.fillText(storyMemoryText(n),x+w/2,y+h-5,w-4);ctx.restore();return;
+  }
   if(farewellDeparture&&n==='那由多'){paintNayutaFarewellFlight(ctx,x+w/2,y+h-17,w*dialogueWidth(n),(h-17)*dialogueHeight(n),departAge,puppetMotion.matches);return;}
   if(departure&&n==='那由多'&&departP>=1)return;
   const warningP=n==='追手'&&warningExit?warningExitProgress(t-puppetStart,puppetMotion.matches):0;
@@ -6728,7 +6752,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=nayutarelief0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=farewellwave0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
