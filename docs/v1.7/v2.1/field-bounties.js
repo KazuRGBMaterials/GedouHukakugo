@@ -40,7 +40,7 @@ function place(scene,ch,legacy=[],adventure=[],others=[],reserved=[]){
  const pool=queue.filter(p=>clear(w,p,c.halfSize+12)&&(!c.nonlethal||p.y>=82)&&objectives.every(q=>dist(p,q)>156)&&(!valid(zone)||dist(p,zone)>190)&&others.every(q=>!valid(q)||dist(p,q)>85)&&traps.every(t=>trapDistance(p,t)>65)&&[[32,0],[-32,0],[0,32],[0,-32]].filter(([x,y])=>clear(w,{x:p.x+x,y:p.y+y})).length>=3);
  pool.sort((a,b)=>Number(onPath(a))-Number(onPath(b))||Math.min(...objectives.map(q=>dist(b,q)))-Math.min(...objectives.map(q=>dist(a,q)))||a.y-b.y||a.x-b.x);
  const p=pool[0];if(!p)return null;
- return {...c,x:p.x,y:p.y,visualName:c.label,bountyName:c.name,bounty:true,renderSize:c.halfSize>15?1.3:1.08,ink:'#ffd66f',bountyAggro:90,bountyLeash:150};
+ return {...c,x:p.x,y:p.y,visualName:c.name,bountyName:c.name,bounty:true,renderSize:c.halfSize>15?1.3:1.08,ink:'#ffd66f',bountyAggro:90,bountyLeash:150};
 }
 function rewardLine(c){return (c.sparOnly?'手合わせ':("賞金 $"+c.reward))+(c.skillName?'　習得：'+c.skillName:'');}
 return Object.freeze({CONTRACTS,byId,claimed,skills,claim,place,rewardLine});

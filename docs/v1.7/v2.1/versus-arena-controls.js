@@ -1,8 +1,9 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=fieldaudit0101';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=bountyfield0101';
 import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
+import {BOUNTY} from './versus-bounty-skills.js?v=bountyfield0101';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
@@ -41,10 +42,10 @@ export function makeFieldControls({root,send,player}){
  let lastFoxDir=-1;
  const api={
   __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
-  __gedouMageFanName:()=>chosen()==='メイジ'?'灼紅砲':null,
+  __gedouMageFanName:()=>BOUNTY[chosen()]?.names[0]||(chosen()==='メイジ'?'灼紅砲':null),
   __gedouFieldMeleeOnly:()=>chosen()==='メイジ'&&player()?.variant==='early',
   __gedouFieldSkillAvailable:index=>allowed(['fan','punch','beam','rush'][index]),
-  __gedouFieldSkillName:index=>variants.fieldName(chosen(),player()?.variant,['fan','punch','beam','rush'][index]),
+  __gedouFieldSkillName:index=>BOUNTY[chosen()]?.names[index]||variants.fieldName(chosen(),player()?.variant,['fan','punch','beam','rush'][index]),
   __gedouRozaAirName:()=>chosen()==='ロザ'&&airborne()?'落月斬':null,
   __gedouRainShotActive:()=>chosen()==='レイン',
   __gedouRainFieldShot:()=>enqueue('shot'),
@@ -73,6 +74,7 @@ export function makeFieldControls({root,send,player}){
  const ui={hud:id('field-skill-hud'),menu:id('field-menu'),menuClose:id('field-menu-close'),toast:id('field-toast')};
  const actions=new ActionButtons(state,document,win,ui,skills,avatar,()=>true);
  // A confirms the arena's menu; there are no story interactions here.
+ const notify=actions.notify.bind(actions);actions.notify=message=>{const n=BOUNTY[chosen()]?.names;if(n)message=message.replace(/炎弾/g,n[0]).replace(/斬撃/g,n[1]).replace(/レーザー/g,n[2]).replace(/超高速突撃/g,n[3]);notify(message);};
  actions.confirm=()=>{if(actions.menuOpen)actions.toggleMenu(false);};
  const blur=()=>{if(joy.activePointer!=null)joy.onEnd({pointerId:joy.activePointer,type:'pointercancel'});};
  window.addEventListener('blur',blur);

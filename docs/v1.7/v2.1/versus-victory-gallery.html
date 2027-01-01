@@ -38,23 +38,23 @@ main{max-width:1160px;margin:auto;padding:12px 14px max(20px,env(safe-area-inset
 </head>
 <body>
 <header>
-<nav><a href="./versus-fit.html?rev=tachibanafix0101">‹ 対戦に戻る</a><a href="./two-part-index.html">タイトルへ</a></nav>
+<nav><a href="./versus-fit.html?rev=bounty0101">‹ 対戦に戻る</a><a href="./two-part-index.html">タイトルへ</a></nav>
 <div class="brand">GEDOU HUKAKUGO / SHAKUDO</div>
 <h1>★ 勝利演出一覧</h1>
-<p>65キャラの勝利絵とコメント。カードを押すと対戦終了時と同じ大きなWINNER画面を確認できます。</p>
+<p>収録キャラの勝利絵とコメント。カードを押すと対戦終了時と同じ大きなWINNER画面を確認できます。</p>
 </header>
 <div id="filter-bar"><div class="filters">
 <input type="search" id="search" aria-label="キャラクター名で検索" placeholder="キャラ名で検索">
 <select id="type" aria-label="素材の種類"><option value="all">全キャラ</option><option value="new">新規勝利絵</option><option value="old">既存素材</option></select>
-<span id="count" aria-live="polite">65 / 65</span>
+<span id="count" aria-live="polite">読み込み中</span>
 </div></div>
 <main><div id="grid" aria-label="勝利絵一覧"></div><p id="empty" hidden>該当するキャラクターがいません。</p></main>
 <section id="versus-winner" aria-label="勝利演出プレビュー" aria-live="polite" hidden></section>
 <script type="module">
-import {victoryArt} from './versus-victory-art.js?v=tachibanafix0101';
-import {victoryComments,victoryComment} from './versus-victory-comments.js?v=winquotes0101';
-import {makeVersusWinner} from './versus-winner.js?v=tachibanafix0101';
-import {spriteCrop} from './versus-picker.js?v=variants0101';
+import {victoryArt} from './versus-victory-art.js?v=bounty0101';
+import {victoryComments,victoryComment} from './versus-victory-comments.js?v=bounty0101';
+import {makeVersusWinner} from './versus-winner.js?v=bounty0101';
+import {spriteCrop} from './versus-picker.js?v=bounty0101';
 const $=id=>document.getElementById(id),grid=$('grid'),bar=$('filter-bar');
 const preview=makeVersusWinner($('versus-winner'),bar);
 const cache=new Map(),cards=[];

@@ -1,5 +1,11 @@
 /* Versus-only adopted art; existing source sprites are never overwritten. */
 export const victoryArt=Object.freeze({
+ "ワガハイ": {src:"./story-assets/wagahai-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
+ "パウロ": {src:"./story-assets/paulo-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
+ "鉄牙のガルド": {src:"./story-assets/gald-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
+ "灰掌のヴァルク": {src:"./story-assets/valk-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
+ "蒼眼のリゼル": {src:"./story-assets/risel-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
+ "錆王のバルグ": {src:"./story-assets/balg-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
  "巨大魔法機械": {
   "src": "../v1.6.54/sprite-art/recast-giant-arcane-machine.webp",
   "x": 0,

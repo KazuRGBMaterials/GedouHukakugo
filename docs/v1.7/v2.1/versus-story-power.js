@@ -6,6 +6,12 @@ const RPG=globalThis.GedouRpgGrowth;
 // choose the strongest actual incarnation (not a made-up average).
 const entry=(hp,attackMultiplier,source,extra={})=>Object.freeze({hp,attackMultiplier,source,...extra});
 export const STORY_POWER=Object.freeze({
+ 'ワガハイ':entry(76,1,'帰路：手合わせ'),
+ 'パウロ':entry(90,1,'岩場・出力試験：賞金首'),
+ '鉄牙のガルド':entry(34,1,'遺跡・外周：賞金首'),
+ '灰掌のヴァルク':entry(76,1,'アジト潜入：賞金首'),
+ '蒼眼のリゼル':entry(64,1,'シェルター深部：賞金首'),
+ '錆王のバルグ':entry(104,1,'遺跡・父の足跡：賞金首'),
  'クリーチャー':entry(54,1,'蒼髪の探究者'),
  '侵入体':entry(44,1,'寒色の姉妹たち'),
  '追手':entry(40,1,'臆病な番犬'),

@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=fieldaudit0101';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=bountyfield0101';
 import {drawRozaDive} from './roza-field-dive-current.js?v=1';
 import {drawBarrier} from './field-barrier.js?v=1';
 import {sharedSkills} from './versus-story-skills.js?v=fieldaudit0101';
@@ -10,6 +10,8 @@ import {createFieldStoryBodies} from './field-story-bodies.js?v=1';
 import {fieldStature} from '../v1.6.54/field-stature.js?v=1';
 import {paintCinematicField} from '../v1.6.39/field-cinematic.js?v=1';
 import {drawCampaignGround} from '../v1.6.9/field-maps.js?v=1';
+import {BOUNTY,drawBounty} from './versus-bounty-skills.js?v=bountyfield0101';
+const disrobe=new Image();disrobe.src=new URL('./story-assets/wagahai-disrobe-0101.webp',import.meta.url).href;
 const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true}),storyBodies=createFieldStoryBodies(window);
 export function makeFieldView(canvas,self,activeSide,scene=null){
  const width=scene?.width||WIDTH,height=scene?.height||HEIGHT;canvas.width=width;canvas.height=height;
@@ -47,7 +49,7 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
   ctx.strokeStyle='#627775';ctx.strokeRect(1,1,WIDTH-2,HEIGHT-2);
   for(const [x,y,w,h] of (field.walls||WALLS)){ctx.fillStyle='#334950';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#748787';ctx.strokeRect(x+.5,y+.5,w-1,h-1);}}
   eventFx.sync(field,ts,!!state.paused||!!state.hostAway||document.hidden);
-  optionalVisual(()=>eventFx.draw(ctx,'background'));
+  optionalVisual(()=>eventFx.draw(ctx,'background'));optionalVisual(()=>drawBounty(ctx,field,'background'));
   for(const fx of field.effects||[]){
    const angle=fx.d*Math.PI/4;
    ctx.save();ctx.strokeStyle=fx.kind==='fan'?'#ff864e':fx.kind==='ring'?'#87e9ff':'#fff0bd';ctx.lineWidth=fx.kind==='beam'?8:3;
@@ -72,7 +74,9 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
    ctx.restore();
    optionalVisual(()=>drawFieldDash(ctx,p,x,y,ts));
    const w=scene?44:32,h=scene?62:45,left=x-w/2,top=y-h-jump;
-   if(!(shared&&optionalVisual(()=>shared.drawActor(ctx,side,x,y,h,-jump))||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+   const intro=p.character==='ワガハイ'&&p.bountyIntroUntil>field.tick&&disrobe.complete&&disrobe.naturalWidth?optionalVisual(()=>{const columns=8,rows=1,n=columns*rows,frame=Math.min(n-1,Math.floor(field.tick*n/p.bountyIntroUntil)),sw=disrobe.naturalWidth/columns,sh=disrobe.naturalHeight/rows,extra=1.6;ctx.save();try{ctx.translate(x,y-jump);if(['W','NW','SW'].includes(p.face))ctx.scale(-1,1);ctx.drawImage(disrobe,(frame%columns)*sw,Math.floor(frame/columns)*sh,sw,sh,-h*extra/2,-h*extra*184/192,h*extra,h*extra);}finally{ctx.restore();}return true;}):false;
+   const bountyBody=!intro&&!!BOUNTY[p.character]&&optionalVisual(()=>{const size=h/50,poseLife=Math.max(0,((p.bountyPoseUntil||0)-field.tick)*.1);return window.GedouDetailedCombatArt?.drawNpcField(ctx,{visualName:p.character,label:p.character,x,y:y-jump-9*size,facing:p.face,moving,pose:poseLife?{life:poseLife}:null,combat:{flash:Math.max(0,(p.bountyHitUntil||0)-field.tick)}},size,ts/1000);});
+   if(!(intro||bountyBody||shared&&optionalVisual(()=>shared.drawActor(ctx,side,x,y,h,-jump))||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
         (p.character==='コロ'&&window.GedouKoroArt?.draw(ctx,x,y-jump,h*.62,{direction:p.face}))||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
@@ -87,7 +91,7 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
    ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillStyle=own?'#ffe499':'#fff';
    ctx.fillText(p.character+(p.barrier?.bp?' BP'+Math.ceil(p.barrier.bp):'')+(row.uid?'':' CPU'),x,labelY-4);
   }
-  optionalVisual(()=>eventFx.draw(ctx,'foreground'));
+  optionalVisual(()=>drawBounty(ctx,field,'foreground'));optionalVisual(()=>eventFx.draw(ctx,'foreground'));
   canvas.dataset.renderedRevision=String(state.revision??'');canvas.dataset.renderedTick=String(field.tick??'');
  }
  return {display(next){if(state?.round!==next.round){for(const k of Object.keys(last))delete last[k];mirrorTimeline.reset();eventFx.reset();}state=next;canvas.dataset.syncRevision=String(next.revision??'');canvas.dataset.syncTick=String(next.field?.tick??'');if(!id)id=requestAnimationFrame(frame);},

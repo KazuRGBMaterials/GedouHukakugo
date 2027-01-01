@@ -1,5 +1,11 @@
 /* Original versus-only result lines. Quiet and nonverbal actors stay quiet or nonverbal. */
 export const victoryComments=Object.freeze({
+ "ワガハイ": "吾輩の剣、なかなかのものだろう？",
+ "パウロ": "いい勝負だった。次も全力で来い。",
+ "鉄牙のガルド": "拳で語るとは、こういうことだ！",
+ "灰掌のヴァルク": "力任せでは、届かぬぞ。",
+ "蒼眼のリゼル": "逃がすつもりはなかった。",
+ "錆王のバルグ": "……まだ、朽ちるわけにはいかん。",
  "テストダミー": "訓練終了。勝利判定。",
  "メイジ": "……これで終わりだ。",
  "レイン": "勝負ありね。……怪我はない？",

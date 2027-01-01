@@ -33,10 +33,13 @@ export const versusTracks=Object.freeze([
  {id:'shrine',label:'Veiled Shrine（既存曲）',file:'../assets/audio/veiled-shrine-loop.wav'},
  ...scoreNames.filter(name=>scoreFor(name)).map(name=>({id:'field-'+scoreFor(name).id,label:name==='一本道・百の影'?name+'（旧フィールド曲）':name,fieldName:name})),
  // This sound-test alias uses the same master recording as the battle theme.
- {id:'hundred-shadows-field',label:'影の戦列（一本道・百の影）',file:'./hundred-shadows.mp3?v=1227'}
+ {id:'hundred-shadows-field',label:'影の戦列（一本道・百の影）',file:'./hundred-shadows.mp3?v=1227'},
+ // Append only: existing network music packet indexes stay unchanged.
+ {id:'wagahai-character',label:'ワガハイ：風来の口笛',file:'./wagahai-character-theme.mp3?v=wagahai0101'},
+ {id:'wagahai-battle',label:'ワガハイ：風来剣戟（戦闘）',file:'./wagahai-battle-theme.mp3?v=wagahai0101'}
 ].map(Object.freeze));
 const byId=new Map(versusTracks.map(t=>[t.id,t]));
-export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale']);
+export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle']);
 // All listed musical tracks, not sound effects. Keep the alias manually selectable,
 // but do not double-weight the same audio in the all-song random pool.
 export const allRandomTrackIds=Object.freeze(versusTracks.filter(t=>t.id!=='hundred-shadows-field').map(t=>t.id));
@@ -44,7 +47,7 @@ export const allRandomTrackIds=Object.freeze(versusTracks.filter(t=>t.id!=='hund
 export const musicTrackPages=Object.freeze(['','player','ally','ally2','ally3','enemy','enemy2','enemy3','enemy4']);
 export function musicTrackPacket(id){const i=versusTracks.findIndex(t=>t.id===id);return i<0?null:{y:i%31,target:musicTrackPages[Math.floor(i/31)]};}
 export function trackFromPacket(y,target=''){const page=musicTrackPages.indexOf(target);return Number.isInteger(y)&&y>=0&&y<=30&&page>=0?versusTracks[page*31+y]?.id??null:null;}
-const themes=Object.freeze({'メイジ':'mage','レイン':'rain','タチバナ':'tachibana','ロザ':'roza','那由多':'nayuta','ヘルオル':'hellor','ＣＡＧＥ':'cage','CAGE':'cage','ナナシ':'nanashi','ピエロ':'pierrot','アルゲノン':'algenon','六幹部':'six','幹部1':'six','幹部2':'six','幹部3':'six','幹部4':'six','幹部5':'six'});
+const themes=Object.freeze({'ワガハイ':'wagahai-battle','メイジ':'mage','レイン':'rain','タチバナ':'tachibana','ロザ':'roza','那由多':'nayuta','ヘルオル':'hellor','ＣＡＧＥ':'cage','CAGE':'cage','ナナシ':'nanashi','ピエロ':'pierrot','アルゲノン':'algenon','六幹部':'six','幹部1':'six','幹部2':'six','幹部3':'six','幹部4':'six','幹部5':'six'});
 export const validMusicMode=m=>versusMusicModes.some(([id])=>id===m)?m:'random';
 export const validMusicTrack=id=>byId.has(id)?id:'normal';
 export function charTheme(name){return themes[name]||'normal';}

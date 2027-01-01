@@ -2,6 +2,7 @@ import './field-profile.js?v=2';
 import './mage-progression.js?v=shakukousen0101';
 import {sharedSkills} from './versus-story-skills.js?v=fieldaudit0101';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
+import {BOUNTY,bountySlot,bountyIntro,bountyCast,bountyStep} from './versus-bounty-skills.js?v=bountyfield0101';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
 const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land'};
@@ -25,7 +26,7 @@ export function makeField(roster,rule,arena=null){
   const group=id.startsWith('enemy')?1:0,n=teams[group]++;
   p[id]={x:spawn[id]?.x??(group?588:92),y:spawn[id]?.y??(78+80*n),face:group?'W':'E',hp:s.hp,maxHp:s.hp,character:s.character,variant:variants.validVariant(s.character,s.variant),powerMode:s.powerMode==='story'?'story':null,attackMultiplier:Math.max(.1,Math.min(100,Number(s.power?.attackMultiplier)||1)),barrier:createBarrier(),air:0,wait:0,flash:0};
  }
- const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];f.audioSerial=0;f.audioEvents=[];localSkills.set(f,sharedSkills(f));return f;
+ const f={p,rule,tick:0,phase:'running',winner:'',shots:[],effects:[],...(arena?{walls:arena.walls,label:arena.label,no:arena.no,width:arena.width,height:arena.height}:{})};f.walls??=WALLS.map(x=>[...x]);f.storySerial=0;f.storyEvents=[];f.audioSerial=0;f.audioEvents=[];localSkills.set(f,sharedSkills(f));bountyIntro(f);return f;
 }
 const GROUND_GAP=rad*2;
 const grounded=p=>p.hp>0&&!p.air&&!p.rush;
@@ -83,6 +84,7 @@ function routeAround(f,p,goal){
 function enemies(field,side){return Object.entries(field.p).filter(([id,p])=>p.hp>0&&eligible(field.rule,side,id));}
 function aim(p,e,d){const [x,y]=vec(d),len=gap(p,e);return len?((e.x-p.x)*x+(e.y-p.y)*y)/len:1;}
 function damage(e,n){e.hp=Math.max(0,e.hp-absorbBarrier(e.barrier,n));}
+function bountyEnv(f){return {foes:s=>enemies(f,s),solid,hit:(p,n)=>damage(p,Math.max(1,Math.round(n))),move:(s,x,y)=>move(f,s,x,y,{rush:false})};}
 function effect(f,p,kind,d,range){f.effects.push({x:p.x,y:p.y,kind,d,range,life:3});}
 function cast(f,side,{kind,d}){
  const p=f.p[side],name=p.character;
@@ -97,7 +99,8 @@ function cast(f,side,{kind,d}){
   const shot=[...f.shots].reverse().find(q=>q.side===side&&q.kind==='fox');
   if(!shot)return false;shot.d=d;return true;
  }
- if(p.wait||p.rush)return false;
+ if(p.wait||p.rush||p.bountySnareUntil>f.tick||p.bountyIntroUntil>f.tick)return false;
+ if(BOUNTY[name]&&bountySlot(kind)!=null)return bountyCast(f,side,bountySlot(kind),d,bountyEnv(f));
  if((['punch','low','kick','fan'].includes(kind)&&name!=='メイジ')||
     (kind==='shot'&&name!=='レイン')||(kind==='dive'&&name!=='ロザ')||
     (['ring','fox'].includes(kind)&&name!=='那由多')||
@@ -139,8 +142,9 @@ export function advanceField(f,roster,input){
    if(p.character==='テストダミー')continue;
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
    if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character;
-    const kind=name==='ロザ'?(gap(p,near)<=62?'slash':'dive'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
-    const reach=kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?240:55;
+    const bounty=BOUNTY[name],bSlot=bounty?(name==='蒼眼のリゼル'?0:name==='錆王のバルグ'&&gap(p,near)>65?0:name==='灰掌のヴァルク'&&f.tick%30<5?1:gap(p,near)>78?2:1):null;
+    const kind=bounty?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)<=62?'slash':'dive'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
+    const reach=bounty?Math.max(45,bounty.reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?240:55;
     const detour=solid(f,p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(f,p,near);
@@ -148,6 +152,7 @@ export function advanceField(f,roster,input){
     v={dx:inRange?0:path?path.x-p.x:detour?0:dx,dy:inRange?0:path?path.y-p.y:detour?route-p.y:dy,actions:name==='レイン'&&!p.barrier.cooldown&&!p.barrier.bp&&(gap(p,near)<145||p.hp<70)?[{kind:'barrier',d}]:inRange&&!p.wait?(kind==='dive'&&!p.air?[{kind:'jump',d},{kind,d}]:[{kind,d}]):[]};
    }
   }
+  if(p.bountyIntroUntil>f.tick||p.bountySnareUntil>f.tick){if(v.actions)v.actions.splice(0);v={dx:0,dy:0,actions:[]};changed=true;}
   const diving=p.dive!=null,landing=p.air===1&&!diving,rushEnding=p.rush===1;
   if(landing){audioEvent(f,side,'land');storyEvent(f,side,'groundLand',Math.max(0,FACES.indexOf(p.face)));}
   const wasDashing=!!p.dashing;p.dashing=false;
@@ -200,7 +205,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId,impactX:stop.impactX,impactY:stop.impactY});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p)){const activated=(f.storyEvents||[]).find(e=>e.tick===f.tick&&e.side===side&&e.kind==='barrier'),baseline=Math.max(bpBefore[side],activated?.bp||0),damage=Math.max(0,hpBefore[side]-p.hp),blocked=Math.max(0,baseline-(p.barrier?.bp||0));if(damage||blocked){audioEvent(f,side,'hit');storyEvent(f,side,damage?'hit':'guard',Math.max(0,FACES.indexOf(p.face)),0,1,{damage,blocked});changed=true;}}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId,impactX:stop.impactX,impactY:stop.impactY});changed=true;}if(localSkills.get(f)?.busy())changed=true;if(bountyStep(f,bountyEnv(f),hpBefore))changed=true;for(const [side,p] of Object.entries(f.p)){const activated=(f.storyEvents||[]).find(e=>e.tick===f.tick&&e.side===side&&e.kind==='barrier'),baseline=Math.max(bpBefore[side],activated?.bp||0),damage=Math.max(0,hpBefore[side]-p.hp),blocked=Math.max(0,baseline-(p.barrier?.bp||0));if(damage||blocked){if(BOUNTY[p.character]&&damage)p.bountyHitUntil=f.tick+5;audioEvent(f,side,'hit');storyEvent(f,side,damage?'hit':'guard',Math.max(0,FACES.indexOf(p.face)),0,1,{damage,blocked});changed=true;}}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}
