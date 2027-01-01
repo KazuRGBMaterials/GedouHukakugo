@@ -1684,7 +1684,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
    const fail=()=>{clean();reject(new Error('戦闘データを読み込めません（battle-deps.js）'));};
    const limit=setTimeout(fail,5100);
    js.dataset.optional='true';
-   const url=new URL('./battle-deps.js?v=cast-exam2-0101',location.href);
+   const url=new URL('./battle-deps.js?v=burn-ear-red0102',location.href);
    if(attempt)url.searchParams.set('retry',String(Date.now()));
    js.onload=()=>{const api=window.GedouBattleDeps;if(!api){fail();return;}clean();resolve(api);};
    js.onerror=fail;js.src=url.href;document.head.append(js);
@@ -3399,6 +3399,25 @@ const algenonBurnUI=burnFight?(()=>{
  visionFilter.append(visionMatrix);visionDefs.append(visionFilter);visionSvg.append(visionDefs);document.body.append(visionSvg);
  const visionURL=new URL(location.href);visionURL.hash=visionFilter.id;
  const redChannelFilter=`url(${JSON.stringify(visionURL.href)})`;
+ // Safari may composite a dialog/field/animated sprite outside a filtered root.
+ // The same idempotent matrix is applied to each concrete rendering surface.
+ function syncParentVision(active){
+  try{
+   const f=window.frameElement;if(!f||!f.isConnected)return;
+   const d=f.ownerDocument,shell=f.closest('#game,#play');if(!shell)return;
+   if(active&&!d.getElementById('gedou-parent-burn-red-channel')){
+    const svg=d.createElementNS(svgNS,'svg'),defs=d.createElementNS(svgNS,'defs'),filter=d.createElementNS(svgNS,'filter'),matrix=d.createElementNS(svgNS,'feColorMatrix');
+    svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.cssText='position:absolute;pointer-events:none;overflow:hidden';
+    filter.id='gedou-parent-burn-red-channel';filter.setAttribute('color-interpolation-filters','sRGB');
+    matrix.setAttribute('type','matrix');matrix.setAttribute('values','1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0');filter.append(matrix);defs.append(filter);svg.append(defs);d.body.append(svg);
+    const u=new URL(d.location.href);u.hash=filter.id;const st=d.createElement('style');st.id='gedou-parent-burn-red-style';
+    st.textContent=`iframe[data-gedou-burn-red],:is(#game,#play):has(iframe[data-gedou-burn-red])>#bar{filter:url(${JSON.stringify(u.href)})!important}`;d.head.append(st);
+   }
+   f.toggleAttribute('data-gedou-burn-red',active);
+  }catch{}
+ }
+ function applyBurnVision(active){main.toggleAttribute('data-burn-vision',active);document.documentElement.toggleAttribute('data-burn-vision',active);syncParentVision(active);}
+ window.addEventListener('pagehide',()=>syncParentVision(false));
  style.textContent=`
  #burn-open,#burn-open-compact{white-space:pre-line;line-height:1.05;font-size:clamp(10px,2.7vw,13px);min-width:0;padding:3px 4px;color:#ffe7b2;background:linear-gradient(#67392a,#2d1924);border:1px solid #f2a965;font-weight:750}
  #burn-open-compact{display:none!important} #battle-main.battle-snug #burn-open-compact{display:block!important;flex:1.45 1 0;min-height:29px}
@@ -3456,7 +3475,11 @@ const algenonBurnUI=burnFight?(()=>{
   #battle-main[data-burn-tilt] #grid-playfield{transform:translate(var(--burn-shift-x,0px),var(--burn-shift-y,0px)) rotate(45deg) scale(var(--burn-tilt-scale,.64))!important;transform-origin:center center!important}
  /* Loss of color vision is presentation only; the attack type, timing and balance remain intact. */
  html[data-burn-vision]{filter:${redChannelFilter}}
- html[data-burn-vision] dialog[open]{filter:${redChannelFilter}}
+ html[data-burn-vision] #battle-main,html[data-burn-vision] dialog[open]{filter:${redChannelFilter}!important}
+ html[data-burn-vision] #battle-main :is(#grid-viewport,#grid-playfield,.grid-cell,.pose,canvas,img,video),
+ html[data-burn-vision] dialog[open] :is(.mem-scene,.mem-figure,.mem-prop,.mem-sense,canvas,img,video),
+ html[data-burn-vision] :is(.finale-image,.cutin,.animation-overlay,.battle-cutin) :is(canvas,img,video){filter:${redChannelFilter}!important}
+ html[data-burn-vision] #burn-preview[data-ash] .mem-scene{filter:grayscale(1) brightness(.25) ${redChannelFilter}!important}
  html[data-burn-vision] #battle-main:fullscreen{filter:${redChannelFilter}}
  html[data-burn-vision] #battle-main:-webkit-full-screen{filter:${redChannelFilter}}
  html[data-burn-vision] :is(.battle-color-guide,#jessica-color-diagram){display:none!important}
@@ -3579,7 +3602,7 @@ const algenonBurnUI=burnFight?(()=>{
     },850);return;
   }
   resetBalanceConfirm();const result=commitFinalBurn(battle,chosen.id);if(!result)return;
-  ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;
+  ash.add(result.id);burning=true;dialog.dataset.burning="";back.disabled=true;applyBurnVision(lostColorVision(battle));
   audio.play("burnCommit");updateHearing();const gestureDuration=album?.animate(preview,result)||1370;refresh();render();
   const message=forgottenCombatText(battle,burnAfterMessage(result))+(sixBurnExhausted(finalBurnState(battle))?"\n"+fighterName(battle,"player")+"「"+SIX_BURN_LIMIT_LINE+"」":"");
   choiceText.dataset.stage="after";choiceText.textContent=message;const current=battle;
@@ -3624,12 +3647,11 @@ const algenonBurnUI=burnFight?(()=>{
   main.toggleAttribute("data-burn-tilt",f.used.includes("balance"));
    main.toggleAttribute("data-burn-focus",f.used.includes("balance"));
   cameraToggle.hidden=!f.used.includes("balance")||finalDuel;
-  main.toggleAttribute("data-burn-vision",lostColorVision(battle));
-  document.documentElement.toggleAttribute("data-burn-vision",lostColorVision(battle));
+  applyBurnVision(lostColorVision(battle));
   if(f.used.includes("balance"))fitTilt();
   if(dialog.open)refresh();
  }
- return {update,open:()=>trigger.click(),isOpen:()=>dialog.open,clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();tiltOverview=false;cameraToggle.hidden=true;cameraToggle.textContent="全体";delete main.dataset.burnTilt;delete main.dataset.burnFocus;delete main.dataset.burnVision;document.documentElement.removeAttribute("data-burn-vision");}};
+ return {update,open:()=>trigger.click(),isOpen:()=>dialog.open,clear:()=>{resume=false;burning=false;ash.clear();if(dialog.open)dialog.close();tiltOverview=false;cameraToggle.hidden=true;cameraToggle.textContent="全体";delete main.dataset.burnTilt;delete main.dataset.burnFocus;applyBurnVision(false);}};
 })():null;
 const rozaGiftButton=burnFight?document.createElement("button"):null;
 const giftDialog=burnFight?document.createElement("dialog"):null;let giftResume=false;
