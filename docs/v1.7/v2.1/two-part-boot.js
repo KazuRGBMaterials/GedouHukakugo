@@ -5229,7 +5229,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=wanted-board-chibi0102')+'&fieldRev=wanted-board-chibi0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=world-wanted0102')+'&fieldRev=world-wanted0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -8202,16 +8202,24 @@ function resumeMission(place=missionDestination()){
 function updateTravelButtons(){const can=trialMode||worldDestinations().length>0;$('travel').textContent='ワールドマップ';$('travel').hidden=!can||!['title','dialogue','end'].includes(mode);$('travel-field').hidden=true;}
 function leaveTravel(){const dest=travelReturn;travelReturn=null;revisitTravelSnapshot=null;revisitMode=false;if(state?.revisitLocation){delete state.revisitLocation;save();}if(dest==='title')title();else if(!resumeMission())show();}
 
+// Author's proximity ordering. This is a schematic, not compass directions or measured distances.
 const worldAreas=[
- {id:'lab',title:'山上ラボ',x:20,y:21,match:/ラボ|居住区|中庭/},
- {id:'wild',title:'荒野',x:50,y:21,match:/シェルター外縁|荒野|帰路|岩場/},
- {id:'town',title:'州境の街',x:80,y:21,match:/ロザの家|アジト|収容区/},
- {id:'ruins',title:'遺跡',x:22,y:53,match:/遺跡/},
- {id:'babel',title:'シェルター・バベル',x:55,y:53,match:/シェルター深部|バベル/},
- {id:'front',title:'崑崙山・地上の戦線',x:80,y:77,match:/前線|退路|盾の前|増援|滑走路|地上|赤銅色/},
- {id:'between',title:'時空の狭間',x:22,y:85,match:/次元城|百の影|係留区/}
+ {id:'wild',title:'荒野',x:17,y:10,match:/^帰還・荒野$|^赤銅色の地平線$|^荒野$/},
+ {id:'wildnear',title:'荒野（近辺）',x:50,y:10,match:/荒野・追跡|帰路|岩場/},
+ {id:'babel',title:'バベル',x:83,y:10,match:/バベル|シェルター深部/},
+ {id:'boundary',title:'シェルターと外界の境目',x:83,y:30,match:/シェルター外縁/},
+ {id:'outer',title:'シェルター外周',x:50,y:30,match:/滑走路|シェルター外周/},
+ {id:'lab',title:'シェルターラボ',x:17,y:30,match:/ラボ/},
+ {id:'residence',title:'シェルター居住区（拠点）',x:17,y:50,match:/居住区|中庭/},
+ {id:'road',title:'街への街道',x:50,y:50,match:/街への街道|街道/,geographyOnly:true},
+ {id:'town',title:'街',x:83,y:50,match:/アジト|収容区|街(?!道)/},
+ {id:'stateborder',title:'州境',x:83,y:70,match:/州境/,geographyOnly:true},
+ {id:'roza-home',title:'ロザの家',x:50,y:70,match:/ロザの家/},
+ {id:'ruins',title:'遺跡',x:17,y:70,match:/遺跡/},
+ {id:'between',title:'時空の狭間',x:17,y:90,match:/次元城|百の影|係留区/},
+ {id:'front',title:'崑崙山・地上の戦線',x:83,y:90,match:/前線|退路|盾の前|増援|地上/}
 ];
-const worldLinks=[['lab','wild'],['wild','town'],['wild','ruins'],['wild','babel'],['town','babel'],['ruins','babel'],['babel','front'],['front','between'],['ruins','between']];
+const worldLinks=[['wild','wildnear'],['wildnear','babel'],['babel','boundary'],['boundary','outer'],['outer','lab'],['lab','residence'],['residence','road'],['road','town'],['town','stateborder'],['stateborder','roza-home']];
 const areaFor=name=>worldAreas.find(a=>a.match.test(name))?.id||'front';
 const worldMapEntries=()=>{
  const entries=[];
@@ -8230,7 +8238,7 @@ function ensureWorldStyle(){
  const style=document.createElement('style');style.id='world-map-style';style.textContent=`
  main.world-navigation{display:block!important;max-width:760px;margin:auto;padding:max(8px,env(safe-area-inset-top)) 12px 20px;min-height:100dvh}
  main.world-navigation #art{display:none!important}
- .world-board{position:relative;height:clamp(245px,55vw,430px);isolation:isolate;overflow:hidden;border-radius:10px;border:1px solid #6f6858;background:radial-gradient(ellipse at 23% 24%,#506659b8 0%,transparent 24%),radial-gradient(ellipse at 76% 24%,#8a74605e 0%,transparent 26%),radial-gradient(ellipse at 21% 74%,#67645582 0%,transparent 29%),radial-gradient(ellipse at 74% 74%,#89665975 0%,transparent 25%),linear-gradient(155deg,#333d44,#242d36 66%,#35334d)}
+ .world-board{position:relative;height:clamp(390px,75vw,520px);isolation:isolate;overflow:hidden;border-radius:10px;border:1px solid #6f6858;background:radial-gradient(ellipse at 23% 24%,#506659b8 0%,transparent 24%),radial-gradient(ellipse at 76% 24%,#8a74605e 0%,transparent 26%),radial-gradient(ellipse at 21% 74%,#67645582 0%,transparent 29%),radial-gradient(ellipse at 74% 74%,#89665975 0%,transparent 25%),linear-gradient(155deg,#333d44,#242d36 66%,#35334d)}
  .world-board:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(ellipse at 35% 42%,transparent 0 25px,#9cb2ad12 27px 28px);z-index:-1}
  .world-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
  .world-board .world-node{position:absolute;transform:translate(-50%,-50%);width:27%;max-width:178px;min-height:42px;padding:5px 4px;border:1px solid #bfb08d;background:#172b32ed;color:#fff0d8;text-align:center;font:700 clamp(10px,2.6vw,15px)/1.15 system-ui;border-radius:8px;box-shadow:0 2px 10px #1119}
@@ -8274,7 +8282,7 @@ function worldMap(isTrial=false){
  if(!isTrial&&travelReturn===null)travelReturn=mode==='title'?'title':'story';
  if(isTrial)finishRainMusic();
  revisitMode=false;clear('world-map');art.hidden=true;
- panel('<label>WORLD MAP</label><h2>ワールドマップ</h2><p class="world-legend">'+(isTrial?'試遊：各地域・マップから直接開始できます。セーブなし。':'本編の目的地か、訪問済みの地域を選んで移動できます。再訪で本編の進行は変わりません。')+'　※地理的な位置関係は暫定の概略図。</p><div class="world-board" id="world-board"></div><div class="world-selection" id="world-selection"></div><div class="shelf" id="world-destinations"></div><div class="row" id="world-nav"></div>');
+ panel('<label>WORLD MAP</label><h2>ワールドマップ</h2><p class="world-legend">'+(isTrial?'試遊：各地域・マップから直接開始できます。セーブなし。':'本編の目的地か、訪問済みの地域を選んで移動できます。再訪で本編の進行は変わりません。')+'　※地理的な位置関係の概略。線は近さを示し、方角・距離・道路の実在を示すものではありません。</p><div class="world-board" id="world-board"></div><div class="world-selection" id="world-selection"></div><div class="shelf" id="world-destinations"></div><div class="row" id="world-nav"></div>');
  const board=$('world-board'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
  const ns='http://www.w3.org/2000/svg',nodes=new Map();
@@ -8290,7 +8298,7 @@ function worldMap(isTrial=false){
  for(const area of worldAreas){
   const count=places.filter(p=>areaFor(p.name)===area.id).length;
   const node=btn('',()=>select(area));node.className='world-node';node.style.left=area.x+'%';node.style.top=area.y+'%';node.disabled=!count;
-  node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=places.some(p=>p.mission&&areaFor(p.name)===area.id)?'★ 本編の目的地':count?count+' マップ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
+  node.setAttribute('aria-pressed','false');node.append(document.createTextNode(count||isTrial||area.geographyOnly?area.title:'未踏地域'));const small=document.createElement('small');small.textContent=places.some(p=>p.mission&&areaFor(p.name)===area.id)?'★ 本編の目的地':count?count+' マップ':area.geographyOnly?'地理情報のみ':'未解放';node.append(small);nodes.set(area.id,node);board.append(node);
  }
  const first=worldAreas.find(a=>places.some(p=>p.mission&&areaFor(p.name)===a.id))||worldAreas.find(a=>places.some(p=>areaFor(p.name)===a.id));if(first)select(first);
  $('world-nav').append(btn('賞金首掲示板',()=>openWantedBoard(),false));
@@ -8341,13 +8349,16 @@ function openWantedBoard({onClose,roster}={}){
  const head=d.createElement('header');head.style.cssText='position:sticky;top:0;z-index:2;background:#38281e;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0 10px;';
  const title=d.createElement('h2');title.textContent='賞金首掲示板';title.style.margin='0';const close=d.createElement('button');close.type='button';close.textContent='閉じる';close.style.cssText='padding:8px 18px;color:#f9e6be;background:#6a4327;border:1px solid #e5c68e;border-radius:6px;';head.append(title,close);sheet.append(head);
  const desc=d.createElement('p');desc.textContent='手配書・挑戦状　｜　討伐状況は現在の記録に連動';desc.style.cssText='margin:4px 0 12px;font-size:12px';sheet.append(desc);
- const cards=d.createElement('div');cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:10px;';sheet.append(cards);
- const textLine=(tag,value,style='')=>{const x=d.createElement(tag);x.textContent=value;x.style.cssText=style;return x;};
+ const cards=d.createElement('div'),wantedCards=d.createElement('div');cards.style.cssText=wantedCards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:10px;';
+ if(view.phase){sheet.append(textLineHeading('現在の指名手配'),wantedCards);}
+ function textLineHeading(value){const h=d.createElement('h3');h.textContent=value;h.style.cssText='color:#ffdfa6;font-size:15px;margin:12px 0 8px;';return h;}
+
+ const textLine=(tag,value,style='')=>{const x=d.createElement(tag);x.textContent=value;x.style.cssText=style;if(tag==='small')x.style.color='#472c1c';return x;};
  for(const row of view.rows){
   const card=d.createElement('article');card.style.cssText='position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:9px;background:linear-gradient(145deg,#e4c899,#baa176);color:#2c1e16;border:2px solid #59402b;box-shadow:2px 4px 4px #1118;transform:rotate('+(row.wanted?-.5:.3)+'deg);';
   card.append(textLine('small',row.nonlethal?'CHALLENGE':'WANTED','font:bold 14px Georgia,serif;letter-spacing:1px'));
   const picture=d.createElement('div');picture.style.cssText='position:relative;width:100%;aspect-ratio:1;max-width:160px;overflow:hidden;border:2px solid #60462f;background:#ad956e;';
-  const spec=row.wanted&&row.name==='ロザ'?window.GedouPortraitStudio?.spec('roza-anger-2','ロザ'):row.wanted?gameDirector.dialogue.character(row.name,'neutral','face',faceTimeline(state?.c||8,state?.i||0,'')):window.GedouDetailedCombatArt?.portrait(row.name,'face',{nonBattle:true});
+  const wantedArt=row.wanted&&({'ロザ':'wanted-roza-0102.webp','那由多':'wanted-nayuta-0102.webp'}[row.name]);const spec=wantedArt?{src:new URL('./story-assets/'+wantedArt,location.href).href,width:512,height:512,x:0,y:0,w:512,h:512}:row.wanted?gameDirector.dialogue.character(row.name,'neutral','face',faceTimeline(state?.c||8,state?.i||0,'')):window.GedouDetailedCombatArt?.portrait(row.name,'face',{nonBattle:true});
   if(spec){const img=makeFaceImage(spec,row.name);img.style.filter='sepia(.85) contrast(1.25) saturate(.55)';picture.append(img);}
   if(row.id==='late-メイジ'){
    const svg=d.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
@@ -8356,14 +8367,15 @@ function openWantedBoard({onClose,roster}={}){
   card.append(picture,textLine('strong',row.name,'font-size:16px;line-height:1.3;margin-top:5px;'),textLine('b',row.status,'font:900 14px system-ui;color:'+(row.status==='討伐済'||row.status==='勝負済'?'#155838':'#8a1814')+';padding:4px 2px;'));
   if(row.wanted)card.append(textLine('small',row.issuer,'font-size:11px;'));
   else {card.append(textLine('small',row.scene,'font-size:11px;'),textLine('small',row.nonlethal?'非殺傷の手合わせ':'賞金 $'+Number(row.reward).toLocaleString('en-US'),'font-size:11px;'));if(row.skill)card.append(textLine('small','習得：'+row.skill,'font-size:11px;'));}
-  cards.append(card);
+  (row.wanted?wantedCards:cards).append(card);
  }
  if(!view.rows.length)cards.append(textLine('p','現在掲示中の手配書はありません。'));
  if(view.phase==='late'){
-  const participants=roster||['メイジ','ロザ','那由多'],react=d.createElement('div');react.style.cssText='margin-top:14px;padding:12px;color:#fff1d5;background:#241b14;border:1px solid #c2a16d;border-radius:6px;';
-  for(const [who,quote] of [['ロザ','なんでこんな悪役面なんだよ！'],['メイジ','こんなに鼻毛の生えている人間は存在しない。']])if(participants.includes(who)&&!state?.lost?.includes(who))react.append(textLine('p',who+'「'+quote+'」','margin:4px 0;font-size:15px;'));
+  const participants=roster||['メイジ','ロザ','那由多','レイン'],react=d.createElement('div');react.style.cssText='margin-top:14px;padding:12px;color:#fff1d5;background:#241b14;border:1px solid #c2a16d;border-radius:6px;';
+  for(const [who,quote] of [['ロザ','なんでこんな悪役面なんだよ！'],['メイジ','こんなに鼻毛の生えている人間は存在しない。'],['ロザ','……なんだか悪意を感じるぜ！'],['那由多','ちょっと！何よこれ！'],['レイン','私のは、無いのね……']])if(participants.includes(who)&&!state?.lost?.includes(who))react.append(textLine('p',who+'「'+quote+'」','margin:4px 0;font-size:15px;'));
   if(react.childElementCount)sheet.append(react);
  }
+ sheet.append(textLineHeading('賞金首・挑戦状'),cards);
  const finish=()=>{if(wantedBoardPopup!==overlay)return;wantedBoardPopup=null;overlay.remove();d.removeEventListener('keydown',key,true);onClose?.();savedFocus?.focus?.();};
  const key=e=>{if(e.key==='Escape'||e.key==='z'||e.key==='Z'){e.preventDefault();e.stopImmediatePropagation();finish();}else if(e.key!=='Tab'){e.stopPropagation();}};
  close.onclick=finish;overlay.addEventListener('click',e=>{if(e.target===overlay)finish();});d.addEventListener('keydown',key,true);overlay.append(sheet);d.body.append(overlay);close.focus();return true;
