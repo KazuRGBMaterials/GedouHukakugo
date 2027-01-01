@@ -95,6 +95,13 @@ for(const [file,label] of [['dash','ダッシュ'],['jump','ジャンプ'],['lan
 // Use the actual game sound engines (including the special finale cues) without loading their sound at startup.
 function effectButton(group,id,label,action){const b=document.createElement('button');b.textContent=label;b.dataset.effect=id;b.onclick=async()=>{const epoch=fxEpoch;try{await action(epoch);if(epoch===fxEpoch)describe('効果音：'+label)}catch(e){if(epoch===fxEpoch)describe('効果音再生失敗：'+e.message,true)}};$(group).append(b);}
 function fileEffect(path,scale=1){const a=new Audio(new URL(path,location.href));a.volume=seVolume()*scale;active.add(a);a.addEventListener('ended',()=>active.delete(a),{once:true});return a.play().catch(e=>{active.delete(a);throw e});}
+let basinPreview=null;
+effectButton('field-effects','trap-basin-ring','金だらい（カァーン！）',async()=>{
+ if(basinPreview){basinPreview.pause();active.delete(basinPreview);basinPreview.removeAttribute('src');}
+ const a=new Audio(new URL('./sfx/trap-basin-ring-0101.wav',location.href));a.volume=seVolume()*.94;basinPreview=a;active.add(a);
+ a.addEventListener('ended',()=>{active.delete(a);if(basinPreview===a)basinPreview=null;},{once:true});
+ try{await a.play();}catch(e){active.delete(a);if(basinPreview===a)basinPreview=null;throw e;}
+});
 // Original December 29 WAVs. No synthesis, normalization, or re-encoding.
 // Only the chosen effect is loaded; repeat taps restart that effect alone.
 function stopMetal(showStatus=false){

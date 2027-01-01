@@ -46,10 +46,50 @@ function choose(scene,{reserved=[],traps=[],enemies=[]}={}){
  return best?{id:'torii-save',x:best.x,y:best.y,radius:R,name:'トリイ'}:null;
 }
 function nearby(point,player){return valid(point)&&valid(player)&&Math.hypot(player.x-point.x,(player.groundY??player.y)-point.y)<=R;}
+// Presentation only: the caller supplies the existing sanctuary SAFE radius.
+const bounded=(v,min,max)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:min));
+const breathe=(t,reduced=false)=>reduced?.5:.5+.5*Math.sin((Number.isFinite(t)?t:0)*Math.PI*2/3.2);
+function auraStep(amount,inside,dt,reduced=false){
+ const value=bounded(amount,0,1),target=inside?1:0;
+ if(reduced)return target;
+ const elapsed=bounded(dt,0,.1);
+ return target>value?Math.min(target,value+elapsed/.28):Math.max(target,value-elapsed/.45);
+}
+function drawSanctuary(ctx,point,radius,t=0,reduced=false){
+ if(!valid(point)||!Number.isFinite(radius)||radius<=0)return false;
+ const pulse=breathe(t,reduced);
+ ctx.save();try{
+  const g=ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,radius);
+  // Keep the protection region readable without a hard dashed outline or
+  // spill outside the actual collision/protection boundary.
+  g.addColorStop(0,'rgba(231,249,198,'+(.075+.025*pulse)+')');
+  g.addColorStop(.56,'rgba(184,241,207,'+(.055+.033*pulse)+')');
+  g.addColorStop(.82,'rgba(202,247,219,'+(.043+.045*pulse)+')');
+  g.addColorStop(.96,'rgba(211,249,226,'+(.014+.015*pulse)+')');
+  g.addColorStop(1,'rgba(211,249,226,0)');
+  ctx.fillStyle=g;ctx.fillRect(point.x-radius,point.y-radius,radius*2,radius*2);
+  ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(221,250,229,.65)';
+  ctx.fillText('安全地帯',point.x,point.y+radius-10);
+ }finally{ctx.restore();}return true;
+}
+function drawAura(ctx,player,amount,t=0,front=false,reduced=false){
+ const strength=bounded(amount,0,1);if(!valid(player)||strength<=.001)return false;
+ const pulse=breathe(t,reduced),r=front?29:39,x=player.x,y=player.y-24;
+ ctx.save();try{
+  ctx.globalAlpha*=strength;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  // A broad pale-gold light behind the silhouette, then a restrained veil
+  // over its centre. No additive blending, shadow filters or particles.
+  g.addColorStop(0,front?'rgba(255,249,216,'+(.040+.015*pulse)+')':'rgba(255,249,210,'+(.13+.045*pulse)+')');
+  g.addColorStop(.52,front?'rgba(222,255,232,.025)':'rgba(222,255,232,'+(.10+.025*pulse)+')');
+  g.addColorStop(1,'rgba(219,255,237,0)');
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+ }finally{ctx.restore();}return true;
+}
 function draw(ctx,p,t=0){
  if(!valid(p))return false;ctx.save();ctx.translate(p.x,p.y);
  ctx.fillStyle='#1c1821a8';ctx.beginPath();ctx.ellipse(0,3,32,10,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#e3b77a90';ctx.lineWidth=1.75;ctx.beginPath();ctx.ellipse(0,7,35,17,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle='#e3b77a45';ctx.lineWidth=1.75;ctx.beginPath();ctx.ellipse(0,7,35,17,0,0,Math.PI*2);ctx.stroke();
  const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
  const beam=(x1,y1,x2,y2,width,color)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
  // Timber columns, second lintel, curved dark cap, white centre plaque.
@@ -60,5 +100,5 @@ function draw(ctx,p,t=0){
  ctx.font='bold 12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#18232be8';const text='トリイ',w=ctx.measureText(text).width+12;ctx.fillRect(-w/2,-79,w,17);ctx.fillStyle='#ffe6b0';ctx.fillText(text,0,-66);
  ctx.restore();return true;
 }
-return Object.freeze({R,eligible,geometry,formalAccess,choose,nearby,draw,hazardSafe});
+return Object.freeze({R,eligible,geometry,formalAccess,choose,nearby,draw,drawSanctuary,drawAura,auraStep,hazardSafe});
 });
