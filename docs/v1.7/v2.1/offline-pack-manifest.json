@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-375ae4f6-patze-gags0102",
+  "id": "v21-5d816ec0-neck-smooth0102",
   "timelineRev": 98,
-  "source": "375ae4f616c05162998ff8d828bd5a47d8a08c41",
+  "source": "5d816ec0bfff820a4ddb902c5b40a9d5e606900f",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5401,8 +5401,8 @@
     },
     {
       "path": "v1.7/v2.1/nayuta-dialogue-scene.js",
-      "size": 8464,
-      "sha": "bc7f9d78788b13309b1bba0d03e1ba9f5ad299a9"
+      "size": 8861,
+      "sha": "c19febc8881e799f14dd0fba48b59e6fcdaaad47"
     },
     {
       "path": "v1.7/v2.1/nayuta-duel-theme.mp3",
@@ -7261,8 +7261,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "64e6afd2af04221c25149db072462be2ca2f3779",
-      "size": 31381
+      "sha": "fa71fc40ba150b38e2eba6c11f7b2fa4033318c0",
+      "size": 31384
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
