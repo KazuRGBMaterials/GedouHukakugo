@@ -85,7 +85,7 @@
   for(const key of [SAVE,PREVIOUS,OLDER,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
   return empty();
  }
- function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));return true}catch{return false}}
+ function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{storage.setItem(SAVE,JSON.stringify(clean));globalThis.GedouDurableSave?.schedule(api,storage);return true}catch{return false}}
  function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
  function addPlayTime(storage,ms){if(!model||!Number.isSafeInteger(ms)||ms<=0||ms>604800000||blockedByNewerSave(storage))return false;const r=record(storage);r.totalPlayMs=Math.min(Number.MAX_SAFE_INTEGER,r.totalPlayMs+ms);return write(storage,r);}
  function formatPlayTime(ms){const sec=Math.floor(Math.max(0,Number(ms)||0)/1000),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;return h+'時間'+String(m).padStart(2,'0')+'分'+String(s).padStart(2,'0')+'秒';}
@@ -99,6 +99,6 @@
  function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
  function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- return Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});
+ const api=Object.freeze({SCHEMA,SAVE,RUN,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
 });
 

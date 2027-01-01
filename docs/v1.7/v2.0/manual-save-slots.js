@@ -46,7 +46,7 @@ function restore(gate,storage,n){
  if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return null;
  const entry=read(gate,storage,n);if(!entry)return null;
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
- const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}storage.setItem(gate.SAVE,JSON.stringify(record));return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
+ const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}storage.setItem(gate.SAVE,JSON.stringify(record));root.GedouDurableSave?.schedule(gate,storage);return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
 function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};try{storage.setItem(key(gate,n),JSON.stringify(entry));return true;}catch{return false;}}
 function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(existing?.meta.protected||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;try{storage.setItem(key(gate,n),JSON.stringify(clean));return true;}catch{return false;}}
@@ -61,6 +61,45 @@ const passValid=p=>typeof p==='string'&&p.length>=12&&p.length<=1024;
 async function derive(pass,salt){const basis=await root.crypto.subtle.importKey('raw',textBytes(pass),{name:'PBKDF2'},false,['deriveKey']);return root.crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},basis,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function encryptEntry(entry,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(!passValid(pass))throw Error('パスフレーズは12文字以上で入力してください。');const plain=textBytes(JSON.stringify(entry));if(plain.length>MAX_PLAIN)throw Error('書き出し容量の上限を超えています。');const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await derive(pass,salt),cipher=new Uint8Array(await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,plain));return JSON.stringify({...header(),salt:b64(salt),iv:b64(iv),data:b64(cipher)});}
 async function decryptEntry(raw,pass){if(!cryptAvailable())throw Error('暗号化を利用できないブラウザーです。');if(typeof raw!=='string'||raw.length>MAX_FILE||!passValid(pass))throw Error('暗号化ファイルかパスフレーズが不正です。');let env;try{env=JSON.parse(raw);}catch{throw Error('暗号化セーブファイルではありません。');}const h=header();if(!env||Object.entries(h).some(([k,v])=>env[k]!==v))throw Error('対応する暗号化セーブファイルではありません。');try{const salt=unb64(env.salt,16,16),iv=unb64(env.iv,12,12),cipher=unb64(env.data,16,MAX_PLAIN+16),key=await derive(pass,salt),plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad(),tagLength:128},key,cipher);return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));}catch{throw Error('パスフレーズが違うか、ファイルが破損・改変されています。');}}
+// Portable links contain an authenticated, encrypted binary envelope only.
+// Version byte and encoding byte are authenticated alongside salt/IV; the
+// URL fragment is never sent to the hosting server. The passphrase is separate.
+const SHARE_PREFIX='#gedou-save=',SHARE_MAX_URL=6000,SHARE_ROOT='https://kazurgbmaterials.github.io/GedouHukakugo/',SHARE_VERSION=1;
+const shareAad=codec=>textBytes('GEDOU-SHAKUDO-SHARE|1|PBKDF2-SHA256|600000|AES-256-GCM|'+codec);
+const base64url=bytes=>b64(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function shareBytes(hash){
+ if(typeof hash!=='string'||!hash.startsWith(SHARE_PREFIX)||hash.length+SHARE_ROOT.length>SHARE_MAX_URL)throw Error('セーブ共有URLが正しくないか長すぎます。');
+ const tok=hash.slice(SHARE_PREFIX.length);if(!/^[A-Za-z0-9_-]+$/.test(tok)||tok.length%4===1)throw Error('セーブ共有URLが壊れています。');
+ const raw=unb64(tok.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-tok.length%4)%4),46,SHARE_MAX_URL);
+ if(base64url(raw)!==tok||raw[0]!==SHARE_VERSION||![0,1].includes(raw[1]))throw Error('未対応のセーブ共有URLです。');return raw;
+}
+async function streamBytes(bytes,stream,limit){
+ const reader=new Blob([bytes]).stream().pipeThrough(stream).getReader();const chunks=[];let size=0;
+ try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>limit)throw Error('セーブデータが大きすぎます。');chunks.push(value);}}
+ catch(e){try{await reader.cancel();}catch{}throw e;}finally{reader.releaseLock();}
+ const out=new Uint8Array(size);let at=0;for(const c of chunks){out.set(c,at);at+=c.length;}return out;
+}
+async function encryptShare(entry,pass){
+ if(!cryptAvailable()||!passValid(pass))throw Error('12文字以上のパスフレーズを入力してください。');
+ const plain=textBytes(JSON.stringify(entry));if(plain.length>MAX_PLAIN)throw Error('書き出し容量の上限を超えています。');
+ let payload=plain,codec=0;
+ if(typeof root.CompressionStream==='function'){try{const compressed=await streamBytes(plain,new root.CompressionStream('gzip'),MAX_PLAIN);if(compressed.length<plain.length){payload=compressed;codec=1;}}catch{}}
+ // Avoid expensive encryption if even the smallest envelope cannot fit.
+ if(Math.ceil((payload.length+46)*4/3)+SHARE_ROOT.length+SHARE_PREFIX.length>SHARE_MAX_URL)return null;
+ const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await derive(pass,salt);
+ const cipher=new Uint8Array(await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:shareAad(codec),tagLength:128},key,payload));
+ const packed=new Uint8Array(30+cipher.length);packed.set([SHARE_VERSION,codec]);packed.set(salt,2);packed.set(iv,18);packed.set(cipher,30);
+ const url=SHARE_ROOT+SHARE_PREFIX+base64url(packed);return url.length<=SHARE_MAX_URL?url:null;
+}
+async function decryptShare(hash,pass){
+ if(!cryptAvailable()||!passValid(pass))throw Error('12文字以上のパスフレーズを入力してください。');
+ const packed=shareBytes(hash),codec=packed[1];if(codec===1&&typeof root.DecompressionStream!=='function')throw Error('このブラウザーでは圧縮共有URLを読めません。送信元から暗号化ファイルを受け取ってください。');
+ try{const key=await derive(pass,packed.slice(2,18));let plain=new Uint8Array(await root.crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(18,30),additionalData:shareAad(codec),tagLength:128},key,packed.slice(30)));
+ if(codec===1)plain=await streamBytes(plain,new root.DecompressionStream('gzip'),MAX_PLAIN);if(plain.length>MAX_PLAIN)throw Error('oversize');
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));}
+ catch{throw Error('パスフレーズが違うか、共有URLが破損・改変されています。');}
+}
+const isShareHash=hash=>typeof hash==='string'&&hash.startsWith(SHARE_PREFIX);
 const PORTRAITS={
  'メイジ':['story-assets/adopted-mage-1220.webp',352,352,0,0,352],
  'ロザ':['story-assets/adopted-roza-1220.webp',352,352,0,0,352],
@@ -77,7 +116,7 @@ function face(name,level){
  const art=PORTRAITS[name];if(art){const [url,w,h,x,y,crop]=art;const img=document.createElement('img');img.alt=name;img.loading='lazy';img.src=url.startsWith('data:')?url:new URL(url,root.location.href).href;Object.assign(img.style,{position:'absolute',width:w/crop*100+'%',height:h/crop*100+'%',left:-x/crop*100+'%',top:-y/crop*100+'%'});img.onerror=()=>{img.remove();el.textContent=name[0];};el.append(img);}else el.textContent=name[0]||'?';
  return el;
 }
-function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{}}){
+function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{},sharedHash='',onShareImported=()=>{}}){
  if(!['load','save'].includes(mode)||!gate?.ready?.()||!isAllowed())return false;
  let dialog=document.getElementById('gedou-manual-save-dialog');if(dialog?.open)return false;if(dialog)dialog.remove();
  const trigger=document.activeElement;dialog=document.createElement('dialog');dialog.id='gedou-manual-save-dialog';dialog.setAttribute('aria-labelledby','gedou-manual-title');
@@ -124,7 +163,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  const pagination=document.createElement('div');pagination.className='manual-pagination';
  const pageLabel=document.createElement('strong');const previous=btn('‹ 前',()=>{page--;fill();}),next=btn('次 ›',()=>{page++;fill();});pagination.append(previous,pageLabel,next);
  const toolbar=document.createElement('div');toolbar.className='manual-toolbar';
- const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile());toolbar.append(primary,editBtn,exportBtn,importBtn);
+ const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile()),shareBtn=btn('共有URL',()=>passwordForm('share'));toolbar.append(primary,editBtn,exportBtn,importBtn,shareBtn);
  const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
  const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
  const close=btn('× 閉じる',()=>dialog.close());bottom.append(status,close);
@@ -149,7 +188,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
    }else{const detail=document.createElement('small');detail.textContent=has?'読み込めないデータ':'空き';b.append(detail);}rows.append(b);
   }
   const slot=current(),protectedSlot=slot?.meta.protected===true;
-  primary.disabled=!selected||(mode==='load'?!slot:protectedSlot);editBtn.disabled=!slot;exportBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!selected||protectedSlot||!cryptAvailable();
+  primary.disabled=!selected||(mode==='load'?!slot:protectedSlot);editBtn.disabled=!slot;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!selected||protectedSlot||!cryptAvailable();
  }
  for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
  function msg(text){status.textContent=text;}
@@ -176,15 +215,25 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  function pickFile(){if(!selected||current()?.meta.protected){msg('上書き保護中です。');return;}choose.value='';choose.click();}
  choose.onchange=async()=>{const f=choose.files?.[0];if(!f)return;if(f.size>MAX_FILE){msg('ファイルが大きすぎます。');return;}try{const raw=await f.text();if(dialog.open)passwordForm('import',raw);}catch{msg('ファイルを読み込めません。');}};
  function passwordForm(action,raw=''){
-  if(action==='export'&&!current()||action==='import'&&current()?.meta.protected)return;
-  showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=action==='export'?'new-password':'current-password';pass.maxLength=1024;
+  const sending=action==='export'||action==='share';if(sending&&!current()||action==='import'&&current()?.meta.protected)return;
+  showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=sending?'new-password':'current-password';pass.maxLength=1024;
   const note=document.createElement('p');note.textContent='12文字以上のパスフレーズ。忘れると復元できません。端末やファイルにパスフレーズは保存しません。';form.append(note,fieldLabel('パスフレーズ',pass));
-  let repeat=null;if(action==='export'){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
-  const go=btn(action==='export'?'暗号化する':'復号して確認',async()=>{
+  let repeat=null;if(sending){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
+  const go=btn(sending?(action==='share'?'共有URLを作成':'暗号化する'):'復号して確認',async()=>{
    if(busy)return;const secret=pass.value;if(!passValid(secret)||repeat&&repeat.value!==secret){msg('12文字以上のパスフレーズを正しく入力してください。');return;}
    busy=true;go.disabled=true;pass.value='';if(repeat)repeat.value='';
    try{
-    if(action==='export'){
+    if(action==='share'){
+     const entry=read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const url=await encryptShare(entry,secret);if(!dialog.open)return;
+     if(!url){const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.href=downloadURL;link.download='GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('URLの安全な長さを超えたため、ファイルで移行してください。');return;}
+     const field=document.createElement('textarea');field.readOnly=true;field.rows=3;field.value=url;field.setAttribute('aria-label','暗号化共有URL');
+     const copyUrl=btn('URLをコピー',async()=>{try{await root.navigator.clipboard.writeText(url);msg('コピーしました。パスフレーズは別の手段で伝えてください。');}catch{field.focus();field.select();msg('選択したURLをコピーしてください。');}});
+     const native=btn('端末の共有メニュー',async()=>{try{await root.navigator.share({title:'灼道 セーブ引き継ぎ',url});msg('共有しました。パスフレーズは別の手段で伝えてください。');}catch(e){if(e?.name!=='AbortError')msg('共有できませんでした。URLのコピーをお試しください。');}});
+     const warning=document.createElement('p');warning.textContent='URLだけでは復号できません。パスフレーズはURLと別の方法で伝え、信頼できる相手だけに共有してください。';
+     form.replaceChildren(warning,field,copyUrl,...(typeof root.navigator?.share==='function'?[native]:[]),btn('戻る',showMain));msg('共有URLを作成しました。');copyUrl.focus();
+    }else if(action==='shared-import'){
+     const entry=cleanEntry(gate,await decryptShare(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');sharedDestination(entry);
+    }else if(action==='export'){
      const entry=read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download='GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
     }else{
      const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(read(gate,storage,target)?.meta.protected)throw Error('上書き保護中です。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に'+(has?'上書き':'読み込み')+'しますか？')){msg('読み込みを取り消しました。');showMain();return;}
@@ -193,12 +242,23 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
    }catch(error){if(dialog.open)msg(error.message||'処理できませんでした。');}finally{busy=false;go.disabled=false;}
   });form.append(go,btn('戻る',()=>{if(!busy)showMain();}));pass.focus();
  }
+ function sharedDestination(entry){
+  showForm();const note=document.createElement('p'),select=document.createElement('select');const p=entry.record[entry.route==='rain'?'rainProgress':'progress'];
+  note.textContent='復号成功：'+(entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route))+'。読み込み先を選んでください。正式セーブへの保存のみで一時記録は変更しません。';
+  let firstFree=null,firstAllowed=null;for(const e of list(gate,storage)){const o=document.createElement('option');o.value=String(e.index);const locked=e.slot?.meta.protected===true;o.disabled=locked;o.textContent='FILE '+String(e.index).padStart(2,'0')+' — '+(locked?'🔒 上書き保護':e.slot?(e.slot.meta.label||e.slot.meta.chapter||'保存済み'):e.occupied?'読み込めないデータ':'空き');select.append(o);if(!locked&&firstAllowed===null)firstAllowed=e.index;if(!e.occupied&&firstFree===null)firstFree=e.index;}
+  const chosen=firstFree??firstAllowed;if(chosen!==null)select.value=String(chosen);
+  const accept=btn('選んだ枠へ読み込む',()=>{const n=Number(select.value);if(!validIndex(n)||read(gate,storage,n)?.meta.protected){msg('上書き保護中の枠には保存できません。');return;}
+   const has=occupied(gate,storage,n);if(!root.confirm('共有セーブを FILE '+String(n).padStart(2,'0')+' に'+(has?'上書き':'読み込み')+'しますか？'))return;
+   if(!importEntry(gate,storage,n,entry,{overwrite:has})){msg('読み込めませんでした。既存データは保持されています。');return;}
+   sharedHash='';onShareImported(n);selected=n;page=Math.floor((n-1)/9);showMain();msg('FILE '+String(n).padStart(2,'0')+' に読み込みました。選択して再開できます。');
+  });accept.disabled=chosen===null;form.append(note,fieldLabel('読み込み先（保護中の枠は選択不可）',select),accept,btn('戻る',showMain));select.focus();
+ }
  function keys(e){if(!dialog.open||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','x','X','z','Z'].includes(e.key))return;if(e.target?.matches?.('input,select,textarea')&&e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!e.key.startsWith('Arrow'))return;if(['Escape','z','Z'].includes(e.key)){if(!form.hidden&&!busy)showMain();else dialog.close();return;}
  const scope=form.hidden?main:form,all=[...scope.querySelectorAll('button:not(:disabled),a[href],summary,input:not([type=file]):not([type=hidden]),select')].filter(x=>x.getClientRects().length),list=[...all,close];let i=list.indexOf(document.activeElement);if(['Enter',' ','x','X'].includes(e.key)){(list[i]||list[0])?.click();return;}const n=list.length,delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;const el=list[(i<0?0:(i+delta+n)%n)];el?.focus({preventScroll:true});el?.scrollIntoView?.({block:'nearest'});}
  root.addEventListener('keydown',keys,true);
  dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);cleanDownload();dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
- (rows.querySelector('[aria-selected=true]')||close).focus();return true;
+ if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();return true;
 }
-return Object.freeze({COUNT,key,read,occupied,list,filterSlots,snapshot,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,open});
+return Object.freeze({COUNT,key,read,occupied,list,filterSlots,snapshot,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
 });
