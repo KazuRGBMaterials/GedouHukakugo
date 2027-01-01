@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-605efd59-victory-art0101",
+  "id": "v21-0fdd5890-victory-gallery0101",
   "timelineRev": 90,
-  "source": "605efd598ab460e877c784e56d256ec6b3be1f0e",
+  "source": "0fdd589011c89e2bd7b6db863197009774382972",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7031,8 +7031,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "57b412860562f957c95b25e23aa3578c82f73840",
-      "size": 18224
+      "sha": "83bff023ca99c6f34cde00188aa2eeb4819c97e5",
+      "size": 18228
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
@@ -7071,8 +7071,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "d8d0df9252122e87bf10b4a89b2328a578dceecf",
-      "size": 71620
+      "sha": "36a46ac29df011bef30cc98e9a36806953e073b9",
+      "size": 71740
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7098,6 +7098,11 @@
       "path": "v1.7/v2.1/versus-victory-comments.js",
       "sha": "7986b7bcd1911150163d94cf9dfb5fa20f6ecd46",
       "size": 3384
+    },
+    {
+      "path": "v1.7/v2.1/versus-victory-gallery.html",
+      "sha": "5cce1e9275ba65f9f3dc5b6e8215c5c088462424",
+      "size": 9851
     },
     {
       "path": "v1.7/v2.1/versus-winner.css",
