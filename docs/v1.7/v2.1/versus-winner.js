@@ -1,5 +1,7 @@
 /* Local presentation of authoritative versus outcomes. No input, network or game-state changes. */
 import {spriteCrop} from './versus-picker.js?v=variants0101';
+import {victoryComment} from './versus-victory-comments.js?v=winquotes0101';
+import {victoryArt} from './versus-victory-art.js?v=winart0101';
 const A=['player','ally','ally2','ally3'],B=['enemy','enemy2','enemy3','enemy4'];
 const asRow=(row,id)=>typeof row==='string'?{id,character:row,label:id==='player'?'1P':id==='enemy'?'2P':id}:row?.character?{...row,id}:null;
 export function winnerResult({rule,roster,field,battle,finished,outcome,winner}={}){
@@ -40,7 +42,27 @@ export function makeVersusWinner(root,bar){
   if(standing[row.character])fallback.src=new URL(standing[row.character],import.meta.url).href;
   else {const url=deps?.standingUrl?.(row.character);if(url)fallback.src=url;}
   fallback.onerror=()=>fallback.remove();box.append(fallback);
-  if(!deps?.createBattleSpriteDeck)return;
+  const spec=victoryArt[row.character];
+  if(spec?.src){
+   const image=make('img');image.decoding='async';
+   image.onload=()=>{
+    if(!box.isConnected)return;
+    try{
+     const {x,y,w,h}=spec;if(!(w>0&&h>0&&x>=0&&y>=0&&x+w<=image.naturalWidth&&y+h<=image.naturalHeight))throw Error('victory crop outside image');
+     const sheet=make('canvas');sheet.width=w;sheet.height=h;
+     const sc=sheet.getContext('2d',{willReadFrequently:true});sc.drawImage(image,x,y,w,h,0,0,w,h);
+     const r=spriteCrop(sc.getImageData(0,0,w,h).data,w,h,true)||{x:0,y:0,w,h};
+     const out=make('canvas','vw-crop');out.width=r.w;out.height=r.h;out.setAttribute('aria-hidden','true');
+     out.getContext('2d').drawImage(sheet,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+     box.append(out);box.dataset.cropped='true';box.dataset.victoryArt=spec.kind||'existing';fallback.hidden=true;
+    }catch{renderDeck();}
+   };
+   image.onerror=renderDeck;image.src=new URL(spec.src,import.meta.url).href;
+   return;
+  }
+  renderDeck();
+  function renderDeck(){
+  if(!box.isConnected||!deps?.createBattleSpriteDeck)return;
   try{deck??=deps.createBattleSpriteDeck(doc,win);}catch{return;}
   const a={box,observer:null,timer:null};active.push(a);
   function crop(){
@@ -58,6 +80,7 @@ export function makeVersusWinner(root,bar){
   a.observer?.observe(box,{attributes:true,attributeFilter:['data-authored','data-authored-frame','data-authored-action']});
   a.timer=win.setTimeout(()=>a.observer?.disconnect(),9000);
   try{deck.update(box,{enabled:true,name:row.character,heading:deps.victoryHeading?.(row.character)||{x:0,y:1},action:'victory',event:'versus-winner',reduced:win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true});crop();}catch{}
+  }
  }
  function show(key,data){
   if(!data)return;
@@ -69,8 +92,8 @@ export function makeVersusWinner(root,bar){
   note.textContent=data.draw?'互いの健闘を称えよう！':data.rows.length>1?'見事な勝利！ 勝者たちに拍手を！':'見事な勝利！ 勝者に大きな拍手を！';
   stage.dataset.count=String(data.rows.length);
   for(const row of data.rows){
-   const card=make('article','vw-fighter'),box=make('div','vw-art'),label=make('strong','vw-name',row.character),seat=make('small','vw-seat',row.label||'');
-   box.setAttribute('aria-hidden','true');card.append(box,label,seat);stage.append(card);art(box,row);
+   const card=make('article','vw-fighter'),box=make('div','vw-art'),label=make('strong','vw-name',row.character),seat=make('small','vw-seat',row.label||''),line=victoryComment(row.character,row.variant),quote=make('p','vw-quote',line.startsWith('［')?line:'「'+line+'」');
+   box.setAttribute('aria-hidden','true');card.append(box,label,quote,seat);stage.append(card);art(box,row);
   }
  }
  return {show,clear};

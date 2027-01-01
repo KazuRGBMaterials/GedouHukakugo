@@ -30,7 +30,7 @@ export function createFieldMirrorTimeline(makeShared,onFallback=()=>{}){
     if(e.kind==='fireStop'){
      const previous=job.justDeferred;
      if(!previous){future.push({...job,justDeferred:true,due:clock+100});continue;}
-     mirror.stopFire(e.side,e.castId);
+     mirror.stopFire(e.side,e.castId,e.impactX,e.impactY);
     }else if(e.kind==='land')mirror.land(e.side,e.d,p);
     else {try{if(!mirror.cast(e.side,e.kind,e.d,p,e.held||0,e.combo||1,e.id)&&e.kind!=='steer')onFallback(e);}catch{onFallback(e);}}
    }

@@ -1,6 +1,6 @@
 import './field-profile.js?v=2';
 import './mage-progression.js?v=shakukousen0101';
-import {sharedSkills} from './versus-story-skills.js?v=foxguide0101';
+import {sharedSkills} from './versus-story-skills.js?v=fieldaudit0101';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
@@ -200,7 +200,7 @@ export function advanceField(f,roster,input){
   if(!hit&&--q.life>0)shots.push(q);
  }
  f.shots=shots;
- for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p)){const activated=(f.storyEvents||[]).find(e=>e.tick===f.tick&&e.side===side&&e.kind==='barrier'),baseline=Math.max(bpBefore[side],activated?.bp||0),damage=Math.max(0,hpBefore[side]-p.hp),blocked=Math.max(0,baseline-(p.barrier?.bp||0));if(damage||blocked){audioEvent(f,side,'hit');storyEvent(f,side,damage?'hit':'guard',Math.max(0,FACES.indexOf(p.face)),0,1,{damage,blocked});changed=true;}}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
+ for(const stop of localSkills.get(f)?.step()||[]){storyEvent(f,stop.side,'fireStop',0,0,1,{castId:stop.castId,impactX:stop.impactX,impactY:stop.impactY});changed=true;}if(localSkills.get(f)?.busy())changed=true;for(const [side,p] of Object.entries(f.p)){const activated=(f.storyEvents||[]).find(e=>e.tick===f.tick&&e.side===side&&e.kind==='barrier'),baseline=Math.max(bpBefore[side],activated?.bp||0),damage=Math.max(0,hpBefore[side]-p.hp),blocked=Math.max(0,baseline-(p.barrier?.bp||0));if(damage||blocked){audioEvent(f,side,'hit');storyEvent(f,side,damage?'hit':'guard',Math.max(0,FACES.indexOf(p.face)),0,1,{damage,blocked});changed=true;}}if(f.storyEvents?.length&&f.tick-f.storyEvents.at(-1).tick<=16)changed=true;
  const alive=Object.keys(f.p).filter(s=>f.p[s].hp>0);
  const groups=new Set(alive.map(s=>f.rule==='ffa'?s:s.startsWith('enemy')?'B':'A'));
  if(groups.size<=1){f.phase='finished';f.winner=[...groups][0]||'draw';changed=true;}

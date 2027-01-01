@@ -1,5 +1,5 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=foxguide0101';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=fieldaudit0101';
 import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';

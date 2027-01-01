@@ -3916,7 +3916,7 @@ function renderInterruptPanel(manual){
  const overlap=nextAction(battle,controlled);
  el('interrupt-hint').textContent=(overlap&&!overlap.interrupt?'重なる予約「'+skill(controlled,overlap.commandId,overlap.spec?.name||'移動')+'」を中断。':'次の枠を使用。')+' 返金なし・反応に再反応不可。移動は矢印で方向指定。';
 }
-function editableAttackForOnline(){return battle[controlled]?.actions.some(a=>a.status==="pending"&&!a.interrupt&&(["quick","heavy","jumpSlash","analyzer","magnet","repel"].includes(a.commandId)||a.spec?.area==='ray'||a.spec?.area==='mageFan')&&(battle.phase==="planning"||a.impact===battle.tick+1));}
+function editableAttackForOnline(){return !!use("battle/rules.js").editableAttack(battle,controlled);}
 function queuedBattleCommand(){document.dispatchEvent(new Event("gedou-command-reserved"));}
 function ensureFinaleMusic(){
  if(nayutaIntroLocked())return;
@@ -7206,7 +7206,7 @@ function undoReservation(battle, side) {
 function editableAttack(battle, side) {
   if (!battle.grid || !isManual(battle, side) || battle.phase === "finished") return null;
   const candidates = battle[side].actions.filter(action => action.status === "pending" && !action.interrupt
-    && (LEARNED.isSpecial(action.commandId)||action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || isMagneticAction(action.commandId) || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
+    && (LEARNED.isSpecial(action.commandId)||freeVersus&&(growthSkill(action.commandId)||action.commandId==="bountyPalm"||action.commandId==="nanashiHarvest")||action.commandId === "quick" || action.commandId === "heavy" || action.commandId === "jumpSlash" || action.commandId==="analyzer" || isMagneticAction(action.commandId) || action.spec?.area==="ray" || action.spec?.area==="mageFan"));
   return battle.phase === "planning" ? (candidates[0] ?? null)
     : (candidates.find(action => action.impact === battle.tick + 1) ?? null);
 }
@@ -7215,6 +7215,7 @@ function setQueuedTarget(battle, side, target) {
   const action = editableAttack(battle, side);
   if (!action || !(action.spec?.damage>0&&!LEARNED.isSpecial(action.commandId)?targetableSides(battle,side):opposingSides(battle,side)).includes(target)) return false;
   if(isMagneticAction(action.commandId)&&!markedTargets(battle,side).includes(target))return false;
+  if(action.commandId==="nanashiHarvest"&&freeVersus&&!harvestTargets(battle,side).includes(target))return false;
   action.targetSide = target;
   action.targetWasFallen=battle[target]?.hp===0;
   if (action.commandId === "jumpSlash" && action.spec?.area!=="mageRush") {

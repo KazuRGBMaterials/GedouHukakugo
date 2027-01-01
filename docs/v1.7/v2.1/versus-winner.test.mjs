@@ -22,3 +22,7 @@ const result=winnerResult({rule:'duel',roster:{player:'那由多',enemy:'ロザ'
 banner.show('round1',result);assert.equal(root.hidden,false);assert.equal(root.children[0].textContent,'★  WINNER  ★');assert.equal(root.children[2].children.length,1);assert.equal(root.style.top,'85px');
 root.children.at(-1).onclick();assert.equal(root.hidden,true);banner.show('round1',result);assert.equal(root.hidden,true);banner.show('round2',result);assert.equal(root.hidden,false);banner.clear();assert.equal(root.hidden,true);assert.equal(root.children[2].children.length,0);
 console.log('PASS versus winner: authoritative results, team, draw, dismiss, rematch');
+
+import {victoryComments,victoryComment} from './versus-victory-comments.js';
+import {victoryArt} from './versus-victory-art.js';
+assert.equal(Object.keys(victoryComments).length,65);assert.equal(Object.keys(victoryArt).length,65);for(const name of Object.keys(victoryComments)){assert.ok(victoryComment(name));assert.ok(victoryArt[name]);}assert.notEqual(victoryComment('メイジ','early'),victoryComment('メイジ','burn'));console.log('PASS 65 winner comments and art entries');

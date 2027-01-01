@@ -6811,9 +6811,9 @@ function title(){
  const p=document.createElement('p');p.textContent=stageError|| (stageEdition==='verify'?'検証版・公開データに反映しません。':stageEdition==='published'?'公開用の承認データ。':'承認版プレビュー・この端末の承認データのみ。');$('menu').before(p);
  if(!stageError)$('menu').append(btn('章を選んで試す',chapters,true));$('menu').append(btn('本編接続エディター',()=>{location.href='../v1.6.55/author-stage.html'}));return;
  }
- if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.1/practice.html'}),btn('対戦モード',()=>{location.href='../v2.1/versus-fit.html?rev=versus-win0101'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
+ if(draftMode){$('menu').append(btn('編集データを章別試遊',chapters,true),btn('戦闘練習',()=>{location.href='../v2.1/practice.html'}),btn('対戦モード',()=>{location.href='../v2.1/versus-fit.html?rev=victory-art0101'}),btn('エディタに戻る',()=>{window.location.href='../v1.6.55/author.html'}));$('save').textContent='編集データ専用・本編保存なし';return;}
  if(state&&!state.complete)$('menu').append(btn('続きから　'+num(state.c)+'　'+data[state.c].title,()=>{if(!resumeSavedRevisit())show();},true))
- $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.1/versus-fit.html?rev=versus-win0101'}))
+ $('menu').append(btn('はじめから',()=>{if(!state||state.complete||confirm('本編の進行を最初からにしますか？'))begin(0,false)},!state||state.complete),btn('章別試遊',chapters),btn('対戦モード',()=>{window.location.href='../v2.1/versus-fit.html?rev=victory-art0101'}))
  if(state)$('menu').append(btn('記憶の記録',gallery));if(revisitPlaces().length)$('menu').append(btn('訪問済みフィールド',travelMenu));
  const tools=btn('その他・開発ツール',otherMenu);tools.className='other-menu-entry';$('menu').append(tools);
 }

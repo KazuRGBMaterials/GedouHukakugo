@@ -49,13 +49,20 @@ export function sharedSkills(f,{visualOnly=false}={}){
  }
  function actorMotion(id){return actors[id]?.mage?.airMotion()||null;}
  function land(side,d,origin=null){const p=origin||f.p[side],impact=makeRozaLanding(p,{dx:Math.cos(d*Math.PI/4),dy:Math.sin(d*Math.PI/4)},world,++seq);hitRozaLanding(impact,targets(side),side);landings.push(impact);}
+ function stopFire(side,castId,impactX,impactY){
+  if(!Number.isFinite(impactX)||!Number.isFinite(impactY)){visuals.stopFire(side,castId);return;}
+  const effect=visuals.effects.find(e=>e.index===0&&e.source===side&&e.seq===castId);
+  // A fast hit may land inside the same host tick as the cast; retain its
+  // confirmed impact instead of deleting the only visual before any frame.
+  if(effect){effect.x=impactX;effect.y=impactY;effect.stopped=true;effect.life=.18;}
+ }
  function step(){
   const fireStops=[];
   for(let i=0;i<2;i++){
    for(const side of Object.keys(f.p)){const a=actorFor(side),p=f.p[side],actor={x:p.x,y:p.y,facing:p.face};if(p.hp)a.mage?.step(.05,actor);a.rain?.step(.05);a.fox?.tick(.05);}
    if(!visualOnly){
     for(const fire of fires){if(fire.life<=0)continue;const enemies=Object.entries(f.p).filter(([id,p])=>p.hp&&eligible(fire.source,id)).map(([id,p])=>({id,x:p.x,y:p.y,halfSize:13,hp:p.hp}));
-     const hit=stepEnemyFire(fire,.05,world,enemies);if(hit){const p=f.p[hit.id],c=combatFor(hit.id);c.damage(fire,hit);p.hp=c.hp;visuals.stopFire(fire.source,fire.seq);fireStops.push({side:fire.source,castId:fire.seq});}}
+     const hit=stepEnemyFire(fire,.05,world,enemies);if(hit){const p=f.p[hit.id],c=combatFor(hit.id);c.damage(fire,hit);p.hp=c.hp;stopFire(fire.source,fire.seq,fire.x,fire.y);fireStops.push({side:fire.source,castId:fire.seq,impactX:fire.x,impactY:fire.y});}}
     for(let j=fires.length-1;j>=0;j--)if(fires[j].life<=0)fires.splice(j,1);
     for(const id of incoming.keys()){const p=f.p[id];if(!p?.hp)continue;const c=combatFor(id),cooldown=p.barrier.cooldown; c.tick(.05,world,{x:p.x,y:p.y,halfSize:13});p.barrier.cooldown=cooldown;p.hp=c.hp;}
    }
@@ -66,5 +73,5 @@ export function sharedSkills(f,{visualOnly=false}={}){
  function busy(){return !!(fires.length||visuals.effects.length||[...incoming.values()].some(c=>c.effects.length||c.knockback));}
  let last=0;function draw(ctx,ts){const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;visuals.draw(ctx,{x:-10000,y:-10000});for(const a of Object.values(actors)){a.rain?.draw(ctx);a.fox?.draw(ctx);}for(let i=fans.length-1;i>=0;i--)if(!renderMageFieldFan(fans[i],ctx,dt))fans.splice(i,1);for(let i=landings.length-1;i>=0;i--){const p=landings[i];if(!drawRozaLanding(ctx,p,dt))landings.splice(i,1);}}
  function drawActor(ctx,side,x,y,height,footOffset){const a=actors[side],p=f.p[side];return a?.mage?.draw(ctx,{x,y,facing:p.face},height,footOffset)||false}
- return {cast,land,step,draw,drawActor,busy,applyKnockback,actorMotion,stopFire:(side,castId)=>visuals.stopFire(side,castId)};
+ return {cast,land,step,draw,drawActor,busy,applyKnockback,actorMotion,stopFire};
 }
