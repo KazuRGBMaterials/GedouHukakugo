@@ -5093,7 +5093,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=bountyduel0101')+'&fieldRev=bountyduel0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=bountyduel0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=curriculum0101')+'&fieldRev=curriculum0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=curriculum0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -6866,7 +6866,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=bountyduel0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=curriculum0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -8069,12 +8069,23 @@ function travelMenu(){
  $('travel-nav').append(btn('元の場面へ戻る',leaveTravel,true));
 }
 function bountyBridge(bridge,event,ch,enabled){
- const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
+ const api=window.GedouBounties;return {bountyActive:!!enabled&&!!api,bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
   if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state)return null;
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
   const result=api.claim({...state,flags:current.flags,inventory:current.inventory},id,event[0],ch,window.GedouStoryFlags,window.GedouInventory,hero);if(!result)return null;
   const next={...state,flags:result.flags,inventory:result.inventory};if(!gate.save(localStorage,next))return null;
   state.flags=result.flags;state.inventory=result.inventory;bridge.inventory=result.inventory;bridge.bountySkills=api.skills(result.flags);return {ok:true,earned:result.earned,skillName:result.contract.skillName||null};
+ }};
+}
+function jessicaTrainingBridge(bridge,enabled){
+ const api=window.GedouJessicaCurriculum;
+ const available=()=>api.next(state.flags,mageStanceLearned(data,state));
+ return {trainingStatus:()=>({tier:available(),stance:mageStanceLearned(data,state),completed:[1,2,3].filter(t=>api.completed(state.flags,t))}),completeJessicaTraining(tier,result){
+  if(window.shakudo!==bridge||!state||bridge.event[0]!=='シェルター外縁'||bridge.c!==2||!api||!api.allowed(state.flags,mageStanceLearned(data,state),tier))return null;
+  if(!enabled){if(!trialMode&&!draftMode&&!authorMode)return null;const next=api.withCompletion(state,window.GedouStoryFlags,tier,mageStanceLearned(data,state),result);if(!next)return null;state.flags=next.flags;return {ok:true,saved:false};}
+  const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
+  const next=api.withCompletion({...state,flags:current.flags},window.GedouStoryFlags,tier,mageStanceLearned(data,state),result);if(!next||!gate.save(localStorage,next))return null;
+  state.flags=next.flags;return {ok:true,saved:true};
  }};
 }
 function visitField(place){
@@ -8088,6 +8099,7 @@ function visitField(place){
  fail(reason){if(window.shakudo!==bridge||ready)return;clearTimeout(watch);h.textContent='読み込み失敗：'+String(reason).slice(0,100);action.hidden=false;action.textContent='再読込';action.onclick=()=>visitField(place);},
  hint(msg,ok,label){if(window.shakudo!==bridge)return;ready=true;clearTimeout(watch);h.textContent=place.label+'　'+msg;action.hidden=!ok;action.textContent=label||'A 話す';action.onclick=()=>{bridge.act?.();f.focus();};}};
  Object.assign(bridge,bountyBridge(bridge,bridge.event,place.c,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
+ Object.assign(bridge,jessicaTrainingBridge(bridge,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
 }
 // The kanzashi is a story costume, derived from the gift event rather than a save flag.
@@ -8561,6 +8573,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  Object.assign(bridge,bountyBridge(bridge,event,state.c,field&&growthPersist&&!trialMode&&!draftMode&&!authorMode&&!linkedMap&&!rainRoute));
+ if(field)Object.assign(bridge,jessicaTrainingBridge(bridge,growthPersist&&!trialMode&&!draftMode&&!authorMode&&!linkedMap&&!rainRoute));
  gameDirector.open({kind:field?'field':'battle',chapter:state.c,event},f,bridge)
  f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();f.focus()})
 }
