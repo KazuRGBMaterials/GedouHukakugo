@@ -554,7 +554,35 @@
   const k=Math.min(width/146,height/190);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(rozaPebbleSheet,index*W,0,W,H,cx-W*k/2,feet-SOLE*k,W*k,H*k);ctx.restore();return true;
  }
+ // Author-approved dialogue bodies, with each reaching arm articulated into a ten-frame handshake atlas.
+ const joinPose=[0,.36,.73,1,1.05,.95,1.06,1,.52,0];
+ const joinArms={
+  rain:{pivot:[73,113],angle:1.40,pts:[[73,110],[81,114],[78,125],[75,140],[70,149],[64,147],[62,140],[66,126],[69,115]]},
+  roza:{pivot:[78,99],angle:.64,pts:[[73,94],[82,98],[80,110],[76,120],[75,132],[70,136],[63,132],[63,124],[65,111],[68,102]]}
+ };
+ const joinSheets=new WeakMap();
+ function joinSheet(im,offset,arm){
+  const existing=joinSheets.get(im);if(existing?.[offset])return existing[offset];
+  const sheet=document.createElement('canvas');sheet.width=W*joinPose.length;sheet.height=H;
+  const g=sheet.getContext('2d');g.imageSmoothingEnabled=false;
+  for(let i=0;i<joinPose.length;i++){
+   const a=joinPose[i];g.save();g.translate(i*W,0);
+   g.save();g.beginPath();g.rect(0,0,W,H);trace(g,arm.pts);g.clip('evenodd');g.drawImage(im,offset*W,0,W,H,0,0,W,H);g.restore();
+   g.save();g.translate(...arm.pivot);g.rotate(arm.angle*a);g.translate(-arm.pivot[0],-arm.pivot[1]);
+   g.beginPath();trace(g,arm.pts);g.clip();g.drawImage(im,offset*W,0,W,H,0,0,W,H);g.restore();g.restore();
+  }
+  const cache=existing||{};cache[offset]=sheet;joinSheets.set(im,cache);return sheet;
+ }
+ function drawRozaHandshake(ctx,{time=0,age=0,reduced=false}={}){
+  const r=imageFor(rainBunBodyPack),z=imageFor(proportionBodies);if(r.naturalWidth!==W*2||r.naturalHeight!==H||z.naturalWidth!==W*3||z.naturalHeight!==H*2)return false;
+  const rain=rainOrnamentBody(ctx,r),rs=joinSheet(rain,0,joinArms.rain),zs=joinSheet(z,1,joinArms.roza);
+  const frame=reduced?3:Math.min(joinPose.length-1,Math.max(0,Math.floor(age/140))),reach=Math.min(1,joinPose[frame]),ry=174,zk=.72,rk=.67,rx=170+24*reach,zx=282-23*reach;
+  const actor=(im,x,k,flip)=>{ctx.save();ctx.imageSmoothingEnabled=false;if(flip){ctx.translate(x*2,0);ctx.scale(-1,1);}ctx.drawImage(im,frame*W,0,W,H,x-W*k/2,ry-SOLE*k,W*k,H*k);ctx.restore();};
+  draw(ctx,'メイジ',73,ry,110,143,{time,chapter:4,facing:'E',reduced});
+  actor(zs,zx,zk,false);actor(rs,rx,rk,true);
+  return true;
+ }
  // Load only the few assets needed by the upcoming street exchange, while the prior lines play.
  function warmStreet(){for(const pack of [rainBunBodyPack,rainBunWeaponPack,rainProtect,rainBareBodyPack,rainBareProtectPack,adjustment,primary,others,greetingSheets['メイジ']])imageFor(pack);}
- window.GedouDedicatedDialogueCast=Object.freeze({draw,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,drawPatzeOutrage,drawPatzeManipulator,drawPatzeCoreMachine,drawPatzeWalk,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
+ window.GedouDedicatedDialogueCast=Object.freeze({draw,drawRozaHandshake,warmLecturers,drawPatzeFarewell,drawPatzeDown,drawPatzeEnemy,drawPatzeOutrage,drawPatzeManipulator,drawPatzeCoreMachine,drawPatzeWalk,warmPatzeFinale,drawChildhoodPlant,warmChildhoodPlant,drawCaptiveRoza,warmCaptiveRoza,drawNanashiDown,warmNanashiDown,drawRozaPebble,warmRozaPebble,drawNayutaEntrance,warmNayutaEntrance(){imageFor(nayutaEntranceAtlas);},drawNayutaDown,drawAftermathGuard,warmAftermath,warmStreet,hasCanonical,prepare,beginFrame,endFrame,warm(names=[]){for(const name of names)prepare(name);}});
 })();
