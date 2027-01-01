@@ -3386,6 +3386,19 @@ function openMageGauge(){
 mageGaugeButton.addEventListener("click",openMageGauge);
 const algenonBurnUI=burnFight?(()=>{
  const main=el("battle-main"),style=document.createElement("style");
+ // The surviving red cone is literal sRGB R, not grayscale tinted red.
+ // Keep the definition in this document and use its absolute fragment URL:
+ // the battle has a <base> element, so a relative CSS reference is risky.
+ const svgNS="http://www.w3.org/2000/svg";
+ const visionSvg=document.createElementNS(svgNS,"svg");
+ visionSvg.setAttribute("width","0");visionSvg.setAttribute("height","0");visionSvg.setAttribute("aria-hidden","true");
+ visionSvg.style.cssText="position:absolute;left:0;top:0;pointer-events:none;overflow:hidden";
+ const visionDefs=document.createElementNS(svgNS,"defs"),visionFilter=document.createElementNS(svgNS,"filter"),visionMatrix=document.createElementNS(svgNS,"feColorMatrix");
+ visionFilter.id="gedou-burn-red-channel";visionFilter.setAttribute("color-interpolation-filters","sRGB");
+ visionMatrix.setAttribute("type","matrix");visionMatrix.setAttribute("values","1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0");
+ visionFilter.append(visionMatrix);visionDefs.append(visionFilter);visionSvg.append(visionDefs);document.body.append(visionSvg);
+ const visionURL=new URL(location.href);visionURL.hash=visionFilter.id;
+ const redChannelFilter=`url(${JSON.stringify(visionURL.href)})`;
  style.textContent=`
  #burn-open,#burn-open-compact{white-space:pre-line;line-height:1.05;font-size:clamp(10px,2.7vw,13px);min-width:0;padding:3px 4px;color:#ffe7b2;background:linear-gradient(#67392a,#2d1924);border:1px solid #f2a965;font-weight:750}
  #burn-open-compact{display:none!important} #battle-main.battle-snug #burn-open-compact{display:block!important;flex:1.45 1 0;min-height:29px}
@@ -3442,10 +3455,10 @@ const algenonBurnUI=burnFight?(()=>{
  #burn-camera-toggle[hidden]{display:none!important}
   #battle-main[data-burn-tilt] #grid-playfield{transform:translate(var(--burn-shift-x,0px),var(--burn-shift-y,0px)) rotate(45deg) scale(var(--burn-tilt-scale,.64))!important;transform-origin:center center!important}
  /* Loss of color vision is presentation only; the attack type, timing and balance remain intact. */
- html[data-burn-vision]{filter:grayscale(1)}
- html[data-burn-vision] dialog[open]{filter:grayscale(1)}
- html[data-burn-vision] #battle-main:fullscreen{filter:grayscale(1)}
- html[data-burn-vision] #battle-main:-webkit-full-screen{filter:grayscale(1)}
+ html[data-burn-vision]{filter:${redChannelFilter}}
+ html[data-burn-vision] dialog[open]{filter:${redChannelFilter}}
+ html[data-burn-vision] #battle-main:fullscreen{filter:${redChannelFilter}}
+ html[data-burn-vision] #battle-main:-webkit-full-screen{filter:${redChannelFilter}}
  html[data-burn-vision] :is(.battle-color-guide,#jessica-color-diagram){display:none!important}
  html[data-burn-vision] #battle-main :is(.beat,.compact-belt-beat):is(.yellow,.blue,.red){background:#414141!important;color:#f2f2f2!important;border-color:#b3b3b3!important}
  html[data-burn-vision] #battle-main :is(button,.gesture-option,.cue):is(.yellow,.blue,.red),
