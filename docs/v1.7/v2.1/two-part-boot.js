@@ -717,7 +717,7 @@ function artworkFor(name,expression='neutral',kind='face',context=null){
   if(who==='ロザ'){
    const key=({neutral:'roza-base-1',smile:'roza-natural-3',laugh:'roza-early-3',sad:'roza-more-3',anger:'roza-anger-3',pain:'roza-anger-4',surprise:'roza-early-2',relief:'roza-natural-1',shame:'roza-natural-2',fear:'roza-natural-2'}[expression]||'roza-base-1');
    // The authored 2026-12-20 neutral portrait supersedes the old base face.
-   const portrait=key==='roza-base-1'?storyFace('adopted-roza-1220',352):window.GedouPortraitStudio?.spec(key,who);
+   const portrait=key==='roza-base-1'?{...storyFace('adopted-roza-1220',352),src:new URL('../v2.1/story-assets/adopted-roza-1220.webp',document.baseURI).href}:window.GedouPortraitStudio?.spec(key,who);
    if(portrait)return portrait;
   }
   const adopted=adoptedPortraits.get(who);
@@ -4955,7 +4955,7 @@ function cinematicSky(dark){
  }
 const frameStoryImages=new Set();let storyLoadingNav=null,rozaEndVisit=null;
 function trackStoryImage(im){if(im)frameStoryImages.add(im);}
-function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
+function finishStoryFrame(images){for(const im of images)frameStoryImages.add(im);const sceneFace=mode==='dialogue'&&[4,5].includes(state?.c)?(state.c===4?rozaJobPortrait(data[4].events[state.i]):null)??sceneRozaPortrait(data[state.c].events[state.i]):null;if(sceneFace)trackStoryImage(artworkImage(sceneFace));const active=mode==='dialogue',pending=active&&(art.dataset.picturePending==='true'||art.dataset.cutAssetPending==='true'||[...frameStoryImages].some(im=>!im.complete)),error=active&&(art.dataset.pictureError==='true'||[...frameStoryImages].some(im=>im.complete&&!im.naturalWidth));art.toggleAttribute('data-asset-loading',pending);art.toggleAttribute('data-asset-error',!pending&&error);const nav=$('nav');if(pending){if(nav&&!nav.inert){nav.inert=true;storyLoadingNav=nav;}puppetStart=performance.now();if(active&&state?.c===4&&line===gunDrawLine)drawGunStart=puppetStart;}
  else if(storyLoadingNav){storyLoadingNav.inert=false;storyLoadingNav=null;}
  const finale=active?patzeEndBeat(state.c,state.i):'';
  if(!pending&&finale==='exhausted'&&!patzeHummingStarted&&(puppetMotion.matches||performance.now()-puppetStart>=7400)){patzeHummingStarted=true;syncStoryAudio();}
@@ -5418,6 +5418,20 @@ function sceneSprite(n,x,y,scale,flip,t=performance.now(),maskFace=false){
 }
 // STABLE_DIALOGUE_ART: do not tear down decoded portraits or repeat an identical picture.
 // The street ownership question and Jessica exchange use approved Roza portraits.
+function rozaJobPortrait(row){
+ if(!row||![rozaJobStart,'ロザ｜……昨日首になっちまったんでな。','ロザ｜仕事を探してるんだ。',...rozaJobRows,...koroNameRows].includes(row))return null;
+ const who=row.split('｜',1)[0],st=window.GedouPortraitStudio;
+ if(who==='ロザ'){
+  const id=/汚職の嫌疑|ったく|割に合わなさそう|昨日も十分危険|仕事を探してる|首になっちまった|飯代/.test(row)?'roza-natural-2':/本当か|こいつ？コロだよ/.test(row)?'roza-natural-3':/ああっ！！|悪いか！|うるせえな！/.test(row)?'roza-early-2':null;
+  if(id){const f=st?.spec(id,who);if(f)return f;}
+ }
+ if(who==='レイン'){
+  const id=/ふふっ|お願いしよう/.test(row)?'rain-bun-smile':/そうだったの/.test(row)?'rain-bun-sad':'rain-bun-neutral';
+  const f=st?.spec(id,who);if(f)return f;
+ }
+ if(who==='メイジ'||who==='ロザ')return {src:new URL('../v2.1/story-assets/adopted-'+(who==='メイジ'?'mage':'roza')+'-1220.webp',document.baseURI).href,width:352,height:352,x:0,y:0,w:352,h:352};
+ return null;
+}
 function sceneRozaPortrait(row){
  if(!row?.startsWith('ロザ｜'))return null;
  const id=row===nayutaIntroRoza?(activeNayutaRozaBeat()?.surprised?'roza-comic-1':'roza-base-1'):row==='ロザ｜あなたが彼の所有者か？'?'roza-base-1':row.startsWith('ロザ｜ジェシカ、お前ほどの男が')?'roza-natural-3':(row===oilRozaCall||row===jessicaRozaSurprise)?'roza-comic-1':row===oilRozaThanks?'roza-natural-3':jessicaComedyRows.includes(row)?(row.endsWith('？？？？')?'roza-comic-3':'roza-natural-2'):null;
@@ -5474,7 +5488,8 @@ function faceOf(who){
  const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
  const whiteRozaFace=identity==='ロザ'&&rozaWhiteHairActive()?(activeRozaCheer()&&rozaCheerSweatEpoch===directionEpoch?POSTWAR_ROZA_SWEAT_FACE:(state.c===11&&line.startsWith('……けど、もう戦うのは無理だな。')||activeRozaCheer()&&rozaCheerPainEpoch===directionEpoch)?window.GedouPortraitStudio?.spec('roza-white-worried-1231',identity):window.GedouPortraitStudio?.spec(line==='この通り元気いっぱいだぜ！'||expression==='smile'||expression==='laugh'?'roza-white-smile-1231':'roza-white-neutral-1231',identity)):null;
  const wardRainFace=identity==='レイン'&&postwarTreatmentStage()==='ward'?POSTWAR_RAIN_PORTRAIT:null;
- const assigned=wardRainFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const jobFace=state.c===4?rozaJobPortrait(data[4].events[state.i]):null;
+ const assigned=wardRainFace??jobFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
@@ -5492,7 +5507,7 @@ function faceOf(who){
  // Reuse decoded art only for the selected source. A high-priority face must
  // not inherit the old atlas image while receiving the new portrait crop.
  const warmRoza=comedyRozaFace??currentRozaFace;
- const matchedImage=whiteRozaFace===spec||warmRoza?.src===spec.src?artworkImage(spec):prepared?.status==='ready'&&prepared.image?.src===spec.src?prepared.image:null;
+ const matchedImage=jobFace===spec||whiteRozaFace===spec||warmRoza?.src===spec.src?artworkImage(spec):prepared?.status==='ready'&&prepared.image?.src===spec.src?prepared.image:null;
  const pic=makeFaceImage(spec,label,matchedImage);
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
