@@ -5,14 +5,25 @@ import {scoreNames,scoreFor,scoreURL} from '../v1.4/field-music.js';
 import {createBattleAudio,victoryFanfare} from '../v1.6.54/battle-audio.js';
 const $=id=>document.getElementById(id),player=$('player'),empty=new Audio(),se=createBattleAudio(empty,{victoryEffect:victoryFanfare});
 const wav=bytes=>URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
-const generated=new Map(),active=new Set(),storyOutputs=new Set();let selected=null,current=null,token=0,fxEpoch=0,finaleSe=null,finaleLoad=null,storyContext=null;
+const generated=new Map(),active=new Set(),storyOutputs=new Set(),musicTracks=[],trackButtons=new Map(),favoriteButtons=new Map();
+const FAVORITE_KEY='gedou.soundtest.favorites.v1';let favorites=new Set(),playingRequested=false;
+try{const saved=JSON.parse(localStorage.getItem(FAVORITE_KEY)||'[]');if(Array.isArray(saved))favorites=new Set(saved.filter(x=>typeof x==='string'));}catch{}
+const playbackMode=()=>$('playback-mode').value;
+const isRandom=()=>playbackMode()!=='single';
+const randomKey=t=>t.id==='hundred-shadows-field'?'hundred-shadows':t.id;
+function eligibleTracks(){const allowed=musicTracks.filter(t=>playbackMode()!=='favorites'||favorites.has(t.id));return [...new Map(allowed.map(t=>[randomKey(t),t])).values()];}
+function nextRandom(previous){const a=eligibleTracks(),b=a.filter(t=>randomKey(t)!==(previous?randomKey(previous):null)),pool=b.length?b:a;return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
+function showPlaybackMode(){const count=eligibleTracks().length,isFav=playbackMode()==='favorites';$('loop').disabled=isRandom();$('play').disabled=isRandom()?count===0:!selected;$('mode-note').textContent=isFav?(count?'お気に入り '+count+'曲をランダム再生します。':'お気に入りがありません。曲の☆を押して登録してください。'):isRandom()?'全 '+count+'曲からランダム再生します。効果音は対象外です。':'1曲を再生します。ループの切替ができます。';}
+function favoriteToggle(t){if(favorites.has(t.id))favorites.delete(t.id);else favorites.add(t.id);try{localStorage.setItem(FAVORITE_KEY,JSON.stringify([...favorites]))}catch{};syncFavorite(t);showPlaybackMode();if(playbackMode()==='favorites'&&!eligibleTracks().length){halt(false);describe('お気に入りがありません。☆を押して登録してください。');}else syncLoop();}
+function syncFavorite(t){const b=favoriteButtons.get(t.id);if(!b)return;const active=favorites.has(t.id);b.textContent=active?'★':'☆';b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',(active?'お気に入りから外す：':'お気に入りに登録：')+t.label);b.classList.toggle('favorite-on',active);}
+function chooseTrack(t){if(!t)return;for(const [id,b] of trackButtons)b.classList.toggle('selected',id===t.id);playTrack(t);}let selected=null,current=null,token=0,fxEpoch=0,finaleSe=null,finaleLoad=null,storyContext=null;
 let metalPreview=null,metalSerial=0;
 let seekLoaded=false,seekPreview=null,manualLoopTail=false;
 const describe=(s,bad=false)=>{$('now').textContent=s;$('now').classList.toggle('error',bad)};
 const volume=()=>Number($('volume').value)/100,seVolume=()=>Number($('se-volume').value)/100;
 player.volume=volume();player.loop=true;se.setVolume(seVolume());
-const activeLoop=()=>selected&&current===selected.id&&selected.loopRange&&$('loop').checked?selected.loopRange:null;
-function syncLoop(){player.loop=$('loop').checked&&!activeLoop();}
+const activeLoop=()=>!isRandom()&&selected&&current===selected.id&&selected.loopRange&&$('loop').checked?selected.loopRange:null;
+function syncLoop(){player.loop=!isRandom()&&$('loop').checked&&!activeLoop();}
 function loopPosition(){const range=activeLoop();if(!range||player.paused||player.seeking||seekPreview!==null||manualLoopTail||player.currentTime<range.end)return;try{player.currentTime=range.start+(player.currentTime-range.end)%(range.end-range.start)}catch{}}
 player.addEventListener('timeupdate',loopPosition);
 const seek=$('seek'),seekCurrent=$('seek-current'),seekTotal=$('seek-total'),seekNote=$('seek-note');
@@ -44,30 +55,40 @@ for(const ev of ['durationchange','timeupdate','seeking','seeked','play','pause'
 for(const ev of ['emptied','loadstart','error'])player.addEventListener(ev,resetSeek);
 showSeek();
 function stopEffects(){fxEpoch++;stopMetal(true);se.stopEffects();finaleSe?.stopEffects();for(const a of active){a.pause();a.removeAttribute('src');}active.clear();for(const g of storyOutputs){try{g.disconnect()}catch{}}storyOutputs.clear()}
-function halt(rewind){token++;seekPreview=null;player.pause();if(rewind){manualLoopTail=false;try{player.currentTime=0}catch{}}stopEffects();showSeek();}
+function halt(rewind){playingRequested=false;token++;seekPreview=null;player.pause();if(rewind){manualLoopTail=false;try{player.currentTime=0}catch{}}stopEffects();showSeek();}
 async function playTrack(track){
- if(!track)return;const changed=selected?.id!==track.id;selected=track;if(changed)resetSeek();$('play').disabled=false;
+ if(!track)return;if(playbackMode()==='favorites'&&!eligibleTracks().length){describe('お気に入りがありません。☆を押して登録してください。');return;}const changed=selected?.id!==track.id;selected=track;playingRequested=true;if(changed)resetSeek();showPlaybackMode();
  const owner=++token;player.pause();describe('読込中：'+track.label);try{
   const source=generated.get(track.id)||await track.source();if(owner!==token){if(track.owned&&source.startsWith('blob:')&&!generated.has(track.id))URL.revokeObjectURL(source);return}
   if(track.owned)generated.set(track.id,source);if(current!==track.id){resetSeek();current=track.id;player.src=source;}else if(player.readyState>=1){seekLoaded=true;showSeek();}
-  syncLoop();player.volume=volume();await player.play();if(owner!==token){if(!selected||current!==selected.id)player.pause();return}describe('再生中：'+track.label);
- }catch(e){if(owner===token)describe('再生できません：'+track.label+'（'+e.message+'） 再生ボタンで再試行できます。',true)}
+  syncLoop();player.volume=volume();await player.play();if(owner!==token){if(!playingRequested||!selected||current!==selected.id)player.pause();return}describe('再生中：'+track.label);
+ }catch(e){if(owner===token){playingRequested=false;describe('再生できません：'+track.label+'（'+e.message+'） 再生ボタンで再試行できます。',true)}}
 }
 function track(id,label,source,owned=false,loopRange=null){return{id,label,source,owned,loopRange}}
-function add(group,t){const b=document.createElement('button');b.textContent=t.label;b.onclick=()=>{for(const old of document.querySelectorAll('button[data-track]'))old.classList.remove('selected');b.classList.add('selected');playTrack(t)};b.dataset.track=t.id;$(group).append(b)}
+function add(group,t){musicTracks.push(t);const row=document.createElement('div');row.className='music-track-row';const b=document.createElement('button');b.type='button';b.textContent=t.label;b.onclick=()=>chooseTrack(t);b.dataset.track=t.id;trackButtons.set(t.id,b);const star=document.createElement('button');star.type='button';star.className='music-favorite';star.dataset.favorite=t.id;star.onclick=()=>favoriteToggle(t);favoriteButtons.set(t.id,star);syncFavorite(t);row.append(b,star);$(group).append(row)}
 for(const [id,label] of [['title','タイトル'],['opening','序章'],['tension','緊迫'],['warmth','団欒'],['reflection','回想'],['finale','終章'],['festival','夏祭り'],['humming','鼻歌のメロディ']])add('story',track('story-'+id,label,()=>wav(window.GedouStoryMusic.makeTestWave(id)),true));
 for(const [kind,label] of [['slow','作者曲・スロー'],['fast','作者曲・ファスト']])add('story',track('author-'+kind,label,()=>window.GedouAuthorMusic.prepare(kind)));
 // Character theme previews only; the campaign's existing cue selection is unchanged.
 for(const [id,label,file] of [
  ['mage-character','メイジ：受け継ぐ意志','mage-character-theme.mp3'],
  ['rain-character','レイン：蒼穹へ、灯を抱いて','rain-character-theme.mp3'],
- ['tachibana-character','タチバナ：間合いの極致','tachibana-character-theme.mp3']
+ ['tachibana-character','タチバナ：間合いの極致','tachibana-character-theme.mp3'],
+ ['wagahai-character','ワガハイ：風来の口笛','wagahai-character-theme.mp3']
 ])add('story',track(id,label,()=>new URL('./'+file+'?v=charthemes1230',location.href).href));
+// Finished recordings of the author-supplied humming theme and its two arrangements.
+for(const [id,label,file] of [
+ ['humming-instrumental','鼻歌のメロディ（楽器版）','author-humming-instrumental.mp3'],
+ ['gentle-adventure','やさしい冒険（BGM編曲）','author-gentle-adventure.mp3'],
+ ['dash-arrangement','疾走（BGM編曲）','author-dash-arrangement.mp3']
+])add('story',track(id,label,()=>new URL('./'+file+'?v=allmusic0101',location.href).href));
+// 独立した完成録音（作者の過去制作曲）。
+for(const [id,label,file,group] of [["humming-fm","鼻歌（FM音源風）","humming-fm-theme.mp3","story"],["humming-original","鼻歌のメロディ（旧録音版）","humming_melody.mp3","story"],["author-lab-slow","作者曲・ラボ スロー（録音版）","kasu001_lab_slow.mp3","story"],["author-original","作者曲・原曲（録音版）","kasu001_original.mp3","story"],["saredo-battle","されど空の深さ（戦闘アレンジ）","06_saredo_sora_no_fukasa_battle_v03.mp3","battle"],["saredo","されど空の深さ","06_saredo_sora_no_fukasa.mp3","story"],["nayuta-return","那由多帰還","05_nayuta_kikan.mp3","story"],["shikakusha","資格者一名","04_shikakusha_ichimei.mp3","story"],["chourou","長老の原譜","03_chourou_no_genpu.mp3","story"],["shakudou-run","灼道・疾走","02_shakudou_shissou.mp3","field"],["hai-no-junrei","灰の巡礼","01_hai_no_junrei.mp3","story"]])add(group,track(id,label,()=>new URL('./'+file+'?v=allmusic0101',location.href).href));
 const authored=(id,label,key,range=null)=>track(id,label,()=>window.GedouStoryMusic.audioFileURL(key),false,range);
 add('story',authored('rain-rescue','空の深さを知る（レイン救出）','rainRescue'));
 add('story',authored('roza-hero','焔の奥のぬくもり（ロザ）','rozaHero'));
 add('story',authored('roza-comedy','震える勇者の足音（ギャグ用・場面未定）','rozaComedy'));
 add('story',track('opening-montage','オープニング映像・使用曲',()=>new URL('../v1.6.54/opening-assets/b007-opening-arranged.m4a',location.href).href));
+add('story',track('opening-original','オープニング原曲（旧版）',()=>new URL('../v1.6.54/opening-assets/b007.m4a',location.href).href));
 add('field',track('lab-recording','ラボ・作者曲録音版',()=>new URL('../v1.6.54/author-lab-120.m4a',location.href).href));
 add('ambient',authored('wasteland-wind','荒野の風（帰還・地平線）','horizonWind'));
 add('ambient',authored('bad-ending-wind','滅びの風（バッドエンド・オルガン）','badEndingWind'));
@@ -83,6 +104,8 @@ add('battle',authored('hundred-shadows','影の戦列（百の影・六幹部戦
 add('battle',authored('algenon-finale','十二星の残火（アルゲノン決戦）','algenonFinale'));
 // Same author-owned MP3 and loop points as Rain's live game finale; no secondary attenuation.
 add('battle',authored('rain-finale','ラストバトル（私たちの世界）','rainFinale',{start:39.58199546485261,end:186.556462585034}));
+add('battle',track('rain-finale-v3','ラストバトル（旧版・V3）',()=>new URL('./rain-finale-theme-v3.mp3',location.href).href));
+add('battle',track('wagahai-battle','ワガハイ戦闘：風来剣戟',()=>new URL('./wagahai-battle-theme.mp3?v=wagahai0101',location.href).href));
 add('field',track('shrine','Veiled Shrine（既存曲）',()=>new URL('../assets/audio/veiled-shrine-loop.wav',location.href).href));
 for(const name of scoreNames){const score=scoreFor(name);if(score)add('field',track('field-'+name,name==='一本道・百の影'?name+'（旧フィールド曲）':name,()=>scoreURL(score,window),true))}
 add('field',authored('hundred-shadows-field','影の戦列（一本道・百の影）','hundredShadows'));
@@ -154,10 +177,12 @@ async function scenarioEffect(id,epoch){const C=window.AudioContext||window.webk
  setTimeout(()=>{if(storyOutputs.delete(g))try{g.disconnect()}catch{}},3200);
 }
 for(const [id,label] of [['bell','鐘'],['alert','警告音'],['step','足音'],['impact','衝撃（共通）'],['invasion-glass','侵入体登場（ガシャーン）'],['coin-clink','購入（チャリンチャリン）'],['firework','花火'],['engine','ロザのバイク'],['fox-arrival','那由多の帰還'],['boom','爆発（ドガァン）'],['stomp','踏みつけ'],['gun','発砲'],['barrier','バリア展開'],['ricochet','跳弾'],['cut-hit','打撃（会話カット）'],['cut-block','防御（会話カット）'],['rain-shot','レインの射撃']])effectButton('story-effects',id,label,epoch=>scenarioEffect(id,epoch));
-$('play').onclick=()=>playTrack(selected);$('pause').onclick=()=>{halt(false);describe(selected?'一時停止：'+selected.label:'一時停止')};$('stop').onclick=()=>{halt(true);describe('停止')};
+$('play').onclick=()=>{if(!isRandom()){chooseTrack(selected);return;}const pool=eligibleTracks();if(!pool.length){describe('お気に入りがありません。☆を押して登録してください。');return;}if(selected&&current===selected.id&&pool.some(t=>randomKey(t)===randomKey(selected))&&player.paused&&player.currentTime>0&&player.currentTime<player.duration){chooseTrack(selected);return;}chooseTrack(nextRandom(selected));};$('pause').onclick=()=>{halt(false);describe(selected?'一時停止：'+selected.label:'一時停止')};$('stop').onclick=()=>{halt(true);describe('停止')};
 $('loop').onchange=()=>{manualLoopTail=false;syncLoop();loopPosition();};
+$('playback-mode').onchange=()=>{manualLoopTail=false;showPlaybackMode();syncLoop();if(playbackMode()==='favorites'&&!eligibleTracks().length){halt(false);describe('お気に入りがありません。☆を押して登録してください。');}else if(!isRandom())loopPosition();};
+showPlaybackMode();
 $('volume').oninput=()=>{player.volume=volume();$('volume-label').textContent=$('volume').value+'%'};
 $('se-volume').oninput=()=>{se.setVolume(seVolume());finaleSe?.setVolume(seVolume());for(const g of storyOutputs)g.gain.value=seVolume();for(const a of active)a.volume=seVolume();$('se-label').textContent=$('se-volume').value+'%'};
-player.onended=()=>{manualLoopTail=false;const range=activeLoop();if(range){try{player.currentTime=range.start;player.play().catch(e=>describe('ループ再生失敗：'+e.message,true));return}catch{}}describe('再生終了：'+selected?.label);};
+player.onended=()=>{manualLoopTail=false;if(!playingRequested)return;if(isRandom()){const next=nextRandom(selected);if(next){if(next.id===selected?.id){try{player.currentTime=0}catch{}}chooseTrack(next);return;}playingRequested=false;showPlaybackMode();describe('お気に入りがありません。☆を押して登録してください。');return;}const range=activeLoop();if(range){try{player.currentTime=range.start;player.play().catch(e=>describe('ループ再生失敗：'+e.message,true));return}catch{}}playingRequested=false;describe('再生終了：'+selected?.label);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){halt(false);describe('一時停止')}});
 window.addEventListener('pagehide',()=>{halt(true);for(const u of generated.values())URL.revokeObjectURL(u);generated.clear();player.removeAttribute('src');current=null});
