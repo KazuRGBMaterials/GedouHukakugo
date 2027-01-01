@@ -4928,7 +4928,7 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
 const gameDirector=GedouCore.createGame({
  host:{mount(frame,bridge,url){window.shakudo=bridge;frame.src=url;$('host').append(frame)},unmount(){window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=trapdamage0101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=trapdamage0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=manual150101')+'&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=manual150101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -4950,7 +4950,7 @@ function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s
 function read(){try{return gate.read(localStorage)}catch{return null}}
 // Cumulative foreground story play time, independent of scene indices and branch saves.
 let playClockAt=performance.now(),playClockActive=false,playClockPending=0;
-function isTimedPlay(){return !trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
+function isTimedPlay(){return !document.getElementById('gedou-manual-save-dialog')?.open&&!trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
 function playClockTick(force=false){
  const now=performance.now(),delta=Math.max(0,Math.min(30000,now-playClockAt));playClockAt=now;
  if(playClockActive)playClockPending+=delta;playClockActive=isTimedPlay();
@@ -4960,6 +4960,17 @@ setInterval(()=>playClockTick(false),1000);
 document.addEventListener('visibilitychange',()=>playClockTick(true));
 window.addEventListener('pagehide',()=>playClockTick(true));
 function claimYardPlayTime(token){if(!token)return;try{const key='gedou.shakudo.playtime.prologue.'+token,ms=Number(sessionStorage.getItem(key)||0);if(Number.isSafeInteger(ms)&&ms>0&&gate.addPlayTime(localStorage,ms))sessionStorage.removeItem(key);}catch{}}
+let manualFieldAllowed=false;
+function manualSaveAllowed(){
+ if(trialMode||draftMode||authorMode||revisitMode||!state||(!fullRun&&!rainRoute&&!(mode==='end'&&state.complete)))return false;
+ if(mode==='dialogue'||mode==='end')return true;
+ if(mode!=='play'||!manualFieldAllowed||window.shakudo?.fieldSaveAllowed!==true)return false;
+ try{const frame=$('host')?.querySelector('iframe'),doc=frame?.contentDocument;if(!doc?.body)return false;return ![...doc.querySelectorAll('iframe')].some(x=>x.getClientRects().length>0&&!x.hidden);}catch{return false;}
+}
+function syncManualSaveButtons(){const b=$('manual-save'),f=$('manual-save-field');if(b)b.hidden=!manualSaveAllowed()||mode==='play';if(f)f.hidden=!manualSaveAllowed()||mode!=='play';}
+function openManualSave(){if(!manualSaveAllowed())return false;playClockTick(true);return !!window.GedouManualSaves?.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:manualSaveAllowed,beforeSave:()=>playClockTick(true),chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='手動 FILE '+String(index).padStart(2,'0')+' 保存済み';}});}
+function manualSaveKey(e){if(e.key!=='F8'||e.repeat||!manualSaveAllowed())return;e.preventDefault();e.stopImmediatePropagation();openManualSave();}
+$('manual-save')?.addEventListener('click',openManualSave);$('manual-save-field')?.addEventListener('click',openManualSave);window.addEventListener('keydown',manualSaveKey,true);
 function save(){
  if(state?.slot&&window.GedouRpgGrowth)state.growth=window.GedouRpgGrowth.read(trialMode?null:localStorage,state.slot,state.growth);
  if(!trialMode)playClockTick(true);
@@ -5261,8 +5272,8 @@ function clear(m,{keepStage=false}={}){
  art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
- $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons()
+ $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;manualFieldAllowed=false;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons();syncManualSaveButtons();
 }
 const panel=html=>ui.firstChild.innerHTML=html
 function portrait(name,x,y,scale=1,flip=1){
@@ -7993,6 +8004,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
 
  clear('play');art.hidden=true;document.querySelector('main').hidden=true;$('game').hidden=false
  const f=document.createElement('iframe'),action=$('act'),h=$('hint'),field=kind==='@'
+ manualFieldAllowed=field&&!linkedMap&&!authorDone;
  f.title=field?'灼道 フィールド':'灼道 ベルト戦闘';f.allowFullscreen=true;f.allow='autoplay; fullscreen';$('travel-field').hidden=!field||!(trialMode||revisitPlaces().length)
  if(field&&event[0]==='中庭'&&state.c===8&&!authorDone)$('travel-field').after(archiveEntry('archive-field-entry'));
  h.textContent=event[0]+'　読込中…';action.hidden=true;action.classList.remove('victory-next')
@@ -8059,7 +8071,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   f.addEventListener('error',()=>fail('通信エラー'))
  }
  gameDirector.open({kind:field?'field':'battle',chapter:state.c,event},f,bridge)
- f.addEventListener('load',()=>{if(window.shakudo===bridge)f.focus()})
+ f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();if(manualFieldAllowed)try{f.contentWindow.addEventListener('keydown',manualSaveKey,true);}catch{}f.focus()})
 }
 $('travel').onclick=$('travel-field').onclick=travelMenu;
 $('exit').onclick=()=>{if(trialMode){trialMenu();return;}if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(trialMode){trialMenu();return;}if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};
