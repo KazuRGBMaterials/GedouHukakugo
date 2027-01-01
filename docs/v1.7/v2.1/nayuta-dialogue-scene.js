@@ -62,7 +62,49 @@
   }finally{ctx.restore();}
  }
  function shoulderReady(){const img=get('shoulder');return img.naturalWidth>0&&img.naturalHeight>0;}
- function drawShoulder(ctx,x,y,{age=0,reduced=false,landing=0,adultHeight=110}={}){
+ // The shoulder gag deforms the head/rider together around Roza's collar.
+ // His hands, boots and lower body stay on their marks. Only this dialogue uses the cached poses.
+ let neckAtlas=null;
+ const neckAngles=[0,.30,.58,.86,.68,.80,.73];
+ function drawNeckTriangle(g,im,src,dst){
+  const [[x0,y0],[x1,y1],[x2,y2]]=src,[[X0,Y0],[X1,Y1],[X2,Y2]]=dst;
+  const dx1=x1-x0,dy1=y1-y0,dx2=x2-x0,dy2=y2-y0,det=dx1*dy2-dx2*dy1;
+  const a=((X1-X0)*dy2-(X2-X0)*dy1)/det,b=((Y1-Y0)*dy2-(Y2-Y0)*dy1)/det;
+  const c=(dx1*(X2-X0)-dx2*(X1-X0))/det,d=(dx1*(Y2-Y0)-dx2*(Y1-Y0))/det;
+  if(!Number.isFinite(a+b+c+d))return;
+  g.save();g.beginPath();g.moveTo(X0,Y0);g.lineTo(X1,Y1);g.lineTo(X2,Y2);g.closePath();g.clip();
+  g.transform(a,b,c,d,X0-a*x0-c*y0,Y0-b*x0-d*y0);g.drawImage(im,0,0);g.restore();
+ }
+ function makeNeckAtlas(im){
+  const pad=36,W=im.naturalWidth,H=im.naturalHeight,F=W+pad+200,frames=[];
+  const px=83,py=240;
+  for(const angle of neckAngles){
+   const sheet=document.createElement('canvas');sheet.width=F;sheet.height=H;const g=sheet.getContext('2d');g.imageSmoothingEnabled=true;
+   if(!angle){g.drawImage(im,pad,0);frames.push(sheet);continue;}
+   const map=(x,y)=>{const a=angle*(1-ease((y-205)/55)),c=Math.cos(a),s=Math.sin(a);return [pad+px+(x-px)*c-(y-py)*s,py+(x-px)*s+(y-py)*c];};
+   // Rigid upper face and rider, a continuous bend through the collar and shoulders, then straight legs.
+   const ys=[0,205,211,217,223,229,235,241,247,253,260,H],xs=[0,30,60,90,120,150,W];
+   for(let j=0;j<ys.length-1;j++)for(let i=0;i<xs.length-1;i++){
+    const x0=xs[i],x1=xs[i+1],y0=ys[j],y1=ys[j+1];
+    for(const src of [[[x0,y0],[x1,y0],[x1,y1]],[[x0,y0],[x1,y1],[x0,y1]]])drawNeckTriangle(g,im,src,src.map(q=>map(...q)));
+   }
+   // Draw the fixed lower silhouette last to avoid a seam through the waist.
+   g.drawImage(im,0,260,W,H-260,pad,260,W,H-260);frames.push(sheet);
+  }
+  return {frames,pad};
+ }
+ function drawNeckGag(ctx,im,k,age,reduced){
+  if(!neckAtlas)neckAtlas=makeNeckAtlas(im);
+  const frame=reduced?6:Math.min(6,Math.max(0,Math.floor(age/85)));
+  const sprite=neckAtlas.frames[frame];ctx.drawImage(sprite,(-im.naturalWidth/2-neckAtlas.pad)*k,-im.naturalHeight*k,sprite.width*k,sprite.height*k);
+  if(frame>=2){
+   // Brief manga-style shock marks, anchored to the strained collar instead of floating eyes.
+   ctx.save();ctx.translate(12*k,-207*k);ctx.lineWidth=2.2*k;ctx.strokeStyle='#f8d678';ctx.lineCap='round';ctx.lineJoin='round';
+   for(const [x,y] of [[-64,-4],[-60,11]]){ctx.beginPath();ctx.moveTo(x*k,y*k);ctx.lineTo((x-8)*k,(y-5)*k);ctx.lineTo((x-5)*k,(y-11)*k);ctx.lineTo((x-14)*k,(y-16)*k);ctx.stroke();}
+   ctx.restore();
+  }
+ }
+ function drawShoulder(ctx,x,y,{age=0,reduced=false,landing=0,adultHeight=110,neckGag=false}={}){
   if(!shoulderReady())return false;
   // The rider adds height; Roza keeps the scale of the preceding solo pose.
   const im=get('shoulder'),adultSpan=307;
@@ -71,7 +113,7 @@
   try{
    ctx.translate(x,y);ctx.scale(1,1+(reduced?0:Math.sin(age/430)*.008)-landing*.012);
    ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(im,-im.naturalWidth*k/2,-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);return true;
+   if(neckGag)drawNeckGag(ctx,im,k,age,reduced);else ctx.drawImage(im,-im.naturalWidth*k/2,-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);return true;
   }finally{ctx.restore();}
  }
  const dirs=['S','SE','E','NE','N','NW','W','SW'];
