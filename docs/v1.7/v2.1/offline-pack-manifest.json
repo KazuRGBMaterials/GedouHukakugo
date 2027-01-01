@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-6d1b49b5-proportion0101b",
+  "id": "v21-27101983-tachibana0101",
   "timelineRev": 90,
-  "source": "6d1b49b59e82162efce8906e6af59e11667447cd",
+  "source": "271019837542e692b05534bba60cec79f8d555a9",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4726,8 +4726,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-deps.js",
-      "size": 406202,
-      "sha": "134bda86e686b2790d088f7e95d6868cd170a4f4"
+      "size": 406299,
+      "sha": "744691e5811d967fa18ce89ce4f680e35004ddeb"
     },
     {
       "path": "v1.7/v2.1/battle-face-belt.js",
@@ -4756,8 +4756,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-proportions.js",
-      "sha": "5ad1425b6ab1b8fa47c5b6dc10d3ba51266c1344",
-      "size": 2174
+      "sha": "10211672eeb84f5b6a50d5a0e58d90363df47693",
+      "size": 3235
     },
     {
       "path": "v1.7/v2.1/battle-replay.js",
@@ -4966,8 +4966,8 @@
     },
     {
       "path": "v1.7/v2.1/field-battle-port.js",
-      "sha": "b053326f0e6d971bcb146776903747221becdd38",
-      "size": 11768
+      "sha": "e93be15b197e9eef822ff67a4f0ca83ce4cd2789",
+      "size": 11766
     },
     {
       "path": "v1.7/v2.1/field-bounties.js",
@@ -5036,8 +5036,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "02dd706dca1140df1c0e3adeab7de93f3153f3b2",
-      "size": 364849
+      "sha": "ec48345aa25178593d3004f7dc78e89e8bc4c319",
+      "size": 364831
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -5266,8 +5266,8 @@
     },
     {
       "path": "v1.7/v2.1/lore-compendium.html",
-      "sha": "3a893d0e9b4d8cfed5555a46c6ca6117462913d0",
-      "size": 7139
+      "sha": "d287869a8654deac60fdf6795c2e2a2e5044ff64",
+      "size": 7133
     },
     {
       "path": "v1.7/v2.1/lore-compendium.js",
@@ -5396,13 +5396,13 @@
     },
     {
       "path": "v1.7/v2.1/practice.html",
-      "sha": "474ddb230642af164b36bfb022dc0b038c718eaf",
-      "size": 5482
+      "sha": "c7646edef8fd9e7a6a744e49213025f3e288ed2e",
+      "size": 5480
     },
     {
       "path": "v1.7/v2.1/practice.js",
-      "sha": "49a5f7ef92d8bb8f3ac6bb5731f673c67d5d7323",
-      "size": 12068
+      "sha": "0ece7c7a5883c5359811b41379c6403f49eee468",
+      "size": 12066
     },
     {
       "path": "v1.7/v2.1/rain-bun-field.js",
@@ -6835,6 +6835,21 @@
       "sha": "9b113289a770e4d9fd24032fea0157aa9e9de8cc"
     },
     {
+      "path": "v1.7/v2.1/story-assets/tachibana-proportions-actions-0101.webp",
+      "sha": "b1b43a2c572f672b32c2a4837da35caac62bc565",
+      "size": 99590
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/tachibana-proportions-stand-0101.webp",
+      "sha": "3bf62750b647a6d3eca6910de3e670b7d3c8c845",
+      "size": 30336
+    },
+    {
+      "path": "v1.7/v2.1/story-assets/tachibana-proportions-techniques-0101.webp",
+      "sha": "268a99ac8952d16e6add8b4e07a948ec18eac02f",
+      "size": 77858
+    },
+    {
       "path": "v1.7/v2.1/story-assets/tachibana-technique-atlas-0101.webp",
       "sha": "f9d0552ee18187e5ff50ef332c27da9848f8f4bd",
       "size": 168620
@@ -6921,13 +6936,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "bc16b1fac9d83cfc031c3280c67a382750e211c0",
-      "size": 751454
+      "sha": "ad836effcdef9fa0b259d51fce8758808dbb87c7",
+      "size": 751446
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "57fccd3b00d4b699ee3030227027567693ef33b4",
-      "size": 809808
+      "sha": "f9e0853ab7e22fd93542c4aa33e8960cbfd07197",
+      "size": 809814
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -6936,18 +6951,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "78788ea5acf48b8edd3c87216f9222dc791cbc3d",
-      "size": 18224
+      "sha": "6bdabdd7aeb4e2a93d5814454b3fdd2cf3b97cd3",
+      "size": 18196
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "9f788bcdf5e4533d7482dbe2c639e116a57a400a",
-      "size": 29909
+      "sha": "7acbfd171bfee5f786d6d81f70eeb0f4de67a274",
+      "size": 29895
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "0d47ea61bd988010882425001da30d0eb45f046a",
-      "size": 48217
+      "sha": "b2e7094b42bb94500ff309c68f831428082589a4",
+      "size": 48213
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
@@ -6976,8 +6991,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "91798d6041ee5e8dd6441d50b4e843841552b16d",
-      "size": 69279
+      "sha": "cb5a5cfa3ad5d6a81145f6748d8a1fbc09ac5fa7",
+      "size": 69261
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
