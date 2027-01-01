@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v20-ddac4241-angesurprise0101",
+  "id": "v20-6176674c-skillart0101",
   "timelineRev": 90,
-  "source": "ddac4241402ad2815bf4dd00780afeca536cc4d5",
+  "source": "6176674cd7d18a228ea667e52fbbc6f55ddeb998",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4700,6 +4700,21 @@
       "sha": "c60634c9e7ad1b979037b62511418273d31953ac"
     },
     {
+      "path": "v1.7/v2.0/assets/battle/nayuta-growth-0101.webp",
+      "sha": "e49f768b1b1a11ed23d3237999b66ed745f334ba",
+      "size": 184128
+    },
+    {
+      "path": "v1.7/v2.0/assets/battle/nayuta-growth-heavy-cut-in-0101.webp",
+      "sha": "b37edb6b83294224051c1bd7110e3ac3fdb6217b",
+      "size": 106898
+    },
+    {
+      "path": "v1.7/v2.0/assets/battle/nayuta-growth-quick-cut-in-0101.webp",
+      "sha": "46b3fed78fb6c9b9657f43010a0c92018cab49db",
+      "size": 105140
+    },
+    {
       "path": "v1.7/v2.0/author-battle-data.js",
       "size": 4146,
       "sha": "c1be3cf7babcfa214a2a2c8216445fd6284b11aa"
@@ -4711,8 +4726,8 @@
     },
     {
       "path": "v1.7/v2.0/battle-deps.js",
-      "size": 404959,
-      "sha": "f0301af94afaff95f79c8cc8d1866059240a4c8f"
+      "size": 405612,
+      "sha": "fdae58c92a6614dee8bc9645cdfe9d9bfb453883"
     },
     {
       "path": "v1.7/v2.0/battle-face-belt.js",
@@ -4885,6 +4900,11 @@
       "sha": "7f39cd94e15c737816ba9cbe5f146ca404b2b74c"
     },
     {
+      "path": "v1.7/v2.0/detailed-combat-art.js",
+      "sha": "2a8e0c7ab484795e62267bb0dcec0e86c9217161",
+      "size": 5941
+    },
+    {
       "path": "v1.7/v2.0/device-input.js",
       "size": 23575,
       "sha": "1f5e9a7cc4633a88ab2df3cb04c17552b40b0203"
@@ -4941,8 +4961,8 @@
     },
     {
       "path": "v1.7/v2.0/field-battle-port.js",
-      "sha": "2b801a380e318716f52a75553548056e1830f70f",
-      "size": 11586
+      "sha": "e71bcaf959bb1b0c180af4c7cab157bb5ee2ff32",
+      "size": 11582
     },
     {
       "path": "v1.7/v2.0/field-bounties.js",
@@ -5011,8 +5031,8 @@
     },
     {
       "path": "v1.7/v2.0/field-story-fit.html",
-      "sha": "f9d769ad9fe30fb259f7cc87020ac09800dd66c2",
-      "size": 359072
+      "sha": "07fa2d1d716240e70c8bcf9005029321d84fb790",
+      "size": 359170
     },
     {
       "path": "v1.7/v2.0/final-horizon-field.js",
@@ -5226,18 +5246,18 @@
     },
     {
       "path": "v1.7/v2.0/live-author-ui.js",
-      "sha": "a361ef21426f76e21bd7b0c48407530b9a0f7cc8",
-      "size": 26272
+      "sha": "996583289bc75b7790634094fea2b54b94de9643",
+      "size": 26268
     },
     {
       "path": "v1.7/v2.0/live-author.html",
-      "sha": "ffd2faebc3939174c966f0aa6cb74f5fa0bf5fac",
-      "size": 18117
+      "sha": "8e1693b79989a3e87549788127f971d685eda364",
+      "size": 18109
     },
     {
       "path": "v1.7/v2.0/lore-compendium.html",
-      "sha": "4222a26559d5433d427ced5135da6fdefe36fde5",
-      "size": 7141
+      "sha": "c3d110d197719eafb8d3e00059c7c2ec875b7bc6",
+      "size": 7133
     },
     {
       "path": "v1.7/v2.0/lore-compendium.js",
@@ -5361,13 +5381,13 @@
     },
     {
       "path": "v1.7/v2.0/practice.html",
-      "sha": "31704d831fa715c41369c57c0a02e28db92fec2f",
-      "size": 5483
+      "sha": "f4dd6d255524ea82153600a3abf5d13afd309ff3",
+      "size": 5479
     },
     {
       "path": "v1.7/v2.0/practice.js",
-      "sha": "61b916156a1eabe8a3b85bb1f872967f1ea33965",
-      "size": 12069
+      "sha": "e475118d32574d6a4acbb2b0504984c6cb05dc32",
+      "size": 12065
     },
     {
       "path": "v1.7/v2.0/rain-bun-field.js",
@@ -5450,6 +5470,21 @@
       "sha": "b46da054505759f84b6143cc45a103e73c85a23e"
     },
     {
+      "path": "v1.7/v2.0/rain-bun/growth-heavy-cutin-0101.webp",
+      "sha": "d474575c6b0b1ff48f2abaae59cd59068aa9462f",
+      "size": 191476
+    },
+    {
+      "path": "v1.7/v2.0/rain-bun/growth-quick-cutin-0101.webp",
+      "sha": "0d32613f9b3bf8b4344e8204bb7fac0dabc6939c",
+      "size": 123374
+    },
+    {
+      "path": "v1.7/v2.0/rain-bun/growth-skills-0101.webp",
+      "sha": "85f0bf02f88df490bffd3151e4885750f1ee290b",
+      "size": 127712
+    },
+    {
       "path": "v1.7/v2.0/rain-bun/hellor-barrier-cinematic-left-no-kanzashi.webp",
       "size": 1626444,
       "sha": "26175b673c8c90ff2c3bc10c950b62b7b23caa3c"
@@ -5493,6 +5528,11 @@
       "path": "v1.7/v2.0/rain-bun/kakuri-separated-shield.webp",
       "size": 21984,
       "sha": "be13de87eeed59978bf3f2d458c7513c61d91940"
+    },
+    {
+      "path": "v1.7/v2.0/rain-bun/magic-marksman-cutin-0101.webp",
+      "sha": "9784aa4935906d4d6288cdec7a5a61a92f2cc755",
+      "size": 200202
     },
     {
       "path": "v1.7/v2.0/rain-bun/nameless-separated-body.webp",
@@ -6125,9 +6165,29 @@
       "sha": "5c25f08c9b101343758f76a8cca6032b41b26969"
     },
     {
+      "path": "v1.7/v2.0/story-assets/mage-bounty-palm-cutin-0101.webp",
+      "sha": "55603156e0c8e326ad48e7c1c16e1119f2376d8d",
+      "size": 123280
+    },
+    {
       "path": "v1.7/v2.0/story-assets/mage-collapse-1229.webp",
       "size": 108582,
       "sha": "548e27bc496c7c5c370018be92a8e3ed2f3bdd9f"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/mage-growth-heavy-cutin-0101.webp",
+      "sha": "14c48cf2b14d527ba4d8542bd107256b07098bae",
+      "size": 166690
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/mage-growth-quick-cutin-0101.webp",
+      "sha": "5f6efa4ea4c16b918443396783dcb19b943333d6",
+      "size": 115764
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/mage-growth-techniques-0101.webp",
+      "sha": "2cc9bc6163abdf6adcf01487bfdfd62d29b4ac70",
+      "size": 366096
     },
     {
       "path": "v1.7/v2.0/story-assets/mage-one-two-axe-kick-0101.webp",
@@ -6248,6 +6308,11 @@
       "path": "v1.7/v2.0/story-assets/nayuta-standing-no-kanzashi-1230.webp",
       "size": 342756,
       "sha": "701563900e5648a8020dfc6bd5e9bee25af10d33"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/npc-detailed-combat-0101.webp",
+      "sha": "6798dca325c10e11ccb4c7bc14e51d1000784eab",
+      "size": 436166
     },
     {
       "path": "v1.7/v2.0/story-assets/opening-cut-01-walk.webp",
@@ -6485,6 +6550,21 @@
       "size": 1859232
     },
     {
+      "path": "v1.7/v2.0/story-assets/pursuer-close-portrait-0101.webp",
+      "sha": "407e895eca60f7098fa20b9974752c9b945bc29d",
+      "size": 125748
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/pursuer-heavy-portrait-0101.webp",
+      "sha": "82a1a5a80b63cf3b609ad02d22d34d988b7e098c",
+      "size": 143254
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/pursuer-ranged-portrait-0101.webp",
+      "sha": "4d07cc1e63f446bdbeec6c7d85d17f3e11b9749b",
+      "size": 106688
+    },
+    {
       "path": "v1.7/v2.0/story-assets/rain-hellor-confrontation-1227.webp",
       "size": 63830,
       "sha": "65d04d0efabf2aac4c94d8050c985d94cc839d84"
@@ -6558,6 +6638,21 @@
       "path": "v1.7/v2.0/story-assets/roza-captive-chair-1229.webp",
       "size": 42746,
       "sha": "20aa6429f9f6232e792cd43b1add4c85b3ebab5a"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/roza-growth-0101.webp",
+      "sha": "78b30315d68d0250317d1b3cd24fcdf31d2f43fb",
+      "size": 158028
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/roza-growth-heavy-0101.webp",
+      "sha": "5fed7e886f0764992920c567d87f9d2ef28aa4fe",
+      "size": 175416
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/roza-growth-quick-0101.webp",
+      "sha": "8661a7d50f37b8070d923f1d90867ea2e4462610",
+      "size": 115904
     },
     {
       "path": "v1.7/v2.0/story-assets/roza-mage-shoulder-1229.webp",
@@ -6635,14 +6730,34 @@
       "sha": "be4b2d95e73b220b051462ca563bb3ffff9f1dc8"
     },
     {
+      "path": "v1.7/v2.0/story-assets/tachibana-counter-cutin-0101.webp",
+      "sha": "632b31801faf56c1a44ede842432f346a0933b52",
+      "size": 296398
+    },
+    {
       "path": "v1.7/v2.0/story-assets/tachibana-memory-farewell.png",
       "size": 676178,
       "sha": "9b113289a770e4d9fd24032fea0157aa9e9de8cc"
     },
     {
+      "path": "v1.7/v2.0/story-assets/tachibana-technique-atlas-0101.webp",
+      "sha": "f9d0552ee18187e5ff50ef332c27da9848f8f4bd",
+      "size": 168620
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/tachibana-wire-trap-cutin-0101.webp",
+      "sha": "9795a685e7ba9416bd6e7d2b00216fc1ccb47ce7",
+      "size": 214010
+    },
+    {
       "path": "v1.7/v2.0/story-assets/tamer-rescue-1229.webp",
       "size": 96452,
       "sha": "cb0382e20655e38547e60181a53f62f1e4a742f7"
+    },
+    {
+      "path": "v1.7/v2.0/story-assets/torturer-portrait-0101.webp",
+      "sha": "2c31f857efd2e991c38968cd7acb211512bce72b",
+      "size": 132748
     },
     {
       "path": "v1.7/v2.0/story-assets/trial-neutral-faces-1220.webp",
@@ -6696,13 +6811,13 @@
     },
     {
       "path": "v1.7/v2.0/two-part-boot.js",
-      "sha": "cb2b084e858e5fb7c5231fdde11ce3c76eff257a",
-      "size": 747178
+      "sha": "190f822a8b92671762618fe678dbf86bb338944c",
+      "size": 747334
     },
     {
       "path": "v1.7/v2.0/two-part-encounter.html",
-      "sha": "d0b9404484e003c9f4bd5f9df910759b2ba68f2e",
-      "size": 800598
+      "sha": "c84c9896bf711d4ae7d741429f9b9877b62a6f24",
+      "size": 802306
     },
     {
       "path": "v1.7/v2.0/two-part-gate.js",
@@ -6711,23 +6826,23 @@
     },
     {
       "path": "v1.7/v2.0/two-part-index.html",
-      "sha": "af5c887cbf5916664d70c6712eb622034a47fb71",
-      "size": 18144
+      "sha": "99c11917796baee3a285d4d90114ab119823ddad",
+      "size": 18092
     },
     {
       "path": "v1.7/v2.0/two-part-story.html",
-      "sha": "8febe51090efa80f68c23650056a61b3a01fc984",
-      "size": 29756
+      "sha": "0803afba443aac38fd34a29bbd783a922befc8c2",
+      "size": 29817
     },
     {
       "path": "v1.7/v2.0/two-part-yard.html",
-      "sha": "afb05f1fe9476ceb66087d79037a4c63a663f581",
-      "size": 48219
+      "sha": "e40130bb5c1a6a68b815e8762c1f80464a11d98b",
+      "size": 48211
     },
     {
       "path": "v1.7/v2.0/versus-arena-controls.js",
-      "sha": "4abb659889e84f64a7ceef52f48e770e86b8f894",
-      "size": 6650
+      "sha": "895d16fd08ed4b02b74f2366466cf856c4f277bc",
+      "size": 6646
     },
     {
       "path": "v1.7/v2.0/versus-arena-engine.js",
@@ -6736,13 +6851,13 @@
     },
     {
       "path": "v1.7/v2.0/versus-arena-ui.js",
-      "sha": "e7b5fe26e83734eb263ae98dea179797b5baa91b",
-      "size": 8051
+      "sha": "4b4c29b78ac84ed829751b8f29afe6d061abc1bd",
+      "size": 8047
     },
     {
       "path": "v1.7/v2.0/versus-arena-view.js",
-      "sha": "d0e2c9095406b6f60e663cbe77c554f66a430a01",
-      "size": 8107
+      "sha": "2945c1ed65734fda38a0bf251a19b4a6d2f9a127",
+      "size": 8099
     },
     {
       "path": "v1.7/v2.0/versus-field-effects.js",
@@ -6751,8 +6866,8 @@
     },
     {
       "path": "v1.7/v2.0/versus-fit.html",
-      "sha": "bc48ea7cf41bcf866804982c8d5cdb07c9c98e02",
-      "size": 69061
+      "sha": "5112e97e78d9b0c379228167c0c5ad726c350360",
+      "size": 69033
     },
     {
       "path": "v1.7/v2.0/versus-lobby-v19.js",
