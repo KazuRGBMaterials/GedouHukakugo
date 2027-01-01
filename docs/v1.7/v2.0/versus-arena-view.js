@@ -43,6 +43,20 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
   // Schedule before drawing: one failing effect must not permanently stop the guest renderer.
   id=requestAnimationFrame(frame);
   const {field,roster}=state;const shared=getLocalSkills(field)||optionalVisual(()=>field.storyEvents?mirrorFor(field):null);
+  // Render the same world state through a local camera. Resizing or choosing a
+  // viewpoint never changes simulation coordinates, controls, or network state.
+  const cameraApi=globalThis.GedouFieldCamera;
+  if(cameraApi){
+   const rect=canvas.getBoundingClientRect(),w=rect.width||width,h=rect.height||height,dpr=Math.min(2,window.devicePixelRatio||1);
+   const px=Math.max(1,Math.round(w*dpr)),py=Math.max(1,Math.round(h*dpr));
+   if(canvas.width!==px)canvas.width=px;if(canvas.height!==py)canvas.height=py;
+   const side=activeSide?.(state,self)??Object.keys(roster).find(key=>roster[key]?.uid===self),focus=field.p[side],anchor=focus?.hp>0?(last[side]||focus):null;
+   const requested=canvas.dataset.viewMode==='near'?'near':'full',camera=cameraApi.layout(w,h,width,height,requested,anchor?.x,anchor?.y);
+   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0e171b';ctx.fillRect(0,0,w,h);
+   ctx.setTransform(dpr*camera.zoom,0,0,dpr*camera.zoom,-camera.camX*dpr*camera.zoom,-camera.camY*dpr*camera.zoom);
+   const z=camera.zoom.toFixed(4);if(canvas.dataset.cameraZoom!==z)canvas.dataset.cameraZoom=z;
+   if(canvas.dataset.cameraResolvedMode!==camera.mode)canvas.dataset.cameraResolvedMode=camera.mode;
+  }
   if(ground)ctx.drawImage(ground,0,0);else{ctx.fillStyle='#16272b';ctx.fillRect(0,0,WIDTH,HEIGHT);
   ctx.strokeStyle='#203638';ctx.lineWidth=1;
   for(let x=20;x<WIDTH;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,HEIGHT);ctx.stroke();}
