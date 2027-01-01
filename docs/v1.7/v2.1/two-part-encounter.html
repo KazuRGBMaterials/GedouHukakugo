@@ -1721,6 +1721,8 @@ if(authorBridge?.event&&!authorBridge.freeVersus&&!authorBridge.networkVersus&&!
 // Ver1.7 only: Rain must reserve ten slots and finish the analysis on the tenth.
 const ANALYZER_SC=3, BLOOD_ANALYSIS_DURATION=30;
 const BARRIER_HP=20, BARRIER_SLOTS=5;
+// Hellor's signature attack passes through barriers rather than destroying them.
+const piercesBarrier=attack=>attack?.barrierPiercing===true;
 const barrierFor=(actor,tick)=>actor?.hp>0&&actor.barrier?.through>=tick&&actor.barrier.hp>0?actor.barrier:null;
 const alliesForBarrier=(battle,side,sides,teamOf)=>sides.filter(id=>battle[id]?.hp>0&&
  (battle.grid.versusMode==="ffa"?id===side:teamOf(id)===teamOf(side)));
@@ -1901,6 +1903,7 @@ function characterCommand(name,id,base,side){
  if(itemCommand(id))return base;
  if(NFORM.isSwitch(id))return base;
  let d=originalCharacterCommand(name,id,base);const custom=practice?.character;
+ if(name==="ヘルオル"&&id==="fire")d={...d,name:"蹂躙する人知",barrierPiercing:true};
  // Standard versus pacing only; campaign, practice and canonical/story-strength builds retain their authored costs.
  const balancedVersus=parent.shakudo.freeVersus===true&&!parent.shakudo.practice&&parent.shakudo.versusCanonical?.[side]!==true;
  if(balancedVersus&&name==='ロザ'&&(id==='heavy'||id==='fire'))d={...d,sc:1.5};
@@ -1916,7 +1919,7 @@ function characterCommand(name,id,base,side){
  if(rainFinalFight&&side==="enemy"&&id==="heavy")return {...d,id,name:"集中砲撃",range:6};
  if(modifiedJessicaFight&&side==="enemy"&&id==="fire")return {...d,id,name:"魔改造ミサイル",pattern:"modifiedJessicaMissiles"};
  if(side==="enemy"&&id==="fire"&&hellorPattern){
-   return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3};
+   return {...d,id,name:"蹂躙する人知",pattern:"hellorCone",patternRange:hellorRematch?4:3,barrierPiercing:true};
  }
  if(side==="enemy"&&id==="fire"&&giantPattern){
    return {...d,id,name:"正面薙ぎ払い",pattern:"giantSweep",patternRange:3,impact:4};
@@ -5991,7 +5994,9 @@ function render(processed) {
     button.toggleAttribute("data-tight-command-name",tightName);
     if(tightName)caption.style.setProperty("--command-name-glyphs",String([...commandName].length+.4));else caption.style.removeProperty("--command-name-glyphs");
     if(id==="magePierce")button.title="直線6マス、射線上の敵を貫通。扇状の灼紅砲とは別の高威力技。";
+    if(piercesBarrier(c))button.title="バリア貫通。高域バリア・バリア開放・まもりのマフラーを無視。通常の防御・回避は有効。";
     if(id!=="wait")button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · ${c.nayutaEmbers?"残り火2マス · 5T":c.analysis?"弱点解析":c.area==="fox"?"周囲3マス":c.area==="mageFan"?"前方扇形3マス":c.area==="mageRush"?"経路攻撃3マス":c.range?"直線"+c.range+"マス":"Lv"+c.level}${c.damage?" · 威力"+Math.round(c.damage*(battle[controlled].finalBurnPower||1)):""}`;
+    if(piercesBarrier(c))button.children[1].textContent+=" · バリア貫通";
     if(c.damage>0&&RPG.TECHS.includes(id)&&!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
     if(actorName(controlled)==="ロザ"&&["quick","heavy","fire","jumpSlash","growthQuick","growthHeavy"].includes(id)){
       if(!button.children[1].textContent.includes("Lv"))button.children[1].textContent+=` · Lv${c.level}`;
@@ -7384,7 +7389,7 @@ function prepareInterruptAI(battle,stage="defense"){
     if(cunning&&actor.stamina>=8&&counter.ok&&enemyAttack&&winsClash(counter.spec,enemyAttack.action.spec||COMMANDS[enemyAttack.action.commandId]))choices.push([side,"counter"]);
     continue;
    }
-   if(damage>=actor.hp&&interruptOption(battle,side,"dodge").ok)choices.push([side,"dodge"]);
+   if(damage>=actor.hp&&incoming.some(h=>!piercesBarrier(h.action.spec||COMMANDS[h.action.commandId]))&&interruptOption(battle,side,"dodge").ok)choices.push([side,"dodge"]);
    else if(!(rainFinalFight&&teamOf(side)==="player"&&current?.status==="pending"&&battle.grid.rainChainPlan?.tick===current.impact)&&(battle.grid.enemyTactics==="optimal"||teamOf(side)==="player")&&damage>=24&&actor.stamina>=7&&interruptOption(battle,side,"guard").ok)choices.push([side,"guard"]);
  }
  for(const [side,kind] of choices)reserveInterrupt(battle,side,kind);
@@ -7430,11 +7435,12 @@ function assessHit(attack, targetAction, tick, clashWin) {
   if (!attack) return null;
   const target = targetAction?.commandId === "move" ? MOVE : targetAction ? (targetAction.spec||COMMANDS[targetAction.commandId]) : null;
   const guardFactor = targetAction?.commandId === "guard" ? (targetAction.spec?.mageChargedGuard?MAGE_CHARGE_GUARD_FACTOR:.45) : 1;
-  const evading = emergencyDodging(targetAction,tick) || targetAction?.commandId === "dodge" && !targetAction.interrupt && targetAction.impact === tick;
+  const barrierReleasePierced=piercesBarrier(attack)&&emergencyDodging(targetAction,tick);
+  const evading = (!piercesBarrier(attack)&&emergencyDodging(targetAction,tick)) || targetAction?.commandId === "dodge" && !targetAction.interrupt && targetAction.impact === tick;
   const multiplier = clashWin ? 2 : colorMultiplier(attack, target);
   const damage = evading ? 0 : Math.round(attack.damage * multiplier * guardFactor);
   return { attack, target, afterImpact: !!targetAction && tick > targetAction.impact,
-    clashWin, evading, multiplier, guardFactor, damage };
+    clashWin, evading, multiplier, guardFactor, damage, ...(barrierReleasePierced?{barrierReleasePierced:true}:{}) };
 }
 
 function event(battle, message, side=null, benefit=null) {
@@ -8267,8 +8273,12 @@ function spawnPierrotArm(battle,tick){
 }
 // Gear only changes real health damage, never a scripted story death.
 function gearResistance(b,hit){
- const before=hit.damage;hit.damage=INVENTORY.reduceDamage(before,hit.attack,b[hit.to]?.gear);
- if(hit.damage<before){hit.firewallReduced=before-hit.damage;const gear=b[hit.to]?.gear,labels=[INVENTORY.hasGear(gear,"guardianScarf")?INVENTORY.gearLabel("guardianScarf",[...(finalBurnState(b)?.used||[]),...(parent.shakudo.burnedChoices||[]),...(freeVersus&&versusVariant(actorName(hit.to),hit.to)==="burn"?["rain"]:[])]):"",INVENTORY.hasGear(gear,"firewall")&&INVENTORY.isFire(hit.attack)?"ファイアウォール":""].filter(Boolean);event(b,fighterName(b,hit.to)+"の"+labels.join("・")+"がダメージを"+hit.firewallReduced+"軽減。",hit.to,true);}return hit;
+ const before=hit.damage,originalGear=b[hit.to]?.gear;
+ const scarfPierced=before>0&&piercesBarrier(hit.attack)&&INVENTORY.hasGear(originalGear,"guardianScarf");
+ const gear=scarfPierced?originalGear.filter(id=>id!=="guardianScarf"):originalGear;
+ if(scarfPierced)hit.scarfPierced=true;
+ hit.damage=INVENTORY.reduceDamage(before,hit.attack,gear);
+ if(hit.damage<before){hit.firewallReduced=before-hit.damage;const labels=[INVENTORY.hasGear(gear,"guardianScarf")?INVENTORY.gearLabel("guardianScarf",[...(finalBurnState(b)?.used||[]),...(parent.shakudo.burnedChoices||[]),...(freeVersus&&versusVariant(actorName(hit.to),hit.to)==="burn"?["rain"]:[])]):"",INVENTORY.hasGear(gear,"firewall")&&INVENTORY.isFire(hit.attack)?"ファイアウォール":""].filter(Boolean);event(b,fighterName(b,hit.to)+"の"+labels.join("・")+"がダメージを"+hit.firewallReduced+"軽減。",hit.to,true);}return hit;
 }
 function gearSurvival(b,side,damage){
  const actor=b[side],name=actorName(side);
@@ -8630,7 +8640,9 @@ function advanceGrid(battle, tick) {
       const last=lastFighters[0];
       const fatal=hits.filter(hit=>teamOf(hit.from)==="enemy" &&
         hit.to===last && hit.damage>0);
-      if(fatal.reduce((sum,hit)=>sum+hit.damage,0)>=battle[last].hp+(barrierFor(battle[last],tick)?.hp??0)){
+      const piercing=fatal.filter(hit=>piercesBarrier(hit.attack)).reduce((sum,hit)=>sum+hit.damage,0);
+      const ordinary=fatal.filter(hit=>!piercesBarrier(hit.attack)).reduce((sum,hit)=>sum+hit.damage,0);
+      if(piercing+Math.max(0,ordinary-(barrierFor(battle[last],tick)?.hp??0))>=battle[last].hp){
         beginHellorMercy(battle);
         for(const hit of fatal)hit.damage=0;
       }
@@ -8694,6 +8706,16 @@ function advanceGrid(battle, tick) {
   if(applyFinalBurnHits(battle,hits))reportGrid(battle,"最後の防壁を貫けない。まだ火に焚べていないものがある。","player",false);
   for(const hit of hits){
     gearResistance(battle,hit);
+    if(piercesBarrier(hit.attack)){
+      if(hit.damage>0){
+        const shield=barrierFor(battle[hit.to],tick);
+        if(shield||hit.scarfPierced||hit.barrierReleasePierced){
+          hit.barrierPierced=true;
+          event(battle,`蹂躙する人知が${fighterName(battle,hit.to)}のバリアを貫通！`,hit.to,false);
+        }
+      }
+      continue;
+    }
     const absorbed=absorbBarrier(battle[hit.to],tick,hit.damage);
     if(!absorbed)continue;
     hit.absorbed=absorbed;
