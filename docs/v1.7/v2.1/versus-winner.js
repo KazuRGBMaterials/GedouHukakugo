@@ -1,7 +1,7 @@
 /* Local presentation of authoritative versus outcomes. No input, network or game-state changes. */
 import {spriteCrop} from './versus-picker.js?v=variants0101';
 import {victoryComment} from './versus-victory-comments.js?v=winquotes0101';
-import {victoryArt} from './versus-victory-art.js?v=winart0101';
+import {victoryArt} from './versus-victory-art.js?v=tachibanafix0101';
 const A=['player','ally','ally2','ally3'],B=['enemy','enemy2','enemy3','enemy4'];
 const asRow=(row,id)=>typeof row==='string'?{id,character:row,label:id==='player'?'1P':id==='enemy'?'2P':id}:row?.character?{...row,id}:null;
 export function winnerResult({rule,roster,field,battle,finished,outcome,winner}={}){

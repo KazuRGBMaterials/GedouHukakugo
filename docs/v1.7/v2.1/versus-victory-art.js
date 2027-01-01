@@ -481,11 +481,11 @@ export const victoryArt=Object.freeze({
   "kind": "new"
  },
  "タチバナ": {
-  "src": "./story-assets/versus-victory-main-b-0101.png",
+  "src": "./story-assets/versus-victory-tachibana-corrected-0101.webp",
   "x": 0,
-  "y": 512,
-  "w": 512,
-  "h": 512,
+  "y": 0,
+  "w": 1024,
+  "h": 1536,
   "kind": "new"
  },
  "アンジェ": {
@@ -505,11 +505,11 @@ export const victoryArt=Object.freeze({
   "kind": "new"
  },
  "社会的責任担当": {
-  "src": "./story-assets/versus-victory-main-b-0101.png",
+  "src": "./story-assets/versus-victory-tachibana-corrected-0101.webp",
   "x": 0,
-  "y": 512,
-  "w": 512,
-  "h": 512,
+  "y": 0,
+  "w": 1024,
+  "h": 1536,
   "kind": "alias"
  },
  "改造機体": {

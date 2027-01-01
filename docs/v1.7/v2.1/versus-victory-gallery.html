@@ -38,7 +38,7 @@ main{max-width:1160px;margin:auto;padding:12px 14px max(20px,env(safe-area-inset
 </head>
 <body>
 <header>
-<nav><a href="./versus-fit.html?rev=victory-art0101">‹ 対戦に戻る</a><a href="./two-part-index.html">タイトルへ</a></nav>
+<nav><a href="./versus-fit.html?rev=tachibanafix0101">‹ 対戦に戻る</a><a href="./two-part-index.html">タイトルへ</a></nav>
 <div class="brand">GEDOU HUKAKUGO / SHAKUDO</div>
 <h1>★ 勝利演出一覧</h1>
 <p>65キャラの勝利絵とコメント。カードを押すと対戦終了時と同じ大きなWINNER画面を確認できます。</p>
@@ -51,9 +51,9 @@ main{max-width:1160px;margin:auto;padding:12px 14px max(20px,env(safe-area-inset
 <main><div id="grid" aria-label="勝利絵一覧"></div><p id="empty" hidden>該当するキャラクターがいません。</p></main>
 <section id="versus-winner" aria-label="勝利演出プレビュー" aria-live="polite" hidden></section>
 <script type="module">
-import {victoryArt} from './versus-victory-art.js?v=winart0101';
+import {victoryArt} from './versus-victory-art.js?v=tachibanafix0101';
 import {victoryComments,victoryComment} from './versus-victory-comments.js?v=winquotes0101';
-import {makeVersusWinner} from './versus-winner.js?v=winart0101';
+import {makeVersusWinner} from './versus-winner.js?v=tachibanafix0101';
 import {spriteCrop} from './versus-picker.js?v=variants0101';
 const $=id=>document.getElementById(id),grid=$('grid'),bar=$('filter-bar');
 const preview=makeVersusWinner($('versus-winner'),bar);
