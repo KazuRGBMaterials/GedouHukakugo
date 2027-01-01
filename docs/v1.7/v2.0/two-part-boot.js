@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=loosehair0101')+'&fieldRev=loosehair0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=loosehair0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=marriage0101')+'&fieldRev=marriage0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=marriage0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5201,10 +5201,19 @@ function drawPostwarRozaFlex(frame,cx,feet,height){
  const [x,y,w,h]=postwarRozaFlexCells[frame],scale=height/696;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(postwarRozaFlexAtlas,x,y,w,h,cx-w*scale/2,feet-h*scale,w*scale,h*scale);ctx.restore();return true;
 }
-const ROZA_CHEER_ROW='ロザ｜この通り元気いっぱいだぜ！',ROZA_CHEER_PAIN_AT=1320,ROZA_CHEER_MS=1870;
-let rozaCheerEpoch=-1,rozaCheerStart=0,rozaCheerPainEpoch=-1;
+// After the comic flinch, Roza tries to reassure Nayuta with an embarrassed smile.
+const postwarRozaSweatSprite=new Image();postwarRozaSweatSprite.decoding='async';postwarRozaSweatSprite.src=new URL('./story-assets/postwar-roza-sweat-smile-0101.png',location.href).href;
+const POSTWAR_ROZA_SWEAT_FACE={src:new URL('./story-assets/portrait-studio/roza-white-sweat-smile-0101.png',location.href).href,width:1254,height:1254,x:0,y:0,w:1254,h:1254,transparent:false};
+function drawPostwarRozaSweat(cx,feet,height){
+ trackStoryImage(postwarRozaSweatSprite);
+ if(!postwarRozaSweatSprite.complete||postwarRozaSweatSprite.naturalWidth!==1024||postwarRozaSweatSprite.naturalHeight!==1536)return false;
+ const [x,y,w,h]=[226,58,632,1402],k=height*436/452/h;
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(postwarRozaSweatSprite,x,y,w,h,cx-w*k/2,feet-h*k,w*k,h*k);ctx.restore();return true;
+}
+const ROZA_CHEER_ROW='ロザ｜この通り元気いっぱいだぜ！',ROZA_CHEER_PAIN_AT=1320,ROZA_CHEER_SETTLE_AT=1600,ROZA_CHEER_MS=1870;
+let rozaCheerEpoch=-1,rozaCheerStart=0,rozaCheerPainEpoch=-1,rozaCheerSweatEpoch=-1;
 function activeRozaCheer(){return rainRoute&&mode==='dialogue'&&state?.c===11&&data[11]?.events[state.i]===ROZA_CHEER_ROW;}
-function rozaCheerPhase(age,reduced){return reduced?5:age<120?0:age<520?1:age<920?2:age<ROZA_CHEER_PAIN_AT?3:age<1600?4:5;}
+function rozaCheerPhase(age,reduced){return reduced?5:age<120?0:age<520?1:age<920?2:age<ROZA_CHEER_PAIN_AT?3:age<ROZA_CHEER_SETTLE_AT?4:5;}
 function drawRozaPainAccent(cx,feet,k,sy){
  // Three angular manga attention marks above and in front of the face. Drawn inside
  // the same sprite transform, never on the pupils or the hair silhouette.
@@ -5228,7 +5237,8 @@ function drawWhiteRoza(n,cx,feet,width,height,t=performance.now()){
   ctx.save();ctx.translate(cx,feet-lift);if(phase===4&&!puppetMotion.matches)ctx.rotate(.055);ctx.translate(-cx,-feet);
   // All authored poses face left; the caller mirrors Roza toward Nayuta.
   if(flex){if(!drawPostwarRozaFlex(phase-1,cx,feet,height*.95))drawPostwarBandagedStanding(1,cx,feet,height*.95);}
-  else drawPostwarBandagedStanding(phase===4?2:phase===5?3:0,cx,feet,height*.95);
+  else if(phase===5){if(!drawPostwarRozaSweat(cx,feet,height*.95))drawPostwarBandagedStanding(1,cx,feet,height*.95);}
+  else drawPostwarBandagedStanding(phase===4?2:0,cx,feet,height*.95);
   if(phase===4&&!puppetMotion.matches){
    ctx.save();ctx.translate(cx*2,0);ctx.scale(-1,1);drawRozaPainAccent(cx,feet,k,sy);ctx.restore();
   }
@@ -5313,7 +5323,7 @@ function faceOf(who){
  const farewellNayutaFace=identity==='那由多'&&rainRoute&&state.c===11&&line==='さようなら、ヘルオル……'?window.GedouPortraitStudio?.spec('nayuta-farewell-1231',identity):null;
  const wornMagePortrait=identity==='メイジ'&&finalMageWearStage(state.c,state.i)===2?finaleMageFace:null;
  const rozaD53Face=identity==='ロザ'&&state.c===8&&line==='……ああ。メイジ、俺も用事を思い出したんだ。姐さんを頼む。'?{src:new URL('./story-assets/adopted-roza-1220.webp',location.href).href,width:352,height:352,x:0,y:0,w:352,h:352}:null;
- const whiteRozaFace=identity==='ロザ'&&rozaWhiteHairActive()?((state.c===11&&line.startsWith('……けど、もう戦うのは無理だな。')||activeRozaCheer()&&rozaCheerPainEpoch===directionEpoch)?window.GedouPortraitStudio?.spec('roza-white-worried-1231',identity):window.GedouPortraitStudio?.spec(line==='この通り元気いっぱいだぜ！'||expression==='smile'||expression==='laugh'?'roza-white-smile-1231':'roza-white-neutral-1231',identity)):null;
+ const whiteRozaFace=identity==='ロザ'&&rozaWhiteHairActive()?(activeRozaCheer()&&rozaCheerSweatEpoch===directionEpoch?POSTWAR_ROZA_SWEAT_FACE:(state.c===11&&line.startsWith('……けど、もう戦うのは無理だな。')||activeRozaCheer()&&rozaCheerPainEpoch===directionEpoch)?window.GedouPortraitStudio?.spec('roza-white-worried-1231',identity):window.GedouPortraitStudio?.spec(line==='この通り元気いっぱいだぜ！'||expression==='smile'||expression==='laugh'?'roza-white-smile-1231':'roza-white-neutral-1231',identity)):null;
  const wardRainFace=identity==='レイン'&&postwarTreatmentStage()==='ward'?POSTWAR_RAIN_PORTRAIT:null;
  const assigned=wardRainFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
  const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
@@ -6596,7 +6606,8 @@ function cast(t){
   const epilogueFacesRight=mode==='dialogue'&&c===14&&epilogueLookAt>=0&&epilogueLookEnd>=epilogueLookAt&&state.i>=epilogueLookAt&&state.i<=epilogueLookEnd&&['ロザ','レイン'].includes(n);
   const proposalStart=data[14].events.indexOf('ロザ｜……レイン。'),proposalEnd=data[14].events.indexOf('レイン｜……ありがとう……\nでも、ごめんなさい。');
   const proposalRozaRight=mode==='dialogue'&&c===14&&n==='ロザ'&&names.length===2&&names[0]==='ロザ'&&names[1]==='レイン'&&proposalStart>=0&&proposalEnd>=proposalStart&&state.i>=proposalStart&&state.i<=proposalEnd;
-  const turnAway=proposalRozaRight||epilogueFacesRight||postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
+  const marriageRozaRight=mode==='dialogue'&&c===14&&n==='ロザ'&&data[14].events[state.i]==='地上｜ロザは毎年、レインに人生の伴侶になってほしいと伝えた。やがて二人は結ばれた。';
+  const turnAway=marriageRozaRight||proposalRozaRight||epilogueFacesRight||postwarRozaFacesRain||(mode==='dialogue'&&rozaCaptivityScene(c,state.i)==='rescue'&&['メイジ','レイン','那由多'].includes(n))||awakeningMageRight||(n==='メイジ'&&nayutaTurnReady)||(warningExit&&(n==='ロザ'||warningP>0&&n==='追手'))||(streetLayout&&['ロザ','メイジ'].includes(n)&&cue!=='roza-retort'&&!(swapping&&n==='メイジ'));
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
@@ -6704,7 +6715,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=loosehair0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=marriage0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -7739,12 +7750,13 @@ function show(){
   const panTimer=setTimeout(finish,window.GedouWasteland.duration);
  }
  if(activeRozaCheer()){
-  const epoch=directionEpoch;rozaCheerEpoch=epoch;rozaCheerStart=performance.now();rozaCheerPainEpoch=-1;
-  const painSpec=window.GedouPortraitStudio?.spec('roza-white-worried-1231','ロザ');if(painSpec)artworkImage(painSpec);
-  if(puppetMotion.matches){rozaCheerPainEpoch=epoch;faceOf('ロザ');}
+  const epoch=directionEpoch;rozaCheerEpoch=epoch;rozaCheerStart=performance.now();rozaCheerPainEpoch=-1;rozaCheerSweatEpoch=-1;
+  const painSpec=window.GedouPortraitStudio?.spec('roza-white-worried-1231','ロザ');if(painSpec)artworkImage(painSpec);artworkImage(POSTWAR_ROZA_SWEAT_FACE);
+  if(puppetMotion.matches){rozaCheerSweatEpoch=epoch;faceOf('ロザ');}
   else{
    advance.disabled=true;
    setTimeout(()=>{if(epoch===directionEpoch&&activeRozaCheer()){rozaCheerPainEpoch=epoch;faceOf('ロザ');}},ROZA_CHEER_PAIN_AT);
+   setTimeout(()=>{if(epoch===directionEpoch&&activeRozaCheer()){rozaCheerSweatEpoch=epoch;rozaCheerPainEpoch=-1;faceOf('ロザ');}},ROZA_CHEER_SETTLE_AT);
    setTimeout(()=>{if(advance.isConnected&&epoch===directionEpoch&&activeRozaCheer())advance.disabled=false;},ROZA_CHEER_MS);
   }
  }
