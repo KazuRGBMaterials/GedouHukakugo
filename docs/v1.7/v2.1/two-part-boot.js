@@ -6649,6 +6649,7 @@ function cast(t){
  const streetSwap=streetAftermath&&rozaRetortLine();
  const swapAge=Math.max(0,t-puppetStart),swapProgress=streetSwap&&!puppetMotion.matches?Math.min(1,swapAge/480):1,swapEase=swapProgress*swapProgress*(3-2*swapProgress);
  const streetShrug=streetAftermath&&state.i===streetGagEnd;
+ const rozaJobDialogue=mode==='dialogue'&&c===4&&['ロザ｜なあメイジ。レイン。あんたらは何をやってるんだ？','ロザ｜……昨日首になっちまったんでな。','ロザ｜仕事を探してるんだ。','ラボ｜ロザは二人と握手を交わした。'].includes(data[c].events[state.i]);
  const rozaDogTogether=mode==='dialogue'&&c===4&&(data[c].events[state.i]?.startsWith('勝手口｜天井裏で見つけたコロを抱き')||data[c].events[state.i]==='ロザ｜お前が臆病でよかったよ。');
  const entranceRow=mode==='dialogue'&&c===5?data[c].events[state.i]??'':'',nayutaEntrance=[nayutaIntroName,nayutaIntroRoza,nayutaIntroDemand,nayutaIntroSurprise,nayutaIntroExtra].includes(entranceRow)||entranceRow.startsWith('荒野｜那由多が炎を放とうとした瞬間');
  const nayutaMeeting=mode==='dialogue'&&c===5&&(entranceRow===nayutaIntroIdentify||entranceRow===nayutaIntroRainReply||nayutaEntrance);
@@ -6749,7 +6750,7 @@ function cast(t){
   if(puppet){const [dx,dy,tilt,stretch]=puppet;const fx=x+w/2,fy=y+h-17;ctx.save();ctx.translate(fx+dx,fy+dy);ctx.rotate(tilt);ctx.scale(1/stretch,stretch);ctx.translate(-fx,-fy);}
   const exp=active?expressionForScene(n,line):'neutral',spec=gameDirector.dialogue.character(n,exp,'bust');
   const ratio=streetLayout?110/w:n==='メイジ'&&koroRescueBeat()?1.04:dialogueWidth(n),spriteH=streetLayout?streetHeights[n]:(h-17)*dialogueHeight(n);
-  const cue=n==='レイン'&&c===14&&data[14].events[state.i]==='レイン｜……ありがとう……\nでも、ごめんなさい。'?'rain-proposal-downcast':rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&(streetEntering||nayutaMeeting&&entranceRow===nayutaIntroIdentify)?'rain-turn-right':n==='レイン'&&nayutaMeeting?'rain-look-right':n==='レイン'&&koroRescueBeat()?'rain-look-right':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
+  const cue=n==='レイン'&&c===14&&data[14].events[state.i]==='レイン｜……ありがとう……\nでも、ごめんなさい。'?'rain-proposal-downcast':rainProtectFormation&&n==='レイン'?'rain-protect-right':rainProtectFormation&&n==='ヘルオル'?'hellor-face-left':n==='ヘルオル'&&c===6&&line.endsWith('アルゲノンさんよォ？')?'hellor-glasses':n==='レイン'&&(streetEntering||nayutaMeeting&&entranceRow===nayutaIntroIdentify)?'rain-turn-right':n==='レイン'&&nayutaMeeting?'rain-look-right':n==='レイン'&&(koroRescueBeat()||rozaJobDialogue)?'rain-look-right':n==='レイン'&&gunHoldLine()?(line===gunDrawLine?'rain-raise-gun':'rain-aim-right'):n==='レイン'&&streetShrug?'rain-shrug':n==='レイン'&&streetSwap&&swapProgress<1?'rain-lower-gun':n==='ロザ'&&streetSwap&&!swapping?'roza-retort':n==='追手'&&fleeingPursuer?'pursuer-surrender':n==='メイジ'&&mageBeforeScarf(data[c],state.i)?'mage-awakening':'';
   const age=cue==='rain-raise-gun'?Math.max(0,t-drawGunStart):cue==='roza-retort'&&!puppetMotion.matches?Math.max(0,swapAge-480):swapAge;
   const newCast=mode==='dialogue'&&!council&&!rescueCut?window.GedouDedicatedDialogueCast:null;
   const anticipation=false;
@@ -6774,7 +6775,7 @@ function cast(t){
   if(turnAway){ctx.save();ctx.translate((x+w/2)*2,0);ctx.scale(-1,1);}
   const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||window.GedouDetailedCombatArt?.drawNpcStory(ctx,n,c,x+w/2,soles,spriteH,cue)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
-   facing:nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&koroRescueBeat()?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&[sistersGreeting,sistersAngeSurprise,...sistersMageIntroduction].includes(data[c].events[state.i])?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
+   facing:nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&(koroRescueBeat()||rozaJobDialogue)?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&[sistersGreeting,sistersAngeSurprise,...sistersMageIntroduction].includes(data[c].events[state.i])?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):'',
    angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
   })===true;
   const canonical=!!newCast?.hasCanonical(n);

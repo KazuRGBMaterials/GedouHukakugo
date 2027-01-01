@@ -46,7 +46,7 @@ if(intent!=='native'&&intent!=='viewport')intent='off';
 function persist(mode){intent=mode;try{sessionStorage.setItem(keyName,mode)}catch{}}
 function state(){const parent=outer();return parent?parent.state():{active:intent!=='off'||!!native(),native:!!native()}}
 function label(b,active){const text=active?'全画面を戻す':'全画面',span=b.querySelector('span');
-  b.classList.toggle('gedou-full-compact',active||b.id==='fullscreen');
+  b.classList.toggle('gedou-full-compact',active||b.id==='fullscreen'||b.hasAttribute('data-full-fit'));
   b.setAttribute('aria-pressed',String(active)); b.title=text+' / F4・Alt+Enter';b.setAttribute('aria-label',text);
   if(span){if(span.textContent!==' '+text)span.textContent=' '+text}
   else if(b.textContent!==((active?'⤢ ':'⛶ ')+text))b.textContent=(active?'⤢ ':'⛶ ')+text;
