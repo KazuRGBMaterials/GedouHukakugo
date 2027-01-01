@@ -7087,8 +7087,15 @@ function trialMenu(){
  ensureWorldStyle();finishRainMusic();travelReturn=null;revisitMode=false;preview=true;fullRun=false;rainRoute=false;
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
- $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++)$('trial-shortcuts').append(btn('ジェシカ・'+window.GedouJessicaCurriculum.names[tier],()=>trialStart('mage',2,trainingIndex,tier),true));}
+ const shortcuts=$('trial-shortcuts');
+ const shortcut=(label,short,icon,fn)=>{
+  const button=btn('',fn,true);button.title=label;button.setAttribute('aria-label',label);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  for(const d of icon){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);svg.append(path);}
+  const name=document.createElement('span');name.textContent=short;button.append(svg,name);return button;
+ };
+ shortcuts.append(shortcut('ワールドマップ','マップ',['M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z','M9 3v15M15 6v15'],()=>worldMap(true)),shortcut('レイン・最終決戦へ','レイン決戦',['M4 20L19 5M15 5h4v4M3 14l7 7M5 16l-2 5 5-2'],trialFinalBattle));
+ if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++){const full='ジェシカ・'+window.GedouJessicaCurriculum.names[tier];const icon=tier===4?['M12 2l2.8 5.5 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 8.4l6.2-.9z']:['M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',tier===1?'M12 8v7':tier===2?'M9 8v7M15 8v7':'M8 8v7M12 8v7M16 8v7'];shortcuts.append(shortcut(full,['','訓練・初級','訓練・中級','訓練・上級','卒業試験'][tier],icon,()=>trialStart('mage',2,trainingIndex,tier)));}}
  const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=cast-exam2-0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
@@ -8261,6 +8268,12 @@ function ensureWorldStyle(){
  .world-node[aria-pressed="true"]{border-color:#ffda91;background:#674e36;box-shadow:0 0 13px #ffc57588}
  .world-node:disabled{opacity:.65;background:#141b25;border-color:#596572}
  .world-legend{font-size:12px;color:#b8c7d1}
+ #trial-shortcuts.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 10px;align-items:stretch}
+ #trial-shortcuts.row>button.gold{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;height:44px;max-height:44px;width:100%;padding:3px 4px;margin:0;font:700 12px/1.15 system-ui,sans-serif;letter-spacing:0;white-space:nowrap;word-break:normal;border-radius:7px}
+ #trial-shortcuts.row>button.gold svg{width:16px;height:16px;flex:0 0 16px}
+ #trial-shortcuts.row>button.gold span{white-space:nowrap;min-width:0}
+ @media(min-width:660px){#trial-shortcuts.row{grid-template-columns:repeat(6,minmax(0,1fr))}}
+ @media(max-width:345px){#trial-shortcuts.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
  .world-selection{margin:12px 0 7px;font-size:16px;font-weight:bold;color:#f7dba9}
  `;document.head.append(style);
 }
