@@ -5019,7 +5019,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=marriage0101')+'&fieldRev=marriage0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=marriage0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.0/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=rainbed0101')+'&fieldRev=rainbed0101&t='+t+draft}return '../v2.0/two-part-encounter.html?grid=1&rev=rainbed0101&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.0/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.0/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5181,6 +5181,8 @@ function postwarTreatmentStage(){
 const postwarBandagedAtlas=new Image();postwarBandagedAtlas.decoding='async';postwarBandagedAtlas.src=new URL('./story-assets/postwar-bandaged-cast-0101.png',location.href).href;
 // During treatment Rain's hair is loose, spread on the pillow; keep the old shared atlas intact.
 const postwarRainLooseHair=new Image();postwarRainLooseHair.decoding='async';postwarRainLooseHair.src=new URL('./story-assets/rain-postwar-bed-loose-hair-0101.png',location.href).href;
+// Complete side-on recumbent patient + bed: two aligned breathing frames, without separate blanket overlay.
+const postwarRainBedAtlas=new Image();postwarRainBedAtlas.decoding='async';postwarRainBedAtlas.src=new URL('./story-assets/rain-postwar-natural-bed-sheet-0101.png',location.href).href;
 const POSTWAR_RAIN_PORTRAIT={src:new URL('./story-assets/portrait-studio/rain-postwar-bandaged-loose-hair-0101.png',location.href).href,width:1254,height:1254,x:0,y:0,w:1254,h:1254,transparent:false};
 const postwarBandagedCells=[[200,23,172,452],[671,23,184,452],[1151,23,184,451],[173,549,215,436],[656,544,237,441],[1059,672,405,188]];
 function postwarBandagedReady(){
@@ -6399,6 +6401,14 @@ function paintPostwarCare(t){
  ctx.save();ctx.translate(124,137);ctx.rotate(careLean);ctx.translate(-124,-137);
  dedicated.draw(ctx,'アンジェ',124,137,75,100,{time:t,chapter:11,angeSerious:true,reduced:true});
  ctx.restore();
+ trackStoryImage(postwarRainBedAtlas);
+ if(postwarRainBedAtlas.complete&&postwarRainBedAtlas.naturalWidth===1774&&postwarRainBedAtlas.naturalHeight===887){
+  const frame=reduced?0:Math.floor(t/1600)%2,sy=frame?444:0,sh=frame?443:444;
+  // Both rows share identical bed geometry and alpha padding. Only breathing changes.
+  const sx=190,sw=1390,dw=177,dh=sh*dw/sw;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(postwarRainBedAtlas,sx,sy,sw,sh,148,171-dh,dw,dh);ctx.restore();
+  label('レイン',236,184);
+ }else{
  ctx.fillStyle='#202e39';ctx.fillRect(x+7,y+h+3,5,28);ctx.fillRect(x+w-12,y+h+3,5,28);
  ctx.fillStyle='#24313b';ctx.beginPath();ctx.roundRect(x-5,y-5,w+10,h+11,5);ctx.fill();
  const mattress=ctx.createLinearGradient(x,y,x,y+h);mattress.addColorStop(0,'#f2e4cf');mattress.addColorStop(1,'#939fa8');
@@ -6414,7 +6424,10 @@ function paintPostwarCare(t){
  ctx.fillStyle=blanket;ctx.beginPath();ctx.roundRect(x+65,y+3,w-67,h-6,4);ctx.fill();
  ctx.strokeStyle='#aabbbd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+69,y+5);ctx.lineTo(x+69,y+h-6);ctx.stroke();
  ctx.strokeStyle='#486377';ctx.lineWidth=1;for(let k=1;k<3;k++){ctx.beginPath();ctx.moveTo(x+69+k*22,y+7);ctx.lineTo(x+76+k*22,y+h-7);ctx.stroke();}
+
  label('レイン',x+79,y+h+11);
+ }
+
  // Nurse Ange at the bedside and Mei beside the supply tray; no new text or dialogue.
  label('アンジェ',124,149);
  ctx.fillStyle='#334450';ctx.fillRect(285,150,32,5);ctx.fillRect(287,154,3,18);ctx.fillRect(312,154,3,18);
@@ -6715,7 +6728,7 @@ function trialMenu(){
  clear('trial-list');art.hidden=true;
  panel('<label>PLAYTEST / NO SAVE</label><h2>最新版・章別試遊</h2><p class="muted">本編と同じ戦闘・演出です。セーブもクリア記録も変わりません。終盤のネタバレを含みます。</p><div id="trial-shortcuts" class="row"></div><div class="shelf" id="trial-chapters"></div><div class="row" id="trial-nav"></div>');
  $('trial-shortcuts').append(btn('ワールドマップ',()=>worldMap(true),true),btn('レイン・最終決戦へ',trialFinalBattle,true));
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=marriage0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=rainbed0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
