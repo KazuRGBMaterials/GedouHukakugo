@@ -113,30 +113,38 @@ main:has(#chapter-end)>footer{margin:0!important;min-height:0;flex:0 0 auto;font
 </style>
 
 <style id="stable-field-shell-bar">
-/* The embedded field already owns the working fullscreen control in its
-   top-right action group. Do not show a second control in the shell. */
+/* The child field already owns the fullscreen action. Keep one stable,
+   compact shell row regardless of the current objective or action prompt. */
 #game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>[data-full-fit]{display:none!important}
-/* Status and controls are separate rows on phones. Long retry labels may
-   not compress a Japanese status message to a one-character column. */
-@media (max-width:700px) {
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar {
-  flex-wrap:wrap; justify-content:flex-start; align-content:center;
-  min-height:0; padding:3px 5px 5px; gap:4px; row-gap:3px;
- }
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#hint {
-  order:-1; flex:0 0 100%; width:100%; min-width:0; max-width:100%;
-  font-size:11px; line-height:1.25; text-align:center;
-  overflow-wrap:normal; word-break:normal; white-space:normal;
- }
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#hint:empty {display:none}
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>button {
-  min-height:33px; font-size:11px; padding:3px 6px; flex:0 0 auto;
- }
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>#act:not(.victory-next) {
-  flex:1 1 auto; max-inline-size:100%; white-space:normal; line-height:1.2;
-  overflow-wrap:normal; word-break:normal; min-width:0;
- }
- #game:not([hidden]):has(#host>iframe[src*="field-story-fit"])>#bar>[data-full-fit] {min-width:32px;}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar{
+ --field-shell-row:36px;box-sizing:border-box!important;
+ height:var(--field-shell-row)!important;min-height:var(--field-shell-row)!important;max-height:var(--field-shell-row)!important;
+ flex:0 0 var(--field-shell-row)!important;flex-wrap:nowrap!important;
+ align-items:center;justify-content:center;gap:4px;padding:2px 5px!important;overflow:hidden;
+}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>#hint{
+ flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;
+ font-size:12px;line-height:1.2;text-align:center;
+ white-space:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x!important;
+}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>#hint::-webkit-scrollbar{display:none}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar:has(>#act:not([hidden]):not(.victory-next))>#hint{text-align:start}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>button:not(.victory-next){
+ flex:0 0 auto!important;box-sizing:border-box;max-height:calc(var(--field-shell-row) - 5px);
+ height:calc(var(--field-shell-row) - 5px);min-height:0!important;
+ font-size:11px;line-height:1.1;padding:2px 6px!important;white-space:nowrap!important;
+ overflow:hidden;text-overflow:ellipsis;
+}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>#act:not(.victory-next){
+ width:auto!important;max-inline-size:42%!important;min-width:0!important;
+}
+#game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#host{
+ flex:1 1 0!important;min-height:0!important;
+}
+@media (max-width:700px),(orientation:landscape) and (max-height:550px) and (pointer:coarse){
+ #game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar{--field-shell-row:30px}
+ #game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>#hint{font-size:11px}
+ #game:not([hidden]):has(>#host>iframe[src*="field-story-fit"])>#bar>button:not(.victory-next){font-size:10.5px}
 }
 </style>
 
