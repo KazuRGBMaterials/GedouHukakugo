@@ -732,7 +732,8 @@ window.shakudoSceneRenderer=(Base,scene,dialogue,current)=>class extends Base{
   this.sceneActors=new Map();
   const names={rain:'レイン',mei:'メイ',ange:'アンジェ',jessica:'ジェシカ',patze:'パッツェ',koro:'コロ'};
   for(const t of scene.targets){if(names[t.type])this.sceneActors.set(t,names[t.type]);}
-  if(scene.awakeningLab)this.sceneActors.set(scene.awakeningLab.rain,'レイン');
+  // Revisiting the lab deliberately removes the historical Rain actor.
+  if(scene.awakeningLab?.rain)this.sceneActors.set(scene.awakeningLab.rain,'レイン');
  }
  resizeIfNeeded(){
   if(scene.userTiles||scene.hundredRun||scene.runway||this.canvas.dataset.fieldArt!=='cinematic')return super.resizeIfNeeded();
