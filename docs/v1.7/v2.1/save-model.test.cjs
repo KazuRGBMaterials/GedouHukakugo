@@ -199,6 +199,18 @@ async function saveSafety(){
  check(!faultGate.writeRecord(faultStore,completeRecord)&&faultStore.getItem(faultGate.SAVE)===originalPrimary,'unverified standard write preserves original and returns false');
  check(!faultGate.bindSession(faultStore,'mage',progress.slot),'unverified epoch acquisition never succeeds');
  check(!!M.backupSnapshot(gate,store),'existing standard can export regardless of free slot');
+ // An unavailable IndexedDB is not a license to lie about localStorage.
+ const adapterStore=memory(),adapter=M.createSlotStorage(gate,adapterStore);
+ await adapter.init();
+ check(M.save(gate,adapter.view,1,snap,'mage'),'adapter stages named record');
+ check(adapterStore.getItem(M.key(gate,1))===null,'stage never writes before flush');
+ const flushed=await adapter.flush();
+ check(flushed.ok&&M.read(gate,adapter.view,1)?.record.progress.c===snap.progress.c,'adapter readback success');
+ const adapterOld=adapterStore.getItem(M.key(gate,1));adapterStore.setItem=()=>{};
+ check(M.save(gate,adapter.view,1,snap,'mage',{overwrite:true,meta:{label:'uncommitted'}}),'adapter stages overwrite without modifying previous');
+ check(!(await adapter.flush()).ok&&adapterStore.getItem(M.key(gate,1))===adapterOld,'both unavailable storage writes do not report success');
+ adapter.close();
+
 
  check(!M.save(gate,store,1,snap,'mage',{overwrite:true}),'protected slot cannot be overwritten');
  check(!M.importEntry(gate,store,1,M.read(gate,store,2),{overwrite:true}),'protected slot rejects import');

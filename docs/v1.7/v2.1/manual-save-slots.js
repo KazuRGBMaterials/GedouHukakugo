@@ -21,6 +21,60 @@ function cleanMeta(record,route,raw={}){
 function cleanEntry(gate,p){if(!p||p.version!==VERSION||!['mage','rain'].includes(p.route)||!Number.isFinite(Date.parse(p.savedAt)))return null;const record=gate.validateRecord(p.record);return available(record)&&record[p.route==='rain'?'rainProgress':'progress']?{version:VERSION,route:p.route,savedAt:p.savedAt,record,fields:cleanFields(gate,record,p.fields),meta:cleanMeta(record,p.route,p.meta)}:null;}
 const oldKey=(gate,n)=>gate.PREVIOUS&&validIndex(n)?gate.PREVIOUS+'.manual.'+String(n).padStart(2,'0'):null;
 function rawSlot(gate,storage,n){const own=storage.getItem(key(gate,n));const old=oldKey(gate,n);return own!==null?own:old?storage.getItem(old):null;}
+// Named-slot persistence is independent from the standard story cursor. The
+// legacy localStorage entries are never deleted. An IndexedDB transaction is
+// verified through a separate read transaction before reporting success.
+function createSlotStorage(gate,native){
+ const prefix=gate.SAVE+'.manual.', legacyPrefix=gate.PREVIOUS?gate.PREVIOUS+'.manual.':null;
+ const records=new Map(),pending=new Map(),conflicts=new Set();
+ let db=null,initError='',backend='localStorage',lastError='',unsafeDB=false;
+ const keys=Array.from({length:COUNT},(_,i)=>key(gate,i+1));
+ const manual=k=>typeof k==='string'&&keys.includes(k);
+ const localRaw=k=>{try{return native.getItem(k)??(legacyPrefix?native.getItem(legacyPrefix+k.slice(prefix.length)):null);}catch{return null;}};
+ const req=r=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('IndexedDB request timeout')),10000);r.onsuccess=()=>{clearTimeout(timer);resolve(r.result);};r.onerror=()=>{clearTimeout(timer);reject(r.error||Error('IndexedDB request failed'));};});
+ const txDone=t=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>{try{t.abort()}catch{};reject(Error('IndexedDB transaction timeout'));},10000);t.oncomplete=()=>{clearTimeout(timer);resolve();};t.onabort=t.onerror=()=>{clearTimeout(timer);reject(t.error||Error('IndexedDB transaction failed'));};});
+ function openDB(){return new Promise((resolve,reject)=>{let finished=false;const timer=setTimeout(()=>{finished=true;reject(Error('IndexedDB open timeout'));},3500);try{const r=root.indexedDB.open('gedou-shakudo-named-saves',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('slots'))r.result.createObjectStore('slots');};r.onsuccess=()=>{clearTimeout(timer);if(finished){r.result.close();return;}finished=true;resolve(r.result);};r.onerror=()=>{clearTimeout(timer);if(!finished){finished=true;reject(r.error||Error('IndexedDB open failed'));}};r.onblocked=()=>{clearTimeout(timer);if(!finished){finished=true;reject(Error('IndexedDB blocked'));}};}catch(e){clearTimeout(timer);reject(e);}});}
+ function localChanged(k,row){const l=localRaw(k);return l!==row?.baseLocal&&l!==row?.raw&&l!==null;}
+ function inspectConflict(k,row){if(row&&localChanged(k,row)){conflicts.add(k);return true;}conflicts.delete(k);return false;}
+ async function refresh(){if(!db)return false;try{const t=db.transaction('slots','readonly'),done=txDone(t),s=t.objectStore('slots');const [rows]=await Promise.all([Promise.all(keys.map(k=>req(s.get(k)))),done]);for(let i=0;i<keys.length;i++){const k=keys[i],r=rows[i];if(r&&typeof r.raw==='string'){records.set(k,r);inspectConflict(k,r);}else{records.delete(k);conflicts.delete(k);}}return true;}catch(e){lastError='IDB_READ:'+String(e?.name||e?.message||e);return false;}}
+ // Only promote absent DB keys. Copy the exact old bytes; don't overwrite
+ // a newer DB row, nor remove localStorage even if copying succeeds.
+ async function migrate(){const candidates=keys.filter(k=>!records.has(k)).map(k=>[k,localRaw(k)]).filter(([k,raw])=>{if(raw===null)return false;try{return !!cleanEntry(gate,JSON.parse(raw));}catch{return false;}});
+  if(!candidates.length)return true;
+  try{const t=db.transaction('slots','readwrite'),done=txDone(t),s=t.objectStore('slots');
+   for(const [k,raw] of candidates){const q=s.get(k);q.onsuccess=()=>{if(q.result===undefined&&localRaw(k)===raw)s.put({raw,baseLocal:raw,stamp:Date.now(),previousRaw:null},k);};}
+   await done;return refresh();
+  }catch(e){lastError='IDB_MIGRATE:'+String(e?.name||e?.message||e);return false;}
+ }
+ async function init(){try{if(!root.indexedDB)throw Error('IndexedDB unavailable');db=await openDB();db.onversionchange=()=>{db.close();db=null;};if(!await refresh()){unsafeDB=true;throw Error(lastError);}await migrate();backend='IndexedDB';return true;}catch(e){initError='IDB_OPEN:'+String(e?.name||'Error')+':'+String(e?.message||'').slice(0,100);if(db)try{db.close()}catch{}db=null;return false;}}
+ function getItem(k){if(!manual(k))return native.getItem(k);if(pending.has(k))return pending.get(k).raw;const row=records.get(k);if(row){inspectConflict(k,row);return row.raw;}return native.getItem(k);}
+ function setItem(k,v){if(!manual(k))return native.setItem(k,v);const row=records.get(k);pending.set(k,{raw:String(v),expectedDB:row?.raw??null,expectedLocal:localRaw(k)});}
+ function removeItem(k){if(manual(k)){pending.delete(k);throw Error('named slot deletion is disabled');}return native.removeItem(k);}
+ function abort(){pending.clear();}
+ const error=(code,e,bytes)=>({ok:false,code:code+(e?':'+String(e.name||'Error')+':'+String(e.message||'').slice(0,100):''),bytes,backend});
+ async function flush(){if(pending.size!==1){abort();return error('NO_STAGED_SLOT',null,0);}const [[k,p]]=pending;pending.clear();const bytes=new TextEncoder().encode(p.raw).length;
+  if(conflicts.has(k)||localRaw(k)!==p.expectedLocal){await refresh();return error('SLOT_CHANGED',null,bytes);}
+  if(!db){if(unsafeDB||records.has(k))return error('IDB_UNAVAILABLE_PREVIOUS_PRESERVED',null,bytes);
+   try{native.setItem(k,p.raw);if(native.getItem(k)!==p.raw)return error('LS_READBACK_MISMATCH',null,bytes);return {ok:true,backend:'localStorage',bytes,notice:initError};}
+   catch(e){return error('LS_WRITE'+(initError?' / '+initError:''),e,bytes);}
+  }
+  try{const t=db.transaction('slots','readwrite'),done=txDone(t),s=t.objectStore('slots');let rejected=false;
+   const q=s.get(k);q.onsuccess=()=>{const prev=q.result;if((prev?.raw??null)!==p.expectedDB||localRaw(k)!==p.expectedLocal||prev&&localChanged(k,prev)){rejected=true;try{t.abort()}catch{};return;}
+    try{s.put({raw:p.raw,baseLocal:p.expectedLocal,stamp:Date.now(),previousRaw:prev?.raw??p.expectedLocal},k);}catch{try{t.abort()}catch{}}};
+   try{await done;}catch(e){if(rejected){await refresh();return error('SLOT_CHANGED',null,bytes);}throw e;}
+   const rt=db.transaction('slots','readonly'),rd=txDone(rt),[row]=await Promise.all([req(rt.objectStore('slots').get(k)),rd]);
+   if(row?.raw!==p.raw){await refresh();return error('IDB_READBACK_MISMATCH',null,bytes);}
+   records.set(k,row);conflicts.delete(k);
+   // LocalStorage is a compatibility mirror only, after durable verification.
+   // Never delete to make space. If quota is full the DB remains authoritative.
+   let mirror=true;try{if(localRaw(k)!==p.expectedLocal)mirror=false;else {native.setItem(k,p.raw);mirror=native.getItem(k)===p.raw;}}catch{mirror=false;}
+   return {ok:true,backend:'IndexedDB',bytes,mirrored:mirror};
+  }catch(e){const fresh=await refresh();if(fresh&&!records.has(k)&&p.expectedDB===null&&localRaw(k)===p.expectedLocal){try{native.setItem(k,p.raw);if(native.getItem(k)===p.raw)return {ok:true,backend:'localStorage',bytes,notice:'IDB_WRITE_FAILED'};}catch(localError){return error('IDB_WRITE_AND_LS_WRITE',localError,bytes);}}return error('IDB_WRITE',e,bytes);}
+ }
+ const view={get length(){return native.length;},key:i=>native.key(i),getItem,setItem,removeItem};
+ return {view,init,refresh,flush,abort,conflict:n=>conflicts.has(key(gate,n)),diagnostic:()=>({backend,initError,lastError}),close(){if(db)try{db.close()}catch{}db=null;}};
+}
+
 function read(gate,storage,n){if(!validIndex(n))return null;try{const raw=rawSlot(gate,storage,n);return raw===null?null:cleanEntry(gate,JSON.parse(raw));}catch{return null;}}
 function occupied(gate,storage,n){try{return validIndex(n)&&rawSlot(gate,storage,n)!==null;}catch{return true;}}
 function writable(gate,storage,n){const e=read(gate,storage,n);return validIndex(n)&&!gate.blockedByNewerSave?.(storage)&&(!occupied(gate,storage,n)||!!e&&!e.meta.protected);}
@@ -33,16 +87,17 @@ function snapshot(gate,storage){
 }
 // setItem can fail, or a stale browser storage view can silently ignore a write.
 // Only exact readback from the actual destination (not the legacy fallback) counts.
+let lastSaveFailure='';
 function writeSlotVerified(gate,storage,n,entry){
- const k=key(gate,n);if(!k)return false;
- try{const raw=JSON.stringify(entry);if(!cleanEntry(gate,JSON.parse(raw)))return false;
-  storage.setItem(k,raw);return storage.getItem(k)===raw&&!!read(gate,storage,n);
- }catch{return false;}
+ const k=key(gate,n);if(!k){lastSaveFailure='INVALID_SLOT';return false;}
+ try{const raw=JSON.stringify(entry);if(!cleanEntry(gate,JSON.parse(raw))){lastSaveFailure='ENTRY_INVALID';return false;}
+  storage.setItem(k,raw);const ok=storage.getItem(k)===raw&&!!read(gate,storage,n);lastSaveFailure=ok?'':'STAGE_READBACK';return ok;
+ }catch(e){lastSaveFailure='STAGE_WRITE:'+String(e?.name||e?.message||e);return false;}
 }
 function save(gate,storage,n,record,route='mage',{overwrite=false,meta={}}={}){
- if(!validIndex(n)||!['mage','rain'].includes(route)||gate.blockedByNewerSave?.(storage))return false;
- let clean;try{clean=gate.validateRecord(copy(record));}catch{return false;}if(!available(clean)||!clean[route==='rain'?'rainProgress':'progress'])return false;
- const previous=read(gate,storage,n);if(!writable(gate,storage,n)||(occupied(gate,storage,n)&&!overwrite))return false;
+ lastSaveFailure='SAVE_PRECONDITION';if(!validIndex(n)||!['mage','rain'].includes(route)||gate.blockedByNewerSave?.(storage))return false;
+ let clean;try{clean=gate.validateRecord(copy(record));}catch(e){lastSaveFailure='RECORD_VALIDATE:'+String(e?.name||e?.message||e);return false;}if(!available(clean)||!clean[route==='rain'?'rainProgress':'progress']){lastSaveFailure='RECORD_INVALID';return false;}
+ const previous=read(gate,storage,n);if(!writable(gate,storage,n)||(occupied(gate,storage,n)&&!overwrite)){lastSaveFailure='SLOT_NOT_WRITABLE';return false;}
  const names={playerName:previous?.meta.playerName||'',label:previous?.meta.label||'',favorite:previous?.meta.favorite===true,protected:false};
  return writeSlotVerified(gate,storage,n,{version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields),meta:cleanMeta(clean,route,{...names,...meta})});
 }
@@ -57,7 +112,7 @@ function restore(gate,storage,n){
  if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return null;
  const entry=read(gate,storage,n);if(!entry)return null;
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
- const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}if(!(gate.writeRecord?gate.writeRecord(storage,record):gate.importRecord(storage,JSON.stringify(record))))throw Error('primary write failed');return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
+ const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);if(storage.getItem(k)!==f.raw)throw Error('Field restore readback failed');created.push(k);}if(!(gate.writeRecord?gate.writeRecord(storage,record):gate.importRecord(storage,JSON.stringify(record))))throw Error('primary write failed');return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
 function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(gate.blockedByNewerSave?.(storage)||!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};return writeSlotVerified(gate,storage,n,entry);}
 function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(!writable(gate,storage,n)||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;return writeSlotVerified(gate,storage,n,clean);}
@@ -240,8 +295,9 @@ function decorateManualAction(button,kind){
  for(const d of MANUAL_ACTION_PATHS[kind]){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);icon.append(path);}
  const label=document.createElement('span');label.className='manual-action-label';label.textContent=button.textContent;button.classList.add('manual-action');button.replaceChildren(icon,label);return button;
 }
-function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{},sharedHash='',onShareImported=()=>{}}){
+function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},liveSnapshot=()=>null,isAllowed=()=>true,describe=()=>({}),chapterLabel=p=>'第'+p.c+'章',onDone=()=>{},onClose=()=>{},sharedHash='',onShareImported=()=>{}}){
  if(!['load','save'].includes(mode)||!gate?.ready?.()||!isAllowed())return false;
+ const nativeStorage=storage,slotStore=createSlotStorage(gate,nativeStorage);storage=slotStore.view;let initializing=true,slotChannel=null;try{if(typeof root.BroadcastChannel==='function')slotChannel=new root.BroadcastChannel('gedou-named-saves:'+gate.SAVE);}catch{}
  let dialog=document.getElementById('gedou-manual-save-dialog');if(dialog?.open)return false;if(dialog)dialog.remove();
  const trigger=document.activeElement;dialog=document.createElement('dialog');dialog.id='gedou-manual-save-dialog';dialog.setAttribute('aria-labelledby','gedou-manual-title');
  const style=document.createElement('style');style.textContent=`
@@ -305,7 +361,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 @media(max-height:480px){#gedou-manual-save-dialog[open]{padding:6px;gap:1px}#gedou-manual-save-dialog h2{font-size:15px;margin:0}#gedou-manual-save-dialog>p{font-size:10px;margin:0}#gedou-manual-save-dialog .manual-toolbar{gap:3px;padding-top:2px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:29px;padding:3px;font-size:11px}#gedou-manual-save-dialog .manual-file-window{padding:2px}#gedou-manual-save-dialog .manual-bottom{padding-top:2px;gap:3px}#gedou-manual-save-dialog .manual-slot{min-height:72px;padding:6px 8px}#gedou-manual-save-dialog .manual-slot[data-empty=yes]{min-height:36px}#gedou-manual-save-dialog .manual-toolbar button,#gedou-manual-save-dialog .manual-pagination button,#gedou-manual-save-dialog .manual-bottom button{min-height:32px}}
 `;dialog.append(style);
  const title=document.createElement('h2');title.id='gedou-manual-title';title.textContent=mode==='save'?'シントーシュライン　1〜100':'セーブデータ　1〜100';
- const help=document.createElement('p');help.textContent=mode==='save'?'鳥居で正式に記録します。選択したファイルへ保存してください。':'ファイルを選択し、再開・編集・暗号化出力／読込を行います。';
+ const help=document.createElement('p');help.textContent=mode==='save'?'鳥居で正式に記録します。選択したファイルへ保存してください。保存できない時は現在の進行を暗号化退避できます。':'ファイルを選択し、再開・編集・暗号化出力／読込を行います。';
  const main=document.createElement('div'),form=document.createElement('div');main.className='manual-main';form.className='manual-form';form.hidden=true;
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
  const filters=document.createElement('details');const summary=document.createElement('summary');summary.textContent='絞り込み（章・キャラ・ラベル）';filters.append(summary);
@@ -321,8 +377,8 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  const primary=btn(mode==='save'?'保存':'再開',()=>commit()),editBtn=btn('名前・ラベル',()=>editForm()),exportBtn=btn('暗号化出力',()=>passwordForm('export')),importBtn=btn('暗号化読込',()=>pickFile()),shareBtn=btn('共有URL',()=>passwordForm('share'));toolbar.append(decorateManualAction(primary,mode==='save'?'save':'resume'),decorateManualAction(editBtn,'edit'),decorateManualAction(exportBtn,'export'),decorateManualAction(importBtn,'import'),decorateManualAction(shareBtn,'share'));
  const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
  const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
- const close=decorateManualAction(btn('閉じる',()=>dialog.close()),'close');bottom.append(status,close);
- const rescue=btn('現在の一時記録を暗号化出力',()=>passwordForm('backup'));rescue.className='manual-backup-current';rescue.style.cssText='flex:none;width:100%;min-height:36px';main.append(rescue);
+ const close=decorateManualAction(btn('閉じる',()=>{if(!committing&&!busy)dialog.close();}),'close');bottom.append(status,close);
+ const rescue=btn(mode==='save'?'現在の進行を暗号化退避':'現在の一時記録を暗号化出力',()=>passwordForm('backup'));rescue.className='manual-backup-current';rescue.style.cssText='flex:none;width:100%;min-height:36px';main.append(rescue);let lastPersistence=null,capacityNote='';try{root.navigator?.storage?.estimate?.().then(v=>{if(Number.isFinite(v.usage)&&Number.isFinite(v.quota)&&v.quota>0)capacityNote=' ／ ブラウザー全体 '+Math.ceil(v.usage/1048576)+'/'+Math.ceil(v.quota/1048576)+' MB（目安）';}).catch(()=>{});}catch{}const saveInfo=document.createElement('small');saveInfo.style.cssText='flex:none;color:#c2dce5;font-size:11px;line-height:1.3';main.append(saveInfo);
  const fileWindow=document.createElement('section');fileWindow.className='manual-file-window';fileWindow.setAttribute('aria-label','セーブファイル一覧・ページ送り');fileWindow.append(pagination,rows);main.append(filters,fileWindow,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
  const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/PAGE_SIZE),downloadURL=null,busy=false,lastRenderedPage=-1;
  function refreshOptions(entries){const ch=chapterSelect.value,who=charSelect.value,chapters=new Map(),chars=new Set();for(const e of entries){if(!e.slot)continue;const p=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress'];chapters.set(String(p.c),e.slot.meta.chapter||chapterLabel(p,e.slot.route));for(const x of e.slot.meta.party)chars.add(x.name);}
@@ -347,28 +403,33 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
     const stamp=document.createElement('span');stamp.className='manual-slot-stamp';const duration=document.createElement('small');duration.textContent=gate.formatPlayTime(slot.record.totalPlayMs);const date=document.createElement('small');date.textContent=new Date(slot.savedAt).toLocaleString('ja-JP');stamp.append(duration,date);b.append(stamp);
    }else{b.dataset.empty='yes';const detail=document.createElement('small');detail.className='manual-slot-story';detail.textContent=has?'読み込めないデータ（保護のため上書き不可）':'空き';b.append(detail);}rows.append(b);
   }
-  const slot=current(),blocked=gate.blockedByNewerSave?.(storage),canWrite=selected&&writable(gate,storage,selected);
-  rescue.disabled=!cryptAvailable()||!available(gate.record(storage));primary.disabled=!selected||blocked||(mode==='load'?!slot:!canWrite);editBtn.disabled=!slot||blocked;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!canWrite||!cryptAvailable();
+  const slot=current(),blocked=gate.blockedByNewerSave?.(storage),canWrite=!initializing&&selected&&!slotStore.conflict(selected)&&writable(gate,storage,selected);
+  rescue.disabled=!cryptAvailable()||(!available(gate.record(storage))&&mode!=='save');primary.disabled=initializing||committing||!selected||blocked||(mode==='load'?!slot||slotStore.conflict(selected):!canWrite);editBtn.disabled=initializing||!slot||blocked||slotStore.conflict(selected);exportBtn.disabled=initializing||!slot||!cryptAvailable();shareBtn.disabled=initializing||!slot||!cryptAvailable();importBtn.disabled=!canWrite||!cryptAvailable();saveInfo.textContent=initializing?'保存領域を確認中…':'保存先：'+(lastPersistence?.backend||slotStore.diagnostic().backend)+(lastPersistence?' ／ '+Math.ceil(lastPersistence.bytes/1024)+' KB'+(lastPersistence.mirrored===false?'（従来領域は容量不足等。別領域に保存済み）':''):'')+(slotStore.conflict(selected)?' ／ 別タブで更新されたデータを検出。上書き・再開を停止しました。':'');
  }
  for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
  function msg(text){status.textContent=text;status.classList.toggle('manual-save-error',/失敗|保存できません|中止しました|読み戻せません|記録できません/.test(text));if(!/に保存しました。$/.test(text))delete close.dataset.saved;}
  let committing=false;
- async function commit(){if(committing)return;committing=true;primary.disabled=true;
+ const failureText=(code,bytes=0)=>'保存に失敗しました。診断：'+code+(bytes?' ／ '+Math.ceil(bytes/1024)+' KB':'') +capacityNote+'。既存の正式ファイルの削除は行いません。現在の記録を暗号化出力できます。';
+ async function persistSlot(){const result=await slotStore.flush();if(result.ok){lastPersistence=result;try{slotChannel?.postMessage('saved');}catch{}saveInfo.textContent='保存先：'+result.backend+' ／ '+Math.ceil(result.bytes/1024)+' KB'+(result.mirrored===false?'（従来領域には保存できませんが、別の領域に保存済み）':'');return result;}lastPersistence=null;msg(failureText(result.code,result.bytes));return null;}
+ async function commit(){if(committing||initializing)return;committing=true;primary.disabled=true;close.disabled=true;
   try{await commitSelected();}catch(error){msg('セーブ領域を確認できませんでした。保存成功として扱いません。データを削除せず、現在の一時記録を暗号化出力してください。');}
-  finally{committing=false;if(dialog.open)fill();}
+  finally{committing=false;close.disabled=false;if(dialog.open)fill();}
  }
  async function commitSelected(){
-  if(!selected)return;if(!isAllowed()){msg('現在の場面・記録状態では保存／再開できません。データを確認し、必要なら一時記録を外部出力してください。');return;}const slot=current();
+  if(!selected)return;if(!isAllowed()){msg('現在の場面・記録状態では保存／再開できません。データを確認し、必要なら一時記録を外部出力してください。');return;}const visible=rawSlot(gate,storage,selected);await slotStore.refresh();if(!dialog.open)return;if(rawSlot(gate,storage,selected)!==visible||slotStore.conflict(selected)){msg('別タブで記録が変わったため中止しました。内容を確認して再選択してください。');return;}const slot=current();
   if(mode==='save'){
-   if(!writable(gate,storage,selected)){msg('保護中、読み取れない枠、または新しい版の記録のため保存できません。元のデータは保持しています。');return;}
+   if(slotStore.conflict(selected)||!writable(gate,storage,selected)){msg('保護中、読み取れない枠、または新しい版の記録のため保存できません。元のデータは保持しています。');return;}
    const target=selected,has=occupied(gate,storage,target),prior=rawSlot(gate,storage,target);if(has&&!await confirmOrdinary({label:'FILE '+String(target).padStart(2,'0'),watch:()=>rawSlot(gate,storage,target)}))return;
    if(!dialog.open)return;if(!isAllowed()||selected!==target||rawSlot(gate,storage,target)!==prior){msg('記録状態が変わったため保存を中止しました。既存のファイルは変更していません。');fill();return;}
-   if(beforeSave()===false){msg('現在の一時記録を保存・確認できませんでした。正式ファイルは上書きしていません。');return;}
-   const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存に失敗しました。書き込み結果を確認できません。空き容量・保存設定を確認してください。既存ファイルの削除は行いません。');fill();return;}
-   fill();if(!read(gate,storage,target)){msg('保存結果を読み戻せませんでした。成功として扱いません。');return;}msg('FILE '+String(target).padStart(2,'0')+' に保存しました。');onDone(target);close.dataset.saved='yes';close.focus({preventScroll:true});
+   let standardOK=false;try{standardOK=beforeSave()!==false;}catch{}
+   const record=liveSnapshot()||(standardOK?snapshot(gate,storage):null);
+   if(!record){msg(failureText(standardOK?'SNAPSHOT_INVALID':'STANDARD_WRITE_FAILED'));return;}
+   if(!save(gate,storage,target,record,route,{overwrite:has,meta:describe()})){slotStore.abort();msg(failureText(lastSaveFailure||'RECORD_INVALID',JSON.stringify(record).length));fill();return;}
+   const result=await persistSlot();if(!result){fill();return;}
+   fill();if(!read(gate,storage,target)){msg(failureText('SLOT_READBACK_INVALID'));return;}msg('FILE '+String(target).padStart(2,'0')+' に保存しました。');onDone(target);if(!standardOK)msg('FILE '+String(target).padStart(2,'0')+' に保存しました。正式ファイルに退避済み。一時記録の保存はできませんでした。');else close.dataset.saved='yes';close.focus({preventScroll:true});
   }else{
    if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0')+' から再開すると現在の一時記録が置き換わります。正式セーブは残ります。',watch:()=>storage.getItem(gate.SAVE)}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
-   const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした。現在の記録は変更していません。');return;}const index=selected;dialog.close();onDone(loaded,index);
+   const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした（標準保存領域を確認してください）。正式ファイルは保持しています。');return;}try{(root.GedouDurableSave||root.parent?.GedouDurableSave)?.schedule(gate,nativeStorage);}catch{}const index=selected;dialog.close();onDone(loaded,index);
   }
  }
  function cleanDownload(){if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null;}}
@@ -377,11 +438,12 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  function fieldLabel(label,field){const l=document.createElement('label');l.append(label,field);return l;}
  function checkbox(label,on){const x=document.createElement('input');x.type='checkbox';x.checked=on;const l=fieldLabel(label,x);l.className='manual-check';return [x,l];}
  function editForm(){const slot=current();if(!slot)return;showForm();const name=document.createElement('input'),label=document.createElement('input');name.value=slot.meta.playerName;name.maxLength=40;label.value=slot.meta.label;label.maxLength=80;const [fav,favLabel]=checkbox('お気に入り',slot.meta.favorite),[lock,lockLabel]=checkbox('上書き保護',slot.meta.protected);
-  form.append(fieldLabel('プレイヤー名（任意）',name),fieldLabel('ラベル（任意）',label),favLabel,lockLabel,btn('変更を保存',()=>{const unlock=slot.meta.protected&&!lock.checked;if(unlock&&!root.confirm('このファイルの上書き保護を解除しますか？'))return;if(!edit(gate,storage,selected,{playerName:name.value,label:label.value,favorite:fav.checked,protected:lock.checked},{unlock})){msg('変更できませんでした。既存データは保持されています。');return;}msg('名前・ラベル・保護設定を更新しました。');showMain();}),btn('戻る',showMain));name.focus();}
+  form.append(fieldLabel('プレイヤー名（任意）',name),fieldLabel('ラベル（任意）',label),favLabel,lockLabel,btn('変更を保存',async()=>{if(busy||initializing)return;const unlock=slot.meta.protected&&!lock.checked;if(unlock&&!root.confirm('このファイルの上書き保護を解除しますか？'))return;if(!edit(gate,storage,selected,{playerName:name.value,label:label.value,favorite:fav.checked,protected:lock.checked},{unlock})){slotStore.abort();msg('変更できませんでした。既存データは保持されています。');return;}busy=true;try{if(!await persistSlot())return;msg('名前・ラベル・保護設定を更新しました。');showMain();}finally{busy=false;}}),btn('戻る',showMain));name.focus();}
  function pickFile(){if(!selected||!writable(gate,storage,selected)){msg('保護中または読み取れない枠には上書きできません。');return;}choose.value='';choose.click();}
  choose.onchange=async()=>{const f=choose.files?.[0];if(!f)return;if(f.size>MAX_FILE){msg('ファイルが大きすぎます。');return;}try{const raw=await f.text();if(dialog.open)passwordForm('import',raw);}catch{msg('ファイルを読み込めません。');}};
+ function backupCurrent(){const live=mode==='save'?liveSnapshot():null;if(live){const clean=gate.validateRecord(live);if(clean)return cleanEntry(gate,{version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:live.manualFields,meta:describe()});}return backupSnapshot(gate,storage,route);}
  function passwordForm(action,raw=''){
-  const backup=action==='backup',sending=action==='export'||action==='share'||backup;if(backup&&!backupSnapshot(gate,storage,route)||sending&&!backup&&!current()||action==='import'&&!writable(gate,storage,selected))return;
+  const backup=action==='backup',sending=action==='export'||action==='share'||backup;if(backup&&!backupCurrent()||sending&&!backup&&!current()||action==='import'&&!writable(gate,storage,selected))return;
   showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=sending?'new-password':'current-password';pass.maxLength=1024;
   const note=document.createElement('p');note.textContent='12文字以上のパスフレーズ。忘れると復元できません。端末やファイルにパスフレーズは保存しません。';form.append(note,fieldLabel('パスフレーズ',pass));
   let repeat=null;if(sending){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
@@ -400,10 +462,10 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
     }else if(action==='shared-import'){
      const entry=cleanEntry(gate,await decryptShare(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');sharedDestination(entry);
     }else if(action==='export'||backup){
-     const entry=backup?backupSnapshot(gate,storage,route):read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download=backup?'GEDOU-SHAKUDO-CURRENT-BACKUP.gedou':'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
+     const entry=backup?backupCurrent():read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download=backup?'GEDOU-SHAKUDO-CURRENT-BACKUP.gedou':'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
     }else{
      const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(!writable(gate,storage,target))throw Error('保護中または読み取れない枠には上書きできません。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(has?!await confirmOverwrite({label:'FILE '+String(target).padStart(2,'0')+'（暗号化データ：'+label+'）',backup:read(gate,storage,target),watch:()=>rawSlot(gate,storage,target),filename:'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に読み込みますか？')){msg('読み込みを取り消しました。');showMain();return;}if(!dialog.open)return;
-     if(!importEntry(gate,storage,target,entry,{overwrite:has}))throw Error('読み込めませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');msg('FILE '+String(target).padStart(2,'0')+' に読み込みました。一時記録は変更していません。');showMain();
+     if(!importEntry(gate,storage,target,entry,{overwrite:has})){slotStore.abort();throw Error('読み込めませんでした。既存データは保持されています。');}if(!await persistSlot())return;msg('FILE '+String(target).padStart(2,'0')+' に読み込みました。一時記録は変更していません。');showMain();
     }
    }catch(error){if(dialog.open)msg(error.message||'処理できませんでした。');}finally{busy=false;go.disabled=false;}
   });form.append(go,btn('戻る',()=>{if(!busy)showMain();}));pass.focus();
@@ -413,18 +475,21 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
   note.textContent='復号成功：'+(entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route))+'。読み込み先を選んでください。正式セーブへの保存のみで一時記録は変更しません。';
   const blocked=gate.blockedByNewerSave?.(storage);let firstFree=null,firstAllowed=null;for(const e of list(gate,storage)){const o=document.createElement('option');o.value=String(e.index);const locked=blocked||e.slot?.meta.protected===true||e.occupied&&!e.slot;o.disabled=locked;o.textContent='FILE '+String(e.index).padStart(2,'0')+' — '+(locked?'🔒 上書き不可':e.slot?(e.slot.meta.label||e.slot.meta.chapter||'保存済み'):e.occupied?'読み込めないデータ':'空き');select.append(o);if(!locked&&firstAllowed===null)firstAllowed=e.index;if(!locked&&!e.occupied&&firstFree===null)firstFree=e.index;}
   const chosen=firstFree??firstAllowed;if(chosen!==null)select.value=String(chosen);
-  const accept=btn('選んだ枠へ読み込む',async()=>{const n=Number(select.value);if(!writable(gate,storage,n)){msg('上書き保護中の枠には保存できません。');return;}
+  const accept=btn('選んだ枠へ読み込む',async()=>{if(busy)return;const n=Number(select.value);if(!writable(gate,storage,n)){msg('上書き保護中の枠には保存できません。');return;}
    const has=occupied(gate,storage,n);if(has?!await confirmOverwrite({label:'FILE '+String(n).padStart(2,'0')+'（共有セーブ）',backup:read(gate,storage,n),watch:()=>rawSlot(gate,storage,n),filename:'GEDOU-SHAKUDO-FILE-'+String(n).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('共有セーブを FILE '+String(n).padStart(2,'0')+' に読み込みますか？'))return;if(!dialog.open)return;
-   if(!importEntry(gate,storage,n,entry,{overwrite:has})){msg('読み込めませんでした。既存データは保持されています。');return;}
+   if(!importEntry(gate,storage,n,entry,{overwrite:has})){slotStore.abort();msg('読み込めませんでした。既存データは保持されています。');return;}busy=true;try{if(!await persistSlot())return;}finally{busy=false;}
    sharedHash='';onShareImported(n);selected=n;page=Math.floor((n-1)/PAGE_SIZE);showMain();msg('FILE '+String(n).padStart(2,'0')+' に読み込みました。選択して再開できます。');
   });accept.disabled=chosen===null;form.append(note,fieldLabel('読み込み先（保護中の枠は選択不可）',select),accept,btn('戻る',showMain));select.focus();
  }
- function keys(e){if(document.getElementById('gedou-overwrite-dialog')?.open)return;if(!dialog.open||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','x','X','z','Z'].includes(e.key))return;if(e.target?.matches?.('input,select,textarea')&&e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!e.key.startsWith('Arrow'))return;if(['Escape','z','Z'].includes(e.key)){if(!form.hidden&&!busy)showMain();else dialog.close();return;}
+ function keys(e){if(document.getElementById('gedou-overwrite-dialog')?.open)return;if(!dialog.open||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','x','X','z','Z'].includes(e.key))return;if(e.target?.matches?.('input,select,textarea')&&e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!e.key.startsWith('Arrow'))return;if(['Escape','z','Z'].includes(e.key)){if(committing||busy)return;if(!form.hidden&&!busy)showMain();else dialog.close();return;}
  const scope=form.hidden?main:form,all=[...scope.querySelectorAll('button:not(:disabled),a[href],summary,input:not([type=file]):not([type=hidden]),select')].filter(x=>x.getClientRects().length),list=[...all,close];let i=list.indexOf(document.activeElement);if(['Enter',' ','x','X'].includes(e.key)){(list[i]||list[0])?.click();return;}const n=list.length,delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;const el=list[(i<0?0:(i+delta+n)%n)];el?.focus({preventScroll:true});el?.scrollIntoView?.({block:'nearest'});}
  root.addEventListener('keydown',keys,true);
- dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);cleanDownload();dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
+ dialog.addEventListener('cancel',e=>{if(committing||busy)e.preventDefault();});
+ dialog.addEventListener('close',()=>{root.removeEventListener('keydown',keys,true);slotStore.close();try{slotChannel?.close()}catch{}cleanDownload();dialog.remove();trigger?.focus?.({preventScroll:true});onClose();},{once:true});
  fill();try{dialog.showModal();}catch{dialog.remove();root.removeEventListener('keydown',keys,true);return false;}
- if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();return true;
+ if(slotChannel)slotChannel.onmessage=async()=>{if(initializing||committing||busy||!dialog.open)return;await slotStore.refresh();if(dialog.open&&!committing&&!busy)fill();};
+ slotStore.init().then(()=>{if(!dialog.open){slotStore.close();return;}initializing=false;const all=list(gate,storage);selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1;page=Math.floor((selected-1)/PAGE_SIZE);fill();if(isShareHash(sharedHash)){try{shareBytes(sharedHash);passwordForm('shared-import',sharedHash);}catch(e){msg(e.message||'共有URLを読み込めません。');}}else (rows.querySelector('[aria-selected=true]')||close).focus();});
+ return true;
 }
-return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,occupied,writable,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,confirmOrdinary,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
+return Object.freeze({COUNT,PAGE_SIZE,OVERWRITE_HOLD_MS,key,read,createSlotStorage,occupied,writable,list,filterSlots,snapshot,backupSnapshot,confirmOverwrite,confirmOrdinary,save,restore,edit,importEntry,cryptAvailable,encryptEntry,decryptEntry,encryptShare,decryptShare,isShareHash,open});
 });
