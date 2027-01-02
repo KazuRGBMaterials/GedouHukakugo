@@ -1,0 +1,1313 @@
+{
+  "schema": 1,
+  "game": "外道不覚悟｜灼道",
+  "release": "v2.1",
+  "sourceCommit": "16c6299cb11dd5bfffa94feded594f908580378c",
+  "internalChapterNumbers": true,
+  "rowIndexInformationalOnly": true,
+  "notes": [
+    "各キャラクターの表示名ではなく造形のバージョンID。",
+    "visual は画像目視済み、visual-fixed は目視と選択処理修正、structural は配置・参照調査のみ、needs-art は固有素材追加が必要。",
+    "同一時期で別画風の画像は同一IDに属し、技ポーズ・表情を差分として整理する。",
+    "回想は現在章の容姿を流用しない。バッドエンド、狐変化など分岐固有状態は別ID。"
+  ],
+  "aliases": {
+    "ヒルダ（幼少期）": "ヒルダ_01",
+    "幼いヒルダ": "ヒルダ_01",
+    "ローブの人影": "テイマー_02",
+    "武人": "グスタフ_01",
+    "後継機": "ピークス_01",
+    "改造機体": "ジェシカ_03（第9章の再会時のみ）",
+    "拷問官": "拷問者_01"
+  },
+  "variants": {
+    "メイジ_01": {
+      "id": "メイジ_01",
+      "name": "メイジ",
+      "stage": "覚醒・ベッド",
+      "start": {
+        "chapter": 1,
+        "rowZeroBased": 0,
+        "text": "時系列｜長い月日が流れた"
+      },
+      "assets": [
+        "docs/v1.7/v1.6.54/story-assets/mage-awake-face.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 1,
+        "rowZeroBased": 24,
+        "text": "@ラボ・歩行試験｜メイジ｜医療ベッド,記録端末"
+      }
+    },
+    "メイジ_02": {
+      "id": "メイジ_02",
+      "name": "メイジ",
+      "stage": "肌着・マフラー入手前",
+      "start": {
+        "chapter": 1,
+        "rowZeroBased": 24,
+        "text": "@ラボ・歩行試験｜メイジ｜医療ベッド,記録端末"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/portrait-studio/mage-undershirt-faces-0101.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 2,
+        "rowZeroBased": 4,
+        "text": "外縁｜メイジは、差し出された赤いマフラーを首に巻いた。"
+      }
+    },
+    "メイジ_03": {
+      "id": "メイジ_03",
+      "name": "メイジ",
+      "stage": "装甲・赤いマフラー",
+      "start": {
+        "chapter": 2,
+        "rowZeroBased": 4,
+        "text": "外縁｜メイジは、差し出された赤いマフラーを首に巻いた。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/adopted-mage-1220.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp",
+        "docs/v1.7/v2.1/story-assets/mage-proportions-active-0101.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 10,
+        "rowZeroBased": 46,
+        "text": "ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。"
+      }
+    },
+    "メイジ_04": {
+      "id": "メイジ_04",
+      "name": "メイジ",
+      "stage": "パッツェのコア移植後・左腕機能更新",
+      "start": {
+        "chapter": 10,
+        "rowZeroBased": 46,
+        "text": "ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/adopted-mage-1220.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp"
+      ],
+      "review": "structural",
+      "endExclusive": {
+        "chapter": 13,
+        "rowZeroBased": 12,
+        "text": "狭間｜何度も塗り直した絵の色を思い出そうとした。色の名前から先に、ひとつずつ消えていった。"
+      },
+      "notes": "外観差の必要性は未確定。左腕のコア移植は既存フラグに基づく。回想は当時の姿を使用。"
+    },
+    "メイジ_05": {
+      "id": "メイジ_05",
+      "name": "メイジ",
+      "stage": "六幹部戦後・損傷",
+      "start": {
+        "chapter": 13,
+        "rowZeroBased": 12,
+        "text": "狭間｜何度も塗り直した絵の色を思い出そうとした。色の名前から先に、ひとつずつ消えていった。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp",
+        "docs/v1.7/v2.1/story-assets/finale-worn-faces-1229.webp"
+      ],
+      "review": "visual-fixed",
+      "endExclusive": {
+        "chapter": 13,
+        "rowZeroBased": 34,
+        "text": "!アルゲノン｜145｜メイジ｜1｜last"
+      },
+      "notes": "通常顔への逆戻りを修正。"
+    },
+    "メイジ_06": {
+      "id": "メイジ_06",
+      "name": "メイジ",
+      "stage": "アルゲノン戦・重損傷／帰還",
+      "start": {
+        "chapter": 13,
+        "rowZeroBased": 34,
+        "text": "!アルゲノン｜145｜メイジ｜1｜last"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp",
+        "docs/v1.7/v2.1/story-assets/finale-worn-faces-1229.webp",
+        "docs/v1.7/v2.1/story-assets/tamer-rescue-1229.webp"
+      ],
+      "review": "visual"
+    },
+    "メイジ_07": {
+      "id": "メイジ_07",
+      "name": "メイジ",
+      "stage": "別結末・災厄の懐刀",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/algenon-bad-ending-mage-1229.webp"
+      ],
+      "review": "structural",
+      "notes": "降伏選択専用。正史の帰還とは区別。"
+    },
+    "レイン_01": {
+      "id": "レイン_01",
+      "name": "レイン",
+      "stage": "幼少期・青髪",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v1.6.54/opening-assets/12a.webp"
+      ],
+      "review": "structural",
+      "notes": "幼少期の回想・序章。成人素材で代用しない。"
+    },
+    "レイン_02": {
+      "id": "レイン_02",
+      "name": "レイン",
+      "stage": "成人・結い髪／髪飾りなし",
+      "start": {
+        "chapter": 1,
+        "rowZeroBased": 0,
+        "text": "時系列｜長い月日が流れた"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/rain-bun/dialogue-body-no-ornament-1231.png"
+      ],
+      "review": "visual"
+    },
+    "レイン_03": {
+      "id": "レイン_03",
+      "name": "レイン",
+      "stage": "パッツェ戦後・消耗",
+      "start": {
+        "chapter": 10,
+        "rowZeroBased": 29,
+        "text": "戦場｜もう一度、敵の方を向く。光が白く広がった。……今度は、増援の警報が鳴らなかった。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/rain-patze-battleworn-1229.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 10,
+        "rowZeroBased": 39,
+        "text": "時系列｜パッツェを失った後　／　別の戦線"
+      }
+    },
+    "レイン_04": {
+      "id": "レイン_04",
+      "name": "レイン",
+      "stage": "地上決戦・片眼スカウター／操縦",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 85,
+        "text": "地上｜レインは無骨な半人型の兵器に乗り込んでいた。片眼にモノクル状のスカウター。機体から頭部に配線が伸びている。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/rain-hellor-no-ornament-1231.png"
+      ],
+      "review": "structural",
+      "endExclusive": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      },
+      "notes": "戦闘装具と通常白衣の切替は場面別映像確認が必要。"
+    },
+    "レイン_05": {
+      "id": "レイン_05",
+      "name": "レイン",
+      "stage": "決戦翌日・目の包帯／ほどいた髪",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/portrait-studio/rain-postwar-bandaged-loose-hair-0101.png",
+        "docs/v1.7/v2.1/story-assets/rain-postwar-natural-bed-sheet-0101.png"
+      ],
+      "review": "visual"
+    },
+    "レイン_06": {
+      "id": "レイン_06",
+      "name": "レイン",
+      "stage": "結婚・育児・年月の経過",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 7,
+        "text": "時系列｜戦いの後　／　ロザとレイン"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/epilogue-history-family-1231.webp",
+        "docs/v1.7/v2.1/story-assets/epilogue-history-journey-1231.webp",
+        "docs/v1.7/v2.1/story-assets/epilogue-rain-years-0101.png"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 14,
+        "rowZeroBased": 53,
+        "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
+      }
+    },
+    "レイン_07": {
+      "id": "レイン_07",
+      "name": "レイン",
+      "stage": "年老いた姿",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 53,
+        "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp",
+        "docs/v1.7/v2.1/story-assets/epilogue-rain-years-0101.png"
+      ],
+      "review": "visual"
+    },
+    "レイン_08": {
+      "id": "レイン_08",
+      "name": "レイン",
+      "stage": "別結末・アルゲノンの複製",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/algenon-bad-ending-rain-chair-1229.webp"
+      ],
+      "review": "structural"
+    },
+    "ロザ_01": {
+      "id": "ロザ_01",
+      "name": "ロザ",
+      "stage": "黒髪・通常衣装",
+      "start": {
+        "chapter": 4,
+        "rowZeroBased": 0,
+        "text": "時系列｜その後　／　州境の街"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/adopted-roza-1220.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp",
+        "docs/v1.7/v2.1/story-assets/event-roza.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 8,
+        "rowZeroBased": 11,
+        "text": "収容区｜別の場所。閉ざされた部屋で、問い詰める声が響いた。"
+      }
+    },
+    "ロザ_02": {
+      "id": "ロザ_02",
+      "name": "ロザ",
+      "stage": "拘束・上半身の傷・椅子",
+      "start": {
+        "chapter": 8,
+        "rowZeroBased": 11,
+        "text": "収容区｜別の場所。閉ざされた部屋で、問い詰める声が響いた。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/roza-captive-chair-1229.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 8,
+        "rowZeroBased": 39,
+        "text": "収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。"
+      }
+    },
+    "ロザ_03": {
+      "id": "ロザ_03",
+      "name": "ロザ",
+      "stage": "救出直後／療養・リハビリ・黒い肌着",
+      "start": {
+        "chapter": 8,
+        "rowZeroBased": 39,
+        "text": "収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/nayuta-rehab-hand.webp",
+        "docs/v1.7/v2.1/story-assets/portrait-studio/portraits-rehab.webp"
+      ],
+      "review": "needs-art",
+      "endExclusive": {
+        "chapter": 8,
+        "rowZeroBased": 63,
+        "text": "時系列｜さらに回復した頃　／　居住区"
+      },
+      "notes": "拘束椅子を脱したあとに通常立ち絵へ戻る箇所を確認。療養・回復段階専用の精細顔と立ち絵が必要。現行の手を差し出すCGは維持。"
+    },
+    "ロザ_04": {
+      "id": "ロザ_04",
+      "name": "ロザ",
+      "stage": "回復後・黒髪・通常衣装",
+      "start": {
+        "chapter": 8,
+        "rowZeroBased": 63,
+        "text": "時系列｜さらに回復した頃　／　居住区"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/adopted-roza-1220.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 11,
+        "rowZeroBased": 102,
+        "text": "地上｜ロザは跳躍した。髪が白く変わっていく。"
+      }
+    },
+    "ロザ_05": {
+      "id": "ロザ_05",
+      "name": "ロザ",
+      "stage": "命を燃やす一撃・白髪になる",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 102,
+        "text": "地上｜ロザは跳躍した。髪が白く変わっていく。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/roza-white-dialogue-1231.webp",
+        "docs/v1.7/v2.1/story-assets/portrait-studio/roza-white-neutral-1231.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      }
+    },
+    "ロザ_06": {
+      "id": "ロザ_06",
+      "name": "ロザ",
+      "stage": "決戦翌日・白髪＋腕の包帯",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/postwar-bandaged-cast-0101.png",
+        "docs/v1.7/v2.1/story-assets/postwar-roza-sweat-smile-0101.png",
+        "docs/v1.7/v2.1/story-assets/portrait-studio/roza-white-sweat-smile-0101.png"
+      ],
+      "review": "visual"
+    },
+    "ロザ_07": {
+      "id": "ロザ_07",
+      "name": "ロザ",
+      "stage": "治療後・白髪／夫・父",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 7,
+        "text": "時系列｜戦いの後　／　ロザとレイン"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-mage-roza-proportions-0101.webp",
+        "docs/v1.7/v2.1/story-assets/portrait-studio/roza-white-neutral-1231.webp",
+        "docs/v1.7/v2.1/story-assets/epilogue-history-family-1231.webp"
+      ],
+      "review": "visual"
+    },
+    "那由多_01": {
+      "id": "那由多_01",
+      "name": "那由多",
+      "stage": "一尾・かんざしなし",
+      "start": {
+        "chapter": 5,
+        "rowZeroBased": 0,
+        "text": "時系列｜しばらく後　／　探索と戦闘を重ねた三人"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-nayuta-no-kanzashi.webp",
+        "docs/v1.7/v2.1/story-assets/adopted-nayuta-1220.webp",
+        "docs/v1.7/v1.6.54/sprite-art/nayuta-one-tail-stand-no-kanzashi.webp",
+        "docs/v1.7/v2.1/story-assets/roza-nayuta-shoulder-dialogue-short-1231.webp"
+      ],
+      "review": "visual-fixed",
+      "endExclusive": {
+        "chapter": 7,
+        "rowZeroBased": 25,
+        "text": "街路｜ロザは何度も射的に挑戦した。ようやく簪を手に入れた頃には、ずいぶんお金を使ってしまっていた。"
+      },
+      "notes": "肩乗り上昇途中の髪飾りフラッシュを解消。"
+    },
+    "那由多_02": {
+      "id": "那由多_02",
+      "name": "那由多",
+      "stage": "一尾・かんざしあり",
+      "start": {
+        "chapter": 7,
+        "rowZeroBased": 25,
+        "text": "街路｜ロザは何度も射的に挑戦した。ようやく簪を手に入れた頃には、ずいぶんお金を使ってしまっていた。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-1655.webp",
+        "docs/v1.7/v1.6.54/sprite-art/nayuta-one-tail-stand.webp"
+      ],
+      "review": "visual-fixed",
+      "endExclusive": {
+        "chapter": 11,
+        "rowZeroBased": 91,
+        "text": "地上｜修行へ出ていた那由多が、戦線に戻った。"
+      },
+      "notes": "多尾の旧 event-nayuta.webp を日常会話・タイトルの通常姿から排除。"
+    },
+    "那由多_03": {
+      "id": "那由多_03",
+      "name": "那由多",
+      "stage": "修行後・九尾の姿",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 91,
+        "text": "地上｜修行へ出ていた那由多が、戦線に戻った。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/nayuta-nine-tail-1229.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      }
+    },
+    "那由多_04": {
+      "id": "那由多_04",
+      "name": "那由多",
+      "stage": "決戦翌日・包帯あり",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 109,
+        "text": "時系列｜翌日　／　地上"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/postwar-bandaged-cast-0101.png"
+      ],
+      "review": "visual"
+    },
+    "那由多_05": {
+      "id": "那由多_05",
+      "name": "那由多",
+      "stage": "エピローグ・旅立ち",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 7,
+        "text": "時系列｜戦いの後　／　ロザとレイン"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/nayuta-farewell-wave-0101.webp",
+        "docs/v1.7/v2.1/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp"
+      ],
+      "review": "visual"
+    },
+    "那由多_06": {
+      "id": "那由多_06",
+      "name": "那由多",
+      "stage": "変化解除・狐形態",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/nayuta-fox-form-0101.webp"
+      ],
+      "review": "structural",
+      "notes": "戦闘内の変身状態。章ではなくコマンドで変化。"
+    },
+    "ジェシカ_01": {
+      "id": "ジェシカ_01",
+      "name": "ジェシカ",
+      "stage": "通常機体・モノアイ",
+      "start": {
+        "chapter": 3,
+        "rowZeroBased": 0,
+        "text": "時系列｜探索から戻った後　／　ラボの居住区"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/jessica-memory-farewell.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-1655.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 9,
+        "rowZeroBased": 14,
+        "text": "ジェシカ｜電磁波カ……スマン、アタシハ　動ケナクナル……オ嬢ト　メイジモ　厳シソウダ"
+      }
+    },
+    "ジェシカ_02": {
+      "id": "ジェシカ_02",
+      "name": "ジェシカ",
+      "stage": "電磁妨害／殿・損耗",
+      "start": {
+        "chapter": 9,
+        "rowZeroBased": 14,
+        "text": "ジェシカ｜電磁波カ……スマン、アタシハ　動ケナクナル……オ嬢ト　メイジモ　厳シソウダ"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/jessica-memory-farewell.webp"
+      ],
+      "review": "structural",
+      "endExclusive": {
+        "chapter": 9,
+        "rowZeroBased": 46,
+        "text": "時系列｜後日　／　敵に捕らえられたジェシカとの再会"
+      }
+    },
+    "ジェシカ_03": {
+      "id": "ジェシカ_03",
+      "name": "ジェシカ",
+      "stage": "敵による改造機体",
+      "start": {
+        "chapter": 9,
+        "rowZeroBased": 46,
+        "text": "時系列｜後日　／　敵に捕らえられたジェシカとの再会"
+      },
+      "assets": [],
+      "review": "structural",
+      "notes": "戦闘名「改造機体」と同一人物として管理。改造後の顔・機体資料は別監査。"
+    },
+    "パッツェ_01": {
+      "id": "パッツェ_01",
+      "name": "パッツェ",
+      "stage": "誕生後の通常機体",
+      "start": {
+        "chapter": 8,
+        "rowZeroBased": 105,
+        "text": "時系列｜しばらく後　／　レインは探索を休止し研究に専念"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/patze-memory-farewell.png",
+        "docs/v1.7/v1.6.54/sprite-art/recast-patze-redraw-battle.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 10,
+        "rowZeroBased": 27,
+        "text": "@増援の発生源へ｜パッツェ｜残骸,巨体の懐｜逃走"
+      }
+    },
+    "パッツェ_02": {
+      "id": "パッツェ_02",
+      "name": "パッツェ",
+      "stage": "最期の戦闘・発光／消耗",
+      "start": {
+        "chapter": 10,
+        "rowZeroBased": 27,
+        "text": "@増援の発生源へ｜パッツェ｜残骸,巨体の懐｜逃走"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/patze-farewell-battle-1229.webp",
+        "docs/v1.7/v2.1/story-assets/patze-walk-1230.png"
+      ],
+      "review": "structural",
+      "endExclusive": {
+        "chapter": 10,
+        "rowZeroBased": 32,
+        "text": "戦場｜メイジの手に、小さなコアが残った。"
+      }
+    },
+    "パッツェ_03": {
+      "id": "パッツェ_03",
+      "name": "パッツェ",
+      "stage": "遺されたコア",
+      "start": {
+        "chapter": 10,
+        "rowZeroBased": 32,
+        "text": "戦場｜メイジの手に、小さなコアが残った。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/patze-giant-stomp-core-1230.png"
+      ],
+      "review": "structural",
+      "notes": "人物の立ち絵ではなくコア。移植後はメイジ_04の機能。"
+    },
+    "ヒルダ_01": {
+      "id": "ヒルダ_01",
+      "name": "ヒルダ",
+      "stage": "幼少期",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 39,
+        "text": "地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-hilda-child-1227.png",
+        "docs/v1.7/v2.1/story-assets/epilogue-history-family-1231.webp"
+      ],
+      "review": "visual",
+      "endExclusive": {
+        "chapter": 14,
+        "rowZeroBased": 53,
+        "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
+      }
+    },
+    "ヒルダ_02": {
+      "id": "ヒルダ_02",
+      "name": "ヒルダ",
+      "stage": "成長後／旅立ち",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 53,
+        "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-epilogue-1227.png",
+        "docs/v1.7/v2.1/story-assets/epilogue-hilda-village-dog-0101.webp"
+      ],
+      "review": "visual"
+    },
+    "テイマー_01": {
+      "id": "テイマー_01",
+      "name": "テイマー",
+      "stage": "製作中／レインに似た短髪",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 52,
+        "text": "地上｜作業台の上の、人によく似た輪郭。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/epilogue-history-legacy-tamer-nayuta-1231.webp"
+      ],
+      "review": "visual"
+    },
+    "テイマー_02": {
+      "id": "テイマー_02",
+      "name": "テイマー",
+      "stage": "ローブの人影・荒野の救出",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 69,
+        "text": "荒野｜砂の上に横たわるメイジの傍らに、ローブをまとった人影が膝をついた。そっと砂を払い、その身体を抱き上げた。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/tamer-rescue-1229.webp",
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-epilogue-1227.png"
+      ],
+      "review": "visual"
+    },
+    "ジオ_01": {
+      "id": "ジオ_01",
+      "name": "ジオ",
+      "stage": "幼少期のレインといた時代",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v1.6.54/opening-assets/12.webp"
+      ],
+      "review": "structural"
+    },
+    "ジオ_02": {
+      "id": "ジオ_02",
+      "name": "ジオ",
+      "stage": "成人レインとの調査／遺骨",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "四谷吏理_01": {
+      "id": "四谷吏理_01",
+      "name": "四谷吏理",
+      "stage": "幼少期・発見された少年",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "メイジと素体の関係は保持するが、人物IDは混同しない。"
+    },
+    "リタ_01": {
+      "id": "リタ_01",
+      "name": "リタ",
+      "stage": "生前",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "ニナ_01": {
+      "id": "ニナ_01",
+      "name": "ニナ",
+      "stage": "序章／本編のニナ",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "ニナ_02": {
+      "id": "ニナ_02",
+      "name": "ニナ",
+      "stage": "幼い子の母・エピローグ",
+      "start": {
+        "chapter": 14,
+        "rowZeroBased": 72,
+        "text": "遠景｜ニナが小さな子の手を引いている。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/epilogue-nina-child-1231.webp"
+      ],
+      "review": "structural"
+    },
+    "ナナシ_01": {
+      "id": "ナナシ_01",
+      "name": "ナナシ",
+      "stage": "通常",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "ナナシ_02": {
+      "id": "ナナシ_02",
+      "name": "ナナシ",
+      "stage": "敗北後",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/nanashi-memory-farewell.png"
+      ],
+      "review": "structural"
+    },
+    "アルゲノン_01": {
+      "id": "アルゲノン_01",
+      "name": "アルゲノン",
+      "stage": "通常／会話",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "アルゲノン_02": {
+      "id": "アルゲノン_02",
+      "name": "アルゲノン",
+      "stage": "最終決戦／球体展開",
+      "start": {
+        "chapter": 13,
+        "rowZeroBased": 34,
+        "text": "!アルゲノン｜145｜メイジ｜1｜last"
+      },
+      "assets": [],
+      "review": "structural"
+    },
+    "アルゲノン_03": {
+      "id": "アルゲノン_03",
+      "name": "アルゲノン",
+      "stage": "決戦末期・損傷",
+      "start": {
+        "chapter": 13,
+        "rowZeroBased": 38,
+        "text": "狭間｜互いに傷だらけだった。露出した機械の身体で、メイジはなおアルゲノンに迫った。"
+      },
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp"
+      ],
+      "review": "structural"
+    },
+    "ワガハイ_01": {
+      "id": "ワガハイ_01",
+      "name": "ワガハイ",
+      "stage": "黒シルクハット・トンビマント",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/wagahai-cloaked-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/wagahai-cloaked-face-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "ワガハイ_02": {
+      "id": "ワガハイ_02",
+      "name": "ワガハイ",
+      "stage": "脱衣後・戦闘",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/wagahai-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/wagahai-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "追手_01": {
+      "id": "追手_01",
+      "name": "追手",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "追手A_01": {
+      "id": "追手A_01",
+      "name": "追手A",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "追手B_01": {
+      "id": "追手B_01",
+      "name": "追手B",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "アンジェ_01": {
+      "id": "アンジェ_01",
+      "name": "アンジェ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v1.6.54/sprite-art/recast-ange-redraw-battle.webp"
+      ],
+      "review": "structural"
+    },
+    "メイ_01": {
+      "id": "メイ_01",
+      "name": "メイ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "コロ_01": {
+      "id": "コロ_01",
+      "name": "コロ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "ヘルオル_01": {
+      "id": "ヘルオル_01",
+      "name": "ヘルオル",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "タチバナ_01": {
+      "id": "タチバナ_01",
+      "name": "タチバナ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "ＣＡＧＥ_01": {
+      "id": "ＣＡＧＥ_01",
+      "name": "ＣＡＧＥ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural"
+    },
+    "拷問者_01": {
+      "id": "拷問者_01",
+      "name": "拷問者",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/npc-detailed-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "サイボーグ_01": {
+      "id": "サイボーグ_01",
+      "name": "サイボーグ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "空絶のカクリ_01": {
+      "id": "空絶のカクリ_01",
+      "name": "空絶のカクリ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/dialogue-cast-others-1655.webp"
+      ],
+      "review": "structural"
+    },
+    "ピエロ_01": {
+      "id": "ピエロ_01",
+      "name": "ピエロ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v1.6.54/sprite-art/recast-pierrot.webp"
+      ],
+      "review": "structural"
+    },
+    "グスタフ_01": {
+      "id": "グスタフ_01",
+      "name": "グスタフ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "ギルバート_01": {
+      "id": "ギルバート_01",
+      "name": "ギルバート",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "六式_01": {
+      "id": "六式_01",
+      "name": "六式",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "ヴェノム_01": {
+      "id": "ヴェノム_01",
+      "name": "ヴェノム",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "ピークス_01": {
+      "id": "ピークス_01",
+      "name": "ピークス",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "九龍_01": {
+      "id": "九龍_01",
+      "name": "九龍",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/six-executive-faces.webp"
+      ],
+      "review": "structural"
+    },
+    "鉄牙のガルド_01": {
+      "id": "鉄牙のガルド_01",
+      "name": "鉄牙のガルド",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/gald-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/gald-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "灰掌のヴァルク_01": {
+      "id": "灰掌のヴァルク_01",
+      "name": "灰掌のヴァルク",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/valk-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/valk-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "蒼眼のリゼル_01": {
+      "id": "蒼眼のリゼル_01",
+      "name": "蒼眼のリゼル",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/risel-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/risel-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "錆王のバルグ_01": {
+      "id": "錆王のバルグ_01",
+      "name": "錆王のバルグ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/balg-portrait-0101.webp",
+        "docs/v1.7/v2.1/story-assets/balg-combat-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "パウロ_01": {
+      "id": "パウロ_01",
+      "name": "パウロ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/paulo-standing-0101.webp",
+        "docs/v1.7/v2.1/story-assets/paulo-actions-0101.webp"
+      ],
+      "review": "structural"
+    },
+    "須藤煌星_01": {
+      "id": "須藤煌星_01",
+      "name": "須藤煌星",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "母親_01": {
+      "id": "母親_01",
+      "name": "母親",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "子ども_01": {
+      "id": "子ども_01",
+      "name": "子ども",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "男A_01": {
+      "id": "男A_01",
+      "name": "男A",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "男B_01": {
+      "id": "男B_01",
+      "name": "男B",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "音楽講師_01": {
+      "id": "音楽講師_01",
+      "name": "音楽講師",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "俳諧講師_01": {
+      "id": "俳諧講師_01",
+      "name": "俳諧講師",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "身体表現の講師_01": {
+      "id": "身体表現の講師_01",
+      "name": "身体表現の講師",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "画家_01": {
+      "id": "画家_01",
+      "name": "画家",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "敵_01": {
+      "id": "敵_01",
+      "name": "敵",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "ヴィクトール_01": {
+      "id": "ヴィクトール_01",
+      "name": "ヴィクトール",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "住人A_01": {
+      "id": "住人A_01",
+      "name": "住人A",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "住人B_01": {
+      "id": "住人B_01",
+      "name": "住人B",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "議長席_01": {
+      "id": "議長席_01",
+      "name": "議長席",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "諮問官_01": {
+      "id": "諮問官_01",
+      "name": "諮問官",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "社会的責任担当_01": {
+      "id": "社会的責任担当_01",
+      "name": "社会的責任担当",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "ポン_01": {
+      "id": "ポン_01",
+      "name": "ポン",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "ウカイ_01": {
+      "id": "ウカイ_01",
+      "name": "ウカイ",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "ニナの子_01": {
+      "id": "ニナの子_01",
+      "name": "ニナの子",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "那由多の母_01": {
+      "id": "那由多の母_01",
+      "name": "那由多の母",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "コロの伴侶_01": {
+      "id": "コロの伴侶_01",
+      "name": "コロの伴侶",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "コロの子犬_01": {
+      "id": "コロの子犬_01",
+      "name": "コロの子犬",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "ネームレス_01": {
+      "id": "ネームレス_01",
+      "name": "ネームレス",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "監視兵_01": {
+      "id": "監視兵_01",
+      "name": "監視兵",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "追撃隊_01": {
+      "id": "追撃隊_01",
+      "name": "追撃隊",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "先遣隊_01": {
+      "id": "先遣隊_01",
+      "name": "先遣隊",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "巨大魔法機械_01": {
+      "id": "巨大魔法機械_01",
+      "name": "巨大魔法機械",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "六幹部_01": {
+      "id": "六幹部_01",
+      "name": "六幹部",
+      "stage": "本編の基本造形",
+      "start": null,
+      "assets": [],
+      "review": "structural",
+      "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    }
+  }
+}

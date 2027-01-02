@@ -297,6 +297,10 @@
    ctx.save();if(action==='roza-retort'?facing==='W':facing==='E'){ctx.translate(cx*2,0);ctx.scale(-1,1);}
    try{return draw(ctx,name,cx,feet,width,height,{time,chapter,action,age,reduced,neutralPreview,nayutaKanzashi});}finally{ctx.restore();}
   }
+  if(!action&&facing==='E'&&['レイン','サイボーグ','ネームレス','ナナシ','アルゲノン','ヘルオル','追手','監視兵','追撃隊','先遣隊'].includes(name)){
+   ctx.save();ctx.translate(cx*2,0);ctx.scale(-1,1);
+   try{return draw(ctx,name,cx,feet,width,height,{time,chapter,action,age,reduced,neutralPreview,nayutaKanzashi,angeSerious});}finally{ctx.restore();}
+  }
   if(name==='ジェシカ'&&facing){
     // The conversation uses the full-detail approved body even on directional greetings.
     // Mirror the existing illustration instead of briefly switching to the tiny field avatar.
