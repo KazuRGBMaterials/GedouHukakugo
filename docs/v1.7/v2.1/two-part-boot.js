@@ -5202,6 +5202,24 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReadSki
 window.addEventListener('blur',stopReadSkip);
 document.addEventListener('keydown',event=>{if(event.key==='F8'&&!event.repeat&&readSkipCurrent?.button?.isConnected){event.preventDefault();if(readSkipper?.active)stopReadSkip();else if(!readSkipCurrent.button.disabled)readSkipCurrent.button.click();}},true);
 
+// Non-destructive exit menu for formal story screens.
+const formalExitMenu=()=>!trialMode&&!draftMode&&!authorMode;
+const quitMenu=$('story-game-menu'),quitWarning=$('story-quit-warning');
+let quitResume=null,quitPending=false;
+function holdQuitMenu(){if(quitResume===null){stopReadSkip();quitResume=window.shakudo?.pauseForQuit?.()||(()=>{});}}
+function releaseQuitMenu(){if(quitPending||quitMenu?.open||quitWarning?.open)return;const resume=quitResume;quitResume=null;resume?.();}
+function openStoryMenu(){if(!formalExitMenu())return false;if(!quitMenu||!quitWarning)return requestStoryQuit();holdQuitMenu();$('story-quit-context').hidden=!(travelReturn!==null||revisitMode);if(!quitMenu.open&&!quitWarning.open)quitMenu.showModal();return true;}
+function requestStoryQuit(){if(!formalExitMenu())return false;if(!quitWarning){if(confirm('ゲームを終えてトップへ戻りますか？\n保存されていない進行は失われることがあります。既存のセーブデータは削除されません。'))finishStoryQuit();return true;}holdQuitMenu();if(quitMenu?.open)quitMenu.close();if(!quitWarning.open)quitWarning.showModal();return true;}
+function finishStoryQuit(){quitPending=true;finishRainMusic();const u=new URL('../../',location.href);if(finaleParams.get('qa')==='1')u.searchParams.set('qa','1');location.assign(u.href);}
+if(quitMenu&&quitWarning){
+$('story-menu-close').onclick=()=>quitMenu.close();
+$('story-quit-request').onclick=requestStoryQuit;
+$('story-quit-context').onclick=()=>{quitMenu.close();leaveTravel();};
+$('story-quit-cancel').onclick=()=>quitWarning.close();
+$('story-quit-confirm').onclick=finishStoryQuit;
+quitMenu.addEventListener('close',releaseQuitMenu);quitWarning.addEventListener('close',releaseQuitMenu);
+}
+if(formalExitMenu())window.GedouGameExit={request:requestStoryQuit};
 const currentDirection=()=>mode==='dialogue'?data[state?.c]?.directions?.[state?.i]??window.GedouDirection.defaults:window.GedouDirection.defaults;
 const resolvedMedia=key=>mode==='dialogue'?window.GedouDirection.resolve(data[state?.c]?.directions??[],state?.i??0,key):window.GedouDirection.defaults;
 function patzeApproachField(){return mode==='play'&&state?.c===10&&data[10].events[state.i]?.startsWith('@増援の発生源へ｜パッツェ｜');}
@@ -5232,19 +5250,19 @@ function selectedMusic(){if(umiCodaActive())return {cue:null,volume:0};if(mode==
  return {cue:d.bgm==='mute'?null:defaultCue?window.GedouStoryMusic.cueFor(mode,chapter,state?.i??0):d.bgm,volume:d.volume/100};}
 // Composition root: browser/legacy adapter bindings, never accessed by typed domain systems.
 const gameDirector=GedouCore.createGame({
- host:{mount(frame,bridge,url){window.shakudo=bridge;
+ host:{mount(frame,bridge,url){window.shakudo=bridge;if(formalExitMenu())bridge.storyQuit=requestStoryQuit;
   if(String(url).includes('field-story-fit.html')){
    const nav=$('game');bridge.fieldNavigation={
-    exitLabel:$('exit').textContent,worldAvailable:!$('travel-field').hidden,
+    exitLabel:trialMode?'試遊一覧':revisitMode?'探索を終えて戻る':'ゲームを終えてトップへ',quit:formalExitMenu()&&revisitMode?requestStoryQuit:null,worldAvailable:!$('travel-field').hidden,
     ready(){if(window.shakudo===bridge)nav.dataset.fieldNav='menu';},
     parentPaused(){return !!document.querySelector('dialog[open]');},
-    exit(){if(window.shakudo===bridge)$('exit').click();},
+    exit(){if(window.shakudo!==bridge)return;if(trialMode)trialMenu();else if(revisitMode)leaveTravel();else requestStoryQuit();},
     world(){if(window.shakudo===bridge&&!$('travel-field').hidden)$('travel-field').click();}
    };
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=audit-stability0102')+'&fieldRev=audit-stability0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=quitmenu0103')+'&fieldRev=quitmenu0103&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=quitmenu0103&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5760,7 +5778,7 @@ function clear(m,{keepStage=false}={}){
  art.querySelectorAll('.memory-flash').forEach(image=>image.remove());
  rescueCut=null;
  if(!keepStage){illustrationGeneration++;stage.replaceChildren();}
- $('home').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview&&m!=='list'?'章選択':'表題へ';$('exit').textContent=trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';mode=m;manualFieldAllowed=false;formalSaveSession=null;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
+ const formal=formalExitMenu();for(const id of ['home','exit']){const b=$(id);b.textContent=formal?'☰':trialMode?'試遊一覧':rainRoute?'表題へ':preview?'章選択':'表題へ';if(formal){b.dataset.gedouMenuTrigger='true';b.setAttribute('aria-label','ゲームメニュー');b.title='ゲームメニュー';}else{delete b.dataset.gedouMenuTrigger;b.removeAttribute('aria-label');b.removeAttribute('title');}}mode=m;manualFieldAllowed=false;formalSaveSession=null;playClockTick(false);document.body.dataset.storyMode=m;groundPaused=false;hundredThemePaused=false;rozaJoinThemePaused=false;line='';speaker='';night=[0,1,3,6,7,9,12,13].includes(state?.c)&&m!=='title'
  $('game').hidden=true;gameDirector.close();document.querySelector('main').hidden=false;art.hidden=false;art.className='';cover.replaceChildren();ui.innerHTML='<section></section>';window.scrollTo(0,0);syncStoryAudio();updateTravelButtons();syncManualSaveButtons();
 }
 const panel=html=>ui.firstChild.innerHTML=html
@@ -7191,7 +7209,7 @@ function trialMenu(){
  };
  shortcuts.append(shortcut('ワールドマップ','マップ',['M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z','M9 3v15M15 6v15'],()=>worldMap(true)),shortcut('レイン・最終決戦へ','レイン決戦',['M4 20L19 5M15 5h4v4M3 14l7 7M5 16l-2 5 5-2'],trialFinalBattle));
  if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++){const full='ジェシカ・'+window.GedouJessicaCurriculum.names[tier];const icon=tier===4?['M12 2l2.8 5.5 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 8.4l6.2-.9z']:['M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',tier===1?'M12 8v7':tier===2?'M9 8v7M15 8v7':'M8 8v7M12 8v7M16 8v7'];shortcuts.append(shortcut(full,['','訓練・初級','訓練・中級','訓練・上級','卒業試験'][tier],icon,()=>trialStart('mage',2,trainingIndex,tier)));}}
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=cast-exam2-0101',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=quitmenu0103',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -8073,7 +8091,7 @@ function show(){
  const reflection=fullRun&&!rainRoute?mageReflections[c.id]:null;
  chapterEndPanel({title:shown.title,heading:final?'日はまた昇る':'次章　'+routeDisplay(routePart(),c.id+1).title,label:final?'灼道　終':'第'+num(shown.id)+'章　完',reflection});
  if(!final&&(!preview||ririOpening))$('nav').append(btn('次章へ',()=>{state.c++;state.i=0;show()},true))
- $('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
+ if(!formalExitMenu()||final)$('nav').append(btn(preview?'章選択へ':'表題へ',preview?chapters:title));return
  }
  const kind=l[0],params=l.slice(1).split('｜')
  if(kind==='@'||kind==='!'){
@@ -9129,7 +9147,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  f.addEventListener('load',()=>{if(window.shakudo!==bridge)return;syncManualSaveButtons();f.focus()})
 }
 $('travel').onclick=$('travel-field').onclick=travelMenu;
-$('exit').onclick=()=>{if(trialMode){trialMenu();return;}if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(trialMode){trialMenu();return;}if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};
+$('exit').onclick=()=>{if(trialMode){trialMenu();return;}if(formalExitMenu()){openStoryMenu();return;}if(revisitMode){leaveTravel();return;}finishRainMusic();rainTitle()};$('home').onclick=()=>{if(trialMode){trialMenu();return;}if(formalExitMenu()){openStoryMenu();return;}if(travelReturn!==null){leaveTravel();return;}finishRainMusic();rainTitle()};
 document.addEventListener('keydown',e=>{if($('viewer').open||e.repeat||mode!=='dialogue'||e.target.tagName==='BUTTON')return
  if(['Enter','Space','KeyX'].includes(e.code)&&!$('nav')?.inert&&$('nav')?.querySelector('button.gold')){e.preventDefault();$('nav').querySelector('button.gold').click()}})
 const draftParams=new URLSearchParams(location.search);

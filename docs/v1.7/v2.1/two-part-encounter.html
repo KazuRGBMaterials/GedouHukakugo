@@ -1001,7 +1001,7 @@ body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #sh
 #jessica-lesson-dialog.has-color-diagram #jessica-lesson-line{font-size:clamp(11px,2.8vw,15px);line-height:1.25}
 @media(max-height:360px){#jessica-lesson-dialog.has-color-diagram:not([hidden]){grid-template-columns:30px minmax(0,1fr) 84px auto;gap:3px}#jessica-color-diagram{max-height:100%}}
 @media(max-height:360px){#jessica-lesson-dialog:not([hidden]){grid-template-columns:36px minmax(0,1fr) auto;padding:3px;gap:3px 5px}#jessica-lesson-line{font-size:11px}#jessica-lesson-next{min-height:24px}}
-</style><script defer src="../../v2.1/device-input.js?v=devmenu1231"></script></head>
+</style><script defer src="../../v2.1/device-input.js?v=quitmenu0103"></script></head>
 <body>
   <main id="battle-main">
     <header class="page-header">
@@ -2972,6 +2972,7 @@ function resumeClock(){
   if(!cutinActive)armClock(remaining);
   render();
 }
+if(typeof bridge.storyQuit==='function')bridge.pauseForQuit=()=>{const owner=battle,wasRunning=battle.phase==='running'&&!paused;if(wasRunning)pauseClock(false,true);return ()=>{if(wasRunning&&battle===owner&&paused&&battle.phase==='running')resumeClock();};};
 function recoverVisibleClock(){
  if(document.hidden||onlineMode||battle.phase!=="running")return;
  if(visibilityPause){resumeClock();return;}
@@ -11164,6 +11165,8 @@ use("next/battle/entry.js");
   try{
     installCompactBattle();
     window.GedouBattleTouchGroups?.organizeSecondaryControls(document);
+    const quit=parent.shakudo?.storyQuit,sheet=document.querySelector('#battle-compact-sheet .battle-compact-sheet-body');
+    if(typeof quit==='function'&&sheet){const b=document.createElement('button');b.type='button';b.dataset.gedouQuitRequest='true';b.textContent='ゲームを終えてトップへ';b.style.cssText='width:100%;min-height:44px;margin:6px 0';b.addEventListener('click',quit);sheet.append(b);}
     const sound=document.getElementById('battle-sound');
     const slot=document.querySelector('#battle-compact-sheet>header');
     if(sound&&slot){

@@ -62,7 +62,7 @@ function install(win){
  normaliseFieldDialogue();
  const fieldTextStyle=doc.createElement('style');fieldTextStyle.textContent='#field-dialogue h2,#field-dialogue p,#field-dialogue .dialogue-copy{user-select:none!important;-webkit-user-select:none!important}';
  (doc.head||doc.documentElement).append(fieldTextStyle);
- const restricted=e=>!!e.closest('[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,[data-gedou-fullscreen],#home,#exit,#travel,#travel-field')||/^(表題へ|正式トップへ|試遊一覧|変更前の試遊版|前の絵柄で遊ぶ|一枚絵版を見る|導入を飛ばして)/.test(e.textContent.trim());
+ const restricted=e=>!e.closest('[data-gedou-menu-trigger]')&&(!!e.closest('[data-full-fit],#fullscreen,#battle-fullscreen,#opening-fullscreen,[data-gedou-fullscreen],#home,#exit,#travel,#travel-field')||/^(表題へ|正式トップへ|試遊一覧|変更前の試遊版|前の絵柄で遊ぶ|一枚絵版を見る|導入を飛ばして)/.test(e.textContent.trim()));
  const activePlay=()=>battle()||field()||!!shown('#line')||!!shown('#host iframe');
  const navigationElements=()=>elements().filter(e=>modal()?.id==='gedou-dev-menu'||!activePlay()||!restricted(e));
  const useful=e=>e&&e!==doc.body&&e!==doc.documentElement&&vis(e);
@@ -88,9 +88,9 @@ function install(win){
  const navObserver=new win.MutationObserver(records=>{if(records.some(m=>m.type==='attributes'?m.target===lastNav||m.target.closest?.('#nav,#line,#field-dialogue'):m.target.closest?.('#nav,#ui,#field-dialogue')||[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#nav,#line,#field-dialogue')||n.querySelector?.('#nav,#line,#field-dialogue')))))queueNav();});
  if(doc.body)navObserver.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','hidden','inert']});
  queueNav();
- function titleExit(e){return e?.matches?.('#home,#exit')||e?.matches?.('a[href]')&&(/^(正式トップへ|表題へ|タイトルへ)/.test(e.textContent.trim())||activePlay()&&/(?:two-part-index|rain-finale-index)\.html(?:[?#]|$)/.test(e.getAttribute('href')||''));}
+ function titleExit(e){if(e?.closest?.('[data-gedou-menu-trigger],[data-gedou-quit-request]'))return false;return e?.matches?.('#home,#exit')||e?.matches?.('a[href]')&&(/^(正式トップへ|表題へ|タイトルへ)/.test(e.textContent.trim())||activePlay()&&/(?:two-part-index|rain-finale-index)\.html(?:[?#]|$)/.test(e.getAttribute('href')||''));}
  function findTitleExit(d=doc){return [...d.querySelectorAll('#home,#exit,a[href]')].find(e=>titleExit(e)&&!e.hidden&&!e.disabled&&e.getClientRects().length);}
- function returnTitle(){let target=findTitleExit();if(!target)try{if(win.parent!==win)target=findTitleExit(win.parent.document);}catch{}if(target){target.click();return true;}if(activePlay()){if(win.confirm('表題へ戻りますか？\n保存されていない進行が失われることがあります。'))win.location.assign(new URL('two-part-index.html',win.location.href).href);return true;}return false;}
+ function returnTitle(){try{if(win.GedouGameExit?.request?.())return true;if(win.parent!==win&&win.parent.GedouGameExit?.request?.())return true;}catch{}let target=findTitleExit();if(!target)try{if(win.parent!==win)target=findTitleExit(win.parent.document);}catch{}if(target){target.click();return true;}if(activePlay()){if(win.confirm('表題へ戻りますか？\n保存されていない進行が失われることがあります。'))win.location.assign(new URL('two-part-index.html',win.location.href).href);return true;}return false;}
  doc.addEventListener('click',e=>{const b=e.target?.closest?.('button,a[href]');if(titleExit(b)&&!win.confirm('表題へ戻りますか？\n保存されていない進行が失われることがあります。')){e.preventDefault();e.stopImmediatePropagation();}},true);
  function click(e){if(!vis(e))return false;if(titleExit(e)){e.click();return true;}if(e.matches('a[href]')&&!e.hasAttribute('download')&&(!e.target||e.target==='_self')&&typeof e.onclick!=='function'){try{const u=new URL(e.href,win.location.href);if(u.origin===win.location.origin){win.location.assign(u.href);return true;}}catch{}}e.click();return true;}
  function actFocused(byPad=false){
