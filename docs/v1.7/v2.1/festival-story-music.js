@@ -178,8 +178,8 @@ const audioFiles=Object.freeze({"finaleMusicBox":"./epilogue-music-box-0103.mp3?
 function audioFileURL(id){return audioFiles[id]?new URL(audioFiles[id],global.location.href).href:null;}
 function createStoryMusic(){
  const audio=typeof global.Audio==='function'?new global.Audio():null,cache=new Map();
- let current=null,wanted=true,pending=null,attempt=0;
- if(audio){audio.id='story-bgm';audio.hidden=true;audio.loop=true;audio.preload='auto';audio.volume=.42;audio.playsInline=true;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');global.document.body.append(audio);}
+ let current=null,wanted=true,pending=null,attempt=0,waitingSince=0,playStarted=0;
+ if(audio){audio.id='story-bgm';audio.hidden=true;audio.loop=true;audio.preload='auto';audio.volume=.42;audio.playsInline=true;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');global.document.body.append(audio);for(const name of ['waiting','stalled','error'])audio.addEventListener(name,()=>{waitingSince ||= Date.now();});for(const name of ['playing','timeupdate'])audio.addEventListener(name,()=>{waitingSince=0;if(!wanted||!current||global.document.hidden)audio.pause();});}
  function source(id){
   const authored=audioFileURL(id);if(authored)return authored;
   if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():makeWave(scores[id],16000)],{type:'audio/wav'})));
@@ -187,11 +187,17 @@ function createStoryMusic(){
  }
  // Keep a self-contained score fallback if the new MP3 cannot be reached offline.
  if(audio)audio.addEventListener('error',()=>{if(current!=='finaleMusicBox'||audio.src!==audioFileURL(current))return;const key='finaleMusicBoxFallback';if(!cache.has(key))cache.set(key,global.URL.createObjectURL(new global.Blob([makeMusicBoxWave(22050)],{type:'audio/wav'})));audio.src=cache.get(key);retry(true);});
- function pause(){attempt++;pending=null;audio?.pause();}
+ function pause(){attempt++;pending=null;waitingSince=0;audio?.pause();}
  function retry(gesture=false){
-  if(!audio||!current||!wanted||global.document.hidden||(!gesture&&pending)||!audio.paused)return;
-  const token=++attempt;
-  try{const result=audio.play();if(result?.then){pending=Promise.resolve(result).catch(()=>{}).finally(()=>{if(token===attempt)pending=null;});}}catch{}
+  if(!audio||!current||!wanted||global.document.hidden)return;
+  const now=Date.now(),stalled=!!waitingSince&&now-waitingSince>=1200,pendingTooLong=!!pending&&now-playStarted>=1200;
+  if(!gesture&&pending&&!pendingTooLong)return;
+  if(!audio.paused&&!(gesture&&(pending||stalled||audio.error)))return;
+  // A rejected or unresolved autoplay request must not consume the next real tap.
+  // Native playback stays on the single existing element, preserving its position.
+  if(gesture&&(stalled||pendingTooLong||audio.error)){if(audio.error){try{audio.load();}catch{}}else if(!audio.paused)audio.pause();}
+  const token=++attempt;playStarted=now;waitingSince=0;
+  try{const result=audio.play();if(result?.then){pending=Promise.resolve(result).then(()=>{if(!wanted||!current||global.document.hidden)audio.pause();},()=>{}).finally(()=>{if(token===attempt)pending=null;});}}catch{if(token===attempt)pending=null;}
  }
  function update(id,enabled,volume=.42){
   wanted=!!enabled;if(audio)audio.volume=Math.max(0,Math.min(1,volume));

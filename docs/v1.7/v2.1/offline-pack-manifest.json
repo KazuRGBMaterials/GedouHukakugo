@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-revisitfix0103",
+  "id": "v21-bgmrecover0103",
   "timelineRev": 100,
-  "source": "8f35e8c33573b5e45b471bf708e91e599a377121",
+  "source": "85ff6c58d4b812bbd83c0b28b2ee328108288e6c",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4776,8 +4776,8 @@
     },
     {
       "path": "v1.7/v2.1/battle-deps.js",
-      "size": 407113,
-      "sha": "b17c25bd613ed086db3c91fc77e1c281b8376677"
+      "size": 408131,
+      "sha": "1b0b7dbd4ad7f700f702e721aeef9cd4f46cb5f9"
     },
     {
       "path": "v1.7/v2.1/battle-face-belt.js",
@@ -5016,8 +5016,8 @@
     },
     {
       "path": "v1.7/v2.1/festival-story-music.js",
-      "size": 16262,
-      "sha": "0b11ac12b0a8dae1249fbd5ddb3b7cab0069791d"
+      "size": 17203,
+      "sha": "0ff9457dcbeddbd57903b6111cadf217c9528837"
     },
     {
       "path": "v1.7/v2.1/field-adventure-traps.js",
@@ -5111,8 +5111,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "89954dc13f80418b9d1392339f6ea5f34effb692",
-      "size": 388075
+      "sha": "b81986127a649ad0ec5416b81f94d5cc14d5194b",
+      "size": 389002
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -7396,13 +7396,13 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "ff744661f34efc6ce4fb74ac8fd2b23f83611194",
+      "sha": "72d22eb648ea7b649cd38b0838d523b9bd316a19",
       "size": 828534
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
-      "sha": "e0a3e70b03c7ee07e069d2d144672af0157586e0",
-      "size": 841444
+      "sha": "976dd5ef5b81c3345871036a1d8b8163a68c9ad6",
+      "size": 841436
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
@@ -7411,17 +7411,17 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "6441e5092175b79d6d955dd5ed8af15ff6d13463",
+      "sha": "82f10bb44b9d4b5cbfe2d0e26c5ebba1f39902cf",
       "size": 22161
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "4c794cec5df4c06aaaa18491d98e5a7bb2f4d53e",
-      "size": 33559
+      "sha": "a24b81aad1b41bab4f7dc02b8cc614f60cb00c4a",
+      "size": 33561
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "481962c82ea734edc0c083d4eeeb943c45386d91",
+      "sha": "64ff7fa69774dbab865a12b1d541b40e63adf4ce",
       "size": 53726
     },
     {
