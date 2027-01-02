@@ -31,12 +31,20 @@ function snapshot(gate,storage){
  for(const p of [record.progress,record.rainProgress])if(p?.slot&&root.GedouRpgGrowth)p.growth=root.GedouRpgGrowth.read(storage,p.slot,p.growth);
  const clean=gate.validateRecord(record);return clean?{...clean,manualFields:collectFields(gate,storage,clean)}:null;
 }
+// setItem can fail, or a stale browser storage view can silently ignore a write.
+// Only exact readback from the actual destination (not the legacy fallback) counts.
+function writeSlotVerified(gate,storage,n,entry){
+ const k=key(gate,n);if(!k)return false;
+ try{const raw=JSON.stringify(entry);if(!cleanEntry(gate,JSON.parse(raw)))return false;
+  storage.setItem(k,raw);return storage.getItem(k)===raw&&!!read(gate,storage,n);
+ }catch{return false;}
+}
 function save(gate,storage,n,record,route='mage',{overwrite=false,meta={}}={}){
  if(!validIndex(n)||!['mage','rain'].includes(route)||gate.blockedByNewerSave?.(storage))return false;
  let clean;try{clean=gate.validateRecord(copy(record));}catch{return false;}if(!available(clean)||!clean[route==='rain'?'rainProgress':'progress'])return false;
  const previous=read(gate,storage,n);if(!writable(gate,storage,n)||(occupied(gate,storage,n)&&!overwrite))return false;
  const names={playerName:previous?.meta.playerName||'',label:previous?.meta.label||'',favorite:previous?.meta.favorite===true,protected:false};
- try{storage.setItem(key(gate,n),JSON.stringify({version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields),meta:cleanMeta(clean,route,{...names,...meta})}));return true;}catch{return false;}
+ return writeSlotVerified(gate,storage,n,{version:VERSION,route,savedAt:new Date().toISOString(),record:clean,fields:cleanFields(gate,clean,record.manualFields),meta:cleanMeta(clean,route,{...names,...meta})});
 }
 // Loading a snapshot starts a separate growth branch. Older autosave/slot XP
 // keys are never overwritten, so future play cannot enrich a historical snapshot.
@@ -51,8 +59,8 @@ function restore(gate,storage,n){
  const {record,mapping}=fork(gate,entry.record);if(!available(record))return null;
  const created=[];try{for(const f of entry.fields){const slot=mapping.get(f.slot);if(!slot)continue;const k=f.prefix+slot;if(storage.getItem(k)!==null)throw Error('manual branch already exists');storage.setItem(k,f.raw);created.push(k);}if(!(gate.writeRecord?gate.writeRecord(storage,record):gate.importRecord(storage,JSON.stringify(record))))throw Error('primary write failed');return {route:entry.route,record};}catch{for(const k of created)try{storage.removeItem(k);}catch{}return null;}
 }
-function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(gate.blockedByNewerSave?.(storage)||!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};try{storage.setItem(key(gate,n),JSON.stringify(entry));return true;}catch{return false;}}
-function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(!writable(gate,storage,n)||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;try{storage.setItem(key(gate,n),JSON.stringify(clean));return true;}catch{return false;}}
+function edit(gate,storage,n,changes,{unlock=false}={}){const entry=read(gate,storage,n);if(gate.blockedByNewerSave?.(storage)||!entry||!changes||entry.meta.protected&&changes.protected===false&&!unlock)return false;const meta=entry.meta={...entry.meta,playerName:cleanText(changes.playerName??entry.meta.playerName,40),label:cleanText(changes.label??entry.meta.label,80),favorite:typeof changes.favorite==='boolean'?changes.favorite:entry.meta.favorite,protected:typeof changes.protected==='boolean'?changes.protected:entry.meta.protected};return writeSlotVerified(gate,storage,n,entry);}
+function importEntry(gate,storage,n,p,{overwrite=false}={}){if(!validIndex(n)||gate.blockedByNewerSave?.(storage))return false;const existing=read(gate,storage,n);if(!writable(gate,storage,n)||occupied(gate,storage,n)&&!overwrite)return false;const clean=cleanEntry(gate,p);if(!clean)return false;return writeSlotVerified(gate,storage,n,clean);}
 const ENCRYPTED='GEDOU-SHAKUDO-ENCRYPTED',CRYPT_VERSION=1,ROUNDS=600000,MAX_PLAIN=4*1024*1024,MAX_FILE=6*1024*1024;
 const cryptAvailable=()=>!!root.crypto?.subtle&&typeof root.crypto.getRandomValues==='function'&&typeof TextEncoder!=='undefined';
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);};
@@ -288,6 +296,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
 #gedou-manual-save-dialog .manual-slots{flex:1;min-height:0;max-height:none;overflow-y:auto;align-content:start;justify-content:flex-start}
 #gedou-manual-save-dialog .manual-toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #647082;padding-top:4px}
 #gedou-manual-save-dialog .manual-bottom{flex:none;flex-wrap:nowrap;position:relative;margin:2px 0 0;padding:4px 0 0;border-top:1px solid #647082}
+#gedou-manual-save-dialog .manual-bottom p.manual-save-error{color:#ff9a9a;font-weight:bold}
 #gedou-manual-save-dialog .manual-bottom p{flex:1;min-width:0;overflow-wrap:anywhere;max-height:54px;overflow-y:auto}
 #gedou-manual-save-dialog .manual-bottom button{flex:none;min-width:92px;background:#3a4d5e}
 #gedou-manual-save-dialog .manual-bottom button[data-saved=yes]{border-color:#f4d18d;background:#5b4931;box-shadow:0 0 0 1px #f4d18d}
@@ -313,6 +322,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  const choose=document.createElement('input');choose.type='file';choose.accept='.gedou,.json,application/json';choose.hidden=true;
  const bottom=document.createElement('div');bottom.className='manual-bottom';const status=document.createElement('p');status.setAttribute('role','status');
  const close=decorateManualAction(btn('閉じる',()=>dialog.close()),'close');bottom.append(status,close);
+ const rescue=btn('現在の一時記録を暗号化出力',()=>passwordForm('backup'));rescue.className='manual-backup-current';rescue.style.cssText='flex:none;width:100%;min-height:36px';main.append(rescue);
  const fileWindow=document.createElement('section');fileWindow.className='manual-file-window';fileWindow.setAttribute('aria-label','セーブファイル一覧・ページ送り');fileWindow.append(pagination,rows);main.append(filters,fileWindow,toolbar,choose);dialog.append(title,help,main,form,bottom);document.body.append(dialog);
  const all=list(gate,storage);let selected=(mode==='save'?all.find(e=>!e.occupied):all.find(e=>e.slot))?.index||1,page=Math.floor((selected-1)/PAGE_SIZE),downloadURL=null,busy=false,lastRenderedPage=-1;
  function refreshOptions(entries){const ch=chapterSelect.value,who=charSelect.value,chapters=new Map(),chars=new Set();for(const e of entries){if(!e.slot)continue;const p=e.slot.record[e.slot.route==='rain'?'rainProgress':'progress'];chapters.set(String(p.c),e.slot.meta.chapter||chapterLabel(p,e.slot.route));for(const x of e.slot.meta.party)chars.add(x.name);}
@@ -338,18 +348,24 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
    }else{b.dataset.empty='yes';const detail=document.createElement('small');detail.className='manual-slot-story';detail.textContent=has?'読み込めないデータ（保護のため上書き不可）':'空き';b.append(detail);}rows.append(b);
   }
   const slot=current(),blocked=gate.blockedByNewerSave?.(storage),canWrite=selected&&writable(gate,storage,selected);
-  primary.disabled=!selected||blocked||(mode==='load'?!slot:!canWrite);editBtn.disabled=!slot||blocked;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!canWrite||!cryptAvailable();
+  rescue.disabled=!cryptAvailable()||!available(gate.record(storage));primary.disabled=!selected||blocked||(mode==='load'?!slot:!canWrite);editBtn.disabled=!slot||blocked;exportBtn.disabled=!slot||!cryptAvailable();shareBtn.disabled=!slot||!cryptAvailable();importBtn.disabled=!canWrite||!cryptAvailable();
  }
  for(const el of [chapterSelect,charSelect,favoriteFilter])el.addEventListener('change',()=>{page=0;fill();});labelFilter.addEventListener('input',()=>{page=0;fill();});
- function msg(text){status.textContent=text;if(!/に保存しました。$/.test(text))delete close.dataset.saved;}
- async function commit(){
-  if(!selected||!isAllowed())return;const slot=current();
+ function msg(text){status.textContent=text;status.classList.toggle('manual-save-error',/失敗|保存できません|中止しました|読み戻せません|記録できません/.test(text));if(!/に保存しました。$/.test(text))delete close.dataset.saved;}
+ let committing=false;
+ async function commit(){if(committing)return;committing=true;primary.disabled=true;
+  try{await commitSelected();}catch(error){msg('セーブ領域を確認できませんでした。保存成功として扱いません。データを削除せず、現在の一時記録を暗号化出力してください。');}
+  finally{committing=false;if(dialog.open)fill();}
+ }
+ async function commitSelected(){
+  if(!selected)return;if(!isAllowed()){msg('現在の場面・記録状態では保存／再開できません。データを確認し、必要なら一時記録を外部出力してください。');return;}const slot=current();
   if(mode==='save'){
    if(!writable(gate,storage,selected)){msg('保護中、読み取れない枠、または新しい版の記録のため保存できません。元のデータは保持しています。');return;}
-   const has=occupied(gate,storage,selected);if(has&&!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0'),watch:()=>rawSlot(gate,storage,selected)}))return;if(!dialog.open||!isAllowed())return;
-   if(beforeSave()===false){msg('セーブ地点を記録できませんでした。');return;}
-   const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存できませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');return;}
-   msg('FILE '+String(selected).padStart(2,'0')+' に保存しました。');onDone(selected);fill();close.dataset.saved='yes';close.focus({preventScroll:true});
+   const target=selected,has=occupied(gate,storage,target),prior=rawSlot(gate,storage,target);if(has&&!await confirmOrdinary({label:'FILE '+String(target).padStart(2,'0'),watch:()=>rawSlot(gate,storage,target)}))return;
+   if(!dialog.open)return;if(!isAllowed()||selected!==target||rawSlot(gate,storage,target)!==prior){msg('記録状態が変わったため保存を中止しました。既存のファイルは変更していません。');fill();return;}
+   if(beforeSave()===false){msg('現在の一時記録を保存・確認できませんでした。正式ファイルは上書きしていません。');return;}
+   const record=snapshot(gate,storage);if(!record||!save(gate,storage,selected,record,route,{overwrite:has,meta:describe()})){msg('保存に失敗しました。書き込み結果を確認できません。空き容量・保存設定を確認してください。既存ファイルの削除は行いません。');fill();return;}
+   fill();if(!read(gate,storage,target)){msg('保存結果を読み戻せませんでした。成功として扱いません。');return;}msg('FILE '+String(target).padStart(2,'0')+' に保存しました。');onDone(target);close.dataset.saved='yes';close.focus({preventScroll:true});
   }else{
    if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0')+' から再開すると現在の一時記録が置き換わります。正式セーブは残ります。',watch:()=>storage.getItem(gate.SAVE)}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
    const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした。現在の記録は変更していません。');return;}const index=selected;dialog.close();onDone(loaded,index);
@@ -365,7 +381,7 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
  function pickFile(){if(!selected||!writable(gate,storage,selected)){msg('保護中または読み取れない枠には上書きできません。');return;}choose.value='';choose.click();}
  choose.onchange=async()=>{const f=choose.files?.[0];if(!f)return;if(f.size>MAX_FILE){msg('ファイルが大きすぎます。');return;}try{const raw=await f.text();if(dialog.open)passwordForm('import',raw);}catch{msg('ファイルを読み込めません。');}};
  function passwordForm(action,raw=''){
-  const sending=action==='export'||action==='share';if(sending&&!current()||action==='import'&&!writable(gate,storage,selected))return;
+  const backup=action==='backup',sending=action==='export'||action==='share'||backup;if(backup&&!backupSnapshot(gate,storage,route)||sending&&!backup&&!current()||action==='import'&&!writable(gate,storage,selected))return;
   showForm();const target=selected,pass=document.createElement('input');pass.type='password';pass.autocomplete=sending?'new-password':'current-password';pass.maxLength=1024;
   const note=document.createElement('p');note.textContent='12文字以上のパスフレーズ。忘れると復元できません。端末やファイルにパスフレーズは保存しません。';form.append(note,fieldLabel('パスフレーズ',pass));
   let repeat=null;if(sending){repeat=document.createElement('input');repeat.type='password';repeat.autocomplete='new-password';repeat.maxLength=1024;form.append(fieldLabel('確認入力',repeat));}
@@ -383,8 +399,8 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},isAllowed
      form.replaceChildren(warning,field,copyUrl,...(typeof root.navigator?.share==='function'?[native]:[]),btn('戻る',showMain));msg('共有URLを作成しました。');copyUrl.focus();
     }else if(action==='shared-import'){
      const entry=cleanEntry(gate,await decryptShare(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');sharedDestination(entry);
-    }else if(action==='export'){
-     const entry=read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download='GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
+    }else if(action==='export'||backup){
+     const entry=backup?backupSnapshot(gate,storage,route):read(gate,storage,target);if(!entry)throw Error('セーブデータがありません。');const enc=await encryptEntry(entry,secret);if(!dialog.open)return;cleanDownload();downloadURL=URL.createObjectURL(new Blob([enc],{type:'application/json'}));const link=document.createElement('a');link.className='manual-download';link.href=downloadURL;link.download=backup?'GEDOU-SHAKUDO-CURRENT-BACKUP.gedou':'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'.gedou';link.textContent='暗号化ファイルを保存';form.replaceChildren(link,btn('戻る',showMain));msg('暗号化しました。ファイルを保存できます。');
     }else{
      const entry=cleanEntry(gate,await decryptEntry(raw,secret));if(!dialog.open)return;if(!entry)throw Error('この版では復元できないセーブです。');if(!writable(gate,storage,target))throw Error('保護中または読み取れない枠には上書きできません。');const has=occupied(gate,storage,target),p=entry.record[entry.route==='rain'?'rainProgress':'progress'],label=entry.meta.label||entry.meta.chapter||chapterLabel(p,entry.route);if(has?!await confirmOverwrite({label:'FILE '+String(target).padStart(2,'0')+'（暗号化データ：'+label+'）',backup:read(gate,storage,target),watch:()=>rawSlot(gate,storage,target),filename:'GEDOU-SHAKUDO-FILE-'+String(target).padStart(2,'0')+'-BACKUP.gedou'}):!root.confirm('暗号化データ（'+label+'）を FILE '+String(target).padStart(2,'0')+' に読み込みますか？')){msg('読み込みを取り消しました。');showMain();return;}if(!dialog.open)return;
      if(!importEntry(gate,storage,target,entry,{overwrite:has}))throw Error('読み込めませんでした。既存データは保持されています。空き容量・保存設定をご確認ください。');msg('FILE '+String(target).padStart(2,'0')+' に読み込みました。一時記録は変更していません。');showMain();

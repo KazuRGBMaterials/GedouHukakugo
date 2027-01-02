@@ -183,6 +183,23 @@ async function saveSafety(){
  check(M.list(gate,store).filter(e=>e.occupied).length===100&&M.PAGE_SIZE===10,'100 independent slots / 10 per page');
  check(store.getItem(gate.SAVE)===primaryBefore,'manual slots do not rewrite autosave');check(origKeys.every(([k,v])=>store.getItem(k)===v),'manual saves preserve all original keys');
  const oneRaw=store.getItem(M.key(gate,1)),twoRaw=store.getItem(M.key(gate,2));
+ // Fault injection: some storage adapters accept setItem without persisting bytes.
+ const failed=memory(),blocked=memory();
+ check(M.save(gate,failed,2,snap,'mage'),'silent write fixture existing slot');
+ const oldSlot=failed.getItem(M.key(gate,2)), oldEntry=M.read(gate,failed,2);
+ failed.setItem=()=>{};
+ check(!M.save(gate,failed,3,snap,'mage')&&failed.getItem(M.key(gate,3))===null,'silent empty write never reports success');
+ check(!M.save(gate,failed,2,snap,'mage',{overwrite:true,meta:{label:'NEW'}})&&failed.getItem(M.key(gate,2))===oldSlot,'silent overwrite preserves existing bytes');
+ check(!M.edit(gate,failed,2,{label:'NEW'})&&failed.getItem(M.key(gate,2))===oldSlot,'silent edit never reports success');
+ check(!M.importEntry(gate,failed,3,oldEntry)&&failed.getItem(M.key(gate,3))===null,'silent import never reports success');
+ blocked.setItem=()=>{throw new DOMException('Quota exceeded','QuotaExceededError')};
+ check(!M.save(gate,blocked,1,snap,'mage')&&!M.importEntry(gate,blocked,1,oldEntry),'quota error never reports success');
+ const faultGate=build().gate;const faultStore=memory();check(faultGate.writeRecord(faultStore,completeRecord),'standard fault fixture');
+ const originalPrimary=faultStore.getItem(faultGate.SAVE);faultStore.setItem=()=>{};
+ check(!faultGate.writeRecord(faultStore,completeRecord)&&faultStore.getItem(faultGate.SAVE)===originalPrimary,'unverified standard write preserves original and returns false');
+ check(!faultGate.bindSession(faultStore,'mage',progress.slot),'unverified epoch acquisition never succeeds');
+ check(!!M.backupSnapshot(gate,store),'existing standard can export regardless of free slot');
+
  check(!M.save(gate,store,1,snap,'mage',{overwrite:true}),'protected slot cannot be overwritten');
  check(!M.importEntry(gate,store,1,M.read(gate,store,2),{overwrite:true}),'protected slot rejects import');
  check(!M.edit(gate,store,1,{protected:false}),'protected slot cannot be silently unlocked');

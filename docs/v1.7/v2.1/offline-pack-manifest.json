@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-bgmrecover0103",
+  "id": "v21-saveverify0103",
   "timelineRev": 100,
-  "source": "85ff6c58d4b812bbd83c0b28b2ee328108288e6c",
+  "source": "767885b04bf3da1fadd79b3e9c11044ad09880bc",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -5111,8 +5111,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "b81986127a649ad0ec5416b81f94d5cc14d5194b",
-      "size": 389002
+      "sha": "017eb15aeb357938d95928e3a2cf7745f891a570",
+      "size": 389001
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -5411,8 +5411,8 @@
     },
     {
       "path": "v1.7/v2.1/manual-save-slots.js",
-      "sha": "8fd3dc5cd810577d78fb256f2327c2bf1aa2c2a6",
-      "size": 72743
+      "sha": "1ce9bb3d6d12d342177db6d416eb685e8773f707",
+      "size": 74838
     },
     {
       "path": "v1.7/v2.1/mei-carry-current.js",
@@ -7396,8 +7396,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "72d22eb648ea7b649cd38b0838d523b9bd316a19",
-      "size": 828534
+      "sha": "65d86c88a6dfd44f525f2a0b670d2f991ba3af5b",
+      "size": 828643
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7406,22 +7406,22 @@
     },
     {
       "path": "v1.7/v2.1/two-part-gate.js",
-      "sha": "8c912fbd22e00d0912892ab01e3c30c2b43a6f55",
-      "size": 16294
+      "sha": "19e10e8f0f9724ed80270c57b1bf5b8075f2fa21",
+      "size": 16352
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "82f10bb44b9d4b5cbfe2d0e26c5ebba1f39902cf",
+      "sha": "4c5e092998b480ee238d26c57437f75fe660132c",
       "size": 22161
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "a24b81aad1b41bab4f7dc02b8cc614f60cb00c4a",
+      "sha": "f2f946899b1994642e3c243b3f14491c9d0461d9",
       "size": 33561
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "64ff7fa69774dbab865a12b1d541b40e63adf4ce",
+      "sha": "18408c0cccf8cee7d32376cc9965ca37b4410596",
       "size": 53726
     },
     {

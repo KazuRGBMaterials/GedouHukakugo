@@ -111,7 +111,7 @@
   for(const key of [SAVE,PREVIOUS,PRIOR,OLDER,OLD,LEGACY])try{const txt=storage.getItem(key);if(txt!==null){const valid=validateRecord(JSON.parse(txt));if(valid)return valid;}}catch{}
   return empty();
  }
- function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{if(!preserveUnreadable(storage))return false;storage.setItem(SAVE,JSON.stringify(clean));try{globalThis.GedouDurableSave?.schedule(api,storage);}catch{}return true}catch{return false}}
+ function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{if(!preserveUnreadable(storage))return false;const raw=JSON.stringify(clean);storage.setItem(SAVE,raw);if(storage.getItem(SAVE)!==raw)return false;try{globalThis.GedouDurableSave?.schedule(api,storage);}catch{}return true}catch{return false}}
  // Each running story document binds to the standard save branch it opened.
  // A replacement (manual/JSON restore, new game/route) changes the epoch atomically
  // with the record. Stale tabs must never write old progress or playtime over it.
