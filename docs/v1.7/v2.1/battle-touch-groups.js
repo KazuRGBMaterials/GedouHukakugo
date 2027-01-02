@@ -2,15 +2,16 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GedouBattleTouchGroups=api;})(globalThis,()=>{
 'use strict';
 const DEFINITIONS=Object.freeze([
- {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce',leftAlt:'rozaThrust',leftAlt2:'panjandrum'},
+ {key:'attack',label:'攻撃',down:'quick',right:'heavy',up:'fire',left:'magePierce',leftAlt:'rozaThrust',leftAlt2:'panjandrum',upAlt:'finalFight',upAlt2:'finalBite'},
  {key:'defense',label:'守備',down:'guard',right:'dodge',up:'emergency',left:'barrier'},
- {key:'motion',label:'機動',down:'jump',right:'jumpSlash'},
- {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',upAlt:'nanashiHarvest',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter'},
+ {key:'motion',label:'機動',down:'jump',right:'jumpSlash',up:'foxRelease',upAlt:'foxReturn'},
+ {key:'magnet',label:'磁力／技巧',down:'magnet',right:'repel',up:'growthQuick',upAlt:'nanashiHarvest',left:'growthHeavy',downRight:'bountyPalm',upRight:'wireTrap',upLeft:'magicMarksman',downLeft:'tachibanaCounter',leftAlt:'analyzer'},
  {key:'item',label:'アイテム',down:'healItem',right:'stunItem',up:'grenadeItem',left:'splashItem'}
 ]);
 const CARDINAL_DIRECTIONS=['down','right','up','left'];
 const DIAGONAL_DIRECTIONS=['downRight','upRight','upLeft','downLeft'];
 const DIRECTIONS=[...CARDINAL_DIRECTIONS,...DIAGONAL_DIRECTIONS];
+const definitionIds=def=>DIRECTIONS.flatMap(k=>[def[k],def[k+'Alt'],def[k+'Alt2']]).filter(Boolean);
 const GLYPH={down:'↓',right:'→',up:'↑',left:'←',downRight:'↘',upRight:'↗',upLeft:'↖',downLeft:'↙'};
 const WORD={down:'下フリック',right:'右フリック',up:'上フリック',left:'左フリック',downRight:'右下フリック',upRight:'右上フリック',upLeft:'左上フリック',downLeft:'左下フリック'};
 const KEY_LABEL={up:'X',right:'A',down:'B',left:'Y'};
@@ -37,7 +38,7 @@ function spreadLayout(bounds,x,y,directions,anchor=null){
   const [dx,dy]=VECTOR[dir],horizontal=!!dx,nominal=horizontal?w:h,small=horizontal?44:28;
   const extent=Math.max(1,room[dir]-pad);
   const fingerAlong=(x-ax)*dx+(y-ay)*dy;
-  const desiredGap=Math.max(42+fingerAlong,(horizontal?122:108)-nominal/2,18);
+  const desiredGap=Math.max(32+fingerAlong,(horizontal?94:86)-nominal/2,18);
   // Prefer a generous separation. At an edge preserve the axial direction
   // by making this one card compact, instead of sliding it sideways.
   const gap=Math.max(0,Math.min(desiredGap,extent-Math.min(small,extent)));
@@ -64,7 +65,7 @@ function spreadLayout(bounds,x,y,directions,anchor=null){
  const distance=r=>Math.hypot(Math.max(r.x-x,x-r.x-r.w,0),Math.max(r.y-y,y-r.y-r.h,0));
  for(const dir of dirs.filter(d=>DIAGONAL_DIRECTIONS.includes(d))){
   const [dx,dy]=VECTOR[dir];let best=null,score=Infinity;
-  for(const scale of [1,.85,.70,.55])for(const reach of [105,130,155,190,240])for(const slide of [0,-20,20,-42,42]){
+  for(const scale of [1,.85,.70,.55])for(const reach of [88,105,130,155,190])for(const slide of [0,-20,20,-42,42]){
    const ww=Math.min(w*scale,W-2*pad),hh=Math.min(h*scale,H-2*pad);
    const cx=clamp(ax+dx*reach-dy*slide,left+pad+ww/2,bounds.right-pad-ww/2);
    const cy=clamp(ay+dy*reach+dx*slide,top+pad+hh/2,bounds.bottom-pad-hh/2);
@@ -93,8 +94,8 @@ function classify(dx,dy,allowDiagonal=false){
 }
 const COLOR_DIRECTION={red:'up',blue:'right',yellow:'down'};
 function routesFor(def,buttons){
- const entries=DIRECTIONS.flatMap(k=>{const id=[def[k],def[k+'Alt'],def[k+'Alt2']].find(x=>x&&buttons.has(x)&&!buttons.get(x).hidden),b=buttons.get(id);return b&&!b.hidden?[{id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''}]:[];});
- if(entries.length<(['defense','magnet','item'].includes(def.key)?1:2))return null;
+ const entries=DIRECTIONS.flatMap(k=>[def[k],def[k+'Alt'],def[k+'Alt2']].filter(id=>id&&buttons.has(id)&&!buttons.get(id).hidden).map(id=>{const b=buttons.get(id);return {id,b,original:k,color:['red','blue','yellow'].find(c=>b.classList.contains(c))||''};}));
+ if(!entries.length)return null;
  const routes={},ids={},assigned=new Set(),hasColor=entries.some(e=>e.color);
  const assign=(e,k)=>{routes[k]=e.b;ids[k]=e.id;assigned.add(e);};
  // Defense is muscle-memory based, not attack-affinity based. Keep empty
@@ -117,7 +118,7 @@ function routesFor(def,buttons){
   const k=order.find(k=>k&&!routes[k]&&(entries.length>=5||CARDINAL_DIRECTIONS.includes(k)));
   if(k)assign(e,k);
  }
- Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length>=(def.key==='item'?1:2)?routes:null;
+ Object.defineProperty(routes,'ids',{value:ids,enumerable:false});return Object.keys(routes).length?routes:null;
 }
 function gestureKind(def,dx,dy,routes=null){
  const count=routes?Object.keys(routes).length:DIRECTIONS.filter(k=>def[k]).length,k=classify(dx,dy,count>=5),id=routes?.ids?.[k]??def[k];
@@ -140,6 +141,9 @@ function keyboardGuideText({board=null,group=null,categoryOpen=false,categories=
  return parts.join("　");
 }
 const ICONS={
+ foxRelease:'M3 4l6 4h6l6-4-3 12-6 5-6-5zM9 13h1m4 0h1',
+ foxReturn:'M12 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-6 4-8 8-8s8 2 8 8',
+ panjandrum:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M3 12h18M6 6l12 12M18 6L6 18',
  healItem:'M12 4v16M4 12h16M5 5h14v14H5z',
  stunItem:'M8 4h8v4H8zM10 4V2h4M7 8h10l3 5v6H4v-6zM10 10v7M14 10v7',
  grenadeItem:'M12 3v4m-2-4h4M5 15a7 7 0 1 0 14 0a7 7 0 0 0-14 0zM8 9h8',
@@ -200,14 +204,14 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   b.click();return true;
  }
  for(const def of DEFINITIONS){
-  if(!buttons.has(def.down)||!DIRECTIONS.slice(1).some(k=>buttons.has(def[k])))continue;
+  const anchorId=definitionIds(def).find(id=>buttons.has(id));if(!anchorId)continue;
   const card=doc.createElement('button');card.type='button';card.className='battle-gesture-group';card.hidden=true;
   card.dataset.gestureGroup=def.key;card.dataset.faceKey=def.key==='item'?'I':PHYSICAL_KEY_LABEL[Object.keys(CATEGORY_ROUTE).find(k=>CATEGORY_ROUTE[k]===def.key)]||'';
   const cap=doc.createElement('span');cap.className='gesture-group-heading';cap.textContent=def.label;
   const body=doc.createElement('span');body.className='gesture-group-options';card.append(cap,body);const icon=makeIcon(doc,def.down);icon.classList.add('battle-round-icon');card.append(icon);
   const group={def,card,body,cap,routes:null,key:'',gesture:null,ignoreClickUntil:0};
   groups.push(group);
-  const anchor=buttons.get(def.down);commands.insertBefore(card,anchor);
+  const anchor=buttons.get(anchorId);commands.insertBefore(card,anchor);
   card.addEventListener('pointerdown',e=>{
    if(e.button!==0||!e.isPrimary||card.disabled||card.hidden)return;
    closeKeyboard();clearPreview();group.gesture={id:e.pointerId,x:e.clientX,y:e.clientY,actor:commands.getAttribute('aria-label')};
@@ -329,10 +333,11 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
   Object.assign(chart.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
   if(!wheel){briefChart=chart;briefTimer=win.setTimeout(clearBriefChart,1600);}
  }
- for(const id of ['quick','heavy','fire','magePierce']){
+ const attackIds=definitionIds(DEFINITIONS.find(d=>d.key==='attack'));
+ for(const id of attackIds){
   buttons.get(id)?.addEventListener('click',()=>showColorChart(),true);
  }
- for(const [id,b] of buttons){if(!['quick','heavy','fire','magePierce'].includes(id))b.addEventListener('click',clearBriefChart,true);}
+ for(const [id,b] of buttons){if(!attackIds.includes(id))b.addEventListener('click',clearBriefChart,true);}
  win.addEventListener('gedou-viewport-reset',clearBriefChart);
  win.addEventListener('resize',clearBriefChart);
  function showWheel(group,x,y){
@@ -409,7 +414,7 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
  function keyOrigin(card){const r=card?.getBoundingClientRect();return r&&r.width>0?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:win.innerWidth/2,y:win.innerHeight*.57};}
  function openKeyboardGroup(g){
   if(!activeMode()||!g||!routesFor(g.def,buttons)||!Object.values(routesFor(g.def,buttons)).some(canOpen))return false;
-  closeKeyboard();const pos=keyOrigin(g.card),group={def:g.def,wheel:null};
+  closeKeyboard();const anchor=g.card.hidden?two:g.card,pos=keyOrigin(anchor),group={def:g.def,wheel:null,card:anchor};
   showWheel(group,pos.x,pos.y);if(!group.wheel)return false;
   const c=group.wheel.querySelector('.gesture-wheel-center');if(c)c.textContent=g.cap.textContent+'\nクリック／矢印／ASZX\nEsc 取消';
   keyboardSession={group,wheel:group.wheel,actor:commands.getAttribute('aria-label')};pointerPick(group.wheel);syncKeyboardHelp();return true;
@@ -462,9 +467,10 @@ function install({commands,buttons,header,tutorial=false,win=window,onPreview=()
    const use=!!live&&enabled;
    const routeChanged=g.routes&&JSON.stringify(g.routes.ids)!==JSON.stringify(live?.ids);
    if(routeChanged&&session?.group?.def===g.def)closeTwo();
+   if(routeChanged&&keyboardSession?.group?.def===g.def)closeKeyboard();
    g.routes=use?live:null;
-   if(g.def.key==='magnet')g.cap.textContent=live&&Object.values(live.ids).some(id=>/^growth/.test(id))?'技巧':'磁力';
-   for(const k of DIRECTIONS){const b=buttons.get(g.def[k]);if(b){if(use&&Object.values(live).includes(b))b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
+   if(g.def.key==='magnet')g.cap.textContent=live&&Object.values(live.ids).some(id=>id==='magnet'||id==='repel')?'磁力':'技巧';
+   for(const id of definitionIds(g.def)){const b=buttons.get(id);if(b){if(use&&Object.values(live).includes(b))b.dataset.gestureMember='true';else delete b.dataset.gestureMember;}}
    g.card.hidden=!use||(mode==='two'&&g.def.key!=='item');
    if(!use){g.key='';g.wheel?.remove();g.wheel=null;if(g.gesture)clearPreview();g.gesture=null;continue;}count++;
    const state=DIRECTIONS.filter(k=>live[k]).map(k=>{
@@ -549,5 +555,5 @@ function organizeSecondaryControls(doc){
  observer.observe(doc.body,{attributes:true,attributeFilter:['class']});
  sheet.prepend(section);main.dataset.touchSecondaryReady='true';sync();
 }
-return Object.freeze({DEFINITIONS,classify,gestureKind,routesFor,available,spreadLayout,keyboardGuideText,install,organizeSecondaryControls});
+return Object.freeze({DEFINITIONS,definitionIds,classify,gestureKind,routesFor,available,spreadLayout,keyboardGuideText,install,organizeSecondaryControls});
 });

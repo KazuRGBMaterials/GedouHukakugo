@@ -8,7 +8,7 @@ for(const [actor,set] of Object.entries(data)){const file=basename(set.file);atl
 atlasPaths.set(basename(npcFile),npcFile);
 const dedicated=(key,opts={})=>({atlas:`story-assets/${key}-combat-0101.webp`,face:`story-assets/${key}-face-0101.webp`,faceW:352,faceH:352,bust:`story-assets/${key}-portrait-0101.webp`,bustW:768,bustH:1152,rows:2,ready:0,attack:0,hit:0,targetHeight:104,nominal:112,layout:"two-row",pivotY:136,...opts});
 const special={
- "災厄の懐刀":{atlas:"story-assets/calamity-blade-combat-0102.webp",face:"story-assets/calamity-blade-face-0102.webp",faceW:352,faceH:352,bust:"story-assets/calamity-blade-standing-0102.webp",bustW:768,bustH:1152,rows:3,ready:0,attack:0,hit:2,pivotY:118,targetHeight:104,nominal:110},
+ "災厄の懐刀":{atlas:"story-assets/calamity-blade-combat-proportions-0102.webp",face:"story-assets/calamity-blade-face-0102.webp",faceW:352,faceH:352,bust:"story-assets/calamity-blade-standing-0102.webp",bustW:768,bustH:1152,rows:3,ready:0,attack:0,hit:2,pivotY:118,targetHeight:104,nominal:110},
  "鉄牙のガルド":dedicated("gald",{rows:3,attack:1,hit:2,pivotY:132,layout:"three-row"}),
  "灰掌のヴァルク":dedicated("valk"),
  "蒼眼のリゼル":dedicated("risel",{rows:3,attack:1,hit:2,pivotY:132,layout:"three-row"}),
@@ -18,8 +18,8 @@ const special={
 };
 const wagahaiCloak={...special["ワガハイ"],atlas:"story-assets/wagahai-cloaked-combat-0101.webp",face:"story-assets/wagahai-cloaked-face-0101.webp",bust:"story-assets/wagahai-cloaked-portrait-0101.webp",rows:1,ready:0,attack:0,hit:0,pivotY:136,nominal:128};
 for(const v of [...Object.values(special),wagahaiCloak])atlasPaths.set(basename(v.atlas),v.atlas);
-const calamityWalkFile="calamity-blade-walk-0102.webp";atlasPaths.set(calamityWalkFile,"story-assets/"+calamityWalkFile);
-const calamitySpec=Object.freeze({actor:"災厄の懐刀",id:"magePierce",name:"灼紅閃",cutin:"story-assets/calamity-blade-pierce-0102.webp",file:"calamity-blade-combat-0102.webp",row:1,times:[130,140,120,100],duration:490});skills.set("災厄の懐刀:magePierce",calamitySpec);
+const calamityWalkFile="calamity-blade-walk-proportions-0102.webp";atlasPaths.set(calamityWalkFile,"story-assets/"+calamityWalkFile);
+const calamitySpec=Object.freeze({actor:"災厄の懐刀",id:"magePierce",name:"灼紅閃",cutin:"story-assets/calamity-blade-pierce-0102.webp",file:"calamity-blade-combat-proportions-0102.webp",row:1,times:[130,140,120,100],duration:490});skills.set("災厄の懐刀:magePierce",calamitySpec);
 const disrobeFile="wagahai-disrobe-grid-0101.webp";atlasPaths.set(disrobeFile,"story-assets/"+disrobeFile);
 const chibiFrame=(row,col,dir)=>({file:chibiFile,x:(west(dir)?7-col:col)*128,y:row*128,w:128,h:128,pivotX:64,pivotY:[124,122,124,122,122,116][row],index:col});
 let chibiImage=null;
