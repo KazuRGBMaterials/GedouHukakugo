@@ -6,7 +6,7 @@
  const PREVIOUS='gedou.shakudo.production.v2.0.two-part.record.v1'+scope,PRIOR='gedou.shakudo.production.v1.9.two-part.record.v1'+scope,OLDER='gedou.shakudo.production.v1.8.two-part.record.v1'+scope,OLD='gedou.shakudo.production.v1.6.56.two-part.record.v1'+scope,LEGACY='gedou.shakudo.production.v1.6.56.record.v1'+scope,SAVE='gedou.shakudo.production.v2.1.two-part.record.v1'+scope,RUN='gedou.shakudo.production.v2.1.two-part.run.v1'+scope,SCHEMA='gedou.shakudo.production.v1.6.56';
  // The exact chapter bounds and historical migration are supplied by two-part-boot.js.
  // This module never guesses a current save limit and never writes on read.
- let model=null;
+ let model=null,session=null;
  function configure(data,revision,migrate,limit,routes,scarf=null){
   if(!Array.isArray(data)||data.length<2||!Number.isInteger(revision)||revision<1||typeof migrate!=='function'||typeof limit!=='function'||data.some((c,i)=>c.id!==i||!Array.isArray(c.events)||!c.events.length))return false;
   const bounds=data.map(c=>c.events.length),last=bounds.length-1;
@@ -88,7 +88,7 @@
   if(r.progress!==null&&!p)return null;
   const rain=r.rainProgress==null?null:progress(r.rainProgress);
   if(r.rainProgress!=null&&(!rain||!model.rainChapters.has(rain.c)))return null;
-  return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null,totalPlayMs:Number.isSafeInteger(r.totalPlayMs)&&r.totalPlayMs>=0?r.totalPlayMs:0};
+  return {schema:SCHEMA,cleared:r.cleared,progress:p,rainProgress:rain,rainCleared:r.rainCleared===true,savedAt:typeof r.savedAt==='string'?r.savedAt:null,totalPlayMs:Number.isSafeInteger(r.totalPlayMs)&&r.totalPlayMs>=0?r.totalPlayMs:0,...(typeof r.writeEpoch==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(r.writeEpoch)?{writeEpoch:r.writeEpoch}:{})};
  }
  function blockedByNewerSave(storage){
   let raw;try{raw=storage.getItem(SAVE);}catch{return true;}
@@ -112,19 +112,51 @@
   return empty();
  }
  function write(storage,r){if(blockedByNewerSave(storage))return false;const clean=validateRecord(r);if(!clean)return false;try{if(!preserveUnreadable(storage))return false;storage.setItem(SAVE,JSON.stringify(clean));try{globalThis.GedouDurableSave?.schedule(api,storage);}catch{}return true}catch{return false}}
- function save(storage,s){const p=progress(s);if(!p)return false;const r=record(storage);r.progress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
- function addPlayTime(storage,ms){if(!model||!Number.isSafeInteger(ms)||ms<=0||ms>604800000||blockedByNewerSave(storage))return false;const r=record(storage);r.totalPlayMs=Math.min(Number.MAX_SAFE_INTEGER,r.totalPlayMs+ms);return write(storage,r);}
+ // Each running story document binds to the standard save branch it opened.
+ // A replacement (manual/JSON restore, new game/route) changes the epoch atomically
+ // with the record. Stale tabs must never write old progress or playtime over it.
+ const routeKey=route=>route==='rain'?'rainProgress':'progress';
+ const epoch=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
+ function bindSession(storage,route,slot,options={}){
+  const replace=options.replace===true;
+  if(!model||!['mage','rain'].includes(route)||typeof slot!=='string'||!slot||blockedByNewerSave(storage))return false;
+  const r=record(storage),expectedSlot=r[routeKey(route)]?.slot??null;
+  if(!replace&&slot!==expectedSlot||Object.prototype.hasOwnProperty.call(options,'expectedEpoch')&&options.expectedEpoch!==r.writeEpoch)return false;
+  session={storage,route,slot,expectedSlot,epoch:r.writeEpoch,replace:!!replace};return true;
+ }
+ function sessionCurrent(storage,r){
+  if(blockedByNewerSave(storage))return false;
+  if(!session)return true;
+  if(session.storage!==storage)return false;
+  const current=r||record(storage);
+  return current.writeEpoch===session.epoch&&(current[routeKey(session.route)]?.slot??null)===session.expectedSlot;
+ }
+ function writeRecord(storage,r){return write(storage,{...r,writeEpoch:epoch()});}
+ function commitProgress(storage,p,route,finish=false){
+  const r=record(storage),key=routeKey(route);
+  if(route==='rain'&&(!r.cleared||!model.rainChapters.has(p.c)))return false;
+  if(session&&(!sessionCurrent(storage,r)||session.route!==route||session.slot!==p.slot))return false;
+  if(session?.replace||r[key]?.slot!==p.slot)r.writeEpoch=epoch();
+  r[key]=p;r.savedAt=new Date().toISOString();
+  if(finish){if(route==='rain')r.rainCleared=true;else r.cleared=true;}
+  if(!write(storage,r))return false;
+  if(session){session.expectedSlot=p.slot;session.epoch=r.writeEpoch;session.replace=false;}
+  return true;
+ }
+ function save(storage,s){const p=progress(s);return !!p&&commitProgress(storage,p,'mage');}
+ function addPlayTime(storage,ms){if(!model||!Number.isSafeInteger(ms)||ms<=0||ms>604800000||session?.replace||!sessionCurrent(storage))return false;const r=record(storage);r.totalPlayMs=Math.min(Number.MAX_SAFE_INTEGER,r.totalPlayMs+ms);return write(storage,r);}
  function formatPlayTime(ms){const sec=Math.floor(Math.max(0,Number(ms)||0)/1000),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;return h+'時間'+String(m).padStart(2,'0')+'分'+String(s).padStart(2,'0')+'秒';}
  function read(storage){return record(storage).progress}
  function cleared(storage){return record(storage).cleared}
- function start(session,token,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;try{session.setItem(RUN,token);return true}catch{return false}}
- function claim(session,token,c,i,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;session.removeItem(RUN);return true}catch{return false}}
- function finish(storage,live,s,end){const p=progress(s);if(!live||!p||p.c!==model.last||p.i!==end||!p.complete)return false;return write(storage,{...record(storage),schema:SCHEMA,cleared:true,progress:p,savedAt:new Date().toISOString()})}
+ const runBaseline=storage=>{const r=record(storage);return JSON.stringify([r.writeEpoch??null,r.progress?.slot??null,r.rainProgress?.slot??null]);};
+ function start(session,token,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;try{if(storage)session.setItem(RUN+'.baseline',runBaseline(storage));else session.removeItem(RUN+'.baseline');session.setItem(RUN,token);return true}catch{return false}}
+ function claim(session,token,c,i,storage=typeof localStorage==='undefined'?null:localStorage){if(storage&&blockedByNewerSave(storage))return false;if(!token||c!==1||i!==0)return false;try{if(session.getItem(RUN)!==token)return false;const baseline=session.getItem(RUN+'.baseline');session.removeItem(RUN);session.removeItem(RUN+'.baseline');return baseline===null||!!storage&&baseline===runBaseline(storage)}catch{return false}}
+ function finish(storage,live,s,end){const p=progress(s);if(!live||!p||p.c!==model.last||p.i!==end||!p.complete)return false;return commitProgress(storage,p,'mage',true);}
  function readRain(storage){return record(storage).rainProgress}
- function saveRain(storage,s){const p=progress(s),r=record(storage);if(!r.cleared||!p||!model.rainChapters.has(p.c))return false;r.rainProgress=p;r.savedAt=new Date().toISOString();return write(storage,r)}
- function finishRain(storage,s,end){const p=progress(s),r=record(storage);if(!r.cleared||!p||p.c!==model.last||p.i!==end||!p.complete)return false;r.rainProgress=p;r.rainCleared=true;r.savedAt=new Date().toISOString();return write(storage,r)}
+ function saveRain(storage,s){const p=progress(s);return !!p&&commitProgress(storage,p,'rain');}
+ function finishRain(storage,s,end){const p=progress(s);if(!p||p.c!==model.last||p.i!==end||!p.complete)return false;return commitProgress(storage,p,'rain',true);}
  function exportRecord(storage){return JSON.stringify(record(storage),null,2)}
- function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return write(storage,validated)}catch{return false}}
- const api=Object.freeze({SCHEMA,SAVE,RUN,PREVIOUS,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,writeRecord:write,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
+ function importRecord(storage,raw){if(typeof raw!=='string'||raw.length>200000)return false;try{const validated=validateRecord(JSON.parse(raw));if(!validated)return false;return writeRecord(storage,validated)}catch{return false}}
+ const api=Object.freeze({SCHEMA,SAVE,RUN,PREVIOUS,qa,configure,ready,revision:()=>model?.revision,cleared,start,claim,finish,save,read,record,bindSession,sessionCurrent,writeRecord,restoreRecord:write,exportRecord,importRecord,validateRecord,readRain,saveRain,finishRain,blockedByNewerSave,addPlayTime,formatPlayTime});return api;
 });
 

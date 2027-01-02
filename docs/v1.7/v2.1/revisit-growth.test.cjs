@@ -1,0 +1,21 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const load=f=>{const module={exports:{}};new Function('module','exports',fs.readFileSync(f,'utf8'))(module,module.exports);return module.exports};
+const growth=load('rpg-growth.js'),inventory=load('inventory.js'),flags=load('story-flags.js'),bounties=load('field-bounties.js');
+const src=fs.readFileSync('two-part-boot.js','utf8'),start=src.indexOf('commitRevisitDefeat(id,hero,exp,uses,isBounty){'),end=src.indexOf('\n }});',start);assert(start>=0&&end>start);
+const method=src.slice(start,end)+'\n }';
+const slots=new Map(),localStorage={getItem:k=>slots.get(k)||null,setItem:(k,v)=>slots.set(k,v)};
+let saved={slot:'synthetic',c:8,i:10,point:0,growth:{heroes:{'メイジ':14},techniques:{'メイジ':{quick:7}},awarded:{}},inventory:inventory.empty(),flags:flags.normalize(undefined),revisitLocation:{name:'遺跡・外周',c:2,i:4}},session=true,writes=0,failSave=false;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const gate={sessionCurrent:()=>session,record:()=>({progress:clone(saved)}),save:(_,next)=>{if(failSave)return false;saved=clone(next);writes++;return true}};
+const place={c:2,i:4,name:'遺跡・外周'};
+function open(overrides={}){const state=clone(saved),bridge={bountyActive:true},revisitContext={roster:['メイジ','ロザ']},window={shakudo:bridge,GedouRpgGrowth:growth,GedouInventory:inventory,GedouStoryFlags:flags,GedouBounties:bounties};const scope={formalRevisit:true,trialMode:false,draftMode:false,authorMode:false,preview:false,revisitMode:true,window,bridge,revisitContext,gate,localStorage,state,rainRoute:false,place,...overrides};return new Function(...Object.keys(scope),'return ({'+method+'}).commitRevisitDefeat')(...Object.values(scope));}
+let r=open()('alarm-siren-0-0','メイジ',1,{'メイジ':{quick:1}},false);
+assert.equal(r.awarded,1);assert.equal(r.earned,100);assert.equal(r.changes[0].hp,5);assert.equal(r.changes[0].to,2);assert.deepEqual(r.changes[0].mastered,['quick']);assert.equal(saved.inventory.credits,130);assert(saved.growth.awarded['2:4:遺跡・外周:alarm-siren-0-0']);assert(saved.inventory.rewarded.includes('field:2:4:遺跡・外周:alarm-siren-0-0'));assert.equal(saved.c,8);assert.equal(saved.i,10);assert.equal(saved.revisitLocation.name,place.name);
+const snapshot=clone(saved),before=writes;
+r=open()('alarm-siren-0-0','ロザ',1,{},false);assert.equal(r.awarded,0);assert.equal(r.earned,0);assert.equal(writes,before);assert.deepEqual(saved,snapshot);
+r=open()('bounty-iron-fang','メイジ',2,{},true);assert.equal(r.awarded,3);assert.equal(r.earned,300);assert.equal(r.bounty.earned,1500);assert(bounties.claimed(saved.flags,'bounty-iron-fang'));assert.equal(saved.growth.heroes['メイジ'],18);assert.equal(saved.inventory.credits,1930);assert.equal(writes,before+1);
+assert.equal(open()('bounty-iron-fang','ロザ',3,{},true),null);const noMore=clone(saved);assert.equal(writes,before+1);
+for(const mode of [{formalRevisit:false},{trialMode:true},{draftMode:true},{authorMode:true},{preview:true},{revisitMode:false}])assert.equal(open(mode)('fresh','ロザ',1,{},false),null);
+session=false;assert.equal(open()('fresh','ロザ',1,{},false),null);session=true;
+failSave=true;const oldSidecar=localStorage.getItem(growth.key(saved.slot));assert.equal(open()('fresh','ロザ',1,{},false),null);assert.equal(localStorage.getItem(growth.key(saved.slot)),oldSidecar);assert.deepEqual(saved,noMore);assert.equal(writes,before+1);
+console.log('PASS revisit current progress, same-stamp duplicate rejection across visits, first bounty + EXP/income/mastery, no stale/preview/failed writes');

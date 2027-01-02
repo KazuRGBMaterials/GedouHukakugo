@@ -5242,7 +5242,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=polish-party-bounty0102')+'&fieldRev=polish-party-bounty0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=audit-stability0102')+'&fieldRev=audit-stability0102&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=burn-ear-red0102&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5264,11 +5264,23 @@ function valid(s){return s&&Number.isInteger(s.c)&&data[s.c]&&Number.isInteger(s
 function read(){try{return gate.read(localStorage)}catch{return null}}
 // Cumulative foreground story play time, independent of scene indices and branch saves.
 let playClockAt=performance.now(),playClockActive=false,playClockPending=0;
+function liveSaveAllowed(){
+ if(gate.sessionCurrent(localStorage))return true;
+ const text='別のタブで標準セーブが切り替わったため、この画面での保存を停止しました。表題から開き直してください。';
+ const status=$('save');if(status)status.textContent=text;
+ if(!$('save-conflict-notice')){
+  const box=document.createElement('div'),close=document.createElement('button');box.id='save-conflict-notice';box.setAttribute('role','alert');
+  box.style.cssText='position:fixed;z-index:2147483647;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(96%,650px);padding:12px;border:2px solid #ff7474;border-radius:9px;background:#351d20;color:#fff;box-shadow:0 4px 24px #000;display:flex;gap:12px;align-items:center;font:700 14px/1.5 system-ui';
+  close.textContent='表題へ';close.style.cssText='flex:none;min-height:44px';close.onclick=rainTitle;box.append(document.createTextNode(text),close);document.body.append(box);
+ }
+ return false;
+}
+window.addEventListener('storage',e=>{if(!trialMode&&(fullRun||rainRoute)&&(e.key===gate.SAVE||e.key===null)&&!gate.sessionCurrent(localStorage))liveSaveAllowed();});
 function isTimedPlay(){return !formalSaveSession&&!document.getElementById('gedou-manual-save-dialog')?.open&&!trialMode&&!draftMode&&!!state&&!state.complete&&(fullRun||rainRoute)&&!document.hidden&&!['title','list','pick','tools','trial-list','trial-pick','gallery'].includes(mode);}
 function playClockTick(force=false){
  const now=performance.now(),delta=Math.max(0,Math.min(30000,now-playClockAt));playClockAt=now;
  if(playClockActive)playClockPending+=delta;playClockActive=isTimedPlay();
- if(force||playClockPending>=10000){const ms=Math.floor(playClockPending);if(ms>0&&gate.addPlayTime(localStorage,ms))playClockPending-=ms;}
+ if(force||playClockPending>=10000){const ms=Math.floor(playClockPending);if(ms>0){if(!gate.sessionCurrent(localStorage)){playClockPending=0;playClockActive=false;return;}if(gate.addPlayTime(localStorage,ms))playClockPending-=ms;}}
 }
 setInterval(()=>playClockTick(false),1000);
 document.addEventListener('visibilitychange',()=>playClockTick(true));
@@ -5277,7 +5289,7 @@ function claimYardPlayTime(token){if(!token)return;try{const key='gedou.shakudo.
 let manualFieldAllowed=false,formalSaveSession=null;
 function syncManualSaveButtons(){for(const id of ['manual-save','manual-save-field']){const b=$(id);if(b)b.hidden=true;}}
 function openToriiSave(bridge,request){
- const allowed=()=>!trialMode&&!draftMode&&!authorMode&&!!state&&(fullRun||rainRoute)&&mode==='play'&&manualFieldAllowed&&window.shakudo===bridge&&bridge.fieldSaveAllowed===true&&!!request?.canSave?.();
+ const allowed=()=>!trialMode&&!draftMode&&!authorMode&&!!state&&(fullRun||rainRoute)&&liveSaveAllowed()&&mode==='play'&&manualFieldAllowed&&window.shakudo===bridge&&bridge.fieldSaveAllowed===true&&!!request?.canSave?.();
  if(!allowed()||formalSaveSession||typeof request.open!=='function'||typeof request.prepare!=='function')return false;
  playClockTick(true);formalSaveSession=request;
  const close=()=>{if(formalSaveSession===request)formalSaveSession=null;request.onClose?.();};
@@ -5298,6 +5310,7 @@ function openToriiSave(bridge,request){
  if(!ok)close();return !!ok;
 }
 function save(){
+ if(!trialMode&&(fullRun||rainRoute)&&!liveSaveAllowed())return false;
  if(state&&window.GedouInventory?.withScarf)state.inventory=window.GedouInventory.withScarf(state.inventory,state.c>=1&&!mageBeforeScarf(data[state.c],state.i),window.GedouInventory.scarfMemoryLost(state));
  if(state?.slot&&window.GedouRpgGrowth)state.growth=window.GedouRpgGrowth.read(trialMode?null:localStorage,state.slot,state.growth);
  if(!trialMode)playClockTick(true);
@@ -7057,6 +7070,9 @@ const trialGroups=[
 ];
 const trialGroupFor=(part,c)=>trialGroups.find(g=>g.part===part&&g.chapters.includes(c));
 const trialFirst=(group)=>{const c=group.chapters[0];return [c,routeNext(group.part,c,0)];};
+// Public labels follow the displayed chapter and the same continuous ordinal as story progress.
+// Keep c/i untouched: they remain canonical event coordinates for launch, replay and saves.
+const trialSceneLabel=(part,c,i)=>num(routeDisplay(part,c).id)+'-'+num(routeProgress(part,c,i).number);
 let jessicaDemoTier=0;
 function trialStart(part,c,i,trainingDemo=0){
  if(!trialMode||!trialGroupFor(part,c)||!Number.isInteger(i)||i<0||i>=data[c].events.length||!finaleVisible(part,c,i)){trialMenu();return;}
@@ -7108,12 +7124,12 @@ function trialPick(g){
  $('trial-pick-nav').append(btn('章の冒頭から',()=>trialStart(g.part,startC,startI),true),btn('章選択へ',trialMenu));
  for(const c of g.chapters){
   data[c].events.forEach((l,i)=>{
-   if(!finaleVisible(g.part,c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i))return;
+   if(!finaleVisible(g.part,c,i)||skipBlueFollowup(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i))return;
    const image=scenes[c+'.'+i],previous=scenes[c+'.'+(i-1)];
    const kind={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]];
    if(!kind&&(!image||image===previous)&&i%5!==0)return;
    const [speaker,body='']=l.split('｜');
-   const item=btn('',()=>trialStart(g.part,c,i));item.className='chapter';const label=document.createElement('small');label.textContent=num(c)+'-'+num(i+1)+'　'+(kind||'会話');
+   const item=btn('',()=>trialStart(g.part,c,i));item.className='chapter';const label=document.createElement('small');label.textContent=trialSceneLabel(g.part,c,i)+'　'+(kind||'会話');
    item.append(label,document.createTextNode(kind?speaker.slice(1):speakerLabel(data[c],i,speaker)+(body?'「'+Array.from(body).slice(0,16).join('')+'…」':'')));
    $('trial-scenes').append(item);
   });
@@ -7194,9 +7210,9 @@ function gallery(){
 }
 
 function begin(c,test,i=0){
- preview=test||draftMode;state={c,i,point:0,lost:[],slot:Date.now().toString(36),choice:{},complete:false}
+ preview=test||draftMode;state={c,i,point:0,lost:[],slot:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),choice:{},complete:false}
  if(c===14){state.lost=['レイン'];if(test&&!rainRoute){state.burnedChoices=['ep01'];state.lostEpisodes=[1];}}
- if(fullRun&&!preview&&c===1&&i===0)save();
+ if(fullRun&&!preview&&c===1&&i===0){if(!gate.bindSession(localStorage,'mage',state.slot,{replace:true})){rainTitle();return;}save();}
  show()
 }
 let councilOpeningTimer=0, councilOpeningArmed=false;
@@ -8394,7 +8410,7 @@ function worldMap(isTrial=false){
   $('world-selection').textContent=area.title+'　'+subset.length+'マップ';
   $('world-destinations').replaceChildren();for(const [key,node] of nodes)node.setAttribute('aria-pressed',String(key===area.id));
   for(const place of subset){const item=btn('',()=>isTrial?trialStart(place.part,place.c,place.i):place.mission?resumeMission(place):visitField(place));item.className='chapter'+(place.mission?' gold':'');
-   const tag=document.createElement('small');tag.textContent=place.mission?'本編の目的地'+(Number(state.point)>0?'・続きから':''):isTrial?(place.part==='rain'?'第二部':'第一部')+'　'+num(place.c)+'-'+num(place.i+1):'訪問済み・自由探索';item.append(tag,document.createTextNode(place.label));$('world-destinations').append(item);}
+   const tag=document.createElement('small');tag.textContent=place.mission?'本編の目的地'+(Number(state.point)>0?'・続きから':''):isTrial?(place.part==='rain'?'第二部':'第一部')+'　'+trialSceneLabel(place.part,place.c,place.i):'訪問済み・自由探索';item.append(tag,document.createTextNode(place.label));$('world-destinations').append(item);}
  };
  for(const area of worldAreas){
   const count=places.filter(p=>areaFor(p.name)===area.id).length;
@@ -8529,6 +8545,32 @@ function visitField(place){
  Object.assign(bridge,{fieldSaveAllowed:formalRevisit,openToriiSave:request=>openToriiSave(bridge,request),revisitResume:packed?.c===place.c&&packed?.i===place.i&&packed?.name===place.name?packed:null});
  if(bridge.revisitContext?.roster?.includes(bridge.revisitResume?.hero)){bridge.revisitContext.hero=bridge.revisitResume.hero;bridge.event[1]=bridge.revisitResume.hero;}
  Object.assign(bridge,bountyBridge(bridge,bridge.event,place.c,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
+ // Revisit rewards use the same map/enemy stamp as its original story visit. Save EXP, mastery, business income and first-time bounty in one canonical transaction.
+ Object.assign(bridge,{rpgProgressEnabled:formalRevisit,growth:revisitContext.growth,inventory:revisitContext.inventory,saveSessionCurrent:()=>!formalRevisit||gate.sessionCurrent(localStorage),commitRevisitDefeat(id,hero,exp,uses,isBounty){
+  if(!formalRevisit||trialMode||draftMode||authorMode||preview||!revisitMode||window.shakudo!==bridge||!gate.sessionCurrent(localStorage)||!state||!revisitContext.roster.includes(hero)||typeof id!=='string'||!id||id.length>100||!Number.isInteger(exp)||exp<0||exp>20)return null;
+  const rec=gate.record(localStorage),current=rainRoute?rec.rainProgress:rec.progress;
+  if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
+  const growth=window.GedouRpgGrowth,inventory=window.GedouInventory,api=window.GedouBounties;
+  const stamp=place.c+':'+place.i+':'+place.name+':'+id;
+  const previous=growth.read(localStorage,state.slot,growth.merge(current.growth,state.growth));
+  let stock=inventory.normalize(current.inventory),flags=current.flags,bounty=null;
+  if(isBounty){
+   if(!bridge.bountyActive)return null;
+   const contract=api.byId(id);if(!contract||contract.sparOnly)return null;
+   const claim=api.claim({...state,flags,inventory:stock},id,place.name,place.c,window.GedouStoryFlags,inventory,hero);if(!claim)return null;
+   stock=claim.inventory;flags=claim.flags;exp=contract.xp;
+   bounty={ok:true,earned:claim.earned,skillName:contract.skillName||null};
+  }
+  const result=exp>0?growth.apply(previous,stamp,[hero],exp,uses):{data:previous,awarded:0,changes:[]};
+  let earned=0;if(result.awarded){const money=inventory.reward(stock,'field:'+stamp,result.awarded);if(money.ok){stock=money.data;earned=money.earned;}}
+  if(!result.awarded&&!bounty)return {data:previous,awarded:0,changes:[],earned:0,bounty:null};
+  const next={...state,growth:result.data,inventory:stock,flags};
+  if(!(rainRoute?gate.saveRain(localStorage,next):gate.save(localStorage,next)))return null;
+  state.growth=bridge.growth=revisitContext.growth=result.data;state.inventory=bridge.inventory=revisitContext.inventory=stock;state.flags=revisitContext.flags=flags;
+  if(bounty)bridge.bountySkills=api.skills(flags);
+  if(gate.sessionCurrent(localStorage))growth.write(localStorage,state.slot,result.data);
+  return {...result,earned,bounty};
+ }});
  Object.assign(bridge,jessicaTrainingBridge(bridge,!trialMode&&!draftMode&&!authorMode&&!rainRoute&&!!state.slot));
  watch=setTimeout(()=>bridge.fail('読込時間超過'),15000);f.addEventListener('error',()=>bridge.fail('通信エラー'));gameDirector.open({kind:'field',chapter:place.c,event:bridge.event,revisit:true},f,bridge);
 }
@@ -8929,8 +8971,8 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const inventoryEnabled=growthEnabled&&!!inventory;
  if(growthEnabled&&growth)state.growth=growth.read(growthPersist?localStorage:null,state.slot,state.growth);
  if(inventoryEnabled)state.inventory=inventory.withScarf(state.inventory,state.c>=1&&!mageBeforeScarf(data[state.c],state.i),inventory.scarfMemoryLost(state));
- const bridge={fail,event,openToriiSave:request=>openToriiSave(bridge,request),toriiIntroSeen(){const rec=gate.record(localStorage);return state.toriiIntroduced===true||(rainRoute&&rec.progress?.toriiIntroduced===true);},markToriiIntro(){if(!field||failed||trialMode||draftMode||authorMode||revisitMode||!manualFieldAllowed||window.shakudo!==bridge||!(fullRun||rainRoute))return false;state.toriiIntroduced=true;save();return true;},inventoryEnabled,inventory:state.inventory,commitInventory(request){
-  if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object")return null;
+ const bridge={fail,event,saveSessionCurrent:()=>!growthPersist||liveSaveAllowed(),openToriiSave:request=>openToriiSave(bridge,request),toriiIntroSeen(){const rec=gate.record(localStorage);return state.toriiIntroduced===true||(rainRoute&&rec.progress?.toriiIntroduced===true);},markToriiIntro(){if(!field||failed||trialMode||draftMode||authorMode||revisitMode||!manualFieldAllowed||window.shakudo!==bridge||!(fullRun||rainRoute))return false;state.toriiIntroduced=true;save();return true;},inventoryEnabled,inventory:state.inventory,commitInventory(request){
+  if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object"||growthPersist&&!liveSaveAllowed())return null;
   const validShop=field&&inventory.shop(state.c,event[0]);
   let result=request.kind==="buy"&&validShop?inventory.buy(state.inventory,request.id):
    request.kind==="consume"?inventory.consume(state.inventory,request.id,request.count??1):
@@ -8955,7 +8997,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
   if(result?.ok){state.inventory=result.data;bridge.inventory=result.data;if(growthPersist)save();}
   return result;
  },rpgProgressEnabled:growthEnabled,growth:state.growth||growth?.empty(),commitGrowth(uses,participants){
-  if(!growthEnabled||!growth||field||failed||window.shakudo!==bridge)return null;
+  if(!growthEnabled||!growth||field||failed||window.shakudo!==bridge||growthPersist&&!liveSaveAllowed())return null;
   const party=event[2]?.split(',')||[],names=(participants||party).filter(n=>party.includes(n));
   const stamp='battle:'+(rainRoute?'rain':'mage')+':'+state.c+':'+state.i+':'+event[0];
   const result=growth.award(growthPersist?localStorage:null,state.slot,state.growth,stamp,names,growth.reward(Number(event[1]),Number(event[3])),uses,growthPersist);
@@ -9021,19 +9063,21 @@ if(trialMode){
   else trialMenu();
  }else if(finaleParams.get('side')==='rain'){
   if(!rainClear()){rainTitle();return;}
-  rainRoute=true;preview=true;prepareRainTrack();const oldRain=gate.readRain(localStorage);
- state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+Date.now().toString(36),choice:{},complete:false};
+  rainRoute=true;preview=true;prepareRainTrack();const rainRecordAtOpen=gate.record(localStorage),oldRain=rainRecordAtOpen.rainProgress;
+ state=valid(oldRain)&&!oldRain.complete?oldRain:{c:11,i:0,point:0,lost:[],slot:'rain-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),choice:{},complete:false};
+ if(!gate.bindSession(localStorage,'rain',state.slot,{replace:!(valid(oldRain)&&!oldRain.complete),expectedEpoch:rainRecordAtOpen.writeEpoch})){rainTitle();return;}
  if(!(valid(oldRain)&&!oldRain.complete)&&window.GedouRpgGrowth){const previous=gate.record(localStorage).progress;if(previous?.slot){state.growth=window.GedouRpgGrowth.read(localStorage,previous.slot,previous.growth);window.GedouRpgGrowth.write(localStorage,state.slot,state.growth);}}
  clear('rain-intro');cover.innerHTML='<strong>第二部</strong><h1>私たちの世界</h1>';
  panel('<label>同じ夜　レインの戦い</label><h2>生きて帰って来い。</h2><div class="row" id="nav"></div>');
  $('nav').append(btn(valid(oldRain)&&!oldRain.complete?'続きから':'第二部を始める',()=>show(),true));
  }else if(finaleParams.get('continue')==='1'){
-  const restored=read();if(!valid(restored)){rainTitle();return;}
+  const mageRecordAtOpen=gate.record(localStorage),restored=mageRecordAtOpen.progress;if(!valid(restored)){rainTitle();return;}
   const view=finaleParams.get('view');state=restored;preview=false;fullRun=!restored.complete;
+  if(fullRun&&!gate.bindSession(localStorage,'mage',state.slot,{expectedEpoch:mageRecordAtOpen.writeEpoch})){rainTitle();return;}
   if(view==='gallery'){gallery();}
   else if(view==='travel'){if(revisitPlaces().length){mode='title';travelMenu();}else{rainTitle();return;}}
   else if(fullRun){if(!resumeSavedRevisit())show();}else{rainTitle();return;}
- }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){claimYardPlayTime(finaleParams.get('run'));fullRun=true;begin(1,false,0);}
+ }else if(gate.claim(sessionStorage,finaleParams.get('run'),1,0)){const token=finaleParams.get('run');fullRun=true;begin(1,false,0);if(gate.sessionCurrent(localStorage))claimYardPlayTime(token);}
  else{rainTitle();return;}
 window.__gedouStarted=true;clearTimeout(window.__gedouBootTimer);
 

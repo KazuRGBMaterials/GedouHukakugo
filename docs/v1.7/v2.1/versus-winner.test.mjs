@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {DUMMY} from './versus-lobby-v19.js';
+import {EXTRA_BATTLE_CHARACTERS} from '../v1.6.54/extra-battle-characters.js';
 import {winnerResult,makeVersusWinner} from './versus-winner.js';
 const roster={player:{character:'那由多',label:'1P'},ally:{character:'コロ',label:'2P'},enemy:{character:'ロザ',label:'3P'}};
 assert.equal(winnerResult({field:{phase:'running'},roster}),null);
@@ -25,4 +29,16 @@ console.log('PASS versus winner: authoritative results, team, draw, dismiss, rem
 
 import {victoryComments,victoryComment} from './versus-victory-comments.js';
 import {victoryArt} from './versus-victory-art.js';
-assert.equal(Object.keys(victoryComments).length,65);assert.equal(Object.keys(victoryArt).length,65);for(const name of Object.keys(victoryComments)){assert.ok(victoryComment(name));assert.ok(victoryArt[name]);}assert.notEqual(victoryComment('メイジ','early'),victoryComment('メイジ','burn'));console.log('PASS 65 winner comments and art entries');
+// Read the picker roster itself: adding a selectable character must require both a comment and art.
+const setup=await readFile(new URL('./versus-fit.html',import.meta.url),'utf8');
+const groupsSource=setup.match(/const groups=(\[[\s\S]*?\n\]);/)?.[1];
+assert.ok(groupsSource,'versus picker roster declaration missing');
+const groups=vm.runInNewContext(groupsSource,{DUMMY,EXTRA_BATTLE_CHARACTERS});
+const names=Array.from(groups.flatMap(([,members])=>members));
+assert.equal(new Set(names).size,names.length,'duplicate selectable roster entry');
+assert.deepEqual(Object.keys(victoryComments).sort(),[...names].sort(),'victory comment roster mismatch');
+assert.deepEqual(Object.keys(victoryArt).sort(),[...names].sort(),'victory art roster mismatch');
+for(const name of ['ワガハイ','パウロ','鉄牙のガルド','灰掌のヴァルク','蒼眼のリゼル','錆王のバルグ'])assert.ok(names.includes(name),'missing bounty character: '+name);
+for(const name of names){assert.ok(victoryComment(name),'empty victory comment: '+name);const art=victoryArt[name];assert.ok(art.src&&art.w>0&&art.h>0,'invalid victory art: '+name);}
+assert.notEqual(victoryComment('メイジ','early'),victoryComment('メイジ','burn'));
+console.log('PASS '+names.length+' winner comments and art entries match selectable roster');

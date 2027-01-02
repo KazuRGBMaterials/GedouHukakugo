@@ -250,7 +250,9 @@ export class ActionButtons {
             b.disabled=sealed;
             if(sealed){b.querySelector('small').textContent='封印中';b.setAttribute('aria-label',slot+'：スキル封印中');}
         }
-        if(sealed){this.ui.hud.textContent='スキル封印中';return;}
+        const switchGuide=this.doc.getElementById('field-switch-guide');
+        if(switchGuide)switchGuide.hidden=sealed||meleeOnly||!!this.win.__gedouNayutaFoxInput?.active();
+        if(sealed){for(const id of ['field-mage-melee-guide','field-fireball-guide','field-fan-guide','field-slash-guide','field-rain-shot-guide','field-nayuta-fox-guide']){const el=this.doc.getElementById(id);if(el)el.hidden=true;}this.ui.hud.textContent='スキル封印中';return;}
         if(meleeOnly){
             const guide=this.doc.getElementById('field-mage-melee-guide');if(guide)guide.hidden=false;
             const oldKeyGuide=this.doc.getElementById('field-skill-one-key')?.closest('p');if(oldKeyGuide)oldKeyGuide.hidden=true;
@@ -264,13 +266,13 @@ export class ActionButtons {
         const melee=!!this.win.__gedouMageMelee?.active();
         const meleeGuide=this.doc.getElementById('field-mage-melee-guide'),slashGuide=this.doc.getElementById('field-slash-guide');
         if(meleeGuide)meleeGuide.hidden=!melee;
-        if(slashGuide)slashGuide.hidden=melee;
+        if(slashGuide)slashGuide.hidden=melee||!!hasFox;
         const two=this.doc.getElementById('field-skill-two-name');if(two)two.textContent=melee?'格闘':'斬撃';
         if(foxGuide)foxGuide.hidden=!hasFox;
         const oldKeyGuide=this.doc.getElementById('field-skill-one-key')?.closest('p');
         if(oldKeyGuide)oldKeyGuide.hidden=!!hasFox;
         if(hasFox){
-            for(const id of ['field-fireball-guide','field-fan-guide']){const guide=this.doc.getElementById(id);if(guide)guide.hidden=true;}
+            for(const id of ['field-fireball-guide','field-fan-guide','field-rain-shot-guide']){const guide=this.doc.getElementById(id);if(guide)guide.hidden=true;}
             this.ui.hud.textContent='那由多 · X 周囲 / Y 直線・長押し誘導';
             for(const [slot,text] of [['X','狐火・周囲'],['Y','狐火・直線／誘導']]){
                 const b=this.required('btn-'+slot.toLowerCase());
@@ -306,7 +308,7 @@ export class ActionButtons {
     }
     confirm() {
         if (this.menuOpen) {
-            this.notify('決定（仮）');
+            this.notify('メニューを閉じてから操作してください');
             return;
         }
         if (!this.confirmInteraction?.()) this.notify('近くに話せる相手がいません');

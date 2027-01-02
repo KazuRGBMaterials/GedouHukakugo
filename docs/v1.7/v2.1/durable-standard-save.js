@@ -31,7 +31,7 @@ function restore(gate,storage,v){if(!available(v.record))return false;const chec
  const created=[];try{
   // Only write missing field records, never replace a valid coordinate record.
   for(const row of v.fields){const k=row.prefix+row.slot,old=storage.getItem(k);if(fieldValid(old))continue;storage.setItem(k,row.raw);created.push([k,old]);}
-  if(!(gate.writeRecord?gate.writeRecord(storage,v.record):gate.importRecord(storage,JSON.stringify(v.record))))throw Error('primary restore failed');return true;
+  if(!(gate.restoreRecord?gate.restoreRecord(storage,v.record):gate.writeRecord?gate.writeRecord(storage,v.record):gate.importRecord(storage,JSON.stringify(v.record))))throw Error('primary restore failed');return true;
  }catch{for(const [k,old] of created)try{if(old===null)storage.removeItem(k);else storage.setItem(k,old);}catch{}return false;}
 }
 function listen(gate,storage){if(bound||!actual(storage)||typeof root.addEventListener!=='function')return;bound=true;root.addEventListener('storage',e=>{if(e.storageArea!==storage)return;const p=primary(gate,storage);if(!p.valid)return;const keys=slots(p.valid);if(e.key===gate.SAVE||keys.some(slot=>e.key==='gedou.field.xp.v1.'+slot||typeof e.key==='string'&&e.key.endsWith(slot)&&e.key.startsWith(gate.qa?'qa-shakudo17map2-':'shakudo17map2-')))schedule(gate,storage);});root.addEventListener('pagehide',()=>schedule(gate,storage));root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)schedule(gate,storage);});}
