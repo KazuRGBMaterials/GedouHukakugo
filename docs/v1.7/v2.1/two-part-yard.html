@@ -47,9 +47,9 @@
 .yard-actions #yard-throw:not(:disabled){border-color:#c9dff5;background:#d2e2f2;color:#202c40;}
 .yard-actions #act{right:0;width:var(--key-size);height:var(--key-size);border-color:#ffe9c2;background:#f7c88c;color:#2b1c18;}
 .yard-actions #act:disabled{background:#424952;color:#e2e5e8;border-color:#919aa7;opacity:1}
-.yard-actions #act-text{position:absolute;bottom:0;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
+.yard-actions #act-text{position:absolute;top:-22px;bottom:auto;right:0;display:block;white-space:nowrap;color:white;border-radius:4px;padding:0 5px;background:#1b2028bb;font-size:11px;line-height:18px;pointer-events:none;}
 @media(orientation:landscape) and (max-height:480px){.yard-actions{--key-size:44px;top:clamp(8px,10%,42px);}}
-@media(orientation:landscape) and (max-height:320px){.yard-actions{top:clamp(8px,6%,12px)}.yard-actions #act-text{top:0;bottom:auto;right:calc(100% + 7px);}}
+@media(orientation:landscape) and (max-height:320px){.yard-actions{top:18px}.yard-actions #act-text{top:-16px;bottom:auto;right:0;line-height:14px;font-size:10px;}}
 .intruder-rising{position:absolute;left:15%;bottom:43%;transform:translateX(-50%);width:clamp(58px,14vw,108px);height:clamp(76px,17vw,144px);overflow:hidden;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s}
 .intruder-rising svg{width:100%;height:100%;transform:translateY(104%);transition:transform .78s cubic-bezier(.2,.7,.2,1);filter:brightness(.69) saturate(.8)}
 .field.intruder-rise .intruder-rising{opacity:1}.field.intruder-rise .intruder-rising svg{transform:translateY(4%)}
@@ -128,7 +128,7 @@ function yardSceneNow(t=performance.now()){return (yardMenuPausedAt??t)-yardMenu
 try{if(!yardTrial&&yardRunToken&&sessionStorage.getItem('gedou.shakudo.production.v2.1.two-part.run.v1'+(yardParams.get('qa')==='1'?'.qa':''))===yardRunToken){yardClockKey='gedou.shakudo.playtime.prologue.'+yardRunToken;yardClockActive=!document.hidden;}}catch{}
 function yardClockTick(){const now=performance.now(),ms=Math.floor(Math.max(0,Math.min(30000,now-yardClockAt)));yardClockAt=now;if(yardClockActive&&yardClockKey&&ms>0){try{sessionStorage.setItem(yardClockKey,String((Number(sessionStorage.getItem(yardClockKey))||0)+ms));}catch{}}yardClockActive=!!yardClockKey&&!document.hidden&&yardMenuPausedAt===null;}
 setInterval(yardClockTick,1000);document.addEventListener('visibilitychange',yardClockTick);window.addEventListener('pagehide',yardClockTick);
-const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardbuttons0103#awakening':'./two-part-story.html?rev=yardbuttons0103&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=titlecontinue0103#awakening':'./two-part-story.html?rev=titlecontinue0103&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */

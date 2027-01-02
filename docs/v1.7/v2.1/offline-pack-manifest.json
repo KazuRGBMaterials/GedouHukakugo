@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-yardbuttons0103",
+  "id": "v21-titlecontinue0103",
   "timelineRev": 100,
-  "source": "8a477da3fe724a7ba2f32031275b138fc3c5c040",
+  "source": "e3bd72145e05c324ac86840e7abecba9fe1df397",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -7396,8 +7396,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "f86dcd3485825852b02c6f2011c82ab0abcfb791",
-      "size": 828535
+      "sha": "918a4181050e282724a89a1bdedb2bcddb5272da",
+      "size": 828537
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7411,18 +7411,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "72c641f92ee77fd1c97b976fd825c996006478b7",
-      "size": 20638
+      "sha": "dbfa65c3aa42e7f31412f445fdd500a38e7b87b5",
+      "size": 22185
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "bd18ac5eb97d4d338a3d5f8bcbeef6fd6cccfcdb",
-      "size": 33560
+      "sha": "c69a6b818fdfbfa95ecf05addf33f8d24a5dd2d2",
+      "size": 33562
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "c379410dcafeefe299e8209fa8e7797ab9785af4",
-      "size": 53708
+      "sha": "847afa2f77b8d105787ee33cff0bbc18d5566ba4",
+      "size": 53732
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
