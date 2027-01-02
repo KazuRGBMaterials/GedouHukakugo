@@ -1,6 +1,6 @@
 import './field-profile.js?v=2';
 import './mage-progression.js?v=shakukousen0101';
-import {sharedSkills} from './versus-story-skills.js?v=traits0102';
+import {sharedSkills} from './versus-story-skills.js?v=releaseqa0102';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 import {BOUNTY,bountySlot,bountyIntro,bountyCast,bountyStep} from './versus-bounty-skills.js?v=traits0102';
 import {fieldTraitProfile,fieldTraitCast,advanceFieldTraits,fieldIncomingScale,traitCpuSlot} from './versus-field-traits.js?v=traits0102';
@@ -144,9 +144,9 @@ export function advanceField(f,roster,input){
    if(p.character==='テストダミー')continue;
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
    if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character;
-    const trait=fieldTraitProfile(p),bounty=BOUNTY[name],bSlot=trait?traitCpuSlot(p,near,f):bounty?(name==='蒼眼のリゼル'?0:name==='錆王のバルグ'&&gap(p,near)>65?0:name==='灰掌のヴァルク'&&f.tick%30<5?1:gap(p,near)>78?2:1):null;
-    const kind=(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)<=62?'slash':'dive'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
-    const reach=(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?240:55;
+    const trait=fieldTraitProfile(p),bounty=BOUNTY[name],bSlot=trait?traitCpuSlot(p,near,f):bounty?(name==='蒼眼のリゼル'?0:name==='錆王のバルグ'&&gap(p,near)>65?0:name==='灰掌のヴァルク'?(gap(p,near)>78?2:f.tick%30<5?1:0):gap(p,near)>78?2:1):null;
+    const kind=(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)>=245&&gap(p,near)<=295&&!near.air&&!near.dive&&!near.rush?'dive':'slash'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
+    const reach=(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?295:55;
     const detour=solid(f,p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(f,p,near);

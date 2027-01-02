@@ -5,7 +5,7 @@ import {createRainFieldShot} from '../v1.6.53/rain-field-shot.js?v=2';
 import {createNayutaFieldFox} from './nayuta-field-fox-current.js?v=foxguide0101';
 import {createMageFieldFan,hitMageFieldFan,renderMageFieldFan} from '../v1.6.52/mage-field-fan.js?v=1';
 import {makeRozaLanding,hitRozaLanding,drawRozaLanding,ROZA_DIVE} from './roza-field-dive-current.js?v=1';
-import {FieldCombat,attackPacket,stepEnemyFire} from './field-combat-current.js?v=versusvariants0101';
+import {FieldCombat,attackPacket,stepEnemyFire} from './field-combat-current.js?v=releaseqa0102';
 import {fieldIncomingScale} from './versus-field-traits.js?v=traits0102';
 const faces=['E','SE','S','SW','W','NW','N','NE'];
 export function sharedSkills(f,{visualOnly=false}={}){

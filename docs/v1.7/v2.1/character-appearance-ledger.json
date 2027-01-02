@@ -9,7 +9,8 @@
     "各キャラクターの表示名ではなく造形のバージョンID。",
     "visual は画像目視済み、visual-fixed は目視と選択処理修正、structural は配置・参照調査のみ、needs-art は固有素材追加が必要。",
     "同一時期で別画風の画像は同一IDに属し、技ポーズ・表情を差分として整理する。",
-    "回想は現在章の容姿を流用しない。バッドエンド、狐変化など分岐固有状態は別ID。"
+    "回想は現在章の容姿を流用しない。バッドエンド、狐変化など分岐固有状態は別ID。",
+    "2027-01-02 リリース検証で既存の構造のみ参照画像34点と決戦CG3点を目視。visual は参照画像の目視で、実際の全イベント描画の確認を含まない。"
   ],
   "aliases": {
     "ヒルダ（幼少期）": "ヒルダ_01",
@@ -509,7 +510,7 @@
       "assets": [
         "docs/v1.7/v2.1/story-assets/nayuta-fox-form-0101.webp"
       ],
-      "review": "structural",
+      "review": "visual",
       "notes": "戦闘内の変身状態。章ではなくコマンドで変化。"
     },
     "ジェシカ_01": {
@@ -597,7 +598,7 @@
         "docs/v1.7/v2.1/story-assets/patze-farewell-battle-1229.webp",
         "docs/v1.7/v2.1/story-assets/patze-walk-1230.png"
       ],
-      "review": "structural",
+      "review": "visual",
       "endExclusive": {
         "chapter": 10,
         "rowZeroBased": 32,
@@ -616,7 +617,7 @@
       "assets": [
         "docs/v1.7/v2.1/story-assets/patze-giant-stomp-core-1230.png"
       ],
-      "review": "structural",
+      "review": "visual",
       "notes": "人物の立ち絵ではなくコア。移植後はメイジ_04の機能。"
     },
     "ヒルダ_01": {
@@ -758,7 +759,7 @@
       "assets": [
         "docs/v1.7/v2.1/story-assets/nanashi-memory-farewell.png"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "アルゲノン_01": {
       "id": "アルゲノン_01",
@@ -792,9 +793,11 @@
         "text": "狭間｜互いに傷だらけだった。露出した機械の身体で、メイジはなおアルゲノンに迫った。"
       },
       "assets": [
-        "docs/v1.7/v2.1/story-assets/finale-worn-sprites-1229.webp"
+        "docs/v1.7/v2.1/story-assets/algenon-final-rush-atlas.webp",
+        "docs/v1.7/v2.1/story-assets/algenon-final-speech.webp",
+        "docs/v1.7/v2.1/story-assets/algenon-final-bite-balanced-1227.webp"
       ],
-      "review": "structural"
+      "review": "visual-fixed"
     },
     "ワガハイ_01": {
       "id": "ワガハイ_01",
@@ -805,7 +808,7 @@
         "docs/v1.7/v2.1/story-assets/wagahai-cloaked-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/wagahai-cloaked-face-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "ワガハイ_02": {
       "id": "ワガハイ_02",
@@ -816,7 +819,7 @@
         "docs/v1.7/v2.1/story-assets/wagahai-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/wagahai-combat-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "追手_01": {
       "id": "追手_01",
@@ -1011,7 +1014,7 @@
         "docs/v1.7/v2.1/story-assets/gald-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/gald-combat-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "灰掌のヴァルク_01": {
       "id": "灰掌のヴァルク_01",
@@ -1022,7 +1025,7 @@
         "docs/v1.7/v2.1/story-assets/valk-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/valk-combat-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "蒼眼のリゼル_01": {
       "id": "蒼眼のリゼル_01",
@@ -1033,7 +1036,7 @@
         "docs/v1.7/v2.1/story-assets/risel-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/risel-combat-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "錆王のバルグ_01": {
       "id": "錆王のバルグ_01",
@@ -1044,7 +1047,7 @@
         "docs/v1.7/v2.1/story-assets/balg-portrait-0101.webp",
         "docs/v1.7/v2.1/story-assets/balg-combat-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "パウロ_01": {
       "id": "パウロ_01",
@@ -1055,7 +1058,7 @@
         "docs/v1.7/v2.1/story-assets/paulo-standing-0101.webp",
         "docs/v1.7/v2.1/story-assets/paulo-actions-0101.webp"
       ],
-      "review": "structural"
+      "review": "visual"
     },
     "須藤煌星_01": {
       "id": "須藤煌星_01",

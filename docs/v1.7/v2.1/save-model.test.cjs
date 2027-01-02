@@ -102,6 +102,27 @@ check(newTab.bindSession(parallel,'mage',mageNew.slot,{replace:true})&&newTab.sa
 const afterNew=parallel.getItem(gate.SAVE);
 check(!oldTab.sessionCurrent(parallel)&&!oldTab.save(parallel,{...mageOld,i:22})&&!oldTab.addPlayTime(parallel,1000)&&!oldTab.finish(parallel,true,seed(last,counts[last],rev,{slot:mageOld.slot,complete:true}),counts[last]),'stale old tab cannot save, finish or add playtime');
 check(parallel.getItem(gate.SAVE)===afterNew,'new game bytes remain unchanged');
+// Two independently opened 'continue' pages on the same branch must not
+// both accept writes. The newly opened page owns the standard save.
+const resumed=memory(),resumeA=build().gate,resumeB=build().gate;
+check(resumeA.save(resumed,mageOld)&&resumeA.bindSession(resumed,'mage',mageOld.slot),'same-slot first tab');
+check(resumeB.bindSession(resumed,'mage',mageOld.slot)&&resumeB.save(resumed,{...mageOld,i:25}),'same-slot second tab advances');
+const resumeLatest=resumed.getItem(gate.SAVE);
+check(!resumeA.sessionCurrent(resumed)&&!resumeA.save(resumed,{...mageOld,i:21})&&!resumeA.addPlayTime(resumed,1000)&&resumed.getItem(gate.SAVE)===resumeLatest,'same-slot stale tab cannot regress a continued game');
+check(resumeB.save(resumed,{...mageOld,i:26}),'newest resumed tab keeps save ownership');
+// The owner retains the same epoch across ordinary narrative movement,
+ // child field/battle callbacks, and playtime updates within one document.
+const ownedEpoch=resumeB.record(resumed).writeEpoch;
+check(resumeB.save(resumed,{...mageOld,i:24})&&resumeB.save(resumed,seed(5,0,rev,{slot:mageOld.slot})),'same document rewind and next chapter remain writable');
+check(resumeB.save(resumed,seed(5,1,rev,{slot:mageOld.slot,giftConsumed:true}))&&resumeB.addPlayTime(resumed,1500)&&resumeB.sessionCurrent(resumed)&&resumeB.record(resumed).writeEpoch===ownedEpoch,'same document field callback and clock keep ownership');
+const resumedReload=build().gate,reloaded=resumeB.record(resumed);
+check(resumedReload.bindSession(resumed,'mage',mageOld.slot,{expectedEpoch:reloaded.writeEpoch})&&resumedReload.save(resumed,{...reloaded.progress,i:2}),'normal reload can reclaim owner and save');
+check(!resumeB.sessionCurrent(resumed),'previous document is stale after reload');
+const failClaim=memory(),claimTab=build().gate;
+check(claimTab.save(failClaim,mageOld),'claim write failure fixture');
+const beforeClaim=failClaim.getItem(gate.SAVE);failClaim.setItem=()=>{throw Error('QuotaExceededError');};
+check(!claimTab.bindSession(failClaim,'mage',mageOld.slot)&&failClaim.getItem(gate.SAVE)===beforeClaim,'ownership claim storage failure preserves original save');
+check((boot.match(/gate\.bindSession\(/g)||[]).length===3&&boot.slice(boot.indexOf('function resumeSavedRevisit(){'),boot.indexOf('function visitField(place){')).includes('visitField(place)'),'only fresh main entry and route boot bind session; revisit resumes through parent');
 const importTab=build().gate;
 check(newTab.save(parallel,{...mageNew,i:21}),'new tab continues after rotation');
 check(importTab.importRecord(parallel,JSON.stringify(record(mageNew))),'JSON import with same slot explicitly replaces record');

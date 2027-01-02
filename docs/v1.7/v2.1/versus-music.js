@@ -36,10 +36,28 @@ export const versusTracks=Object.freeze([
  {id:'hundred-shadows-field',label:'影の戦列（一本道・百の影）',file:'./hundred-shadows.mp3?v=1227'},
  // Append only: existing network music packet indexes stay unchanged.
  {id:'wagahai-character',label:'ワガハイ：風来の口笛',file:'./wagahai-character-theme.mp3?v=wagahai0101'},
- {id:'wagahai-battle',label:'ワガハイ：風来剣戟（戦闘）',file:'./wagahai-battle-theme.mp3?v=wagahai0101'}
+ {id:'wagahai-battle',label:'ワガハイ：風来剣戟（戦闘）',file:'./wagahai-battle-theme.mp3?v=wagahai0101'},
+ // Sound-test catalog additions. Append-only keeps established network packet IDs stable.
+ {"id":"humming-instrumental","label":"鼻歌のメロディ（楽器版）","file":"./author-humming-instrumental.mp3?v=allmusic0101"},
+ {"id":"gentle-adventure","label":"やさしい冒険（BGM編曲）","file":"./author-gentle-adventure.mp3?v=allmusic0101"},
+ {"id":"dash-arrangement","label":"疾走（BGM編曲）","file":"./author-dash-arrangement.mp3?v=allmusic0101"},
+ {"id":"humming-fm","label":"鼻歌（FM音源風）","file":"./humming-fm-theme.mp3?v=allmusic0101"},
+ {"id":"humming-original","label":"鼻歌のメロディ（旧録音版）","file":"./humming_melody.mp3?v=allmusic0101"},
+ {"id":"author-lab-slow","label":"作者曲・ラボ スロー（録音版）","file":"./kasu001_lab_slow.mp3?v=allmusic0101"},
+ {"id":"author-original","label":"作者曲・原曲（録音版）","file":"./kasu001_original.mp3?v=allmusic0101"},
+ {"id":"saredo-battle","label":"されど空の深さ（戦闘アレンジ）","file":"./06_saredo_sora_no_fukasa_battle_v03.mp3?v=allmusic0101"},
+ {"id":"saredo","label":"されど空の深さ","file":"./06_saredo_sora_no_fukasa.mp3?v=allmusic0101"},
+ {"id":"nayuta-return","label":"那由多帰還","file":"./05_nayuta_kikan.mp3?v=allmusic0101"},
+ {"id":"shikakusha","label":"資格者一名","file":"./04_shikakusha_ichimei.mp3?v=allmusic0101"},
+ {"id":"chourou","label":"長老の原譜","file":"./03_chourou_no_genpu.mp3?v=allmusic0101"},
+ {"id":"shakudou-run","label":"灼道・疾走","file":"./02_shakudou_shissou.mp3?v=allmusic0101"},
+ {"id":"hai-no-junrei","label":"灰の巡礼","file":"./01_hai_no_junrei.mp3?v=allmusic0101"},
+ {"id":"opening-original","label":"オープニング原曲（旧版）","file":"../v1.6.54/opening-assets/b007.m4a"},
+ {"id":"rain-finale-v3","label":"ラストバトル（旧版・V3）","file":"./rain-finale-theme-v3.mp3?v=allmusic0101"},
+ {"id":"rain-finale-original","label":"ラストバトル（初期録音版）","file":"../v1.6.55/rain-finale-theme.mp3"},
 ].map(Object.freeze));
 const byId=new Map(versusTracks.map(t=>[t.id,t]));
-export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle']);
+export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle','saredo-battle','rain-finale-v3','rain-finale-original']);
 // All listed musical tracks, not sound effects. Keep the alias manually selectable,
 // but do not double-weight the same audio in the all-song random pool.
 export const allRandomTrackIds=Object.freeze(versusTracks.filter(t=>t.id!=='hundred-shadows-field').map(t=>t.id));

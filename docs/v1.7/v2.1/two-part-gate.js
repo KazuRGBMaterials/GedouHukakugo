@@ -122,6 +122,10 @@
   if(!model||!['mage','rain'].includes(route)||typeof slot!=='string'||!slot||blockedByNewerSave(storage))return false;
   const r=record(storage),expectedSlot=r[routeKey(route)]?.slot??null;
   if(!replace&&slot!==expectedSlot||Object.prototype.hasOwnProperty.call(options,'expectedEpoch')&&options.expectedEpoch!==r.writeEpoch)return false;
+  // Claim exclusive ownership before resuming even the same saved slot.
+  // Otherwise two independent continue tabs share the same generation and
+  // an older tab can overwrite progress made by the newer one.
+  if(!replace){r.writeEpoch=epoch();if(!write(storage,r))return false;}
   session={storage,route,slot,expectedSlot,epoch:r.writeEpoch,replace:!!replace};return true;
  }
  function sessionCurrent(storage,r){

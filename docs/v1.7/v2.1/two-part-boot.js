@@ -3225,12 +3225,14 @@ const ririOpening=reordered;
   "敵｜死神を欺きやがった！"
 ]);
  const skipDeferredAuthorRows=(c,i)=>(c===11&&deferredRozaOutputRows.has(data[c]?.events[i]))||(c===4&&['ロザ｜……まさか、俺んちか？','ロザ｜ダメだ、もう帰れない……'].includes(data[4]?.events[i]))||(c===8&&['ロザ｜姐さん……こんなかよわい背をしてたのか','ロザ｜こんなかよわい背で……この世界を背負ってきたっていうのか……'].includes(data[c]?.events[i]))||(c===9&&data[c]?.events[i]==='前線｜レインの射撃は十発のうち九発が命中した。それでも、普段の精度には及ばない。')||(c===11&&data[11]?.events[i]==='ロザ｜もふもふだ……（ゴクリ）いや、いかん！')||(c===14&&i>data[14].events.indexOf('メイジ｜戦わないと')&&i<data[14].events.findIndex(e=>e.startsWith('荒野｜砂の上に横たわるメイジの傍らに'))&&['暗転｜　','時系列｜その後　／　荒野'].includes(data[14].events[i]));
- const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i++;return i;};
- const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipFinalBiteNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i)))i--;return i;};
+ // Keep retired rows in saved coordinates, but exclude them consistently from player navigation.
+ const routeRetiredRow=(c,i)=>(c===12&&data[12]?.events[i]==='!狭間の敵｜32｜メイジ｜4')||skipBlueFollowup(c,i)||skipHellorBarrierNarration(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i);
+ const routeNext=(part,c,i)=>{while(i<data[c].events.length&&(!finaleVisible(part,c,i)||routeRetiredRow(c,i)||skipFinalBiteNarration(c,i)))i++;return i;};
+ const routePrev=(part,c,i)=>{while(i>=0&&(!finaleVisible(part,c,i)||routeRetiredRow(c,i)||skipFinalBiteNarration(c,i)))i--;return i;};
  const routeDisplay=(part,c)=>part==='mage'&&(c===11||c===12)?{id:11,title:data[12].title,english:data[12].english}:part==='mage'&&(c===13||c===14)?{id:12,title:data[13].title,english:data[13].english}:part==='rain'&&c===11?{id:13,title:data[11].title,english:data[11].english}:data[c];
  function routeProgress(part,c,i){
   const chapters=part==='mage'&&(c===11||c===12)?[11,12]:part==='mage'&&(c===13||c===14)?[13,14]:[c];
-  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)&&!skipBlueFollowup(ch,i)&&!skipNayutaPreBattleNarration(ch,i)&&!skipDeferredAuthorRows(ch,i)?[[ch,i]]:[]));
+  const rows=chapters.flatMap(ch=>data[ch].events.flatMap((_,i)=>finaleVisible(part,ch,i)&&!routeRetiredRow(ch,i)?[[ch,i]]:[]));
   return {number:Math.max(1,rows.findIndex(([ch,j])=>ch===c&&j===i)+1),total:rows.length};
  }
  if (data[11].events.at(-1)!=='敵｜死神を欺きやがった！'||data[14].events.length!==39||startGround()!==83||!data[14].events[25].includes('時空の狭間からの帰還'))throw Error('二部構成の境界が変更されています。');
@@ -7201,7 +7203,7 @@ function trialPick(g){
  $('trial-pick-nav').append(btn('章の冒頭から',()=>trialStart(g.part,startC,startI),true),btn('章選択へ',trialMenu));
  for(const c of g.chapters){
   data[c].events.forEach((l,i)=>{
-   if(!finaleVisible(g.part,c,i)||skipBlueFollowup(c,i)||skipNayutaPreBattleNarration(c,i)||skipDeferredAuthorRows(c,i))return;
+   if(!finaleVisible(g.part,c,i)||routeRetiredRow(c,i))return;
    const image=scenes[c+'.'+i],previous=scenes[c+'.'+(i-1)];
    const kind={'@':'探索','!':'戦闘','?':'選択','+':'操作','%':'記憶'}[l[0]];
    if(!kind&&(!image||image===previous)&&i%5!==0)return;
@@ -7277,7 +7279,7 @@ function gallery(){
   if(card)entries.append(card);
   const details=document.createElement('details'),sum=document.createElement('summary');sum.textContent="会話の記憶";details.append(sum);
   for(const ch of chapters)for(const [i,l] of data[ch].events.entries()){
-   if(!finaleVisible("mage",ch,i)||'@!?+%'.includes(l[0]))continue;
+   if(!finaleVisible("mage",ch,i)||routeRetiredRow(ch,i)||'@!?+%'.includes(l[0]))continue;
    let [a,s]=l.split('｜');a=speakerLabel(data[ch],i,a);const p=document.createElement('p');
    for(const n of lost){const pattern=n==='メイ'?/メイ(?!ジ)/g:n;a=a.replaceAll(pattern,'■■■');s=s.replaceAll(pattern,'■■■')}
    p.textContent=storyMemoryText(a?a+'　'+s:s);details.append(p);
@@ -8526,7 +8528,7 @@ function wagahaiPeriod(s){
 function bountyBoardRows(s,all=false){
  const api=window.GedouBounties,chapter=s?.c||1,phase=wantedPhase(s,rainRoute?'rain':'mage');
  const rows=(api?.CONTRACTS||[]).filter(c=>all||chapter>=(c.availableFromChapter||c.chapter)||api.claimed(s?.flags,c.id)).map(c=>({
-  id:c.id,name:c.name,scene:c.scene,reward:c.reward,skill:c.skillName,status:api.claimed(s?.flags,c.id)?(c.nonlethal?'勝負済':'討伐済'):c.sparOnly?(wagahaiPeriod(s)||all?'手合わせ受付中':'手合わせ期間終了'):c.nonlethal?'手合わせ':'DEAD or ALIVE',nonlethal:c.nonlethal
+  id:c.id,name:c.name,scene:c.scene,reward:c.reward,skill:c.skillName,status:api.claimed(s?.flags,c.id)?(c.nonlethal?'勝負済':'討伐済'):c.sparOnly?(wagahaiPeriod(s)||all?'手合わせ受付中（ロザ同行時のみ）':'手合わせ期間終了'):c.nonlethal?'手合わせ':'DEAD or ALIVE',nonlethal:c.nonlethal
  }));
  if(phase==='early')rows.push({id:'early-nayuta',name:'那由多',status:'DEAD or ALIVE',wanted:true,issuer:'指名手配'});
  if(phase==='late')for(const name of ['メイジ','ロザ','那由多'])rows.push({id:'late-'+name,name,status:'DEAD or ALIVE',wanted:true,issuer:'政府・対立勢力の指名手配'});

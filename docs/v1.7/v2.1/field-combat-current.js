@@ -86,6 +86,16 @@ export class FieldCombat{
      if(e.length>0&&distanceToLine(player.x,player.y,e.x,e.y,e.dx,e.dy,e.length)<=half+e.radius)this.damage(e,player);
     }
    }else{
+    // A melee cast begins 24px ahead of its owner. At the boundary a
+    // target can already overlap that initial hit circle before movement.
+    // Check the center sightline from the owner, not the padded wall test
+    // for the moving effect; never allow the close hit through an obstacle.
+    const firstStep=390*dt/Math.max(1,Math.ceil(390*dt/5));
+    if(e.index===1&&e.age<=dt+1e-9&&!e.visualOnly&&blocked(e.x+e.dx*firstStep,e.y+e.dy*firstStep,e.radius,world)&&Math.hypot(e.x-player.x,e.y-player.y)<=half+e.radius){
+     const sx=e.x-e.dx*24,sy=e.y-e.dy*24,n=Math.max(1,Math.ceil(Math.hypot(player.x-sx,player.y-sy)/3));
+     let clear=true;for(let i=0;i<=n;i++){const t=i/n;if(blocked(sx+(player.x-sx)*t,sy+(player.y-sy)*t,1,world)){clear=false;break;}}
+     if(clear){this.damage(e,player);e.stopped=true;e.life=.18;continue;}
+    }
     const distance=[560,390,0,950][e.index]*dt,steps=Math.max(1,Math.ceil(distance/5));
     for(let i=0;i<steps;i++){
      const x=e.x+e.dx*distance/steps,y=e.y+e.dy*distance/steps;

@@ -46,21 +46,21 @@
 </section>
 <section id="versus-winner" aria-label="対戦結果" aria-live="polite" hidden></section>
 </section>
-<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../v2.1/story-flags.js?v=cast-exam2-0101"></script><script src="../v2.1/two-part-gate.js?v=audit-stability0102"></script><script src="../v2.1/two-part-boot.js?v=appearance-audit0102" data-save-model-only></script><script type="module">
+<script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../v2.1/story-flags.js?v=cast-exam2-0101"></script><script src="../v2.1/two-part-gate.js?v=releaseqa0102"></script><script src="../v2.1/two-part-boot.js?v=appearance-audit0102" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.1/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.1/versus-field-audio.js?v=versusmusic1231";
-import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=bounty0101";
+import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=releaseqa0102";
 import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.1/versus-arena-ui.js?v=traits0102";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.1/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
-import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=grace0101";
+import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=releaseqa0102";
 import {createGuestGateway,connectVersusParticipant} from "../v2.1/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.1/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=traits0102";
+import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=releaseqa0102";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=traits0102";
-import {makeFieldView} from "../v2.1/versus-arena-view.js?v=traits0102";
+import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=releaseqa0102";
+import {makeFieldView} from "../v2.1/versus-arena-view.js?v=releaseqa0102";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v2.1/versus-picker.js?v=bounty0101";
 import {winnerResult,makeVersusWinner} from "../v2.1/versus-winner.js?v=bounty0101";
@@ -384,8 +384,49 @@ async function mountNetwork(state,host){
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm','rozaThrust','foxRelease','foxReturn'];
 extraGridCommands[13]='nanashiHarvest'; // 11–12 reserved for Nayuta forms; existing RTDB shift envelope.
-function encodeVersusCommand(i){const k=extraGridCommands.indexOf(i.command);return i.kind==='reserve'&&k>=0?{kind:'shift',x:8,y:k,target:i.target||''}:i;}
-function decodeVersusCommand(i){return i.kind==='shift'&&i.x===8&&extraGridCommands[i.y]?{...i,kind:'reserve',command:extraGridCommands[i.y],x:-1,y:-1}:i;}
+// RTDB legacy schema permits only reserve/shift/target/landing, no tick child.
+// Use a marked target packet with empty target (old clients reject it safely).
+const interruptWire={guard:'guard',dodge:'dodge',counter:'quick',disrupt:'heavy',cover:'fire'};
+const interruptMoveDirections=[[0,-1],[-1,0],[0,1],[1,0]],wireTargets=['',...slotIds];
+const packWire=(command,n)=>({kind:'target',command,x:Math.floor(n/31),y:n%31,target:''});
+const wireCommands=[...Object.values(interruptWire),'move','jump','jumpSlash','wait'];
+function encodeVersusCommand(i,state=latest,side=state&&activeSeat(state,own())){
+ const k=extraGridCommands.indexOf(i.command);
+ if(i.kind==='reserve'&&k>=0)return {kind:'shift',x:8,y:k,target:i.target||''};
+ if(i.kind==='reserve'&&i.command==='climb')return {...i,kind:'target',command:'jump',target:''};
+ if(i.kind==='reserve'&&['barrier','repel'].includes(i.command)){
+  const target=wireTargets.indexOf(i.target||'');return target<0?i:packWire(i.command==='barrier'?'jumpSlash':'wait',target);
+ }
+ if(i.kind!=='interrupt')return i;
+ if(!Number.isSafeInteger(i.tick)||i.tick<1)throw Error('割り込みの予約時刻が不正です');
+ if(i.command==='move'){
+  const from=state?.battle?.grid?.[side];
+  if(!from||state.battle.tick+1!==i.tick)throw Error('戦況が更新されました。もう一度入力してください');
+  const dir=interruptMoveDirections.findIndex(([dx,dy])=>from.x+dx===i.x&&from.y+dy===i.y);
+  if(dir<0)throw Error('割り込み移動先が不正です');
+  return {...packWire('move',(i.tick%240)*4+dir),wireTick:i.tick,wireRound:state?.round};
+ }
+ const command=interruptWire[i.command],target=wireTargets.indexOf(i.target||'');
+ if(!command||target<0)throw Error('割り込みの種類または対象が不正です');
+ return {...packWire(command,(i.tick%106)*9+target),wireTick:i.tick,wireRound:state?.round};
+}
+function decodeVersusCommand(i,state,side){
+ if(i.kind==='shift'&&i.x===8&&extraGridCommands[i.y])return {...i,kind:'reserve',command:extraGridCommands[i.y],x:-1,y:-1};
+ if(i.kind!=='target'||i.target!==''||!wireCommands.includes(i.command))return i;
+ if(i.x<0||i.y<0)return null;
+ const n=i.x*31+i.y,tick=state?.battle?.tick+1;
+ if(i.command==='jump')return {...i,kind:'reserve',command:'climb'};
+ if(i.command==='jumpSlash'||i.command==='wait')return n<wireTargets.length?{...i,kind:'reserve',command:i.command==='jumpSlash'?'barrier':'repel',target:wireTargets[n],x:-1,y:-1}:null;
+ if(!Number.isSafeInteger(tick)||tick<1||i.wireTick!==tick||i.wireRound!==state.round)return null;
+ if(i.command==='move'){
+  const from=state?.battle?.grid?.[side],dir=interruptMoveDirections[n%4];
+  if(!from||Math.floor(n/4)!==tick%240)return null;
+  return {kind:'interrupt',command:'move',tick,x:from.x+dir[0],y:from.y+dir[1],target:''};
+ }
+ const command=Object.keys(interruptWire).find(key=>interruptWire[key]===i.command);
+ if(!command||Math.floor(n/9)!==tick%106)return null;
+ return {kind:'interrupt',command,tick,x:-1,y:-1,target:wireTargets[n%9]};
+}
 function cleanIntent(raw){
  const kind=raw?.kind,command=String(raw?.command||'');
  if(!['reserve','shift','target','landing','interrupt'].includes(kind))return null;
@@ -394,9 +435,10 @@ function cleanIntent(raw){
  const x=Number.isInteger(raw.x)&&raw.x>=0&&raw.x<=30?raw.x:-1,y=Number.isInteger(raw.y)&&raw.y>=0&&raw.y<=30?raw.y:-1;
  if((kind==='landing'||command==='move'||command==='climb')&&(x<0||y<0))return null;
  const target=slotIds.includes(raw.target)?raw.target:'';
+ const wirePacket=kind==='target'&&target===''&&wireCommands.includes(command);
  const learnedPacket=kind==='shift'&&(gearOpcodes.includes(x)||x===12&&y>=2&&y<=12);
  if(learnedPacket&&!['','quick','heavy','fire'].includes(command)||kind==='shift'&&x===12&&y<2&&command)return null;
- return {kind,command:kind==='reserve'||kind==='interrupt'||kind==='landing'&&command==='move'||learnedPacket?command:'',x,y,target,...(kind==='interrupt'?{tick:raw.tick}:{})};
+ return {kind,command:kind==='reserve'||kind==='interrupt'||kind==='landing'&&command==='move'||learnedPacket||wirePacket?command:'',x,y,target,...(kind==='interrupt'?{tick:raw.tick}:{}),...(wirePacket&&Number.isSafeInteger(raw.wireTick)&&raw.wireTick>0?{wireTick:raw.wireTick,...(Number.isSafeInteger(raw.wireRound)&&raw.wireRound>=0?{wireRound:raw.wireRound}:{})}:{})};
 }
 const engine={
  protocol,
@@ -420,7 +462,7 @@ const engine={
  applyIntent(state,uid,raw,rows){
   let input=cleanIntent(raw);const seat=rosterSide(state,uid),side=activeSeat(state,uid);let accepted=false,message='';
   if(!input)return false;
-  if(state.battle&&!state.field&&state.phase!=='lobby')input=decodeVersusCommand(input);
+  if(state.battle&&!state.field&&state.phase!=='lobby'){input=decodeVersusCommand(input,state,side);if(!input){state.feedback[uid]='戦況が変わったため、割り込みは不成立です';state.revision++;return false;}}
   // Clear the current match without leaving the room or losing its settings.
   if(input.kind==='shift'&&input.x===19&&input.y===state.round%31&&!preparing&&state.phase!=='lobby'&&(state.phase==='finished'||uid===session?.meta.owner)){
    Object.assign(state,{phase:'lobby',battle:null,field:null,control:null,paused:false,hostAway:false,processed:null,roster:{},musicTrack:null});fieldInputs={};accepted=true;

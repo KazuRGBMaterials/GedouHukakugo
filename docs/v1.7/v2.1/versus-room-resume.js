@@ -197,12 +197,14 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
      for(const {sender,id,input} of pending){
       if(active!==s||s.leaving||!s.connected)return;
       const key=sender+"/"+id;
+      const tickMatch=id.match(/~R([0-9]{1,16})~T([1-9][0-9]{0,15})$/);
+      const actualInput=tickMatch?{...input,wireRound:Number(tickMatch[1]),wireTick:Number(tickMatch[2])}:input;
       if(s.seen.has(key)){processed.push(key);continue;}
       // Commands queued during a host absence are acknowledged but never replayed.
       if(running(s)&&!s.members[sender]){const latest=await api.get(ref(code,"members"));s.members=latest.val()||{};}
       const canApply=running(s);
       const phase=s.state.phase;
-      const accepted=canApply&&!returned&&!!s.members[sender]&&applyIntent(s.state,sender,input,s.members);
+      const accepted=canApply&&!returned&&!!s.members[sender]&&applyIntent(s.state,sender,actualInput,s.members);
       if(accepted&&phase!=='lobby'&&s.state.phase==='lobby'){returned=true;s.transitioning=true;}
       s.state.acks??={};
       s.state.acks[sender]={id,accepted,message:accepted?(s.state.feedback[sender]||"入力を受理しました"):(!canApply?awayText:(s.state.feedback[sender]||"参加者登録が確認できません"))};
@@ -384,8 +386,11 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
     return {accepted,local:true};
    }finally{if(returning){s.transitioning=false;emitHost(s);}}
   }
-  const node=api.push(ref(s.code,"inputs/"+uid));
-  try{await stage("ゲスト操作送信（beltRooms/inputs）",()=>api.set(node,{...input,at:api.serverTimestamp()}));}
+  const pushed=api.push(ref(s.code,"inputs/"+uid));
+  const {wireRound,wireTick,...payload}=input;
+  const key=Number.isSafeInteger(wireTick)&&wireTick>0&&Number.isSafeInteger(wireRound)&&wireRound>=0?pushed.key+"~R"+wireRound+"~T"+wireTick:pushed.key;
+  const node=key===pushed.key?pushed:ref(s.code,"inputs/"+uid+"/"+key);
+  try{await stage("ゲスト操作送信（beltRooms/inputs）",()=>api.set(node,{...payload,at:api.serverTimestamp()}));}
   catch(e){
    if(!/permission.denied|permission_denied|permission denied/i.test(e.message))throw e;
    let membership="確認不可";
@@ -395,7 +400,7 @@ export function createVersusRoom({connection,engine,onState=()=>{},onMembers=()=
    throw Error(e.message+" ｜ 参加者："+membership+" ｜ "+identity+" ｜ 種別："+input.kind+" / 技："+(input.command||"なし")+" / 対象："+(input.target||"なし"));
   }
   if(input.kind==="shift"&&input.x===19&&s.refreshTimer===null){s.refreshTimer=setTimeout(()=>{s.refreshTimer=null;void s.refreshGuest?.();},500);}
-  return {id:node.key,local:false};
+  return {id:key,local:false};
  }
  async function prepare(options){
   const s=active;if(!s?.host||!running(s))throw Error("ホストの接続を確認してください");
