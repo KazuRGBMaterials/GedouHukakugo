@@ -429,7 +429,10 @@ function open({gate,storage,mode='load',route='mage',beforeSave=()=>{},liveSnaps
    fill();if(!read(gate,storage,target)){msg(failureText('SLOT_READBACK_INVALID'));return;}msg('FILE '+String(target).padStart(2,'0')+' に保存しました。');onDone(target);if(!standardOK)msg('FILE '+String(target).padStart(2,'0')+' に保存しました。正式ファイルに退避済み。一時記録の保存はできませんでした。');else close.dataset.saved='yes';close.focus({preventScroll:true});
   }else{
    if(!slot)return;const rec=gate.record(storage);if(available(rec)){if(!await confirmOrdinary({label:'FILE '+String(selected).padStart(2,'0')+' から再開すると現在の一時記録が置き換わります。正式セーブは残ります。',watch:()=>storage.getItem(gate.SAVE)}))return;}else if(!root.confirm('FILE '+String(selected).padStart(2,'0')+' から再開しますか？'))return;if(!dialog.open||!isAllowed())return;
-   const loaded=restore(gate,storage,selected);if(!loaded){msg('復元できませんでした（標準保存領域を確認してください）。正式ファイルは保持しています。');return;}try{(root.GedouDurableSave||root.parent?.GedouDurableSave)?.schedule(gate,nativeStorage);}catch{}const index=selected;dialog.close();onDone(loaded,index);
+   let loaded=restore(gate,storage,selected);
+   if(!loaded&&root.GedouRecoveryStorage?.begin){const e=read(gate,storage,selected);if(e){const next=fork(gate,e.record);if(available(next.record)){msg('通常の保存領域を使用できないため、別の一時記録領域へ復元しています。正式ファイルはそのままです。');loaded=await root.GedouRecoveryStorage.begin(gate,{...e,record:next.record},next.mapping);}}}
+   if(!loaded){msg('復元できませんでした（通常・代替の一時記録領域とも書込不可）。正式ファイルは保持しています。');return;}
+   if(!loaded.recovery)try{(root.GedouDurableSave||root.parent?.GedouDurableSave)?.schedule(gate,nativeStorage);}catch{}const index=selected;dialog.close();onDone(loaded,index);
   }
  }
  function cleanDownload(){if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null;}}

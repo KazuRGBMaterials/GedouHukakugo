@@ -4,7 +4,8 @@
 'use strict';
 const DB='gedou.shakudo.standard-backup.v2',STORE='standard',VERSION=1,MAX=4*1024*1024;
 let connection=null,tail=Promise.resolve(),bound=false;
-function actual(storage){try{return storage===root.localStorage;}catch{return false;}}
+function actual(storage){try{return storage===root.localStorage||!!storage?.__gedouRecoveryToken;}catch{return false;}}
+function scopeFor(gate,storage,record=null){return storage?.__gedouRecoveryScope?gate.SAVE+'.recovery.'+(record?.writeEpoch?storage.__gedouRecoveryToken+'.'+record.writeEpoch:storage.__gedouRecoveryScope):gate.SAVE;}
 function available(r){return !!(r&&(r.progress||r.rainProgress||r.cleared||r.totalPlayMs));}
 function readRaw(storage,key){try{const raw=storage.getItem(key);return {ok:true,raw,value:raw===null?null:JSON.parse(raw)};}catch{try{return {ok:true,raw:storage.getItem(key),value:null};}catch{return {ok:false};}}}
 function future(gate,record){return [record?.progress,record?.rainProgress].some(p=>Number(p?.timelineRev)>Number(gate.revision()));}
@@ -25,12 +26,12 @@ function capture(gate,storage,allowLegacy=false){
 function cleanEnvelope(gate,v){try{if(!v||v.version!==VERSION||v.scope!==gate.SAVE||!Number.isSafeInteger(v.writtenAt)||v.writtenAt<0||JSON.stringify(v).length>MAX)return null;const record=gate.validateRecord(v.record);if(!record)return null;return {version:VERSION,scope:gate.SAVE,writtenAt:v.writtenAt,record,fields:cleanFields(gate,record,v.fields)};}catch{return null;}}
 function open(){if(connection)return connection;connection=new Promise((resolve,reject)=>{let req,timer;let done=false;const fail=e=>{if(done)return;done=true;clearTimeout(timer);connection=null;reject(e);};try{if(!root.indexedDB)throw Error('IDB unavailable');req=root.indexedDB.open(DB,VERSION);timer=setTimeout(()=>fail(Error('IDB timeout')),3000);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE);};req.onerror=()=>fail(req.error);req.onblocked=()=>fail(Error('IDB blocked'));req.onsuccess=()=>{if(done){req.result.close();return;}done=true;clearTimeout(timer);const db=req.result;db.onversionchange=()=>{db.close();connection=null;};resolve(db);};}catch(e){fail(e);}});return connection;}
 async function get(scope){const db=await open();return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).get(scope);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);}catch(e){reject(e);}});}
-async function put(gate,val){const db=await open();return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(STORE,'readwrite');const store=tx.objectStore(STORE),scope=gate.SAVE,req=store.get(scope);req.onsuccess=()=>{if(future(gate,req.result?.record)){tx.abort();return;}if(!req.result||Number(req.result.writtenAt)<=val.writtenAt)store.put(val,scope);};req.onerror=()=>reject(req.error);tx.oncomplete=()=>resolve(true);tx.onabort=tx.onerror=()=>reject(tx.error);}catch(e){reject(e);}});}
-function schedule(gate,storage){if(!actual(storage))return Promise.resolve(false);const val=capture(gate,storage);if(!val)return Promise.resolve(false);const work=tail.catch(()=>{}).then(()=>put(gate,val)).catch(()=>false);tail=work;return work;}
+async function put(gate,val,storage){const db=await open();return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(STORE,'readwrite');const store=tx.objectStore(STORE),scope=scopeFor(gate,storage,val.record),req=store.get(scope);req.onsuccess=()=>{if(future(gate,req.result?.record)){tx.abort();return;}if(!req.result||Number(req.result.writtenAt)<=val.writtenAt)store.put(val,scope);};req.onerror=()=>reject(req.error);tx.oncomplete=()=>resolve(true);tx.onabort=tx.onerror=()=>reject(tx.error);}catch(e){reject(e);}});}
+function schedule(gate,storage){if(!actual(storage))return Promise.resolve(false);const val=capture(gate,storage);if(!val)return Promise.resolve(false);const work=tail.catch(()=>{}).then(()=>put(gate,val,storage)).catch(()=>false);tail=work;return work;}
 function restore(gate,storage,v){if(!available(v.record))return false;const check=primary(gate,storage);if(!check.ok||check.valid||check.future||gate.blockedByNewerSave?.(storage))return false;
  const created=[];try{
   // Only write missing field records, never replace a valid coordinate record.
-  for(const row of v.fields){const k=row.prefix+row.slot,old=storage.getItem(k);if(fieldValid(old))continue;storage.setItem(k,row.raw);created.push([k,old]);}
+  for(const row of v.fields){const k=row.prefix+row.slot,old=storage.getItem(k);if(fieldValid(old))continue;storage.setItem(k,row.raw);if(storage.getItem(k)!==row.raw)throw Error('field restore verification failed');created.push([k,old]);}
   if(!(gate.restoreRecord?gate.restoreRecord(storage,v.record):gate.writeRecord?gate.writeRecord(storage,v.record):gate.importRecord(storage,JSON.stringify(v.record))))throw Error('primary restore failed');return true;
  }catch{for(const [k,old] of created)try{if(old===null)storage.removeItem(k);else storage.setItem(k,old);}catch{}return false;}
 }
@@ -40,7 +41,7 @@ async function recover(gate,storage){
  listen(gate,storage);const first=primary(gate,storage);
  if(first.valid){schedule(gate,storage);return {ok:true,recovered:false};}
  if(!first.ok||first.future||gate.blockedByNewerSave?.(storage))return {ok:false,reason:'blocked'};
- try{const raw=await get(gate.SAVE),backup=cleanEnvelope(gate,raw),now=primary(gate,storage);if(now.valid||now.future)return {ok:true,recovered:false};if(raw&&!backup)return {ok:false,reason:'invalid-backup'};
+ try{const raw=await get(scopeFor(gate,storage)),backup=cleanEnvelope(gate,raw),now=primary(gate,storage);if(now.valid||now.future)return {ok:true,recovered:false};if(raw&&!backup)return {ok:false,reason:'invalid-backup'};
  if(backup&&available(backup.record)){
   const legacy=gate.record(storage);
   if(available(legacy)&&Date.parse(legacy.savedAt)>Date.parse(backup.record.savedAt))return {ok:true,recovered:false};
@@ -55,7 +56,16 @@ async function protect(gate,storage,{persist=false}={}){
  if(persist)try{persistence=Promise.resolve(root.navigator?.storage?.persist?.()).then(Boolean).catch(()=>false);}catch{}
  if(!actual(storage)||!gate?.ready())return {ok:false,persisted:await persistence,reason:'not-ready'};
  await tail.catch(()=>{});const recovered=await recover(gate,storage);if(!recovered.ok&&!primary(gate,storage).valid)return {...recovered,persisted:await persistence};const val=capture(gate,storage,true);if(!val)return {ok:recovered.ok,persisted:await persistence,reason:recovered.reason||'no-save'};
- try{await tail.catch(()=>{});await put(gate,val);return {ok:true,persisted:await persistence};}catch{return {ok:false,persisted:await persistence,reason:'storage-unavailable'};}
+ try{await tail.catch(()=>{});await put(gate,val,storage);return {ok:true,persisted:await persistence};}catch{return {ok:false,persisted:await persistence,reason:'storage-unavailable'};}
 }
-return Object.freeze({schedule,recover,protect});
+// Recovery branches never overwrite the normal backup. Return only the
+// latest valid generation for each recovery token, for explicit title resume.
+async function listRecovery(gate){
+ if(!gate?.ready())return [];
+ try{const db=await open(),prefix=gate.SAVE+'.recovery.';return await new Promise((resolve,reject)=>{const rows=new Map(),tx=db.transaction(STORE,'readonly'),range=root.IDBKeyRange?.bound(prefix,prefix+'\uffff'),req=tx.objectStore(STORE).openCursor(range);
+  req.onsuccess=()=>{const c=req.result;if(!c)return;const k=String(c.key);if(k.startsWith(prefix)){const suffix=k.slice(prefix.length),token=suffix.split('.')[0],v=cleanEnvelope(gate,c.value);if(v&&available(v.record)&&(!rows.has(token)||rows.get(token).writtenAt<v.writtenAt))rows.set(token,v);}c.continue();};
+  req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error);tx.oncomplete=()=>resolve([...rows.values()].sort((a,b)=>b.writtenAt-a.writtenAt));});
+ }catch{return [];}
+}
+return Object.freeze({schedule,recover,protect,listRecovery});
 });

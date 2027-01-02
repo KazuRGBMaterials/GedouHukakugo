@@ -210,6 +210,24 @@ async function saveSafety(){
  check(M.save(gate,adapter.view,1,snap,'mage',{overwrite:true,meta:{label:'uncommitted'}}),'adapter stages overwrite without modifying previous');
  check(!(await adapter.flush()).ok&&adapterStore.getItem(M.key(gate,1))===adapterOld,'both unavailable storage writes do not report success');
  adapter.close();
+ // Recovery-mode activation is atomic and isolated from native standard saves.
+ const recoveryNative=memory(),recoverySession=memory(),recoveryLoc={search:'',pathname:'/v2.1/two-part-index.html'};
+ check(gate.writeRecord(recoveryNative,normalized),'recovery original primary fixture');
+ const recoveryOriginal=recoveryNative.getItem(gate.SAVE);
+ function recoveryRoot(session=recoverySession){const root={localStorage:recoveryNative,sessionStorage:session,crypto:globalThis.crypto};root.parent=root;new Function('globalThis','location',readFileSync(require('node:path').join(__dirname,'recovery-storage.js'),'utf8'))(root,recoveryLoc);return root;}
+ const recovery=recoveryRoot(),forkRecord=copyForTest(normalized),map=new Map();
+ function copyForTest(x){return JSON.parse(JSON.stringify(x));}
+ for(const p of [forkRecord.progress,forkRecord.rainProgress])if(p?.slot){const old=p.slot;p.slot='recovery-test-'+map.size;map.set(old,p.slot);}
+ const recoveryEntry={record:forkRecord,route:'mage',fields:[]};
+ const activated=await recovery.GedouRecoveryStorage.begin(gate,recoveryEntry,map);
+ check(activated?.recovery&&recoveryNative.getItem(gate.SAVE)===recoveryOriginal,'alternate start preserves the original standard bytes');
+ check(gate.record(recovery.localStorage).progress.slot===forkRecord.progress.slot,'alternate standard can be read through gate');
+ const resumedRecovery=recoveryRoot();
+ check(resumedRecovery.GedouRecoveryStorage.active&&gate.record(resumedRecovery.localStorage).progress.slot===forkRecord.progress.slot,'same-tab startup hydrates alternate branch');
+ check(resumedRecovery.GedouRecoveryStorage.leave()&&recoveryNative.getItem(gate.SAVE)===recoveryOriginal,'leaving alternate mode preserves original standard');
+ const deniedSession=memory();deniedSession.setItem=()=>{};const deniedRoot=recoveryRoot(deniedSession);
+ check(!await deniedRoot.GedouRecoveryStorage.begin(gate,recoveryEntry,map)&&deniedSession.data.size===0,'silent session write fails before switching active pointer');
+
 
 
  check(!M.save(gate,store,1,snap,'mage',{overwrite:true}),'protected slot cannot be overwritten');

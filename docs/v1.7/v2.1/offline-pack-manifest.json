@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-idbsave0103",
+  "id": "v21-recovery0103",
   "timelineRev": 100,
-  "source": "f4a862909ae525ea6bcdbf11a9061d783a8bc147",
+  "source": "e2ea9fa9d7a5fe5fcef839f3b16e2c7266fc7311",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4981,8 +4981,8 @@
     },
     {
       "path": "v1.7/v2.1/durable-standard-save.js",
-      "sha": "22d8b456029dc27ca2cabca61f600962c27c7f22",
-      "size": 8747
+      "sha": "eb150230156893e6f3b8e340215bb6beea87eb9c",
+      "size": 10115
     },
     {
       "path": "v1.7/v2.1/encounter-fit.html",
@@ -5111,8 +5111,8 @@
     },
     {
       "path": "v1.7/v2.1/field-story-fit.html",
-      "sha": "0ad41c9bbe8f74fd34adebfae9a3e8d1fba072ac",
-      "size": 389502
+      "sha": "c0a8aacf2a3d09000a6bde43587dd6d7ae5c1043",
+      "size": 389555
     },
     {
       "path": "v1.7/v2.1/final-horizon-field.js",
@@ -5411,8 +5411,8 @@
     },
     {
       "path": "v1.7/v2.1/manual-save-slots.js",
-      "sha": "36a07e416a94b315c9c7e7dc2f062e1d37715de9",
-      "size": 86402
+      "sha": "0eec0770e4e356a54cc77dee44942023d6767941",
+      "size": 86832
     },
     {
       "path": "v1.7/v2.1/mei-carry-current.js",
@@ -5803,6 +5803,11 @@
       "path": "v1.7/v2.1/rain-rescue-theme.mp3",
       "size": 1659395,
       "sha": "6d011250e0d6f56e731cb6e9b0f1f0525f09f41e"
+    },
+    {
+      "path": "v1.7/v2.1/recovery-storage.js",
+      "sha": "24184ad0fe43e594cd93efa0ce471c049e58d944",
+      "size": 5054
     },
     {
       "path": "v1.7/v2.1/refusal-shing.mp3",
@@ -7396,8 +7401,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "c94ca4e5750856909aa1f9a7b6a047c2c88f16c1",
-      "size": 829582
+      "sha": "76f9998970b2cfe86c526d54bd091b82af5b778c",
+      "size": 829588
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7411,18 +7416,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "f7973d680cb5d9308623e70cd033b77d587f9f97",
-      "size": 22134
+      "sha": "859dc1823160fa442324855bbf258ce7068c0aed",
+      "size": 24039
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "95ad51f74019b110d2c19c61a5b064d7f74a5e45",
-      "size": 33555
+      "sha": "b02fd3a10622d9900e044427a589457732e31dac",
+      "size": 33610
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "401b863dc4d25a1e0aa35a62d51056d6025001c0",
-      "size": 53720
+      "sha": "dc4d888318c39cd9e3676e4c3391f454b89780bc",
+      "size": 53782
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
