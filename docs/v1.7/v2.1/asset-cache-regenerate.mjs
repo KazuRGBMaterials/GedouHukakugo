@@ -28,7 +28,7 @@ function packFor(path){
   if(/^courtyard-sprites\//.test(path)||/^riri-(courtyard|playing)\.|^yard-nameless-pov\./.test(path)||/^story-assets\/(opening-cut-|awakening-bed)/.test(path))return 'opening';
   if(/^finale-(?:art-v2|blast-1226|memory-v2)\//.test(path)||/^mage-wear-1226\//.test(path))return 'finale';
   if(/^finale-memory\//.test(path))return /memory-(02|05|10|11)\.webp$/.test(path)?null:'finale';
-  if(/^(?:algenon-finale-theme-long|rain-finale-theme-v4-leadin|bad-ending-wind-organ|wasteland-wind|refusal-shing)\.mp3$/.test(path))return 'finale';
+  if(/^(?:algenon-finale-theme-long|rain-finale-theme-v4-leadin|bad-ending-wind-organ|wasteland-wind|refusal-shing|epilogue-music-box-0103)\.mp3$/.test(path))return 'finale';
   if(/^story-assets\/(?:algenon-|mage-rush-|.*memory-|dialogue-cast-epilogue|dialogue-hilda-child|six-executive-faces|finale-worn-|mage-collapse-|tamer-rescue-|rain-portrait-|roza-motorcycle-|nayuta-nine-tail-)/.test(path)){
    if(/^story-assets\/algenon-final-bite-(?:canon|max|sept)/.test(path)||path==='story-assets/algenon-final-bite.webp')return null;
    return 'finale';

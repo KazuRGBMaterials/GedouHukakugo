@@ -61,7 +61,10 @@ function recoilFrames(g,from,to,size,cellSize=size,down=false){
  const tilt=g.mode==="hit"?(heavy?27:medium?14:7)*direction:2*Math.sign(u.x||1);
  const lift=heavy?Math.min(20,mag*.52):medium?5:1;
  // Rotation of a down pose is kept intact; translate only.
- const at=(f,h=0,tiltFactor=0,offset=0,opacity=1)=>({translate:(u.x*mag*f).toFixed(2)+"px "+(u.y*mag*f-h).toFixed(2)+"px",...(down?{}:{rotate:(tilt*tiltFactor).toFixed(2)+"deg"}),opacity,offset});
+ // Ordinary unguarded impacts are still distinct from guards; reduce only
+ // their cosmetic lean, lift and travel by 25%. Forced moves remain untouched.
+ const recoilScale=g.mode==="hit"?.75:1;
+ const at=(f,h=0,tiltFactor=0,offset=0,opacity=1)=>({translate:(u.x*mag*f*recoilScale).toFixed(2)+"px "+((u.y*mag*f-h)*recoilScale).toFixed(2)+"px",...(down?{}:{rotate:(tilt*tiltFactor*recoilScale).toFixed(2)+"deg"}),opacity,offset});
  if(g.mode!=="hit")return {frames:[at(0,0,0,0),at(.85,0,.85,.23,.97),at(0,0,0,1)],duration:165};
  if(heavy)return {frames:[at(0,0,0,0),at(.12,1,.1,.06),at(.87,lift,1,.19,.93),at(1,lift*.77,1,.32,.96),at(.82,lift*.35,.86,.47),at(.63,0,.72,.58),at(.45,0,.50,.67),at(.30,2,.28,.77),at(.12,0,.10,.89),at(0,0,0,1)],duration:590,landing:.58};
  // Medium and light hits retain a brief suspended knock-back pose on impact.

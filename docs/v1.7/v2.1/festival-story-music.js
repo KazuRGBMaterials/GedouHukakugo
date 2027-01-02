@@ -67,6 +67,38 @@ const scores={
  reflection:{id:'reflection',bpm:62,key:55,roots:[0,-3,-5,2],melody:[7,10,12,7,5,3,2,0],voice:'wind',rhythm:'sparse',major:0},
  finale:{id:'finale',bpm:68,key:53,roots:[0,5,-3,7],melody:[0,4,7,12,11,9,7,4],voice:'glass',rhythm:'sparse',major:1}
 };
+
+// Same 8 bars, BPM, harmony, exact pitches and onsets as the original finale.
+// Only the instrument is changed: struck steel tines, softened low register,
+// natural decays and a short room echo; no external samples.
+function makeMusicBoxWave(rate=44100){
+ const s=scores.finale,unit=30/s.bpm,length=Math.round(64*unit*rate);
+ const L=new Float32Array(length),R=new Float32Array(length);
+ for(let step=0;step<64;step++)for(const n of notesAt(s,step)){
+  const start=Math.round(step*unit*rate),dur=n.dur*unit,f=frequency(n.pitch);
+  const low=n.pitch<60,melody=n.voice==='glass'&&n.vol>.1;
+  const gain=n.vol*(melody?1.35:low?.70:n.voice==='pad'?.85:.90);
+  const decay=(low?2.9:melody?2.0:2.5),count=Math.min(Math.ceil((dur+.08)*rate),Math.ceil(2.8*rate));
+  const pan=Math.max(-.21,Math.min(.21,(n.pitch-65)*.014));
+  for(let j=0;j<count;j++){
+   const t=j/rate,p=TAU*f*t;
+   const env=(1-Math.exp(-t*850))*Math.exp(-t*decay)*Math.min(1,Math.max(0,(dur+.08-t)/.09));
+   const tine=.82*Math.sin(p)+.115*Math.sin(2.005*p)*Math.exp(-t*8.7)+.045*Math.sin(3.018*p)*Math.exp(-t*12)+.017*Math.sin(5.431*p)*Math.exp(-t*18);
+   // Short decaying inharmonic overtone gives each tine a delicate metallic pluck.
+   const ping=(low?.008:.018)*Math.sin(6.76*p)*Math.exp(-t*44);
+   const value=gain*(tine*env+ping*Math.min(1,t/.0015)),ix=(start+j)%length;
+   L[ix]+=value*(1-pan);R[ix]+=value*(1+pan);
+  }
+ }
+ const delayL=Math.round(.074*rate),delayR=Math.round(.093*rate);
+ const bytes=new Uint8Array(44+length*4),v=new DataView(bytes.buffer),tag=(at,t)=>{for(let i=0;i<t.length;i++)bytes[at+i]=t.charCodeAt(i);};
+ tag(0,'RIFF');v.setUint32(4,bytes.length-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,rate,true);v.setUint32(28,rate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,length*4,true);
+ for(let i=0;i<length;i++){
+  const dryL=L[i],dryR=R[i],l=dryL+.12*R[(i+length-delayL)%length]+.045*L[(i+length-2*delayR)%length],r=dryR+.12*L[(i+length-delayR)%length]+.045*R[(i+length-2*delayL)%length];
+  v.setInt16(44+4*i,Math.round(Math.tanh(l*1.5)*32767),true);v.setInt16(46+4*i,Math.round(Math.tanh(r*1.5)*32767),true);
+ }
+ return bytes;
+}
 // Author's 64-note hummed melody: exact MIDI tick, duration, pitch and velocity.
 const hummingNotes=[[67,146,64,80],[263,59,64,81],[380,356,64,82],[915,168,64,80],[1145,46,65,78],[1258,376,64,82],[1685,50,64,78],[1806,163,64,82],[2027,59,64,82],[2149,334,64,81],[2541,55,64,79],[2654,176,62,82],[2872,67,62,83],[2985,501,62,83],[3557,176,62,84],[3779,62,62,82],[3892,367,62,83],[4435,288,63,89],[4769,360,61,82],[5179,46,61,77],[5284,175,60,81],[5493,58,61,80],[5626,339,61,81],[6028,54,61,79],[6140,168,61,82],[6366,54,59,79],[6475,226,59,80],[6976,55,64,79],[7085,171,64,83],[7298,55,65,80],[7403,384,65,82],[7838,41,65,77],[8021,134,65,79],[8205,55,65,79],[8322,381,64,81],[8761,55,64,80],[8882,176,65,80],[9104,54,65,82],[9225,368,65,81],[9673,45,65,79],[9794,171,63,80],[10128,284,63,81],[10688,167,62,84],[10901,63,62,82],[11014,364,62,82],[11424,88,62,80],[11566,138,62,80],[11758,46,62,79],[11867,171,60,81],[12080,46,61,78],[12181,41,61,76],[12281,46,60,78],[12381,172,60,82],[12607,42,60,78],[12707,147,60,79],[12908,46,60,78],[13008,167,60,79],[13221,176,60,82],[13443,54,60,79],[13552,154,59,81],[13752,188,60,80],[13957,280,59,79],[14250,104,58,78],[14367,489,58,78]];
 function makeHummingWave(rate=16000){
@@ -83,9 +115,9 @@ function makeHummingWave(rate=16000){
 function cueFor(mode,chapter,eventIndex=0){
  if(mode==='play')return null;
  if(mode==='title'||mode==='list'||mode==='pick'||mode==='gallery'||mode==='travel')return 'title';
- if(mode==='end')return chapter===14?'finale':'reflection';
+ if(mode==='end')return chapter===14?'finaleMusicBox':'reflection';
  if(chapter===0||chapter===1)return 'opening';
- if(chapter===14)return 'finale';
+ if(chapter===14)return 'finaleMusicBox';
  // In the quiet lab, after the garden scene: future plans, first love, and the nine-person fireworks.
  if(chapter===8&&eventIndex>=116&&eventIndex<=134)return 'humming';
  if([4,8,12].includes(chapter))return 'warmth';
@@ -142,7 +174,7 @@ function makeFestivalWave(rate=22050){
  for(let i=0;i<length;i++)v.setInt16(44+i*2,Math.round(Math.tanh(mix[i]*1.55)*32767),true);
  return bytes;
 }
-const audioFiles=Object.freeze({"badEndingWind":"./bad-ending-wind-organ.mp3?v=1227mix2","horizonWind":"./wasteland-wind.mp3?v=1227mix2","rainRescue":"./rain-rescue-theme.mp3?v=1226","rozaHero":"./nayuta-duel-theme.mp3?v=1226","rozaComedy":"./roza-hero-theme.mp3?v=1226","nayutaBattle":"./nayuta-fox-fire.mp3?v=1227","cageMarch":"./cage-march-theme.mp3?v=1226","nanashiRitual":"./nanashi-ritual-theme.mp3?v=1226","pierrotNightmare":"./pierrot-nightmare-theme.mp3?v=1226","algenonFinale":"./algenon-finale-theme-long.mp3?v=1226","rainFinale":"./rain-finale-theme-v4-leadin.mp3","hundredShadows":"./hundred-shadows.mp3?v=1227"});
+const audioFiles=Object.freeze({"finaleMusicBox":"./epilogue-music-box-0103.mp3?v=musicbox0103","badEndingWind":"./bad-ending-wind-organ.mp3?v=1227mix2","horizonWind":"./wasteland-wind.mp3?v=1227mix2","rainRescue":"./rain-rescue-theme.mp3?v=1226","rozaHero":"./nayuta-duel-theme.mp3?v=1226","rozaComedy":"./roza-hero-theme.mp3?v=1226","nayutaBattle":"./nayuta-fox-fire.mp3?v=1227","cageMarch":"./cage-march-theme.mp3?v=1226","nanashiRitual":"./nanashi-ritual-theme.mp3?v=1226","pierrotNightmare":"./pierrot-nightmare-theme.mp3?v=1226","algenonFinale":"./algenon-finale-theme-long.mp3?v=1226","rainFinale":"./rain-finale-theme-v4-leadin.mp3","hundredShadows":"./hundred-shadows.mp3?v=1227"});
 function audioFileURL(id){return audioFiles[id]?new URL(audioFiles[id],global.location.href).href:null;}
 function createStoryMusic(){
  const audio=typeof global.Audio==='function'?new global.Audio():null,cache=new Map();
@@ -153,6 +185,8 @@ function createStoryMusic(){
   if(!cache.has(id))cache.set(id,global.URL.createObjectURL(new global.Blob([id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():makeWave(scores[id],16000)],{type:'audio/wav'})));
   return cache.get(id);
  }
+ // Keep a self-contained score fallback if the new MP3 cannot be reached offline.
+ if(audio)audio.addEventListener('error',()=>{if(current!=='finaleMusicBox'||audio.src!==audioFileURL(current))return;const key='finaleMusicBoxFallback';if(!cache.has(key))cache.set(key,global.URL.createObjectURL(new global.Blob([makeMusicBoxWave(22050)],{type:'audio/wav'})));audio.src=cache.get(key);retry(true);});
  function pause(){attempt++;pending=null;audio?.pause();}
  function retry(gesture=false){
   if(!audio||!current||!wanted||global.document.hidden||(!gesture&&pending)||!audio.paused)return;
@@ -167,5 +201,5 @@ function createStoryMusic(){
  function dispose(){pause();if(audio){audio.removeAttribute('src');audio.load();audio.remove();}for(const url of cache.values())global.URL.revokeObjectURL(url);cache.clear();}
  return Object.freeze({update,retry,pause,dispose});
 }
-global.GedouStoryMusic=Object.freeze({createStoryMusic,cueFor,audioFileURL,makeTestWave:id=>id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():scores[id]?makeWave(scores[id],16000):null});
+global.GedouStoryMusic=Object.freeze({createStoryMusic,cueFor,audioFileURL,makeTestWave:id=>id==='finaleMusicBox'?makeMusicBoxWave():id==='festival'?makeFestivalWave():id==='humming'?makeHummingWave():scores[id]?makeWave(scores[id],16000):null});
 })(window);

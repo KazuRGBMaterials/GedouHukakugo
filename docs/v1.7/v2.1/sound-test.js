@@ -95,6 +95,7 @@ async function playTrack(track){
 function track(id,label,source,owned=false,loopRange=null){return{id,label,source,owned,loopRange}}
 function add(group,t){musicTracks.push(t);const row=document.createElement('div');row.className='music-track-row';const b=document.createElement('button');b.type='button';b.textContent=t.label;b.onclick=()=>chooseTrack(t,true);b.dataset.track=t.id;trackButtons.set(t.id,b);const star=document.createElement('button');star.type='button';star.className='music-favorite';star.dataset.favorite=t.id;star.onclick=()=>favoriteToggle(t);favoriteButtons.set(t.id,star);syncFavorite(t);row.append(b,star);$(group).append(row)}
 for(const [id,label] of [['title','タイトル'],['opening','序章'],['tension','緊迫'],['warmth','団欒'],['reflection','回想'],['finale','終章'],['festival','夏祭り'],['humming','鼻歌のメロディ']])add('story',track('story-'+id,label,()=>wav(window.GedouStoryMusic.makeTestWave(id)),true));
+add('story',track('story-finale-musicbox','終章（オルゴール版）',()=>window.GedouStoryMusic.audioFileURL('finaleMusicBox')));
 for(const [kind,label] of [['slow','作者曲・スロー'],['fast','作者曲・ファスト']])add('story',track('author-'+kind,label,()=>window.GedouAuthorMusic.prepare(kind)));
 // Character theme previews only; the campaign's existing cue selection is unchanged.
 for(const [id,label,file] of [
