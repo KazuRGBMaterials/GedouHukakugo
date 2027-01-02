@@ -64,8 +64,8 @@
 .field.cinema #ball{z-index:5}
 .field.close-pickup #ball{--ball-size:clamp(54px,13vw,100px);z-index:5}
 .field.close-pickup #rain{opacity:0;transition:opacity .28s ease}
-.field.close-pickup #riri{z-index:5}
-.rain-pickup-close{position:absolute;left:43%;bottom:-2%;height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:block;visibility:hidden;opacity:0;transition:opacity .28s ease;pointer-events:none;overflow:visible}
+.field.close-pickup #riri{z-index:1}
+.rain-pickup-close{position:absolute;left:43%;bottom:var(--rain-close-y,-7%);height:97%;max-width:84%;aspect-ratio:1;transform:translateX(-50%);z-index:4;display:block;visibility:hidden;opacity:0;transition:opacity .28s ease;pointer-events:none;overflow:visible}
 .rain-pickup-close svg{width:100%;height:100%;overflow:hidden}
 .field.close-pickup .rain-pickup-close{visibility:visible;opacity:1}
 .nameless-near{position:absolute;left:auto;right:45%;top:-1.5%;bottom:auto;height:136%;width:auto;max-width:none;aspect-ratio:667/1000;object-fit:contain;object-position:right bottom;z-index:6;pointer-events:none;opacity:0;transform:translateX(-100%);transition:transform .92s linear,opacity .18s linear}
@@ -125,7 +125,7 @@ function yardSceneNow(t=performance.now()){return (yardMenuPausedAt??t)-yardMenu
 try{if(!yardTrial&&yardRunToken&&sessionStorage.getItem('gedou.shakudo.production.v2.1.two-part.run.v1'+(yardParams.get('qa')==='1'?'.qa':''))===yardRunToken){yardClockKey='gedou.shakudo.playtime.prologue.'+yardRunToken;yardClockActive=!document.hidden;}}catch{}
 function yardClockTick(){const now=performance.now(),ms=Math.floor(Math.max(0,Math.min(30000,now-yardClockAt)));yardClockAt=now;if(yardClockActive&&yardClockKey&&ms>0){try{sessionStorage.setItem(yardClockKey,String((Number(sessionStorage.getItem(yardClockKey))||0)+ms));}catch{}}yardClockActive=!!yardClockKey&&!document.hidden&&yardMenuPausedAt===null;}
 setInterval(yardClockTick,1000);document.addEventListener('visibilitychange',yardClockTick);window.addEventListener('pagehide',yardClockTick);
-const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=quitmenu0103#awakening':'./two-part-story.html?rev=quitmenu0103&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
+const finalStoryURL=yardQA(yardTrial?'./two-part-story.html?view=trial&rev=yardposition0103#awakening':'./two-part-story.html?rev=yardposition0103&run='+encodeURIComponent(yardParams.get('run')||''));addEventListener('DOMContentLoaded',()=>{document.querySelector('#skip-final-yard').href=finalStoryURL;const alt=document.querySelector('#alternate-art');if(alt)alt.href=yardQA(yardTrial?'?view=trial&art=classic':'?run='+encodeURIComponent(yardParams.get('run')||'')+'&art=classic');});</script><script>
 'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 /** Analog input with dynamic thumb travel. Does not know ActionState or movement engine. */
@@ -355,14 +355,17 @@ function sprite(id,x,y,fam){
  $('field').insertBefore(g,$('ball'));mountAtlas(g);return g;
 }
 sprite('rita',15,32,true);sprite('geo',29,32,true);const nina=sprite('nina',46,29,true);
-const rain=sprite('rain',18,14,false),riri=sprite('riri',57,14,false);riri.classList.add('facing-left');
+// The other child is already standing to the side before the camera approach; no collision push or z-order swap.
+const RIRI_X=82,RIRI_Y=14,RAIN_CLOSE_Y=-7;
+$('field').style.setProperty('--rain-close-y',RAIN_CLOSE_Y+'%');
+const rain=sprite('rain',18,14,false),riri=sprite('riri',RIRI_X,RIRI_Y,false);riri.classList.add('facing-left');
 const stick=new JoystickInput($('stick'),$('knob')),keys=new Set();
 let walkAt=0,atlasRow=1,atlasFlip=false,wasMoving=false;
 let x=24,y=14,target=null,talkTarget=null,last=0,phase='approach',exchanges=0,flight=null,face=1,until=0;
-const yardPeople=[['riri',57,14,'ほら、いくよ！'],['nina',46,29,'お姉ちゃん、こっち！'],['rita',15,32,'ボールはこの中庭までね。ほら、リリが待ってるよ。'],['geo',29,32,'ゆっくりでいいぞ、レイン。']];
+const yardPeople=[['riri',RIRI_X,RIRI_Y,'ほら、いくよ！'],['nina',46,29,'お姉ちゃん、こっち！'],['rita',15,32,'ボールはこの中庭までね。ほら、リリが待ってるよ。'],['geo',29,32,'ゆっくりでいいぞ、レイン。']];
 const volleyMotions=new Map();
 const missedBall={x:43,y:10};
-let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,ririWarningStartX=57,finishAt=0,leavingYard=false;
+let intruderAt=null,omenAt=0,omenOrigin=null,rollAt=0,pickupAt=0,nearAt=0,warningAt=0,omenStartWidth=0,omenEndWidth=0,ririWarningStartWidth=0,ririWarningStartX=RIRI_X,finishAt=0,leavingYard=false;
 let yardMusic=null,yardMusicStopped=false;
 const pickupWarm=new Image();let pickupReady=false;pickupWarm.onload=()=>{pickupReady=true;};pickupWarm.src='./courtyard-sprites/rain-pickup-close.webp';if(pickupWarm.complete&&pickupWarm.naturalWidth)pickupReady=true;
 const namelessLookWarm=new Image();let namelessLookReady=false;namelessLookWarm.onload=()=>{namelessLookReady=true;};namelessLookWarm.src='./courtyard-sprites/rain-nameless-look.webp';if(namelessLookWarm.complete&&namelessLookWarm.naturalWidth)namelessLookReady=true;
@@ -405,7 +408,7 @@ function beginNearIntruder(t){
  phase='near-intruder';nearAt=t;$('field').classList.add('near-intruder','omen');
 }
 function warning(t){
- phase='warning';warningAt=t;ririWarningStartWidth=riri.getBoundingClientRect().width||90;ririWarningStartX=parseFloat(riri.style.getPropertyValue('--x'))||57;
+ phase='warning';warningAt=t;ririWarningStartWidth=riri.getBoundingClientRect().width||90;ririWarningStartX=parseFloat(riri.style.getPropertyValue('--x'))||RIRI_X;
  stopYardMusic();$('riri-warning-face').hidden=false;say('リリ','レイン。……待って。');
  interfaceUpdate();
 }
@@ -425,7 +428,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)yardMusic?.
 window.addEventListener('pagehide',()=>{yardMusic?.dispose();yardMusic=null;});
 function renderRiriRush(t,q){
  const a=artCfg.riri,elapsed=t-warningAt;
- riri.style.setProperty('--x',String(ririWarningStartX-3*q)+'%');riri.style.setProperty('--y',String(14-13*q)+'%');riri.style.width=(ririWarningStartWidth*(1+.57*q))+'px';riri.classList.remove('facing-left');
+ riri.style.setProperty('--x',String(ririWarningStartX-3*q)+'%');riri.style.setProperty('--y',String(RIRI_Y-13*q)+'%');riri.style.width=(ririWarningStartWidth*(1+.57*q))+'px';riri.classList.remove('facing-left');
  if(a?.rushReady){const f=motionPreference.matches?1:elapsed<85?0:1+Math.floor((elapsed-85)/105)%3;
   a.bitmap.style.display='none';if(a.volley)a.volley.style.display='none';a.rush.style.display='';a.rush.setAttribute('x',String(-112*f));a.rush.setAttribute('y','0');a.flip.setAttribute('transform','');a.key='';
  }else{riri.classList.add('moving');paintActor(riri,0,elapsed<130?0:1+Math.floor(elapsed/110)%2,false);}
@@ -436,7 +439,7 @@ function revealOmen(t){
 function beginDark(t){phase='dark';finishAt=t+3500;$('field').classList.add('black');$('riri-warning-face').hidden=true;$('yard-closing-line').hidden=false;say('','');interfaceUpdate();}
 function leaveYard(){if(leavingYard)return;yardClockTick();leavingYard=true;location.assign(finalStoryURL);}
 const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
-const near=()=>Math.hypot((x-57),(y-14)*1.5)<=21;
+const near=()=>Math.hypot((x-RIRI_X),(y-RIRI_Y)*1.5)<=21;
 function say(w,t){$('who').textContent=w;$('line').textContent=t}
 function paintBall(px,py){$('ball').style.left=px+'%';$('ball').style.bottom=py+'%';}
 // Attach ball endpoints to measured sprites, not the viewport's height.
@@ -491,19 +494,19 @@ function pressThrow(){
  unlockYardBall();playYardMusic();
  if(phase!=='approach'&&phase!=='ready')return;
  talkTarget=null;
- if(!near()){target={x:40,y:14};return}
+ if(!near()){target={x:RIRI_X-17,y:RIRI_Y};return}
  target=null;face=1;until=yardSceneNow()+250;
- shoot(x+3,54,yardSceneNow(),()=> {
+ shoot(x+3,RIRI_X-3,yardSceneNow(),()=> {
   exchanges++;
   if(exchanges===1){
    say('リリ','ほら、いくよ！');
-   shoot(54,x+3,yardSceneNow(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y,'riri');
+   shoot(RIRI_X-3,x+3,yardSceneNow(),()=>{phase='ready';say('レイン','取れた！　もう一回！');interfaceUpdate()},14,y,'riri');
   }else if(exchanges===2){
    say('ニナ','お姉ちゃん、こっち！');
-   shoot(54,46,yardSceneNow(),()=>{shoot(46,x+3,yardSceneNow(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri','nina');
+   shoot(RIRI_X-3,46,yardSceneNow(),()=>{shoot(46,x+3,yardSceneNow(),()=>{phase='ready';say('レイン','ナイスキャッチ！ リリ、もう一回！');interfaceUpdate()},29,y,'nina');},14,29,'riri','nina');
   } else {
    say('','');
-   shoot(54,46,yardSceneNow(),()=>{say('レイン','あっ、ボール……！');shoot(46,missedBall.x,yardSceneNow(),()=>{phase='rollaway';rollAt=yardSceneNow();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},29,missedBall.y,'nina','ground');},14,29,'riri','nina');
+   shoot(RIRI_X-3,46,yardSceneNow(),()=>{say('レイン','あっ、ボール……！');shoot(46,missedBall.x,yardSceneNow(),()=>{phase='rollaway';rollAt=yardSceneNow();say('ジオ','ゆっくりでいいぞ、レイン。');interfaceUpdate()},29,missedBall.y,'nina','ground');},14,29,'riri','nina');
   }
  },y,14,'rain','riri');
 }
@@ -549,7 +552,7 @@ function loop(t){
  if(phase==='rollaway'&&t-rollAt>=620){phase='chase';}
  if(phase==='omen-approach'){
   const q=motionPreference.matches?1:limit((t-omenAt)/1200,0,1),e=q*q*(3-2*q);
-  x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(-2-omenOrigin.y)*e;
+  x=omenOrigin.x+(43-omenOrigin.x)*e;y=omenOrigin.y+(RAIN_CLOSE_Y-omenOrigin.y)*e;
   rain.style.width=(omenStartWidth+(omenEndWidth-omenStartWidth)*e)+'px';// Riri stays at his established position while Rain advances in depth.
   if(q>=1)beginPickup(t);
  }
