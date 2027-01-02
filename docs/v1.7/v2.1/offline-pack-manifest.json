@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "v21-yardposition0103",
+  "id": "v21-releaseqa0103b",
   "timelineRev": 100,
-  "source": "4451f3e4562f6fdd4abcf4431bde205caece040c",
+  "source": "a16d161de3e0544ba47951d0200e6dd90d84dd8a",
   "entries": [
     {
       "path": "assets/arcane-altar.svg",
@@ -4712,7 +4712,7 @@
     {
       "path": "v1.7/v2.1/asset-cache-manifest.json",
       "size": 123791,
-      "sha": "9e46f2da72d9ec57417896fd7b031b463f371887"
+      "sha": "a225e0e941deb1608b83055cc631b6b1831e0904"
     },
     {
       "path": "v1.7/v2.1/asset-cache-register.js",
@@ -5366,7 +5366,7 @@
     },
     {
       "path": "v1.7/v2.1/lore-compendium.html",
-      "sha": "40a97938379d10695b9b82c17033017c89f3ebdd",
+      "sha": "5554e82d9ccd9036456593418b4243c41637f92a",
       "size": 7132
     },
     {
@@ -5456,8 +5456,8 @@
     },
     {
       "path": "v1.7/v2.1/offline-pack-core.js",
-      "size": 6692,
-      "sha": "5c06bf5b71fe963eda2afe81cd6a56106a7fb04d"
+      "size": 12219,
+      "sha": "abe81c262100b7c297f34242aa376bbb4fe6ccd1"
     },
     {
       "path": "v1.7/v2.1/offline-pack-ui.css",
@@ -5466,8 +5466,8 @@
     },
     {
       "path": "v1.7/v2.1/offline-pack-ui.js",
-      "size": 9494,
-      "sha": "8620d8835f1fe0d3818d9259b5c4d53c67b3a9d7"
+      "size": 10730,
+      "sha": "1647b2d5bcde3ae0bf735b373c6f4bc946402496"
     },
     {
       "path": "v1.7/v2.1/page-viewport.css",
@@ -7396,8 +7396,8 @@
     },
     {
       "path": "v1.7/v2.1/two-part-boot.js",
-      "sha": "2ebc10b1fbfae7a7ce125086e8a42aaaf1849c4a",
-      "size": 827271
+      "sha": "816a217fe3ecc98a31a6dba9e3f2ad922230d56c",
+      "size": 828534
     },
     {
       "path": "v1.7/v2.1/two-part-encounter.html",
@@ -7411,18 +7411,18 @@
     },
     {
       "path": "v1.7/v2.1/two-part-index.html",
-      "sha": "1f97fb32b9ac4813eccc4e5d28e41de0a2e8549e",
-      "size": 20649
+      "sha": "1e04e765f9171d7b5343b0cc966fecfec82a6434",
+      "size": 20630
     },
     {
       "path": "v1.7/v2.1/two-part-story.html",
-      "sha": "973d1c9dcdff31eb50f4bf940e6003eef497c952",
-      "size": 33561
+      "sha": "ac3c2ae7f2d25b71921247a03852a1bb3dc0d1e4",
+      "size": 33559
     },
     {
       "path": "v1.7/v2.1/two-part-yard.html",
-      "sha": "52b6f7662ac73411ae417404fdedca58d3b3011f",
-      "size": 53312
+      "sha": "a73f42a7591d5ad5f706397685af934146269d97",
+      "size": 53308
     },
     {
       "path": "v1.7/v2.1/versus-arena-controls.js",
@@ -7461,8 +7461,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-fit.html",
-      "sha": "5e49976b5acfb8c4058ede54ddad792a41901031",
-      "size": 75495
+      "sha": "db9db21e3a64824d91647ac09ac6d7e3e181bb6c",
+      "size": 75492
     },
     {
       "path": "v1.7/v2.1/versus-lobby-v19.js",
@@ -7471,8 +7471,8 @@
     },
     {
       "path": "v1.7/v2.1/versus-music.js",
-      "sha": "657a22af5987493bb39e0b01707bb4807ba7558b",
-      "size": 9393
+      "sha": "83486723d63d55cc48f227a2cbe3d1c9c9a79d3f",
+      "size": 9583
     },
     {
       "path": "v1.7/v2.1/versus-picker.js",

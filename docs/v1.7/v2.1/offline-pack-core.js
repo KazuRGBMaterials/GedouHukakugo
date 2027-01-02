@@ -19,24 +19,145 @@ async function complete(base,id){if(!goodId(id))return null;const m=await readMe
 async function manifests(base){const c=await caches.open(metaCache(base)),a=[];for(const r of await c.keys()){const k=new URL(r.url).pathname.split('/').pop();if(k.startsWith('complete-')){try{const d=await readMeta(base,k);if(d)a.push(validate(d).data)}catch{}}}return a;}
 const startURL=(base,id)=>new URL('__offline__/'+id+'/v1.7/v2.1/two-part-index.html',scope(base)).href;
 async function manifest(base){const r=await fetch(new URL('offline-pack-manifest.json',scope(base)),{cache:'no-store'});if(!r.ok)throw Error('オフライン一覧を取得できません。');return validate(await r.json());}
-async function download(base,info,signal,onProgress=()=>{}){
- const {data,blobs,size}=info,c=await caches.open(packCache(base,data.id)),media=await caches.open(g.GedouAssetCache.cacheName(base));let done=0,count=0;
- await putMeta(base,'pending',data);
- const queue=[...blobs.values()];let next=0,failed=null;
- async function fetchOne(e){
-  if(signal.aborted||failed)throw new DOMException('中断','AbortError');let a=null,has=false;
-  const existing=await c.match(blobKey(base,e.sha));if(existing)try{a=await bytes(existing,e);has=true}catch{await c.delete(blobKey(base,e.sha));}
-  if(!a&&mediaRe.test(e.path)){try{a=await bytes(await media.match(g.GedouAssetCache.assetKey(base,e)),e)}catch{}}
-  if(!a){let problem;for(const candidate of data.entries.filter(x=>x.sha===e.sha)){if(signal.aborted)throw new DOMException('中断','AbortError');try{const u=new URL(candidate.path,root(base));u.searchParams.set('offline-sha',e.sha);a=await bytes(await fetch(u,{cache:'no-store',signal}),e);break;}catch(err){problem=err;}}if(!a)throw problem||Error('取得失敗：'+e.path);}
-  if(signal.aborted)throw new DOMException('中断','AbortError');if(!has)await c.put(blobKey(base,e.sha),new Response(a,{headers:{'Content-Type':'application/octet-stream'}}));
-  done+=e.size;count++;onProgress({done,count,total:size,totalCount:blobs.size});
- }
- async function worker(){while(!failed&&!signal.aborted){const e=queue[next++];if(!e)return;try{await fetchOne(e)}catch(err){failed=err;return;}}}
- await Promise.all(Array.from({length:4},()=>worker()));if(failed)throw failed;if(signal.aborted)throw new DOMException('中断','AbortError');
- // Re-read the stored bytes independently before promoting. Never publish a partial pack.
- for(const e of blobs.values()){if(signal.aborted)throw new DOMException('中断','AbortError');await bytes(await c.match(blobKey(base,e.sha)),e);}
- await putMeta(base,'complete-'+data.id,data);await putMeta(base,'active',{id:data.id});const meta=await caches.open(metaCache(base));await meta.delete(metaKey(base,'pending'));return data;
+// All mutating operations share one exclusive origin/scope lock. Old browsers
+// without Web Locks can still open existing immutable packs, but cannot risk
+// racing another tab's CacheStorage mutations or deleting the active version.
+const lockAvailable=()=>typeof g.navigator?.locks?.request==='function';
+const lockName=base=>prefix+scope(base).pathname+':write';
+const abortError=()=>new DOMException('中断','AbortError');
+async function mutate(base,signal,work){
+ if(!lockAvailable())throw Error('このブラウザーは保存版の安全な更新・削除に対応していません。ブラウザーを更新してください。');
+ if(signal?.aborted)throw abortError();
+ return g.navigator.locks.request(lockName(base),{mode:'exclusive',ifAvailable:true},async lock=>{
+  if(!lock)throw Error('別のタブで保存版の更新・削除中です。完了後に再試行してください。');
+  if(signal?.aborted)throw abortError();
+  return work();
+ });
 }
-async function remove(base,id){const cur=await active(base),meta=await caches.open(metaCache(base));await caches.delete(packCache(base,id));await meta.delete(metaKey(base,'complete-'+id));const p=await readMeta(base,'pending');if(p?.id===id)await meta.delete(metaKey(base,'pending'));if(cur?.id===id){const rest=await manifests(base);if(rest.length)await putMeta(base,'active',{id:rest.at(-1).id});else await meta.delete(metaKey(base,'active'));}}
-g.GedouOffline=Object.freeze({scope,root,packCache,metaCache,metaKey,blobKey,validate,typeFor,bytes,readMeta,putMeta,active,complete,manifests,startURL,manifest,download,remove,goodId});
+async function pendings(base){
+ const c=await caches.open(metaCache(base)),all=new Map();
+ for(const r of await c.keys()){
+  const key=new URL(r.url).pathname.split('/').pop();
+  if(key!=='pending'&&!key.startsWith('pending-'))continue;
+  try{const p=validate(await readMeta(base,key)).data;if(key==='pending'||key==='pending-'+p.id)all.set(p.id,p);}catch{}
+ }
+ const done=new Set((await manifests(base)).map(x=>x.id));
+ return [...all.values()].filter(x=>!done.has(x.id));
+}
+async function clearPending(base,id){
+ const meta=await caches.open(metaCache(base));
+ await meta.delete(metaKey(base,'pending-'+id));
+ const p=await readMeta(base,'pending');
+ if(p?.id===id)await meta.delete(metaKey(base,'pending'));
+}
+async function cacheSources(base,info){
+ const names=await caches.keys(),target=packCache(base,info.data.id),stem=prefix+scope(base).pathname+':';
+ const activeID=(await active(base))?.id,oldNames=names.filter(n=>n!==target&&n.startsWith(stem)&&goodId(n.slice(stem.length)));
+ oldNames.sort((a,b)=>Number(b===packCache(base,activeID))-Number(a===packCache(base,activeID)));
+ const openKeys=async name=>{
+  if(!names.includes(name))return null;
+  const cache=await caches.open(name),keys=new Set((await cache.keys()).map(x=>x.url));
+  return {cache,keys};
+ };
+ const current=await openKeys(target),old=[];
+ for(const name of oldNames){const source=await openKeys(name);if(source)old.push(source);}
+ const media=await openKeys(g.GedouAssetCache.cacheName(base));
+ // A shared SHA may appear under a different path or extension in the new manifest.
+ const mediaSHA=new Set(info.data.entries.filter(e=>mediaRe.test(e.path)).map(e=>e.sha));
+ return {current,old,media,mediaSHA};
+}
+function reusableCandidates(base,e,sources){
+ const key=blobKey(base,e.sha),result=sources.old.filter(x=>x.keys.has(key)).map(x=>({cache:x.cache,key}));
+ if(sources.media&&sources.mediaSHA.has(e.sha)){
+  const key=g.GedouAssetCache.assetKey(base,e);
+  if(sources.media.keys.has(key))result.push({cache:sources.media.cache,key});
+ }
+ return result;
+}
+// Presence is only a preliminary estimate: download verifies SHA and size and
+// falls back to network when candidates are missing/corrupt. Copies still consume
+// space in the new immutable pack; no cross-pack linkage or dedup assumption.
+async function estimate(base,info){
+ const sources=await cacheSources(base,info);let present=0,reusable=0,transfer=0;
+ for(const e of info.blobs.values()){
+  if(sources.current?.keys.has(blobKey(base,e.sha)))present+=e.size;
+  else if(reusableCandidates(base,e,sources).length)reusable+=e.size;
+  else transfer+=e.size;
+ }
+ return {total:info.size,present,reusable,transfer,writeBytes:info.size-present};
+}
+async function download(base,info,signal,onProgress=()=>{}){
+ return mutate(base,signal,async()=>{
+ const {data,blobs,size}=info,sources=await cacheSources(base,info),c=await caches.open(packCache(base,data.id));
+ let done=0,count=0,network=0,reused=0;
+ // Preserve older resumable packs and legacy pending metadata. The latter
+ // remains readable by earlier versions; the new code tracks one key per ID.
+ const legacy=await readMeta(base,'pending');
+ if(legacy&&legacy.id!==data.id){try{const v=validate(legacy).data;await putMeta(base,'pending-'+v.id,v);}catch{}}
+ await putMeta(base,'pending-'+data.id,data);await putMeta(base,'pending',data);
+ const queue=[...blobs.values()],paths=new Map();for(const e of data.entries){if(!paths.has(e.sha))paths.set(e.sha,[]);paths.get(e.sha).push(e);}
+ let next=0,failed=null;
+ function check(){if(signal.aborted||failed)throw abortError();}
+ async function fetchOne(e){
+  check();let a=null,has=false,fromNetwork=false;
+  const key=blobKey(base,e.sha),existing=await c.match(key);
+  if(existing)try{a=await bytes(existing,e);has=true;}catch{
+   // A corrupted active pack is not deleted wholesale or unpublished. Repair
+   // the bad blob by overwriting only after verified bytes are available.
+  }
+  if(!a)for(const source of reusableCandidates(base,e,sources)){
+   check();
+   try{a=await bytes(await source.cache.match(source.key),e);break;}catch{/* Never delete or rewrite another pack or the separate media cache. */}
+  }
+  if(!a){
+   let problem;
+   for(const candidate of paths.get(e.sha)){
+    check();try{
+     const u=new URL(candidate.path,root(base));u.searchParams.set('offline-sha',e.sha);
+     a=await bytes(await fetch(u,{cache:'no-store',signal}),e);fromNetwork=true;break;
+    }catch(err){problem=err;}
+   }
+   if(!a){check();throw problem||Error('取得失敗：'+e.path);}
+  }
+  check();if(!has)await c.put(key,new Response(a,{headers:{'Content-Type':'application/octet-stream'}}));
+  if(fromNetwork)network+=e.size;else if(!has)reused+=e.size;
+  done+=e.size;count++;onProgress({done,count,total:size,totalCount:blobs.size,network,reused});
+ }
+ async function worker(){while(!failed&&!signal.aborted){const e=queue[next++];if(!e)return;try{await fetchOne(e);}catch(err){if(!failed)failed=err;return;}}}
+ await Promise.all(Array.from({length:4},()=>worker()));if(failed)throw failed;check();
+ // Re-read every stored byte independently before promotion. Old active and
+ // completed pack metadata are not touched during transfer or verification.
+ for(const e of blobs.values()){check();await bytes(await c.match(blobKey(base,e.sha)),e);}
+ check();await putMeta(base,'complete-'+data.id,data);
+ // A previously opened, stale title may still request an earlier manifest.
+ // Do not downgrade a genuinely newer timeline; same-timeline release IDs
+ // are compared against the current manifest before active is changed.
+ const prior=await active(base),priorInfo=prior&&await complete(base,prior.id);
+ let promote=!priorInfo||prior.id===data.id||priorInfo.data.timelineRev<data.timelineRev;
+ if(!promote&&priorInfo.data.timelineRev===data.timelineRev){
+  try{promote=(await manifest(base)).data.id===data.id;}catch{/* Keep the existing active version if current release cannot be confirmed. */}
+ }
+ check();if(promote)await putMeta(base,'active',{id:data.id});
+ await clearPending(base,data.id);
+ return data;
+ });
+}
+async function remove(base,id){
+ if(!goodId(id))throw Error('削除対象が正しくありません。');
+ return mutate(base,null,async()=>{
+ const cur=await active(base),meta=await caches.open(metaCache(base));
+ // Choose another *verified* completed version before deleting the active one.
+ // Deleting a non-active pack leaves the active pointer and all other stores intact.
+ if(cur?.id===id){
+  const rest=(await manifests(base)).filter(x=>x.id!==id).sort((a,b)=>b.timelineRev-a.timelineRev);
+  let replacement=null;
+  for(const d of rest){
+   try{const c=await caches.open(packCache(base,d.id));for(const e of validate(d).blobs.values())await bytes(await c.match(blobKey(base,e.sha)),e);replacement=d;break;}catch{}
+  }
+  if(replacement)await putMeta(base,'active',{id:replacement.id});else await meta.delete(metaKey(base,'active'));
+ }
+ await caches.delete(packCache(base,id));await meta.delete(metaKey(base,'complete-'+id));await clearPending(base,id);
+ });
+}
+g.GedouOffline=Object.freeze({scope,root,packCache,metaCache,metaKey,blobKey,validate,typeFor,bytes,readMeta,putMeta,active,complete,manifests,startURL,manifest,download,remove,goodId,pendings,estimate,lockAvailable});
 })(globalThis);

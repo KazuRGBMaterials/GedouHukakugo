@@ -4,10 +4,12 @@ import {versusTracks,battleTrackIds,allRandomTrackIds,musicTrackPacket,trackFrom
 import {makeField,advanceField} from './versus-arena-engine.js';
 import {resolveVersusPower} from './versus-story-power.js';
 const KA='災厄の懐刀',track='calamity-blade';
-assert.equal(versusTracks.at(-1).id,track);
+const musicBox='story-finale-musicbox';assert.equal(versusTracks.at(-2).id,track);assert.equal(versusTracks.at(-1).id,musicBox);assert.ok(allRandomTrackIds.includes(musicBox)&&!battleTrackIds.includes(musicBox));
+assert.equal(resolveVersusMusic({musicMode:'manual',musicChoice:musicBox}),musicBox);
+assert.equal(resolveVersusMusic({musicMode:'random-all'}, {},'duel',[],()=>.999999),musicBox);
 assert.ok(battleTrackIds.includes(track)&&allRandomTrackIds.includes(track));
 for(const {id} of versusTracks){const p=musicTrackPacket(id);assert.equal(trackFromPacket(p.y,p.target),id);}
-for(const mode of ['p1','p2','manual','random','random-all']){
+for(const mode of ['p1','p2','manual','random']){
  const r={player:mode==='p1'?KA:'ロザ',enemy:mode==='p2'?KA:'ロザ'};
  assert.equal(resolveVersusMusic({musicMode:mode,musicChoice:track},r,'duel',['player','enemy'],()=>.999999),track);
 }

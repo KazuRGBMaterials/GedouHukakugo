@@ -2665,7 +2665,7 @@ const rev15Rows={
    "after",
    [
     "時系列｜後日　／　ラボ",
-    "ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。"
+    {text:"ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。",eventId:"mage-patze-core-transfer"}
    ],
    [
     "メイジ",
@@ -2960,8 +2960,9 @@ const rev15Rows={
 function restoreRev15(c){
  const rules=rev15Rows[c.id]||[],old=c.events,oldOrigin=c.origin,oldCast=c.timelineCast;
  for(const [anchor] of rules)if(old.filter(e=>e===anchor).length!==1)throw Error('Rev15 anchor missing: '+anchor);
- const map={},events=[],origin=[],casts={},sources={};
- const put=(e,o,cast,source)=>{const n=events.length;events.push(e);origin.push(o);if(cast!==undefined)casts[n]=cast;if(source)sources[n]=source;};
+ const map={},events=[],origin=[],casts={},sources={},milestoneSources={};
+ // Narrative rows may carry permanent semantic IDs; only text is rendered.
+ const put=(e,o,cast,source)=>{const n=events.length,row=typeof e==="object"&&e?e:null;events.push(row?row.text:e);origin.push(o);if(cast!==undefined)casts[n]=cast;if(source)sources[n]=source;if(row?.eventId)milestoneSources[n]=row.eventId;};
  old.forEach((e,i)=>{
   const matching=rules.filter(r=>r[0]===e);
   const emit=pos=>matching.filter(r=>r[1]===pos).forEach(([,p,lines,cast,label])=>lines.forEach((v,j)=>put(v,p==='replace'&&j===0?oldOrigin[i]:null,cast,label)));
@@ -2969,7 +2970,7 @@ function restoreRev15(c){
   if(matching.some(r=>r[1]==='replace'))emit('replace');else put(e,oldOrigin[i],oldCast[i],c.rev14Sources?.[i]);
   emit('after');
  });
- map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.rev15Sources=sources;c.rev14Index=map;
+ map[old.length]=events.length;c.events=events;c.origin=origin;c.timelineCast=casts;c.rev15Sources=sources;c.rev14Index=map;if(Object.keys(milestoneSources).length)c.milestoneSources=milestoneSources;
  for(const k of ['priorIndex',...Array.from({length:13},(_,i)=>'rev'+(i+1)+'Index')])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
@@ -3942,11 +3943,11 @@ function nayutaEntranceLift(row,age,reduced){
  c.timelineCast[at]=[...cast];if(c.corpusSources)c.corpusSources[at]='author-20261228-nayuta-roza';
 }
 // Tachibana teaches reversible output distribution, not memory sacrifice.
-const mageStanceLesson='道中｜メイジは「出力配分」を覚えた。';
+const mageStanceLesson=Object.freeze({text:'道中｜メイジは「出力配分」を覚えた。',eventId:'mage-output-allocation-learned'});
 {
  const c=data[7],anchor='タチバナ｜メイジお前……なんでそんなに弱いんだ？計算が合わないぞ',at=c.events.indexOf(anchor)+1;
  if(at<=0)throw Error('出力配分の習得位置が見つかりません');
- const rows=['タチバナ｜お前なら、攻撃と防御に回す出力を切り替えられるはずだ。','タチバナ｜守りを薄くすれば力が出る。逆も同じだ。元に戻せる範囲でやるんだ。\nそれ以上はダメだ。お前がお前で無くなるからな。',mageStanceLesson],remap=i=>i>=at?i+rows.length:i;
+ const rows=['タチバナ｜お前なら、攻撃と防御に回す出力を切り替えられるはずだ。','タチバナ｜守りを薄くすれば力が出る。逆も同じだ。元に戻せる範囲でやるんだ。\nそれ以上はダメだ。お前がお前で無くなるからな。',mageStanceLesson.text],remap=i=>i>=at?i+rows.length:i;
  c.rev57Index=Object.fromEntries(Array.from({length:c.events.length+1},(_,i)=>[i,remap(i)]));
  for(const key of ['priorIndex',...Array.from({length:56},(_,i)=>'rev'+(i+1)+'Index')])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[i,remap(v)]));
  for(const key of ['timelineCast',...Object.keys(c).filter(k=>k.endsWith('Sources'))])if(c[key])c[key]=Object.fromEntries(Object.entries(c[key]).map(([i,v])=>[remap(+i),v]));
@@ -3954,16 +3955,26 @@ const mageStanceLesson='道中｜メイジは「出力配分」を覚えた。';
  c.directions.splice(at,0,...rows.map(()=>window.GedouDirection.normalize({expression:'neutral'})));
  if(Array.isArray(c.battleRules))c.battleRules.splice(at,0,null,null,null);
  for(let i=at;i<at+rows.length;i++){c.timelineCast[i]=['メイジ','タチバナ'];if(c.corpusSources)c.corpusSources[i]='author-20261228-mage-stance';}
+ // Remapped with the same *Sources index tables as every later timeline revision.
+ (c.milestoneSources??={})[at+rows.length-1]=mageStanceLesson.eventId;
 }
-// The core transfer is a story milestone, not the opening of chapter ten.
-const patzeCoreTransferLine='ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。';
+// Both milestones are semantic IDs assigned when their rows are generated. The
+// current event index travels via the established *Sources remaps, just like
+// scene/route metadata. Old saves still migrate their canonical c/i first.
+const SKILL_MILESTONE=Object.freeze({stance:'mage-output-allocation-learned',patze:'mage-patze-core-transfer'});
+function storyMilestoneIndex(chapters,chapter,id){
+ const ch=chapters[chapter],hits=Object.entries(ch?.milestoneSources||{}).filter(([,value])=>value===id).map(([i])=>Number(i));
+ return hits.length===1&&Number.isInteger(hits[0])&&hits[0]>=0&&hits[0]<(ch?.events?.length??0)?hits[0]:-1;
+}
+function storyMilestoneReached(chapters,progress,chapter,id,inclusive=false){
+ const i=storyMilestoneIndex(chapters,chapter,id);
+ return i>=0&&!!progress&&(progress.c>chapter||progress.c===chapter&&(inclusive?progress.i>=i:progress.i>i));
+}
 function patzeCoreTransplanted(chapters,progress){
- const i=chapters[10]?.events?.indexOf(patzeCoreTransferLine)??-1;
- return i>=0&&!!progress&&(progress.c>10||progress.c===10&&progress.i>i);
+ return storyMilestoneReached(chapters,progress,10,SKILL_MILESTONE.patze);
 }
 function mageStanceLearned(chapters,progress){
- const i=chapters[7]?.events?.indexOf(mageStanceLesson)??-1;
- return i>=0&&!!progress&&(progress.c>7||progress.c===7&&progress.i>i);
+ return storyMilestoneReached(chapters,progress,7,SKILL_MILESTONE.stance);
 }
 // Author: Rain's small response immediately after the scarf is put on.
 {
@@ -4791,7 +4802,7 @@ if(!selectedScenario){
   {ch:10,anchor:'戦場｜盾にひびが入った。タチバナはそれを確かめ、ようやく安堵の表情を浮かべた。',before:true,rows:[
    ['戦場｜盾にひびが入った瞬間、義眼に映る未来が変わった。今度はメイジの一撃が盾を越えていた。',['タチバナ','空絶のカクリ'],'author-setting-007-9114753b']
   ]},
-  {ch:11,anchor:'ラボ｜バリア技術を人類救済に活用したいという政府からの正式な招請を、レインは受けていた。',before:true,rows:[
+  {ch:11,anchor:'ラボ｜バリア技術を人類救済に活用したいという政府からの正式な招請を、レインは受けていた。',before:true,rainOnly:true,rows:[
    ['時系列｜かつて　／　研究成果の報告会',[],'author-setting-012-0760fc28','neutral'],
    ['ヴィクトール｜ところで、どこまでがお父上の成果なのかね？',['ヴィクトール','レイン'],'author-requested-scene-012-a79fd148','neutral'],
    ['レイン｜父から助言はいただきましたが、今回の実験と解析は私が行ったものです。',['レイン','ヴィクトール'],'author-requested-scene-012-a79fd148','neutral'],
@@ -4828,6 +4839,7 @@ if(!selectedScenario){
  if(captive.corpusSources)captive.corpusSources[captiveAt]='author-010-126dabca';
  for(const chapter of data){
   const rules=gaps.filter(g=>g.ch===chapter.id);if(!rules.length)continue;
+  const rainOnlyRows=new Set(rules.filter(g=>g.rainOnly).flatMap(g=>g.rows));
   const events=chapter.events.slice(),oldLen=events.length,before=new Map(),after=new Map(),newRows=[],remap={},addedByAnchor=new Map();
   for(const rule of rules){
    const at=events.indexOf(rule.anchor);
@@ -4851,7 +4863,7 @@ if(!selectedScenario){
   const oldArt=[...altIllustrations].filter(([key])=>key.startsWith(chapter.id+'.'));for(const [key] of oldArt)altIllustrations.delete(key);for(const [key,value] of oldArt)altIllustrations.set(chapter.id+'.'+remap[Number(key.split('.')[1])],value);
   for(const part of ['mage','rain']){
    const ranges=routeRanges[part]?.[chapter.id];if(!ranges)continue;
-   const visible=new Set(ranges.flatMap(([a,b])=>Array.from({length:b-a+1},(_,k)=>a+k)).flatMap(i=>[remap[i],...(addedByAnchor.get(i)||[])]));
+   const visible=new Set(ranges.flatMap(([a,b])=>Array.from({length:b-a+1},(_,k)=>a+k)).flatMap(i=>[remap[i],...(addedByAnchor.get(i)||[]).filter(index=>part!=='mage'||!rainOnlyRows.has(newRows[index]?.row))]));
    const merged=[];for(const i of [...visible].filter(Number.isInteger).sort((a,b)=>a-b)){const tail=merged.at(-1);if(tail&&tail[1]+1===i)tail[1]=i;else merged.push([i,i]);}
    routeRanges[part][chapter.id]=merged;
   }
@@ -5682,7 +5694,7 @@ function appearanceVersionId(name,c=state?.c,i=state?.i,part=rainRoute?'rain':'m
  if(name==='メイジ'){
   if(c===14&&since(14,'荒野｜長い時間を経て、メイジが地上へ帰還する。')||c===13&&since(13,'!アルゲノン｜'))return ver(name,6);
   if(c===13&&since(13,'!六幹部｜')&&i>eventAt(13,'!六幹部｜'))return ver(name,5);
-  if(since(10,'ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。')&&!(c===11&&during(11,'時系列｜回想　／　パッツェがまだいた頃','時系列｜現在　／　ラボ')))return ver(name,4);
+  if(storyMilestoneReached(data,{c,i},10,SKILL_MILESTONE.patze,true)&&!(c===11&&during(11,'時系列｜回想　／　パッツェがまだいた頃','時系列｜現在　／　ラボ')))return ver(name,4);
   if(c===1&&!since(1,'@ラボ・歩行試験｜'))return ver(name,1);
   return ver(name,mageBeforeScarf(data[c],i)?2:3);
  }
@@ -7366,7 +7378,7 @@ function trialMenu(){
  };
  shortcuts.append(shortcut('ワールドマップ','マップ',['M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z','M9 3v15M15 6v15'],()=>worldMap(true)),shortcut('レイン・最終決戦へ','レイン決戦',['M4 20L19 5M15 5h4v4M3 14l7 7M5 16l-2 5 5-2'],trialFinalBattle));
  if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++){const full='ジェシカ・'+window.GedouJessicaCurriculum.names[tier];const icon=tier===4?['M12 2l2.8 5.5 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 8.4l6.2-.9z']:['M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',tier===1?'M12 8v7':tier===2?'M9 8v7M15 8v7':'M8 8v7M12 8v7M16 8v7'];shortcuts.append(shortcut(full,['','訓練・初級','訓練・中級','訓練・上級','卒業試験'][tier],icon,()=>trialStart('mage',2,trainingIndex,tier)));}}
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=yardposition0103',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>{const url=new URL('./two-part-yard.html?view=trial&rev=releaseqa0103b',location.href);if(finaleParams.get('qa')==='1')url.searchParams.set('qa','1');location.assign(url.href);});intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }

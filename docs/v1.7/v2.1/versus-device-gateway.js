@@ -28,16 +28,24 @@ export function waitForVersusConnection(connection,ms=12000){
   catch(e){finish(e);}
  });
 }
-export async function connectVersusParticipant({gateway,guestGateway,kind,rawCode,wait=waitForVersusConnection}){
- let connection=await wait(await gateway.connect('realtime'));
+// Authentication happens before the RTDB transport wait. Bound that read-only
+// setup independently: resolving the late SDK/auth promise never creates a room.
+export const VERSUS_AUTH_TIMEOUT_MS=25000,VERSUS_META_TIMEOUT_MS=12000;
+function withDeadline(work,ms,message){
+ let timer;
+ return Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]).finally(()=>clearTimeout(timer));
+}
+export async function connectVersusParticipant({gateway,guestGateway,kind,rawCode,wait=waitForVersusConnection,authTimeoutMs=VERSUS_AUTH_TIMEOUT_MS,metaTimeoutMs=VERSUS_META_TIMEOUT_MS}){
+ const authenticate=work=>withDeadline(work,authTimeoutMs,'対戦サーバーに接続できませんでした。認証に時間がかかっています。通信状況を確認して再試行するか、ページを再読み込みしてください。');
+ let connection=await wait(await authenticate(()=>gateway.connect('realtime')));
  if(kind!=='join')return connection;
  const code=normalizeRoomCode(rawCode);if(!code)throw Error('招待コードは12文字です');
- const meta=(await connection.api.get(connection.api.ref(connection.db,'beltRooms/'+code+'/meta'))).val();
+ const meta=(await withDeadline(()=>connection.api.get(connection.api.ref(connection.db,'beltRooms/'+code+'/meta')),metaTimeoutMs,'ルームに接続できませんでした。ルーム情報の読込に時間がかかっています。通信状況を確認して再試行してください。')).val();
  if(!meta)throw Error('ルームが見つかりません');
  if(meta.owner!==connection.uid)return connection;
  // The user pressed Join, not Host Resume. Use an isolated anonymous participant.
  // Do not sign out/reset the default Firebase identity or take over the existing host.
- connection=await wait(await guestGateway.connect());
+ connection=await wait(await authenticate(()=>guestGateway.connect()));
  if(connection.uid===meta.owner)throw Error('参加者用の認証情報がホストと同一です。元のホストはそのまま維持しています。');
  return connection;
 }

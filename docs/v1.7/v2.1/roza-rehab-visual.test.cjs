@@ -16,7 +16,7 @@ new Function('window','location','document','Image','Audio','URLSearchParams','U
 const data=configured[0];let tests=0;
 const eq=(actual,expected,label)=>{tests++;assert.deepEqual(actual,expected,label);};
 const cut=(a,b)=>{const start=boot.indexOf(a),end=boot.indexOf(b,start);assert(start>=0&&end>start);return boot.slice(start,end);};
-const helpers=cut('function mageBeforeScarf','// The bed portrait')+'\n'+cut('function rozaCaptivityScene','// Childhood memory')+'\n'+cut('function childhoodPlantRecall','const childhoodRainFace=')+'\n'+cut('function nayutaHasKanzashi','function nayutaTrainingComplete');
+const helpers=cut('const SKILL_MILESTONE=','function patzeCoreTransplanted')+'\n'+cut('function mageBeforeScarf','// The bed portrait')+'\n'+cut('function rozaCaptivityScene','// Childhood memory')+'\n'+cut('function childhoodPlantRecall','const childhoodRainFace=')+'\n'+cut('function nayutaHasKanzashi','function nayutaTrainingComplete');
 const appearance=cut('function appearanceVersionId(','window.GedouCharacterAppearanceId=appearanceVersionId;');
 const rehab=cut('function rozaRehabPhase','let illustrationGeneration=');
 const imageClass=class{constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}};

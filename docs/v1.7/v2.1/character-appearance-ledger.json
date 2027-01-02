@@ -2,7 +2,7 @@
   "schema": 1,
   "game": "外道不覚悟｜灼道",
   "release": "v2.1",
-  "sourceCommit": "16c6299cb11dd5bfffa94feded594f908580378c",
+  "sourceCommit": "a16d161de3e0544ba47951d0200e6dd90d84dd8a",
   "internalChapterNumbers": true,
   "rowIndexInformationalOnly": true,
   "notes": [
@@ -10,7 +10,8 @@
     "visual は画像目視済み、visual-fixed は目視と選択処理修正、structural は配置・参照調査のみ、needs-art は固有素材追加が必要。",
     "同一時期で別画風の画像は同一IDに属し、技ポーズ・表情を差分として整理する。",
     "回想は現在章の容姿を流用しない。バッドエンド、狐変化など分岐固有状態は別ID。",
-    "2027-01-02 リリース検証で既存の構造のみ参照画像34点と決戦CG3点を目視。visual は参照画像の目視で、実際の全イベント描画の確認を含まない。"
+    "2027-01-02 リリース検証で既存の構造のみ参照画像34点と決戦CG3点を目視。visual は参照画像の目視で、実際の全イベント描画の確認を含まない。",
+    "2027-01-03 rev100の追加イベントに伴い、既存30件の参考行座標を一意な本文アンカーから更新。 容姿変化の実装境界は不変更。新規の寄り道キャラも台帳へ登録。"
   ],
   "aliases": {
     "ヒルダ（幼少期）": "ヒルダ_01",
@@ -78,7 +79,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 10,
-        "rowZeroBased": 46,
+        "rowZeroBased": 50,
         "text": "ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。"
       }
     },
@@ -88,7 +89,7 @@
       "stage": "パッツェのコア移植後・左腕機能更新",
       "start": {
         "chapter": 10,
-        "rowZeroBased": 46,
+        "rowZeroBased": 50,
         "text": "ラボ｜パッツェの残したコアを、メイジの左腕へ組み込んだ。左腕の機能が更新された。"
       },
       "assets": [
@@ -182,7 +183,7 @@
       "stage": "パッツェ戦後・消耗",
       "start": {
         "chapter": 10,
-        "rowZeroBased": 29,
+        "rowZeroBased": 33,
         "text": "戦場｜もう一度、敵の方を向く。光が白く広がった。……今度は、増援の警報が鳴らなかった。"
       },
       "assets": [
@@ -191,7 +192,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 10,
-        "rowZeroBased": 39,
+        "rowZeroBased": 43,
         "text": "時系列｜パッツェを失った後　／　別の戦線"
       }
     },
@@ -201,7 +202,7 @@
       "stage": "地上決戦・片眼スカウター／操縦",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 85,
+        "rowZeroBased": 94,
         "text": "地上｜レインは無骨な半人型の兵器に乗り込んでいた。片眼にモノクル状のスカウター。機体から頭部に配線が伸びている。"
       },
       "assets": [
@@ -210,7 +211,7 @@
       "review": "structural",
       "endExclusive": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       },
       "notes": "戦闘装具と通常白衣の切替は場面別映像確認が必要。"
@@ -221,7 +222,7 @@
       "stage": "決戦翌日・目の包帯／ほどいた髪",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       },
       "assets": [
@@ -236,7 +237,7 @@
       "stage": "結婚・育児・年月の経過",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 7,
+        "rowZeroBased": 9,
         "text": "時系列｜戦いの後　／　ロザとレイン"
       },
       "assets": [
@@ -247,7 +248,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 14,
-        "rowZeroBased": 53,
+        "rowZeroBased": 55,
         "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
       }
     },
@@ -257,7 +258,7 @@
       "stage": "年老いた姿",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 53,
+        "rowZeroBased": 55,
         "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
       },
       "assets": [
@@ -354,7 +355,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 11,
-        "rowZeroBased": 102,
+        "rowZeroBased": 118,
         "text": "地上｜ロザは跳躍した。髪が白く変わっていく。"
       }
     },
@@ -364,7 +365,7 @@
       "stage": "命を燃やす一撃・白髪になる",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 102,
+        "rowZeroBased": 118,
         "text": "地上｜ロザは跳躍した。髪が白く変わっていく。"
       },
       "assets": [
@@ -375,7 +376,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       }
     },
@@ -385,7 +386,7 @@
       "stage": "決戦翌日・白髪＋腕の包帯",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       },
       "assets": [
@@ -401,7 +402,7 @@
       "stage": "治療後・白髪／夫・父",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 7,
+        "rowZeroBased": 9,
         "text": "時系列｜戦いの後　／　ロザとレイン"
       },
       "assets": [
@@ -450,7 +451,7 @@
       "review": "visual-fixed",
       "endExclusive": {
         "chapter": 11,
-        "rowZeroBased": 91,
+        "rowZeroBased": 100,
         "text": "地上｜修行へ出ていた那由多が、戦線に戻った。"
       },
       "notes": "多尾の旧 event-nayuta.webp を日常会話・タイトルの通常姿から排除。"
@@ -461,7 +462,7 @@
       "stage": "修行後・九尾の姿",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 91,
+        "rowZeroBased": 100,
         "text": "地上｜修行へ出ていた那由多が、戦線に戻った。"
       },
       "assets": [
@@ -470,7 +471,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       }
     },
@@ -480,7 +481,7 @@
       "stage": "決戦翌日・包帯あり",
       "start": {
         "chapter": 11,
-        "rowZeroBased": 109,
+        "rowZeroBased": 125,
         "text": "時系列｜翌日　／　地上"
       },
       "assets": [
@@ -494,7 +495,7 @@
       "stage": "エピローグ・旅立ち",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 7,
+        "rowZeroBased": 9,
         "text": "時系列｜戦いの後　／　ロザとレイン"
       },
       "assets": [
@@ -582,7 +583,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 10,
-        "rowZeroBased": 27,
+        "rowZeroBased": 31,
         "text": "@増援の発生源へ｜パッツェ｜残骸,巨体の懐｜逃走"
       }
     },
@@ -592,7 +593,7 @@
       "stage": "最期の戦闘・発光／消耗",
       "start": {
         "chapter": 10,
-        "rowZeroBased": 27,
+        "rowZeroBased": 31,
         "text": "@増援の発生源へ｜パッツェ｜残骸,巨体の懐｜逃走"
       },
       "assets": [
@@ -602,7 +603,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 10,
-        "rowZeroBased": 32,
+        "rowZeroBased": 36,
         "text": "戦場｜メイジの手に、小さなコアが残った。"
       }
     },
@@ -612,7 +613,7 @@
       "stage": "遺されたコア",
       "start": {
         "chapter": 10,
-        "rowZeroBased": 32,
+        "rowZeroBased": 36,
         "text": "戦場｜メイジの手に、小さなコアが残った。"
       },
       "assets": [
@@ -627,7 +628,7 @@
       "stage": "幼少期",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 39,
+        "rowZeroBased": 41,
         "text": "地上｜戦火のあと。白髪のロザが帰った家に、やがて小さな靴が一足増えた。"
       },
       "assets": [
@@ -637,7 +638,7 @@
       "review": "visual",
       "endExclusive": {
         "chapter": 14,
-        "rowZeroBased": 53,
+        "rowZeroBased": 55,
         "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
       }
     },
@@ -647,7 +648,7 @@
       "stage": "成長後／旅立ち",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 53,
+        "rowZeroBased": 55,
         "text": "地上｜年老いたレインが、ひとりで椅子に座っている。"
       },
       "assets": [
@@ -662,7 +663,7 @@
       "stage": "製作中／レインに似た短髪",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 52,
+        "rowZeroBased": 54,
         "text": "地上｜作業台の上の、人によく似た輪郭。"
       },
       "assets": [
@@ -676,7 +677,7 @@
       "stage": "ローブの人影・荒野の救出",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 69,
+        "rowZeroBased": 71,
         "text": "荒野｜砂の上に横たわるメイジの傍らに、ローブをまとった人影が膝をついた。そっと砂を払い、その身体を抱き上げた。"
       },
       "assets": [
@@ -734,7 +735,7 @@
       "stage": "幼い子の母・エピローグ",
       "start": {
         "chapter": 14,
-        "rowZeroBased": 72,
+        "rowZeroBased": 74,
         "text": "遠景｜ニナが小さな子の手を引いている。"
       },
       "assets": [
@@ -1312,6 +1313,45 @@
       "assets": [],
       "review": "structural",
       "notes": "出番または役割あり。人物個別の造形資料・年齢差は未確認。"
+    },
+    "初老の剣士_01": {
+      "id": "初老の剣士_01",
+      "name": "初老の剣士",
+      "stage": "第8章・帰路の任意手合わせ",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/old-swordsman-portrait-0103.webp",
+        "docs/v1.7/v2.1/story-assets/old-swordsman-face-0103.webp",
+        "docs/v1.7/v2.1/story-assets/old-swordsman-combat-0103.webp"
+      ],
+      "review": "structural",
+      "notes": "新規ゲーム内採用素材。参照と配置確認済み、全実画面は未確認。"
+    },
+    "逃し屋_01": {
+      "id": "逃し屋_01",
+      "name": "逃し屋",
+      "stage": "第3章以降・居住区の任意支援者",
+      "start": null,
+      "assets": [
+        "docs/v1.7/v2.1/story-assets/escape-guide-portrait-0103.webp",
+        "docs/v1.7/v2.1/story-assets/escape-guide-face-0103.webp",
+        "docs/v1.7/v2.1/story-assets/escape-guide-combat-0103.webp"
+      ],
+      "review": "structural",
+      "notes": "新規ゲーム内採用素材。参照と配置確認済み、全実画面は未確認。"
+    },
+    "ナナシ級精鋭部隊_01": {
+      "id": "ナナシ級精鋭部隊_01",
+      "name": "ナナシ級精鋭部隊",
+      "stage": "第二部・地上決戦の精鋭部隊（本人ナナシとは別）",
+      "start": {
+        "chapter": 11,
+        "rowZeroBased": 111,
+        "text": "!ナナシ級精鋭部隊｜100｜レイン,ロザ,那由多｜3｜ground-elites"
+      },
+      "assets": [],
+      "review": "structural",
+      "notes": "既存精鋭兵の表示流用。専用素材・実画面の個別比較は未確認。"
     }
   }
 }

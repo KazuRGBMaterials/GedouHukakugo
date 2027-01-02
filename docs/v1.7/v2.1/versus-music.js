@@ -56,6 +56,8 @@ export const versusTracks=Object.freeze([
  {"id":"rain-finale-v3","label":"ラストバトル（旧版・V3）","file":"./rain-finale-theme-v3.mp3?v=allmusic0101"},
  {"id":"rain-finale-original","label":"ラストバトル（初期録音版）","file":"../v1.6.55/rain-finale-theme.mp3"},
  {id:'calamity-blade',label:'災厄の懐刀：帰る場所なき意志',file:'./calamity-blade-theme.ogg?v=calamity0102',fallback:'./calamity-blade-theme.mp3?v=calamity0102'},
+ // Append only: existing network packet coordinates must not move.
+ {id:'story-finale-musicbox',label:'終章（オルゴール版）',file:'./epilogue-music-box-0103.mp3?v=musicbox0103'},
 ].map(Object.freeze));
 const byId=new Map(versusTracks.map(t=>[t.id,t]));
 export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle','saredo-battle','rain-finale-v3','rain-finale-original','calamity-blade']);
