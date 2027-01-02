@@ -1,5 +1,6 @@
 /* Versus-only adopted art; existing source sprites are never overwritten. */
 export const victoryArt=Object.freeze({
+ "災厄の懐刀":{src:"./story-assets/calamity-blade-standing-0102.webp",x:0,y:0,w:768,h:1152,kind:"new"},
  "ワガハイ": {src:"./story-assets/wagahai-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
  "パウロ": {src:"./story-assets/paulo-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},
  "鉄牙のガルド": {src:"./story-assets/gald-victory-0101.webp",x:0,y:0,w:768,h:1152,kind:"new"},

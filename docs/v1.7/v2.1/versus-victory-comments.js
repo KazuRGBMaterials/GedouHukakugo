@@ -1,5 +1,6 @@
 /* Original versus-only result lines. Quiet and nonverbal actors stay quiet or nonverbal. */
 export const victoryComments=Object.freeze({
+ "災厄の懐刀": "……帰らなければ。",
  "ワガハイ": "吾輩の剣、なかなかのものだろう？",
  "パウロ": "いい勝負だった。次も全力で来い。",
  "鉄牙のガルド": "拳で語るとは、こういうことだ！",

@@ -11,7 +11,7 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
 <style>.battle-links,.page-header a,.grid-enemy-settings{display:none!important}</style>
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
-  <script src="../../v2.1/mage-progression.js?v=shakukousen0101"></script>
+  <script src="../../v2.1/mage-progression.js?v=calamity0102"></script>
 <script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../../v2.1/learned-techniques.js?v=cast-exam2-0101"></script><script src="../../v2.1/jessica-curriculum.js?v=cast-exam2-0101"></script>
 <script src="../../v2.1/battle-replay.js?v=replay0101"></script>
 <script src="../../v2.1/campaign-enemy-balance.js?v=cast-exam2-0101"></script>
@@ -982,7 +982,7 @@ body[data-mage-skills-sealed] .battle-compact-tools button[aria-label="割り込
 body[data-mage-skills-sealed] #interrupt-panel,body[data-mage-skills-sealed] #shift,body[data-mage-skills-sealed] #emergency-dodge{display:none!important}
 </style>
 <style>.final-supply[data-ground-reinforcement] .final-supply-lines{font-size:clamp(12px,3.4vw,15px);line-height:1.35}.final-supply[data-ground-reinforcement]{max-height:90dvh;overflow:auto;box-sizing:border-box}.final-supply[data-ground-reinforcement] .final-supply-recovery{white-space:normal}</style><style>.centaur-clash-stage{position:absolute;inset:0;background:#100e17;display:grid;place-items:center;overflow:hidden}.centaur-clash-art{position:absolute;inset:0;display:grid;place-items:center}.centaur-clash-art img{width:100%;height:100%;object-fit:contain;display:block}.centaur-clash-stage strong{position:absolute;bottom:9%;left:2%;right:2%;text-align:center;font:800 clamp(20px,5vw,44px) system-ui;color:#fff4c9;text-shadow:0 2px 8px #080710,0 0 13px #e67832}.centaur-clash-stage button{position:absolute;top:3%;right:3%;z-index:3;padding:8px 13px;background:#0e1528d9;color:#fff;border-radius:6px;border:1px solid #aaa}#battle-main .grid-unit[data-actor="ケンタウロス型サイボーグ"] .grid-unit-sprite{filter:drop-shadow(0 2px 1px #171823);--unit-tint:brightness(1)}</style>
-<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=wanted-board-chibi0102"></script><script src="../../v2.1/battle-proportions.js?v=cast-exam2-0101"></script><style>
+<link rel="stylesheet" href="../../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../../v2.1/game-viewport-lock.js?v=3"></script><script src="../../v2.1/character-layer-model.js?v=victory1231"></script><script src="../../v2.1/skill-motion-model.js?v=1"></script><script src="../../v2.1/detailed-combat-art.js?v=calamity0102"></script><script src="../../v2.1/battle-proportions.js?v=cast-exam2-0101"></script><style>
 #nayuta-opening-dialog{position:absolute;inset:auto 0 0 0;box-sizing:border-box;z-index:32;display:grid;grid-template-columns:clamp(38px,12vw,66px) minmax(0,1fr);align-items:center;gap:5px 9px;max-height:42%;padding:clamp(3px,1vw,8px);color:#fff5de;background:linear-gradient(135deg,#3a2437f5,#1d192bfa);border:1px solid #dba67a;border-top:2px solid #ebae78;border-radius:5px;box-shadow:0 -3px 13px #00101688;pointer-events:none;overflow:hidden}
 #nayuta-opening-dialog[hidden]{display:none!important}#nayuta-opening-face{width:100%;aspect-ratio:1;max-height:100%;border-radius:4px;background-size:300% 200%;background-position:100% 100%;background-repeat:no-repeat;background-color:#523048}#nayuta-opening-dialog h2{font-size:clamp(11px,2.3vw,15px);line-height:1.12;margin:0 0 3px;color:#ffcba2}#nayuta-opening-line{font-size:clamp(12px,2.7vw,17px);line-height:1.22;white-space:normal;margin:0;overflow-wrap:anywhere} @media(max-height:390px) and (orientation:landscape){#nayuta-opening-dialog{grid-template-columns:36px minmax(0,1fr);gap:4px;padding:3px;max-height:45%}#nayuta-opening-line{font-size:12px}#nayuta-opening-dialog h2{font-size:10px;margin:0 0 1px}}
 #jessica-lesson-dialog{position:absolute;inset:auto 0 0 0;height:40%;box-sizing:border-box;min-height:0;z-index:30;overflow:hidden;padding:clamp(4px,1vw,9px);color:#fff4de;background:linear-gradient(135deg,#142933f2,#101a27fa);border:1px solid #7da9aa;border-top:2px solid #77d9ce;border-radius:5px;box-shadow:0 -4px 12px #00101680}
@@ -1739,7 +1739,9 @@ const nanashiMagnetDamage=name=>name==="ナナシ"?12:0;
 const NANASHI_HARVEST="刈り取る十三連撃",NANASHI_STRIKES=13;
 const hasLiveMagneticMark=(battle,side)=>!!battle[side]?.hp&&Object.keys(battle.grid?.magneticMarks??{}).some(source=>
   battle[source]?.hp>0&&battle.grid.magneticMarks[source]?.[side]);
-const mageSkillsSealed=name=>name==="メイジ"&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
+const mageLike=name=>name==="メイジ"||name==="災厄の懐刀";
+const mageBase=name=>mageLike(name)?"メイジ":name;
+const mageSkillsSealed=name=>mageLike(name)&&parent.shakudo.c===1&&!parent.shakudo.freeVersus&&!parent.shakudo.networkVersus&&!parent.shakudo.practice&&!parent.shakudo.tutorial;
 const awakeningBasics=new Set(["quick","guard","dodge","move","climb","wait"]);
 const versusVariant=(name,side)=>window.GedouMageProgression.variant(parent.shakudo,name,side);
 const mageAzureLimited=(name,side)=>{const current=parent.shakudo;return window.GedouMageProgression.azureLimited(current?.revisitBattleContext?{...current,revisit:false}:current,name,side);};
@@ -1754,7 +1756,7 @@ function mageBalanceLost(battle,side="player"){
  return versusVariant(actorName(side),side)==='burn'||side==="player"&&!parent.shakudo.freeVersus&&
   (battle?.grid?.finalBurn?.used??parent.shakudo.burnedChoices??[]).includes("balance");
 }
-const mageStanceEnabled=(name,battle,side="player")=>name==="メイジ"&&!mageSkillsSealed(name)&&!mageAzureLimited(name,side)&&(!parent.shakudo.networkVersus||['middle','late'].includes(versusVariant(name,side)))&&!mageBalanceLost(battle,side)&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
+const mageStanceEnabled=(name,battle,side="player")=>mageLike(name)&&!mageSkillsSealed(name)&&!mageAzureLimited(name,side)&&(!parent.shakudo.networkVersus||['middle','late'].includes(versusVariant(name,side)))&&!mageBalanceLost(battle,side)&&(parent.shakudo.mageStanceLearned===true||parent.shakudo.freeVersus===true);
 function forgetMageStance(battle){
  const actor=battle.player;if(!actor)return;
  delete actor.mageStance;
@@ -1775,10 +1777,10 @@ function mageStanceCommand(battle,side,id){
 }
 function mageStanceHit(battle,hit){
  if(!hit||!(hit.damage>0))return;
- const f=(typeof hit.from==="string"&&actorName(hit.from)==="メイジ"&&!mageBalanceLost(battle,hit.from)?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&actorName(hit.to)==="メイジ"&&!mageBalanceLost(battle,hit.to)?mageStanceFactor(battle[hit.to]?.mageStance):1);
+ const f=(typeof hit.from==="string"&&mageLike(actorName(hit.from))&&!mageBalanceLost(battle,hit.from)?mageStanceFactor(battle[hit.from]?.mageStance):1)*(typeof hit.to==="string"&&mageLike(actorName(hit.to))&&!mageBalanceLost(battle,hit.to)?mageStanceFactor(battle[hit.to]?.mageStance):1);
  if(f!==1){hit.damage=Math.max(1,Math.round(hit.damage*f));hit.mageStanceFactor=f;}
 }
-const magePierceEnabled=(name,side)=>name==="メイジ"&&(['late','burn'].includes(versusVariant(name,side))||!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true));
+const magePierceEnabled=(name,side)=>mageLike(name)&&(['late','burn'].includes(versusVariant(name,side))||!parent.shakudo.networkVersus&&(!!parent.shakudo.practice||!parent.shakudo.freeVersus&&parent.shakudo.patzeCoreTransplanted===true));
 const RPG=window.GedouRpgGrowth;
 const LEARNED=window.GedouLearnedTechniques;
 const INVENTORY=window.GedouInventory;
@@ -1786,12 +1788,12 @@ const itemCommand=id=>!!INVENTORY?.commandItem(id);
 const inventoryCommandAllowed=(side,id)=>!!INVENTORY&&parent.shakudo.inventoryEnabled===true&&!parent.shakudo.freeVersus&&!parent.shakudo.tutorial&&INVENTORY.HERO_SIDES.includes(side)&&(["stunItem","grenadeItem","splashItem"].includes(id)||id==="healItem"&&INVENTORY.isHuman(actorName(side)));
 const recoveryKitAllowed=side=>inventoryCommandAllowed(side,"healItem");
 const growthSkill=id=>Object.hasOwn(RPG.UNLOCKS,id||"");
-const bountySkillAllowed=(name,id,side)=>id==="bountyPalm"&&name==="灰掌のヴァルク"&&!parent.shakudo.tutorial||id==="bountyPalm"&&name==="メイジ"&&!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&!parent.shakudo.tutorial&&(parent.shakudo.freeVersus?parent.shakudo.versusPower?.[side]?.mode!=="save"||parent.shakudo.versusPower?.[side]?.bountySkills?.includes(id)===true:authorPartySides.has(side)&&parent.shakudo.bountySkills?.includes(id)===true);
+const bountySkillAllowed=(name,id,side)=>id==="bountyPalm"&&name==="灰掌のヴァルク"&&!parent.shakudo.tutorial||id==="bountyPalm"&&mageLike(name)&&!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&!parent.shakudo.tutorial&&(parent.shakudo.freeVersus?parent.shakudo.versusPower?.[side]?.mode!=="save"||parent.shakudo.versusPower?.[side]?.bountySkills?.includes(id)===true:authorPartySides.has(side)&&parent.shakudo.bountySkills?.includes(id)===true);
 function rpgProfile(name,side){const b=parent.shakudo;if(!RPG.HEROES.includes(name))return null;if(b.freeVersus){const p=b.versusPower?.[side];return p?.mode==="save"?{name,level:p.level||1,exp:p.exp||0,bonusHp:p.bonusHp||0,techniques:p.techniques||{}}:null;}return b.rpgProgressEnabled&&authorPartySides.has(side)?RPG.info(b.growth,name):null;}
 const rpgSkillAllowed=(name,id,side)=>!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&RPG.unlocked(name,id,rpgProfile(name,side)?.level||1);
 const NFORM=window.GedouNayutaForm;
 const nayutaFormActive=(name,battle)=>name==="那由多"&&!!battle?.grid;
-const allowsCommand=(name,id,battle,side)=>NFORM.isSwitch(id)?nayutaFormActive(name,battle)&&NFORM.allowed(id,NFORM.planned(battle[side],battle.tick)):nayutaFormActive(name,battle)&&!NFORM.allowed(id,NFORM.planned(battle[side],battle.tick))?false:LEARNED.isSpecial(id)?(LEARNED.allows(name,id,parent.shakudo,side)||({"ワガハイ":"rozaThrust","蒼眼のリゼル":"magicMarksman","錆王のバルグ":"wireTrap"}[name]===id&&!parent.shakudo.tutorial))&&(id==="tachibanaCounter"||!!battle?.grid):id==="bountyPalm"?bountySkillAllowed(name,id,side):itemCommand(id)?inventoryCommandAllowed(side,id)&&(!["grenadeItem","splashItem"].includes(id)||!!battle?.grid):growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?name==="メイジ"&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(name,id);
+const allowsCommand=(name,id,battle,side)=>NFORM.isSwitch(id)?nayutaFormActive(name,battle)&&NFORM.allowed(id,NFORM.planned(battle[side],battle.tick)):nayutaFormActive(name,battle)&&!NFORM.allowed(id,NFORM.planned(battle[side],battle.tick))?false:LEARNED.isSpecial(id)?(LEARNED.allows(name,id,parent.shakudo,side)||({"ワガハイ":"rozaThrust","蒼眼のリゼル":"magicMarksman","錆王のバルグ":"wireTrap"}[name]===id&&!parent.shakudo.tutorial))&&(id==="tachibanaCounter"||!!battle?.grid):id==="bountyPalm"?bountySkillAllowed(name,id,side):itemCommand(id)?inventoryCommandAllowed(side,id)&&(!["grenadeItem","splashItem"].includes(id)||!!battle?.grid):growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?mageLike(name)&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(mageBase(name),id);
 const rejectAction=(name,action,battle,side)=>{
  if(NFORM.isSwitch(action?.commandId)){
   if(nayutaFormActive(name,battle)&&(action.impact!==battle.tick||NFORM.allowed(action.commandId,NFORM.current(battle[side]))))return false;
@@ -1806,7 +1808,7 @@ const rejectAction=(name,action,battle,side)=>{
  if(action&&(!mageAzureCommand(name,action.commandId,side)||action.interrupt&&!mageAzureInterrupt(name,action.interrupt,side))){action.status="stopped";return true;}
  if(isMageStanceCommand(action?.commandId)){if(mageStanceEnabled(name,battle,side))return false;action.status='stopped';return true;}
  if(action&&mageSkillsSealed(name)&&(action.interrupt||!awakeningBasics.has(action.commandId))){action.status="stopped";return true;}
- if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest"&&action?.commandId!=="finalBite"&&action?.commandId!=="finalFight")return rejectUnauthorizedAction(name,action);
+ if(action?.commandId!=="barrier"&&action?.commandId!=="repel"&&action?.commandId!=="nanashiHarvest"&&action?.commandId!=="finalBite"&&action?.commandId!=="finalFight")return rejectUnauthorizedAction(mageBase(name),action);
  if(allowsCommand(name,action.commandId,battle,side))return false;
  action.status="stopped";return true;
 };
@@ -1819,7 +1821,7 @@ function nayutaTrained(){const b=parent.shakudo;return !!b&&!b.freeVersus&&!b.re
 const centaurRules=window.GedouCentaurRush;
 const CENTAUR='ケンタウロス型サイボーグ';
 const centaurEncounter=!!centaurRules?.encounter(parent.shakudo);
-const rushActor=name=>name==='メイジ'||name===CENTAUR;
+const rushActor=name=>mageLike(name)||name===CENTAUR;
 // Distinct normal PvP / bounty-fight movesets; shared command IDs retain the network protocol.
 const bountyCombatSpecs=Object.freeze({
  "ワガハイ":{quick:{name:"刺突",tc:1,impact:1,sc:1.5,damage:8,level:2},heavy:{name:"猫剣・二連突き",tc:2,impact:2,sc:2.5,damage:16,level:3},fire:{name:"牙突",tc:6,impact:4,sc:6,damage:36,level:4,area:"ray",range:5,concentrated:true,gatotsu:true},jumpSlash:{name:"飛翔突",tc:2,impact:2,sc:2,damage:18},guard:{sc:.8,guardFactor:.48},dodge:{sc:2},move:{sc:.25}},
@@ -1839,14 +1841,14 @@ function originalCharacterCommand(name,id,base){
  if(LEARNED.isSpecial(id))return {...base,id};
  if(id==="bountyPalm")return {...base,id};
  if(growthSkill(id)){const rapid=id==="growthQuick",n=RPG.skillName(name,id)||base.name;const tune=name==="ロザ"?(rapid?{tc:1,impact:1,sc:1.5,damage:6,level:3}:{tc:2,impact:2,sc:2,damage:12,level:4}):name==="レイン"?(rapid?{damage:10,range:8}:{damage:22,range:8}):name==="那由多"?(rapid?{damage:6}:{damage:12}):(rapid?{damage:10}:{damage:23});return {...base,...tune,id,name:n};}
- if(name==="メイジ"&&id==="magePierce")return {...base,id,element:"fire"};
- let command=baseCharacterCommand(name,id,base);
+ if(mageLike(name)&&id==="magePierce")return {...base,id,element:"fire"};
+ let command=baseCharacterCommand(mageBase(name),id,base);
  if(name===CENTAUR&&id==="jumpSlash"&&centaurRules)return centaurRules.command(command,id);
  if(name==='那由多'&&id==='quick')command={...command,name:'ビンタ'};
  if(name==='那由多'&&id==='heavy')command={...command,nayutaEmbers:true};
  if(name==='那由多'&&id==='fire')command={...command,element:'fire',...(nayutaTrained()?{name:'九煉宝燈'}:{})};
  if(name==='ロザ'){if(id==='fire')command={...command,name:'居合い'};if(id==='heavy'&&rozaFinalScene())command={...command,name:'瞬命閃'};}
- if(name==='メイジ'){
+ if(mageLike(name)){
   if(id==='fire')return {...command,id,name:'灼紅砲',element:'fire',area:'mageFan',radius:3};
   if(id==='jump')return {...command,id,name:'力溜め',mageCharge:true};
   if(id==='jumpSlash')return {...command,id,name:'突撃',area:'mageRush',radius:3,requires:null,impact:1};
@@ -1871,9 +1873,9 @@ function originalCharacterCommand(name,id,base){
 const ROZA_READ_BONUS=8;
 const MAGE_CHARGE_DAMAGE=1.7, MAGE_CHARGE_GUARD_FACTOR=.30;
 const mageChargeAttack=id=>id==="quick"||id==="heavy"||id==="jumpSlash";
-const mageChargeNow=(battle,side)=>actorName(side)==="メイジ"&&battle[side]?.hp>0?battle[side].mageChargeState??null:null;
+const mageChargeNow=(battle,side)=>mageLike(actorName(side))&&battle[side]?.hp>0?battle[side].mageChargeState??null:null;
 function mageChargeBefore(battle,side,impact=Infinity){
- if(actorName(side)!=="メイジ"||!battle[side]?.hp)return null;
+ if(!mageLike(actorName(side))||!battle[side]?.hp)return null;
  let charge=mageChargeNow(battle,side);
  const actions=battle[side].actions.filter(a=>!a.interrupt&&a.status==="pending"&&a.impact>battle.tick&&a.impact<impact)
   .sort((a,b)=>a.impact-b.impact);
@@ -1903,7 +1905,7 @@ function plannedNayutaPalm(state,side,impact=Infinity){
 function actionTitle(state,side,action){
  if(!action)return '';
  const id=action.commandId;
- if(!action.interrupt&&actorName(side)==="メイジ"){
+ if(!action.interrupt&&mageLike(actorName(side))){
   const charge=action.status==="pending"?mageChargeBefore(state,side,action.impact):null;
   if((id==="quick"||id==="heavy")&&(action.spec?.mageCharged||charge))return skill(side,id,action.spec?.name||COMMANDS[id]?.name||"")+"（溜め）";
   if(id==="guard"&&(action.spec?.mageChargedGuard||charge?.guardReady))return "防御（溜め）";
@@ -1951,7 +1953,7 @@ function characterCommand(name,id,base,side){
  d=damage===undefined?d:{...d,damage};
  if(rozaGroundMastery&&name==='ロザ'&&authorPartySides.has(side)&&d.damage>0&&d.color)d={...d,level:Math.max(ROZA_GROUND_TECH_LEVEL,d.level??0)};
  // Chapter 10's single physical-function sacrifice is not the later memory system.
- if(chapterTen==='secondWave'&&name==='メイジ'&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
+ if(chapterTen==='secondWave'&&mageLike(name)&&side==='player'&&d.damage>0)d={...d,damage:Math.round(d.damage*1.8)};
  const profile=rpgProfile(name,side);if(profile&&d.damage>0&&RPG.TECHS.includes(id)&&d.color)d={...d,level:RPG.techniqueLevel(d.level,profile.techniques[id]||0)};
  if(d.damage>0&&d.color)d={...d,level:Math.min(5,d.level||0)};
  // Advanced training tests coordination, not a three-foe damage race; use nonlethal training damage only.
@@ -1960,6 +1962,7 @@ function characterCommand(name,id,base,side){
 }
 const moveNames={
  メイジ:{magePierce:'灼紅閃',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
+ '災厄の懐刀':{magePierce:'灼紅閃',fire:'灼紅砲',jump:'力溜め',jumpSlash:'突撃'},
  レイン:{quick:'速射',heavy:'コアショット',fire:'貫通射撃',jumpSlash:'空中射撃',analyzer:'アナライザー'},
  ロザ:{quick:'一閃',heavy:'断空斬',fire:'居合い',jumpSlash:'落月斬'},
  那由多:{quick:'ビンタ',heavy:'強打',fire:'狐火',jumpSlash:'空中打撃'},
@@ -3148,7 +3151,7 @@ if (gridMode) {
       if(nayutaIntroLocked())return;
       if(onlineMode){if(canControl(controlled))onlineAdapter?.send({kind:"landing",...position});return;}
       if (setQueuedLanding(battle, controlled, position)) {
-        el("input-status").textContent = `${actorName(controlled)==="メイジ"?"突撃の到達地点":"空中技の着地点"} → ${cellName(position)}`;
+        el("input-status").textContent = `${mageLike(actorName(controlled))?"突撃の到達地点":"空中技の着地点"} → ${cellName(position)}`;
         render();
       }
     },
@@ -3907,8 +3910,8 @@ function showReservationSlotToast(){
 }
 document.addEventListener("gedou-command-reserved",clearReservationSlotToast);
 window.addEventListener("pagehide",clearReservationSlotToast);
-window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview,onBlocked:showReservationSlotToast,getEquipment:()=>{if(jessicaLesson||!battle?.[controlled])return null;const lost=[...(finalBurnState(battle)?.used??bridge.burnedChoices??[]),...(freeVersus&&versusVariant(actorName(controlled),controlled)==='burn'?['rain']:[])],gear=battle[controlled].gear||[];return {hero:fighterName(battle,controlled),rows:gear.filter(id=>INVENTORY.GEAR[id]).map(id=>({id,name:INVENTORY.gearLabel(id,lost),description:id==='guardianScarf'&&INVENTORY.scarfMemoryLost({burnedChoices:lost})?'全ダメージ10％軽減':INVENTORY.GEAR[id].description,removable:id==='guardianScarf'&&controlled==='player'&&actorName(controlled)==='メイジ'&&!freeVersus&&battle.phase!=='finished'&&bridge.inventoryEnabled===true&&!!finalBurnState(battle)&&INVENTORY.scarfMemoryLost({burnedChoices:lost})}))};},onUnequipEquipment:id=>{
- if(id!=='guardianScarf'||controlled!=='player'||actorName(controlled)!=='メイジ'||freeVersus||!bridge.inventoryEnabled||battle.phase==='finished'||!finalBurnState(battle)||!INVENTORY.scarfMemoryLost({burnedChoices:finalBurnState(battle).used}))return false;
+window.GedouBattleTouchGroups?.install({commands:el("commands"),buttons:new Map([...buttons,['emergency',emergencyDodge]]),header:document.querySelector(".page-header"),tutorial:jessicaLesson,onPreview:holdReservationPreview,onBlocked:showReservationSlotToast,getEquipment:()=>{if(jessicaLesson||!battle?.[controlled])return null;const lost=[...(finalBurnState(battle)?.used??bridge.burnedChoices??[]),...(freeVersus&&versusVariant(actorName(controlled),controlled)==='burn'?['rain']:[])],gear=battle[controlled].gear||[];return {hero:fighterName(battle,controlled),rows:gear.filter(id=>INVENTORY.GEAR[id]).map(id=>({id,name:INVENTORY.gearLabel(id,lost),description:id==='guardianScarf'&&INVENTORY.scarfMemoryLost({burnedChoices:lost})?'全ダメージ10％軽減':INVENTORY.GEAR[id].description,removable:id==='guardianScarf'&&controlled==='player'&&mageLike(actorName(controlled))&&!freeVersus&&battle.phase!=='finished'&&bridge.inventoryEnabled===true&&!!finalBurnState(battle)&&INVENTORY.scarfMemoryLost({burnedChoices:lost})}))};},onUnequipEquipment:id=>{
+ if(id!=='guardianScarf'||controlled!=='player'||!mageLike(actorName(controlled))||freeVersus||!bridge.inventoryEnabled||battle.phase==='finished'||!finalBurnState(battle)||!INVENTORY.scarfMemoryLost({burnedChoices:finalBurnState(battle).used}))return false;
  const inv=INVENTORY.withScarf(battle.inventory,true,true),slot=INVENTORY.gearFor(inv,'メイジ').indexOf(id);if(slot<0)return false;
  const result=INVENTORY.equipGear(inv,'メイジ',slot,null);if(!result.ok)return false;battle.inventory=result.data;battle.player.gear=INVENTORY.gearFor(result.data,'メイジ');bridge.scarfRemoved=true;event(battle,'バリア装置を外した。','player',true);render();return true;
 }});
@@ -3961,7 +3964,7 @@ function renderInterruptPanel(manual){
   const opt=interruptOption(battle,controlled,row.kind,dest,targets[controlled]);
   const cost=interruptCost(row.kind,actorName(controlled));
   row.button.textContent=row.kind==='move'?row.label+' 移動 '+cost:INTERRUPTS[row.kind].label+' '+cost;
-  row.button.hidden=!mageAzureInterrupt(actorName(controlled),row.kind,controlled)||row.kind==='cover'&&actorName(controlled)!=='メイジ';
+  row.button.hidden=!mageAzureInterrupt(actorName(controlled),row.kind,controlled)||row.kind==='cover'&&!mageLike(actorName(controlled));
   row.button.disabled=row.button.hidden||!manual||!opt.ok;row.button.title=opt.ok?(opt.target?fighterName(battle,opt.target)+' · ':'')+'ST'+cost:opt.reason;
   if(!row.button.disabled)count++;
  }
@@ -4102,7 +4105,7 @@ function selectBattleCutins(hits,processed,tick){
  for(const entry of battle.grid?.rainAnalyzerCutins||[]){
   if(entry.tick===tick&&actorName(entry.side)==='レイン')selected.set(entry.side+'|analyzer',{side:entry.side,id:'analyzer'});
  }
- for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&actorName(entry.side)==='メイジ'&&!clashSides.has(entry.side))selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
+ for(const entry of battle.grid?.mageCutins||[]){if(entry.tick===tick&&mageLike(actorName(entry.side))&&!clashSides.has(entry.side))selected.set(entry.side+'|'+entry.id,{side:entry.side,id:entry.id,jump:entry.id==='jumpSlash'});}
  for(const entry of battle.grid?.mageStanceCutins||[])if(entry.tick===tick)selected.set(entry.side+'|stance',{side:entry.side,stanceCutin:entry.stance});
  if(battle.grid?.candleCutinTick===tick)selected.set("candleEnd",{side:"enemy",candle:true});
  if(finalDuel&&battle.grid?.algenonTorrentCutinTick===tick){
@@ -4149,13 +4152,13 @@ function cropMageWear(im,level,key){
  c.dataset.mageWearLevel=String(level);c.setAttribute("role","img");c.setAttribute("aria-label","メイジ "+key+" 損傷段階 "+level);return c;
 }
 async function mageCutinAsset(name,key){
- if(name==='メイジ'&&key==='magePierce'){
+ if(mageLike(name)&&key==='magePierce'){
   const level=finalDuel?mageWearLevel(battle.grid?.finalWear?.score):0;
   if(level){try{return cropMageWear(await loadMageWearSheet("magePierce"),level,"灼紅閃");}catch(e){console.warn(e);}}
   return loadMagePierceArt();
  }
  if(name==="那由多"&&key==="standing"&&bridge.nayutaKanzashi===false){const art=await loadDetailedSpec(detailedCutinSpec(name),name);if(art)return art;throw Error("那由多・かんざし前の立ち絵を読み込めません");}
- const level=finalDuel&&name==="メイジ"?mageWearLevel(battle.grid?.finalWear?.score):0;
+ const level=finalDuel&&mageLike(name)?mageWearLevel(battle.grid?.finalWear?.score):0;
  if(level&&["standing","charge","rush","fire"].includes(key)){
   try{return cropMageWear(await loadMageWearSheet(key),level,key);}catch(e){console.warn(e);}
  }
@@ -6060,9 +6063,9 @@ function render(processed) {
       button.children[1].textContent=`${c.tc}枠 ★${c.impact} · SC${c.sc} · 解析${c.analysisTurns}T`;
       button.title=`発動後${c.analysisTurns}ターン、味方全員が対象の弱点を突ける。`;
     }
-    if(actorName(controlled)==="メイジ"&&id==="jump")button.title="2枠目で力溜め完了。通常の被弾では中断されません。溜めは通常攻撃・強打・突撃の発動で消費します。";
+    if(mageLike(actorName(controlled))&&id==="jump")button.title="2枠目で力溜め完了。通常の被弾では中断されません。溜めは通常攻撃・強打・突撃の発動で消費します。";
     if(chargedAttack)button.title=`威力${MAGE_CHARGE_DAMAGE}倍。予約ではなく発動時に溜めを消費。`;
-    if(id==="guard"&&actorName(controlled)==="メイジ"){
+    if(id==="guard"&&mageLike(actorName(controlled))){
       if(chargedGuard)button.children[1].textContent+= " · 70%軽減";
       button.title=chargedGuard?"この力溜めで最初の防御を強化。攻撃に使える溜めは残る。":"防御で攻撃用の溜めは消費しません。";
     }
@@ -6079,7 +6082,7 @@ function render(processed) {
       button.title=`磁力を付けた敵を最大2マス${mode}。紫が移動先。${force?` 威力${force}。移動先がなくてもダメージ。回避・防御可。`:""}`;
     }
     if(id==="nanashiHarvest"){const target=targets[controlled],ready=harvestTargets(battle,controlled).includes(target);button.children[1].textContent=`4枠 ★2 · SC4 · Lv2 · 13 HIT · ${ready?"対象準備完了":"磁力付与・隣接の敵を選択"}`;button.title="ナナシ専用。打撃で磁力を付けた隣接の敵に13連撃。発動時に離れた場合は不発。攻撃相性・防御・回避で対抗可能。";}
-    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&actorName(controlled)!=="メイジ"){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=actorName(controlled)==="メイジ"?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
+    if(id==="jumpSlash"&&battle.grid&&isHigh(battle.grid,plannedPosition(battle,controlled))&&!mageLike(actorName(controlled))){button.children[1].textContent+=" · 高台：ジャンプ不要";button.title="高台からジャンプ攻撃を直接予約できます";}else if(id==="jumpSlash")button.title=mageLike(actorName(controlled))?(mageForecast?"1枠目に突撃。発動時に力溜めを消費します。":"突撃の発動時に力溜めが必要です。"):"直前にジャンプを予約してください";
     if(id==="jumpSlash"&&actorName(controlled)==="ロザ")button.title+=`。見切り斬り：同じ★枠で有利な色・技Lv差1以内で敵の技を潰すと、固定ダメージ＋${ROZA_READ_BONUS}`;
     const healPerWait=INVENTORY.waitRecovery(actorName(controlled),battle[controlled].recoveryBoostThrough,battle.tick+1,battle[controlled].recoveryBoostFrom);
     button.children[2].textContent=id==="wait"?`1枠 · ST+${Number((2*(battle[controlled].finalBurnPower||1)).toFixed(2))} HP+${healPerWait}`:`${c.tc}枠 ★${c.impact} SC${c.sc}`+(c.damage&&RPG.TECHS.includes(id)?` Lv${c.level}`:"");
@@ -6108,7 +6111,7 @@ function render(processed) {
     button.disabled = !manual || !canReserve(battle, controlled, id);
     const slotBlocked=manual&&button.disabled&&reservationSlotShortage(battle,controlled,id);
     if(id==="nanashiHarvest"&&!harvestTargets(battle,controlled).includes(targets[controlled])){button.disabled=true;continue;}
-    if(c.area==="mageRush"&&actorName(controlled)==="メイジ"&&manual&&button.disabled&&battle.phase!=="finished"){
+    if(c.area==="mageRush"&&mageLike(actorName(controlled))&&manual&&button.disabled&&battle.phase!=="finished"){
       const actor=battle[controlled], previous=actor.actions.at(-1);
       const start=INVENTORY.openingStart(actor,battle.tick,previous?.end??battle.tick);
       const hasCharge=!!mageChargeBefore(battle,controlled,start+c.impact-1);
@@ -6573,7 +6576,7 @@ function plannedPosition(battle, side = "player") {
     }
     if(action.spec?.gatotsu){const target=targetFor(battle,side,action.targetSide,position);position=gatotsuRoute(battle,side,target,position,action.spec.range)?.landing||position;}
     if (action.commandId === "jumpSlash") {
-      if(action.spec?.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,action.impact))continue;
+      if(action.spec?.area==="mageRush"&&mageLike(actorName(side))&&!mageChargeBefore(battle,side,action.impact))continue;
       const target = targetFor(battle, side,action.targetSide,position,!!action.targetWasFallen);
       if (target) position = jumpLanding(battle, side, target, position, action.landing, action.manualLanding) ?? position;
     }
@@ -6625,7 +6628,7 @@ function plannedImpactBattle(battle, selectedAction, beforeMagnetSide=null) {
     for(const [id,a] of Object.entries(moves)){
       if(a.spec?.gatotsu){const target=targetFor(result,id,a.targetSide,result.grid[id]);const landing=gatotsuRoute(result,id,target,result.grid[id],a.spec.range)?.landing;if(landing)landings.set(id,landing);continue;}
       if(a.commandId!=="jumpSlash"||battle[id].actions.some(p=>p.id===a.requiresId&&p.status==="stopped"))continue;
-      if(a.spec?.area==="mageRush"&&actorName(id)==="メイジ"&&!mageChargeBefore(battle,id,a.impact))continue;
+      if(a.spec?.area==="mageRush"&&mageLike(actorName(id))&&!mageChargeBefore(battle,id,a.impact))continue;
       const from=result.grid[id],target=targetFor(result,id,a.targetSide,from,!!a.targetWasFallen);
       const landing=jumpLanding(result,id,target,from,a.landing,a.manualLanding);
       if(landing)landings.set(id,landing);
@@ -7206,7 +7209,7 @@ function canReserve(battle, side, commandId, destination, ignoreSlotLimit=false)
     if (actor.stamina + scheduledRecovery - actor.recoveryReserved < command.sc) return false;
   }
   if (!ignoreSlotLimit && start + command.tc - 1 > battle.tick + TIMELINE_SIZE) return false;
-  if(command.area==="mageRush"&&actorName(side)==="メイジ"&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
+  if(command.area==="mageRush"&&mageLike(actorName(side))&&!mageChargeBefore(battle,side,start+command.impact-1))return false;
   return !command.requires || (battle.grid&&highShortcut(battle,side,commandId)) || (previous?.commandId === command.requires && previous.end === start - 1 && previous.status !== "stopped");
 }
 
@@ -7398,7 +7401,7 @@ function interruptOption(battle,side,kind,destination,requested){
  if(kind==="dodge")return {ok:true,spec:{...COMMANDS.dodge,tc:1,impact:1,sc:cost,name:interruptLabel(kind)}};
  const incoming=interruptThreats(battle,side,tick),hazard=nayutaLive(battle)&&nayutaForecast(battle,tick)?.impact===tick&&teamOf(side)==="player";
  if(kind==="cover"){
-   if(actorName(side)!=="メイジ"||battle.grid.versusMode==="ffa")return {ok:false,reason:"メイジ専用・チーム戦のみ"};
+   if(!mageLike(actorName(side))||battle.grid.versusMode==="ffa")return {ok:false,reason:"メイジ専用・チーム戦のみ"};
    const ally=gridSides(battle).filter(id=>id!==side&&teamOf(id)===teamOf(side)&&battle[id].hp>0&&adjacent8(battle.grid[side],battle.grid[id]))
      .find(id=>interruptThreats(battle,id,tick).some(h=>!h.action.spec?.area&&h.action.commandId!=="fire"));
    return ally?{ok:true,target:ally,spec:{...COMMANDS.guard,tc:1,impact:1,sc:cost,name:meta.label}}:{ok:false,reason:"隣接する味方への単体攻撃が必要"};
@@ -7808,7 +7811,7 @@ function planGridActor(battle, side) {
   if((actorName(side)==="レイン"||actorName(side)==="蒼眼のリゼル")&&actor.stamina>=4&&(!fireReaches(grid[side],grid[target],grid)||actorName(side)==="蒼眼のリゼル"&&actor.previousAction!=="magicMarksman")&&LEARNED.inRange(grid[side],grid[target],6)&&LEARNED.reaches(grid[side],grid[target],p=>!grid.userMap||mapPassable(grid.userMap,p))&&canChoose("magicMarksman")&&reserve(battle,side,"magicMarksman",undefined,target)){if(actorName(side)==="蒼眼のリゼル")actor.previousAction="magicMarksman";return;}
   if(actorName(side)===CENTAUR&&centaurRules){
     const from=grid[side];
-    const opponents=opposingSides(battle,side).sort((a,b)=>Number(actorName(a)!=="メイジ")-Number(actorName(b)!=="メイジ")||distance(from,grid[a])-distance(from,grid[b]));
+    const opponents=opposingSides(battle,side).sort((a,b)=>Number(!mageLike(actorName(a)))-Number(!mageLike(actorName(b)))||distance(from,grid[a])-distance(from,grid[b]));
     const rushTarget=opponents.map(id=>({id,landing:jumpLandingCandidates(battle,side,id,from).find(p=>mageRushPath(from,p).some(q=>footprint(grid[id]).some(t=>q.x===t.x&&q.y===t.y)))})).find(x=>x.landing);
     if(rushTarget&&canChoose("jumpSlash")&&reserve(battle,side,"jumpSlash",undefined,rushTarget.id)){
       const a=lastAction(actor);a.landing=rushTarget.landing;a.manualLanding=true;actor.previousAction="jumpSlash";actor.decision=(actor.decision??0)+1;
@@ -8228,7 +8231,7 @@ function resolveGridClashes(battle, sides, attacks, actions) {
   };
   if(centaurRules)for(const side of sides){
     const a=attacks.get(side);
-    if(actorName(side)!=="メイジ"||a?.command?.area!=="mageRush")continue;
+    if(!mageLike(actorName(side))||a?.command?.area!=="mageRush")continue;
     const from=battle.grid[side],to=jumpLanding(battle,side,targetFor(battle,side,actions[side].targetSide,from,!!actions[side].targetWasFallen),from,actions[side].landing,actions[side].manualLanding);
     for(const other of opposingSides(battle,side)){
       const b=attacks.get(other);
@@ -8515,7 +8518,7 @@ function advanceGrid(battle, tick) {
     // Already-reserved attacks are deliberately withheld throughout mercy.
     if (battle.grid.enemyType==="hellor" && battle.grid.enemyTactics==="optimal"
         && battle.grid.hellorMercy?.active && teamOf(side)==="enemy") continue;
-    if(!action.interrupt&&actorName(side)==="メイジ"&&mageChargeAttack(action.commandId)){
+    if(!action.interrupt&&mageLike(actorName(side))&&mageChargeAttack(action.commandId)){
       const charge=mageChargeNow(battle,side);
       if(command.area==="mageRush"){
         const target=targetFor(battle,side,action.targetSide,battle.grid[side],!!action.targetWasFallen);
@@ -8605,7 +8608,7 @@ function advanceGrid(battle, tick) {
       if (cell) {
         landings.set(side, cell);
         actions[side].performedLanding = cell;
-        if(command.area==="mageRush"&&actorName(side)==="メイジ")battle.grid.mageCutins.push({side,tick,id:"jumpSlash"});
+        if(command.area==="mageRush"&&mageLike(actorName(side)))battle.grid.mageCutins.push({side,tick,id:"jumpSlash"});
       }
     }
     for (const target of targets) {
@@ -9013,7 +9016,7 @@ function advanceBattle(battle) {
   resolveDependency(battle, "enemy", enemyAction);
   const chargeAttack=(side,action)=>{
     const attack=attackAt(action,tick);
-    if(!attack||actorName(side)!=="メイジ"||!mageChargeAttack(action.commandId))return attack;
+    if(!attack||!mageLike(actorName(side))||!mageChargeAttack(action.commandId))return attack;
     const charge=mageChargeNow(battle,side);
     if(attack.area==="mageRush"&&!charge){action.status="stopped";return null;}
     return charge&&action.commandId!=="jumpSlash"?boostedMageAttack(attack):attack;
@@ -10376,7 +10379,7 @@ function bindGridMotion(layer, {
       const copiedMotion=performed&&authorPartySides.has(side)?window.GedouSkillMotion?.binding(authorTechniques,namedActor,command.commandId)?.motion:null;
       let artAction=down?"down":releasedFox?"fireBoss":hurt?"hit":guardHit?"guard":forcedMotion?.kind==="repel"?"hit":forcedMotion?"move":performed?(copiedMotion||command.commandId):moved?"move":null;
       if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&!copiedMotion&&window.GedouDetailedCombatArt?.skill(namedActor,command?.commandId))artAction="extra:"+command.commandId;else {if(artAction==="growthQuick"||artAction==="bountyPalm"||artAction==="tachibanaCounter"||artAction==="wireTrap"||artAction==="magicMarksman"||artAction==="rozaThrust")artAction="quick";if(artAction==="growthHeavy")artAction="heavy";}if(artAction==="grenadeItem"||artAction==="splashItem")artAction=null;
-      if(namedActor==="メイジ"){
+      if(mageLike(namedActor)){
         if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="quick"&&artAction==="quick")artAction="mageOneTwo";
         if(performed&&!hurt&&!guardHit&&!forcedMotion&&!down&&command?.commandId==="heavy"&&artAction==="heavy")artAction="mageAxeKick";
         if(artAction==="jump")artAction="charge";
@@ -10406,7 +10409,7 @@ function bindGridMotion(layer, {
       } else if (processed && !motionPreference?.matches) {
         // Keep the base and marker on the committed tile. The pose/VFX carry motion.
         if (performed && !mood && !down) {
-          const mageCharge=actorName(side)==="メイジ"&&command.commandId==="jump";
+          const mageCharge=mageLike(actorName(side))&&command.commandId==="jump";
           const stepped=!graphics?.foxForm&&command.commandId!=="climb"&&steppedMotion&&supportsMotion(command.commandId)&&!mageCharge;
           if(!stepped||unit.motionTick!==battle.tick){
             if(!mageCharge)playAction(unit,command.commandId==="barrier"?"guard":command.commandId,facing);else node.dataset.acting="charge";

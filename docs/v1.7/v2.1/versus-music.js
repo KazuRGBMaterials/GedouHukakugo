@@ -55,9 +55,10 @@ export const versusTracks=Object.freeze([
  {"id":"opening-original","label":"オープニング原曲（旧版）","file":"../v1.6.54/opening-assets/b007.m4a"},
  {"id":"rain-finale-v3","label":"ラストバトル（旧版・V3）","file":"./rain-finale-theme-v3.mp3?v=allmusic0101"},
  {"id":"rain-finale-original","label":"ラストバトル（初期録音版）","file":"../v1.6.55/rain-finale-theme.mp3"},
+ {id:'calamity-blade',label:'災厄の懐刀：帰る場所なき意志',file:'./calamity-blade-theme.ogg?v=calamity0102',fallback:'./calamity-blade-theme.mp3?v=calamity0102'},
 ].map(Object.freeze));
 const byId=new Map(versusTracks.map(t=>[t.id,t]));
-export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle','saredo-battle','rain-finale-v3','rain-finale-original']);
+export const battleTrackIds=Object.freeze(['normal','mid','hellor','cage','nanashi','pierrot','nayuta','six','algenon','rain-finale','wagahai-battle','saredo-battle','rain-finale-v3','rain-finale-original','calamity-blade']);
 // All listed musical tracks, not sound effects. Keep the alias manually selectable,
 // but do not double-weight the same audio in the all-song random pool.
 export const allRandomTrackIds=Object.freeze(versusTracks.filter(t=>t.id!=='hundred-shadows-field').map(t=>t.id));
@@ -65,7 +66,7 @@ export const allRandomTrackIds=Object.freeze(versusTracks.filter(t=>t.id!=='hund
 export const musicTrackPages=Object.freeze(['','player','ally','ally2','ally3','enemy','enemy2','enemy3','enemy4']);
 export function musicTrackPacket(id){const i=versusTracks.findIndex(t=>t.id===id);return i<0?null:{y:i%31,target:musicTrackPages[Math.floor(i/31)]};}
 export function trackFromPacket(y,target=''){const page=musicTrackPages.indexOf(target);return Number.isInteger(y)&&y>=0&&y<=30&&page>=0?versusTracks[page*31+y]?.id??null:null;}
-const themes=Object.freeze({'ワガハイ':'wagahai-battle','メイジ':'mage','レイン':'rain','タチバナ':'tachibana','ロザ':'roza','那由多':'nayuta','ヘルオル':'hellor','ＣＡＧＥ':'cage','CAGE':'cage','ナナシ':'nanashi','ピエロ':'pierrot','アルゲノン':'algenon','六幹部':'six','幹部1':'six','幹部2':'six','幹部3':'six','幹部4':'six','幹部5':'six'});
+const themes=Object.freeze({'災厄の懐刀':'calamity-blade','ワガハイ':'wagahai-battle','メイジ':'mage','レイン':'rain','タチバナ':'tachibana','ロザ':'roza','那由多':'nayuta','ヘルオル':'hellor','ＣＡＧＥ':'cage','CAGE':'cage','ナナシ':'nanashi','ピエロ':'pierrot','アルゲノン':'algenon','六幹部':'six','幹部1':'six','幹部2':'six','幹部3':'six','幹部4':'six','幹部5':'six'});
 export const validMusicMode=m=>versusMusicModes.some(([id])=>id===m)?m:'random';
 export const validMusicTrack=id=>byId.has(id)?id:'normal';
 export function charTheme(name){return themes[name]||'normal';}
@@ -87,7 +88,7 @@ export async function musicFor(id){
   else if(track.storyCue)url=URL.createObjectURL(new Blob([window.GedouStoryMusic.makeTestWave(track.storyCue)],{type:'audio/wav'}));
   else if(track.fieldName)url=scoreURL(scoreFor(track.fieldName),window);
   else if(track.author)url=await window.GedouAuthorMusic.prepare(track.author);
-  else url=new URL(track.file,import.meta.url).href;
+  else url=new URL(track.fallback&&typeof document!=='undefined'&&!document.createElement('audio').canPlayType('audio/ogg; codecs=vorbis')?track.fallback:track.file,import.meta.url).href;
   if(!url)throw Error('音源なし');
  }
  catch{url=new URL('../battle/battle-loop.wav',import.meta.url).href;}

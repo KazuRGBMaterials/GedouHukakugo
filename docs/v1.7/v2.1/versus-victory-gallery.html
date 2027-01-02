@@ -51,10 +51,10 @@ main{max-width:1160px;margin:auto;padding:12px 14px max(20px,env(safe-area-inset
 <main><div id="grid" aria-label="勝利絵一覧"></div><p id="empty" hidden>該当するキャラクターがいません。</p></main>
 <section id="versus-winner" aria-label="勝利演出プレビュー" aria-live="polite" hidden></section>
 <script type="module">
-import {victoryArt} from './versus-victory-art.js?v=bounty0101';
-import {victoryComments,victoryComment} from './versus-victory-comments.js?v=bounty0101';
-import {makeVersusWinner} from './versus-winner.js?v=bounty0101';
-import {spriteCrop} from './versus-picker.js?v=bounty0101';
+import {victoryArt} from './versus-victory-art.js?v=calamity0102';
+import {victoryComments,victoryComment} from './versus-victory-comments.js?v=calamity0102';
+import {makeVersusWinner} from './versus-winner.js?v=calamity0102';
+import {spriteCrop} from './versus-picker.js?v=calamity0102';
 const $=id=>document.getElementById(id),grid=$('grid'),bar=$('filter-bar');
 const preview=makeVersusWinner($('versus-winner'),bar);
 const cache=new Map(),cards=[];

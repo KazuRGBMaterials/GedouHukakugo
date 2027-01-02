@@ -1,6 +1,6 @@
 import './field-profile.js?v=2';
-import './mage-progression.js?v=shakukousen0101';
-import {sharedSkills} from './versus-story-skills.js?v=releaseqa0102';
+import './mage-progression.js?v=calamity0102';
+import {sharedSkills} from './versus-story-skills.js?v=calamity0102';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 import {BOUNTY,bountySlot,bountyIntro,bountyCast,bountyStep} from './versus-bounty-skills.js?v=traits0102';
 import {fieldTraitProfile,fieldTraitCast,advanceFieldTraits,fieldIncomingScale,traitCpuSlot} from './versus-field-traits.js?v=traits0102';
@@ -88,7 +88,7 @@ function damage(e,n){e.hp=Math.max(0,e.hp-absorbBarrier(e.barrier,n));}
 function bountyEnv(f){return {foes:s=>enemies(f,s),solid,hit:(p,n,source,piercing=false)=>{const amount=Math.max(1,Math.round(n*fieldIncomingScale(f,p,source)));if(piercing)p.hp=Math.max(0,p.hp-amount);else damage(p,amount);},move:(s,x,y)=>move(f,s,x,y,{rush:false})};}
 function effect(f,p,kind,d,range){f.effects.push({x:p.x,y:p.y,kind,d,range,life:3});}
 function cast(f,side,{kind,d}){
- const p=f.p[side],name=p.character;
+ const p=f.p[side],name=p.character==='災厄の懐刀'?'メイジ':p.character;
  if(!ACTIONS.includes(kind)||!Number.isInteger(d)||d<0||d>7)return false;
  if(!variants.fieldAllows(name,p.variant,kind.replace(/^(fan|fire)[1-4]$/,'$1')))return false;
  let held=0;if(/^(fan|fire)[1-4]$/.test(kind)){held=PROFILE.fireChargeMax*Number(kind.slice(-1))/4;kind=kind.slice(0,-1);}
@@ -143,10 +143,10 @@ export function advanceField(f,roster,input){
   if(!row.uid){
    if(p.character==='テストダミー')continue;
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
-   if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character;
+   if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character==='災厄の懐刀'?'メイジ':p.character;
     const trait=fieldTraitProfile(p),bounty=BOUNTY[name],bSlot=trait?traitCpuSlot(p,near,f):bounty?(name==='蒼眼のリゼル'?0:name==='錆王のバルグ'&&gap(p,near)>65?0:name==='灰掌のヴァルク'?(gap(p,near)>78?2:f.tick%30<5?1:0):gap(p,near)>78?2:1):null;
-    const kind=(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)>=245&&gap(p,near)<=295&&!near.air&&!near.dive&&!near.rush?'dive':'slash'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
-    const reach=(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?295:55;
+    const kind=p.character==='災厄の懐刀'&&gap(p,near)>55&&gap(p,near)<=220?'beam':(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)>=245&&gap(p,near)<=295&&!near.air&&!near.dive&&!near.rush?'dive':'slash'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
+    const reach=kind==='beam'&&p.character==='災厄の懐刀'?220:(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?295:55;
     const detour=solid(f,p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(f,p,near);

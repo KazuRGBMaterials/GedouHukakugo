@@ -66,7 +66,7 @@ export function createVersusPicker(root,groups){
  }
  function sprite(box,who,full){
   const img=node('img','vp-fallback');img.alt='';img.decoding='async';
-  const bountyNames=['ワガハイ','パウロ','鉄牙のガルド','灰掌のヴァルク','蒼眼のリゼル','錆王のバルグ'];
+  const bountyNames=['災厄の懐刀','ワガハイ','パウロ','鉄牙のガルド','灰掌のヴァルク','蒼眼のリゼル','錆王のバルグ'];
   const portrait=bountyNames.includes(who)?globalThis.GedouDetailedCombatArt?.portrait(who,full?'bust':'face',{nonBattle:true}):null;
   if(portrait?.src){img.className=full?'vp-standing':'vp-fallback';img.src=portrait.src;img.onerror=()=>{img.remove();renderSprite(box,who,full);};box.append(img);return;}
   // Verified standing illustrations: Roza with his sword; Mage and Nayuta fight without a physical weapon.

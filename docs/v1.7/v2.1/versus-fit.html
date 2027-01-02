@@ -5,8 +5,8 @@
 #local-stage-box{border:1px solid #546272;border-radius:9px;padding:10px;margin:10px 0}.arena-row{display:flex;gap:6px;flex-wrap:wrap}.arena-row button{flex:1;min-width:80px;font-size:.86rem}.arena-row label{flex:1;min-width:100px;margin:4px 0}.arena-row input{width:100%}#arena-grid{display:grid;gap:2px;margin:6px 0}#arena-grid button{min-height:19px;padding:0;border-radius:2px;aspect-ratio:1;background:#405c56;font-size:10px}#arena-grid button[data-wall=true]{background:#828a98;color:#17212e}#arena-message{min-height:1rem;color:#f4d098;font-size:.85rem}#arena-label,#growth-state{font-size:.8rem;overflow-wrap:anywhere}#arena-editor{margin:8px 0;border-top:1px solid #586877;padding-top:8px}#growth-box summary{cursor:pointer;padding:8px 0}
 </style><link rel="stylesheet" href="../v2.1/versus-winner.css?v=winart0101"><link rel="stylesheet" href="./versus-lobby.css?v=1"><link rel="stylesheet" href="./versus-field-controls.css?v=1"><link rel="stylesheet" href="./versus-team.css?v=2"><script src="./mob-art.js?v=2"></script><script src="../v2.1/koro-scene-art.js?v=1"></script><link rel="stylesheet" href="./visual.css?v=1"><link rel="stylesheet" href="./cinematic.css?v=1"><script defer data-optional="true" src="./cinematic.js?v=1"></script>
 <link rel="stylesheet" href="./battle-mobile.css?v=2">
-<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.1/versus-picker.css?v=variants0101"><script src="../v2.1/portrait-studio.js?v=bun1224"></script><script src="../v2.1/character-layer-model.js?v=1"></script><script src="../v2.1/detailed-combat-art.js?v=appearance-audit0102"></script><script src="../v2.1/battle-proportions.js?v=cast-exam2-0101"></script><script src="../v2.1/battle-deps.js?v=winner0101"></script><script src="./author-music.js"></script><script src="../v2.1/festival-story-music.js?v=hundredmusic1227"></script><link rel="stylesheet" href="../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.1/game-viewport-lock.js?v=3"></script><script defer src="../v2.1/device-input.js?v=devmenu1231"></script><script src="../v2.1/field-camera.js?v=cast-exam2-0101"></script><style>#field-view-toggle{pointer-events:auto;margin-left:auto;min-height:28px;padding:4px 7px;white-space:nowrap;font:700 11px system-ui;background:#102330ed;color:#fff3db;border-color:#789198}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}</style></head><body>
-<main id="setup"><a href="../v2.1/two-part-index.html?rev=bountyplaylist0101">‹ 正式トップへ</a><h1>自由対戦・キャラクター選択</h1><p><a href="../v2.1/versus-victory-gallery.html?rev=bountyplaylist0101">★ 勝利演出一覧（賞金首追加）</a></p><button type="button" id="select-audio" aria-pressed="true">音 ON</button><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
+<link rel="stylesheet" href="./phone-fit.css?v=1"><link rel="stylesheet" href="./autofit.css?v=7"><script defer src="./autofit.js?v=2"></script><link rel="stylesheet" href="../v2.1/versus-picker.css?v=variants0101"><script src="../v2.1/portrait-studio.js?v=bun1224"></script><script src="../v2.1/character-layer-model.js?v=1"></script><script src="../v2.1/detailed-combat-art.js?v=calamity0102"></script><script src="../v2.1/battle-proportions.js?v=cast-exam2-0101"></script><script src="../v2.1/battle-deps.js?v=winner0101"></script><script src="./author-music.js"></script><script src="../v2.1/festival-story-music.js?v=hundredmusic1227"></script><link rel="stylesheet" href="../v2.1/game-viewport-lock.css?v=responsive1230"><script defer src="../v2.1/game-viewport-lock.js?v=3"></script><script defer src="../v2.1/device-input.js?v=devmenu1231"></script><script src="../v2.1/field-camera.js?v=cast-exam2-0101"></script><style>#field-view-toggle{pointer-events:auto;margin-left:auto;min-height:28px;padding:4px 7px;white-space:nowrap;font:700 11px system-ui;background:#102330ed;color:#fff3db;border-color:#789198}#field-view-toggle[aria-pressed="true"]{border-color:#e7cc8b;color:#ffe6aa}</style></head><body>
+<main id="setup"><a href="../v2.1/two-part-index.html?rev=bountyplaylist0101">‹ 正式トップへ</a><h1>自由対戦・キャラクター選択</h1><p><a href="../v2.1/versus-victory-gallery.html?rev=calamity0102">★ 勝利演出一覧（賞金首追加）</a></p><button type="button" id="select-audio" aria-pressed="true">音 ON</button><p>登場キャラやテストダミーを選べます。同キャラも可。</p>
 <div id="rule-box"><label>対戦ルール<select id="rule"><option value="duel">1対1</option><option value="team">チーム戦（味方への攻撃無効）</option><option value="ffa">バトルロイヤル（全員敵）</option></select></label>
 <div id="counts" hidden><label id="a-label"><span id="a-title">Aチーム人数</span><select id="count-a"></select></label><label id="b-label">Bチーム人数<select id="count-b"></select></label></div></div>
 <label>接続方法<select id="mode"><option value="network" selected>ネットワーク対戦（基本）</option><option value="local">1台で対戦（操作切替）</option><option value="cpu">1台でCPU対戦</option></select></label>
@@ -49,7 +49,7 @@
 <script src="../v2.1/direction.js?v=hundredmusic1227"></script><script src="../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../v2.1/story-flags.js?v=cast-exam2-0101"></script><script src="../v2.1/two-part-gate.js?v=releaseqa0102"></script><script src="../v2.1/two-part-boot.js?v=appearance-audit0102" data-save-model-only></script><script type="module">
 import {makeSelectAudio} from "../v2.1/versus-select-audio.js?v=audioon1231";
 import {makeArenaAudio} from "../v2.1/versus-field-audio.js?v=versusmusic1231";
-import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=releaseqa0102";
+import {versusMusicModes,versusTracks,validMusicMode,validMusicTrack,resolveVersusMusic,musicFor,musicTrackPacket,trackFromPacket} from "../v2.1/versus-music.js?v=calamity0102";
 import {localArena,expFor,masteryFor,gearFor,learnedFor,refreshArena} from "../v2.1/versus-arena-ui.js?v=traits0102";
 import {campaignChoices,campaignScene,arenaFor} from "../v2.1/versus-arena-maps.js?v=1";
 import {createFirebaseGateway} from "../next/cloud/firebase-service.js?v=4";
@@ -57,14 +57,14 @@ import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=releaseqa0102";
 import {createGuestGateway,connectVersusParticipant} from "../v2.1/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.1/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=releaseqa0102";
+import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=calamity0102";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=releaseqa0102";
-import {makeFieldView} from "../v2.1/versus-arena-view.js?v=releaseqa0102";
+import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=calamity0102";
+import {makeFieldView} from "../v2.1/versus-arena-view.js?v=calamity0102";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
-import {createVersusPicker} from "../v2.1/versus-picker.js?v=bounty0101";
-import {winnerResult,makeVersusWinner} from "../v2.1/versus-winner.js?v=bounty0101";
-import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.1/versus-story-power.js?v=polish0102";
+import {createVersusPicker} from "../v2.1/versus-picker.js?v=calamity0102";
+import {winnerResult,makeVersusWinner} from "../v2.1/versus-winner.js?v=calamity0102";
+import {storyPower,specialPower,resolveVersusPower,savedGrowth,expFromTier} from "../v2.1/versus-story-power.js?v=calamity0102";
 'use strict';
 const $=id=>document.getElementById(id);
 const victory=makeVersusWinner($('versus-winner'),$('bar'));
@@ -85,18 +85,19 @@ const groups=[
  ['その他の灼道登場人物（暫定性能）',['ウェイン','四谷','タトール','バルバラッド','ジオ','ニナ','ヒルダ','ヴィクトール','テイマー','諮問官','議長席','社会的責任担当','メイ','コロ']],
  ['蠢動・その他の設定済み人物（暫定性能）',['クロイツ','シス','ジェド','モスキ','ヨシト','エマ','リタ','モブル','ガンマ','キスケ']],
  ['追加キャラクター（基本性能）',EXTRA_BATTLE_CHARACTERS],
- ['賞金首・手合わせ',['ワガハイ','パウロ','鉄牙のガルド','灰掌のヴァルク','蒼眼のリゼル','錆王のバルグ']]
+ ['賞金首・手合わせ',['ワガハイ','パウロ','鉄牙のガルド','灰掌のヴァルク','蒼眼のリゼル','錆王のバルグ']],
+ ['裏ボス・手動選択専用',['災厄の懐刀']]
 ];
 const RANDOM='ランダム';
 const remembered=Object.create(null),localHP=Object.create(null),localVariants=Object.create(null),localPower=Object.create(null);
 // Variant IDs are stable network values, not character IDs: random picks only ordinary variants.
 const variantCodes=['normal','early','middle','late','burn','final'];
-const variantTable=Object.freeze({'メイジ':[['early','初期','格闘中心'],['middle','中期','通常の技構成'],['late','後期','コア移植後の技'],['burn','火に焚べるメイジ','特殊強化・ランダム対象外']], 'アルゲノン':[['normal','通常仕様'],['final','ラスボス仕様','特殊強化・ランダム対象外']]});
+const variantTable=Object.freeze({'災厄の懐刀':[['burn','裏ボス仕様','ランダム対象外']], 'メイジ':[['early','初期','格闘中心'],['middle','中期','通常の技構成'],['late','後期','コア移植後の技'],['burn','火に焚べるメイジ','特殊強化・ランダム対象外']], 'アルゲノン':[['normal','通常仕様'],['final','ラスボス仕様','特殊強化・ランダム対象外']]});
 const variantChoices=who=>variantTable[who]||[];
-const normalVariant=who=>who==='メイジ'?'middle':'normal';
+const normalVariant=who=>who==='メイジ'?'middle':who==='災厄の懐刀'?'burn':'normal';
 const validVariant=(who,v)=>variantChoices(who).some(x=>x[0]===v)?v:normalVariant(who);
 const heroGrowth=new Set(['メイジ','レイン','ロザ','那由多','パッツェ','ジェシカ','アンジェ','メイ','タチバナ']);
-function powerChoices(who,variant){if(!who||who===RANDOM)return [];const choices=[['manual','通常（手動HP）']];if(heroGrowth.has(who))choices.push(['save','セーブ準拠（EXP成長）']);if(specialPower(who,variant)||storyPower(who))choices.push(['story','本編準拠']);return choices;}
+function powerChoices(who,variant){if(!who||who===RANDOM)return [];const choices=[['manual','通常（手動HP）']];if(heroGrowth.has(who))choices.push(['save','セーブ準拠（EXP成長）']);if(specialPower(who,variant)||storyPower(who))choices.push(['story',who==='災厄の懐刀'?'裏ボス仕様（暫定）':'本編準拠']);return choices;}
 function normalizedPower(who,variant,mode){const choices=powerChoices(who,variant);return choices.some(x=>x[0]===mode)?mode:specialPower(who,variant)?'story':'manual';}
 function resolvedPower(who,variant,mode,hp,exp){return resolveVersusPower(who,{mode:normalizedPower(who,variant,mode),hp,exp,variant:mode==='story'?variant:''});}
 function configuredRow(row,variant,mode,exp=0){const who=row.character,v=validVariant(who,variant),powerMode=normalizedPower(who,v,mode),basePower=resolvedPower(who,v,powerMode,row.hp,exp),power={...basePower,techniques:powerMode==='save'&&row.growthTier===undefined?masteryFor(who):{},bountySkills:powerMode==='save'?(row.growthTier===undefined?learnedFor(who):window.GedouLearnedTechniques.fromMarker(who,row.bountyMarker||'')||[]):[],gear:window.GedouInventory.versusGear(who,v,powerMode,powerMode==='save'?(row.growthTier===undefined?gearFor(who):window.GedouInventory.maskGear(row.gearMask)):[])};return {...row,variant:v,powerMode,power,baseHp:row.hp,hp:power.hp,exp:power.exp,attackMultiplier:power.attackMultiplier};}
@@ -111,7 +112,7 @@ const powerPacket=(mode,who,target='')=>{
  return {...envelope(12,mode==='story'?1:mode==='save'?2+tier:0,target),command:marker};
 };
 const picker=createVersusPicker($('versus-picker'),[['抽選',[RANDOM]],...groups]);
-const randomPool=groups.flatMap(([,names])=>names).filter(name=>name!==DUMMY);
+const randomPool=groups.flatMap(([,names])=>names).filter(name=>name!==DUMMY&&name!=='災厄の懐刀');
 const resolveRandom=name=>name&&name!==RANDOM?name:randomPool[Math.floor(Math.random()*randomPool.length)];
 function resolveNetworkSettings(s,rows,owner){
  const members={...s.members},cpus={...s.cpus};
@@ -188,7 +189,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=bounty0101&t='+Date.now();
+ $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=calamity0102&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -379,7 +380,7 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=bounty0101&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=calamity0102&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm','rozaThrust','foxRelease','foxReturn'];

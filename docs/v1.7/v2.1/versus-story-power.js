@@ -46,7 +46,8 @@ export const SPECIAL_POWER=Object.freeze({
 });
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 export function storyPower(character){return own(STORY_POWER,character)?STORY_POWER[character]:null;}
-export function specialPower(character,variant){const p=own(SPECIAL_POWER,variant)?SPECIAL_POWER[variant]:null;return p?.baseCharacter===character?p:null;}
+const calamityPower=entry(500,Math.sqrt(20),'蠢動：裏ボス対戦用の暫定設定',{baseCharacter:'災厄の懐刀',random:false});
+export function specialPower(character,variant){if(character==='災厄の懐刀'&&variant==='burn')return calamityPower;const p=own(SPECIAL_POWER,variant)?SPECIAL_POWER[variant]:null;return p?.baseCharacter===character?p:null;}
 export const manualHP=n=>Number.isFinite(Number(n))&&Number(n)>0?Math.max(1,Math.min(500,Math.round(Number(n)))):100;
 export const validExp=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e9?Math.floor(n):0;
 // Transfer the same campaign level/HP curve; old EXP-only JSON is still valid.

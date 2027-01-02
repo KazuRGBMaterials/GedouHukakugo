@@ -1,5 +1,5 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=releaseqa0102';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=calamity0102';
 import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
@@ -30,9 +30,9 @@ export function makeFieldControls({root,send,player}){
  const makeCharge=player=>({facing:player.facing,angle:FACES.indexOf(player.facing)*Math.PI/4,start:performance.now(),get elapsed(){return (performance.now()-this.start)/1000;}});
  const skills={
   fireCharge:null,laserCharge:null,laserChargeMinSeconds:1.5,
-  beginFireCharge(player){if(!enabled()||!allowed(chosen()==='メイジ'?'fan':'fire')||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
+  beginFireCharge(player){if(!enabled()||!allowed((['メイジ','災厄の懐刀'].includes(chosen()))?'fan':'fire')||this.fireCharge||this.laserCharge)return false;this.fireCharge=makeCharge(player);return true;},
   adjustFireAim(delta){const q=this.fireCharge;if(q){q.angle+=delta;q.facing=degrees(q.angle);}},
-  releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;const level=Math.min(4,Math.max(0,Math.round((q?.elapsed||0)/PROFILE.fireChargeMax*4)));return q&&enqueue(chosen()==='メイジ'?(level?'fan'+level:'fan'):(level?'fire'+level:'fire'),q.facing);},
+  releaseFireCharge(){const q=this.fireCharge;this.fireCharge=null;const level=Math.min(4,Math.max(0,Math.round((q?.elapsed||0)/PROFILE.fireChargeMax*4)));return q&&enqueue((['メイジ','災厄の懐刀'].includes(chosen()))?(level?'fan'+level:'fan'):(level?'fire'+level:'fire'),q.facing);},
   cancelFireCharge(){this.fireCharge=null;},
   beginLaserCharge(player){if(!enabled()||!allowed('beam')||this.fireCharge||this.laserCharge)return false;this.laserCharge=makeCharge(player);return true;},
   cancelLaserCharge(){this.laserCharge=null;},
@@ -43,8 +43,8 @@ export function makeFieldControls({root,send,player}){
  let lastFoxDir=-1;
  const api={
   __gedoRoomPort:{canAttack:enabled,getHp:()=>player()?.hp||0},
-  __gedouMageFanName:()=>(fieldTraitProfile(player())||BOUNTY[chosen()])?.names[0]||(chosen()==='メイジ'?'灼紅砲':null),
-  __gedouFieldMeleeOnly:()=>chosen()==='メイジ'&&player()?.variant==='early',
+  __gedouMageFanName:()=>(fieldTraitProfile(player())||BOUNTY[chosen()])?.names[0]||((['メイジ','災厄の懐刀'].includes(chosen()))?'灼紅砲':null),
+  __gedouFieldMeleeOnly:()=>(['メイジ','災厄の懐刀'].includes(chosen()))&&player()?.variant==='early',
   __gedouFieldSkillAvailable:index=>allowed(['fan','punch','beam','rush'][index]),
   __gedouFieldSkillName:index=>(fieldTraitProfile(player())||BOUNTY[chosen()])?.names[index]||variants.fieldName(chosen(),player()?.variant,['fan','punch','beam','rush'][index]),
   __gedouRozaAirName:()=>chosen()==='ロザ'&&airborne()?'落月斬':null,
@@ -54,7 +54,7 @@ export function makeFieldControls({root,send,player}){
   __gedouRainFieldBarrier:()=>player()?.barrier?.cooldown>0?false:enqueue('barrier'),
   __gedouRainBarrierLabel:()=>barrierLabel(player()?.barrier),
   __gedouRozaActive:()=>chosen()==='ロザ',
-  __gedouMageMelee:{active:()=>chosen()==='メイジ',inAir:airborne,busy:()=>false,
+  __gedouMageMelee:{active:()=>(['メイジ','災厄の懐刀'].includes(chosen())),inAir:airborne,busy:()=>false,
    use(kind,_,face){return enqueue(({punch:'punch',low:'low',air:'kick'})[kind],face)?({punch:'パンチ',low:'下段蹴り',air:'飛び蹴り'})[kind]:false;}},
   __gedouNayutaFoxInput:{active:()=>chosen()==='那由多',cast(kind){
    // Common FIELD input uses 'line'; the existing arena wire opcode is 'fox'.

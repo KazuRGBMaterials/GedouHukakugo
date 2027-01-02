@@ -1,7 +1,7 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=releaseqa0102';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=calamity0102';
 import {drawRozaDive} from './roza-field-dive-current.js?v=1';
 import {drawBarrier} from './field-barrier.js?v=1';
-import {sharedSkills} from './versus-story-skills.js?v=releaseqa0102';
+import {sharedSkills} from './versus-story-skills.js?v=calamity0102';
 import {createFieldMirrorTimeline,createFieldEventFx,drawFieldDash} from './versus-field-effects.js?v=fieldaudit0101';
 import {createFieldBattleBodies} from '../v1.6.54/field-battle-bodies.js?v=3';
 import {createRainFieldBody} from './rain-bun-field.js?v=2';
@@ -77,7 +77,8 @@ export function makeFieldView(canvas,self,activeSide,scene=null){
    const w=scene?44:32,h=scene?62:45,left=x-w/2,top=y-h-jump;
    const intro=p.character==='ワガハイ'&&p.bountyIntroUntil>field.tick&&disrobe.complete&&disrobe.naturalWidth?optionalVisual(()=>{const columns=8,rows=1,n=columns*rows,frame=Math.min(n-1,Math.floor(field.tick*n/p.bountyIntroUntil)),sw=disrobe.naturalWidth/columns,sh=disrobe.naturalHeight/rows,extra=1.6;ctx.save();try{ctx.translate(x,y-jump);if(['W','NW','SW'].includes(p.face))ctx.scale(-1,1);ctx.drawImage(disrobe,(frame%columns)*sw,Math.floor(frame/columns)*sh,sw,sh,-h*extra/2,-h*extra*184/192,h*extra,h*extra);}finally{ctx.restore();}return true;}):false;
    const bountyBody=!intro&&!!BOUNTY[p.character]&&optionalVisual(()=>{const size=h/50,poseLife=Math.max(0,((p.bountyPoseUntil||0)-field.tick)*.1);return window.GedouDetailedCombatArt?.drawNpcField(ctx,{visualName:p.character,label:p.character,x,y:y-jump-9*size,facing:p.face,moving,pose:poseLife?{life:poseLife}:null,combat:{flash:Math.max(0,(p.bountyHitUntil||0)-field.tick)}},size,ts/1000);});
-   if(!(intro||bountyBody||shared&&optionalVisual(()=>shared.drawActor(ctx,side,x,y,h,-jump))||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
+   const calamityBody=p.character==='災厄の懐刀'&&optionalVisual(()=>{const event=[...(field.storyEvents||[])].reverse().find(e=>e.side===side&&['punch','low','kick','fan','beam','rush'].includes(e.kind)&&field.tick-e.tick<=6);return window.GedouDetailedCombatArt?.drawCalamityField(ctx,p.face,x,y-jump,h,moving,ts,event?.kind,event?(field.tick-event.tick)*100:0);});
+   if(!(intro||bountyBody||calamityBody||shared&&optionalVisual(()=>shared.drawActor(ctx,side,x,y,h,-jump))||storyBodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t)||
         (p.character==='コロ'&&window.GedouKoroArt?.draw(ctx,x,y-jump,h*.62,{direction:p.face}))||rain.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         bodies.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||
         authored.draw(ctx,p.character,p.face,pose,left,top,w,h,t,{feet:y-jump})||

@@ -134,6 +134,7 @@ add('battle',authored('algenon-finale','十二星の残火（アルゲノン決�
 add('battle',authored('rain-finale','ラストバトル（私たちの世界）','rainFinale',{start:39.58199546485261,end:186.556462585034}));
 add('battle',track('rain-finale-v3','ラストバトル（旧版・V3）',()=>new URL('./rain-finale-theme-v3.mp3',location.href).href));
 add('battle',track('rain-finale-original','ラストバトル（初期録音版）',()=>new URL('../v1.6.55/rain-finale-theme.mp3',location.href).href));
+add('battle',track('calamity-blade','帰る場所なき意志（災厄の懐刀戦）',()=>new URL(document.createElement('audio').canPlayType('audio/ogg; codecs=vorbis')?'./calamity-blade-theme.ogg?v=calamity0102':'./calamity-blade-theme.mp3?v=calamity0102',location.href).href));
 add('battle',track('wagahai-battle','ワガハイ戦闘：風来剣戟',()=>new URL('./wagahai-battle-theme.mp3?v=wagahai0101',location.href).href));
 add('field',track('shrine','Veiled Shrine（既存曲）',()=>new URL('../assets/audio/veiled-shrine-loop.wav',location.href).href));
 for(const name of scoreNames){const score=scoreFor(name);if(score)add('field',track('field-'+name,name==='一本道・百の影'?name+'（旧フィールド曲）':name,()=>scoreURL(score,window),true))}

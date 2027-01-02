@@ -18,7 +18,7 @@ export function sharedSkills(f,{visualOnly=false}={}){
  });
  function actorFor(side){const p=f.p[side];if(!p)return {};if(actors[side]?.character===p.character)return actors[side];
   const target=()=>targets(side),a=actors[side]={character:p.character};
-  if(p.character==='メイジ')a.mage=createMageFieldUnarmed({world,targets:target,allocSeq:()=>({source:side,seq:++seq}),onHit:()=>{}});
+  if(p.character==='メイジ'||p.character==='災厄の懐刀')a.mage=createMageFieldUnarmed({world,targets:target,allocSeq:()=>({source:side,seq:++seq}),onHit:()=>{}});
   if(p.character==='レイン')a.rain=createRainFieldShot({world,targets:target});
   if(p.character==='那由多')a.fox=createNayutaFieldFox(world,{targets:target});return a;
  }
