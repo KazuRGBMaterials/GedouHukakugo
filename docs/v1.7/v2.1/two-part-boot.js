@@ -795,7 +795,7 @@ const additions={
  '8.10':['遺跡｜崩れた石の間を探る。レインの手が止まった。','メイジ｜レイン？','遺跡｜しばらく返事がなかった。'],
  '8.12':['遺跡｜布を結ぶ手が震えた。メイジはそばで待った。'],
  '8.16':['帰路｜二人はほとんど言葉を交わさずに歩いた。'],'8.20':['ラボ｜ジオの足跡を探す旅が終わった。これからは、因果無き災厄を倒すことが一行の目的となる。'],'8.35':['ロザ｜姐さん、メイジ、この戦いが終わったらどうするんだ？……俺の仕事はまだあるのか？','レイン｜そうね、遺跡の研究を続けるつもり。このバリアもね、もっと広めようと思う。うまくいけば、エネルギーで人が争う必要もなくなるかもしれない。','メイジ｜私にはわからない。……だが、遺跡を探索しながら、たまにこうやってのんびりと暮らすのも……悪くはないかもしれない。'],
- '9.6':['ヘルオル｜さあ、どうする？','!ヘルオル｜95｜ロザ,那由多,メイジ｜1｜hellor','前線｜一行は応戦して退路を確保する。ヘルオルとの決着には至らない。'],
+ '9.6':['ヘルオル｜さあ、どうする？','!ヘルオル｜95｜ロザ,那由多,メイジ,レイン｜1｜hellor','前線｜一行は退路へ下がった。ヘルオルとの決着には至らない。'],
  '9.17':['避難ポッド｜切り離される直前まで、レインは外を見ていた。'],
  '10.20':['戦場｜誰もすぐには言葉を発さなかった。メイジは小さなコアを掌に収めた。'],
  '11.3':['作業場｜ロザは記録を書き足した。試験に使った岩と、紙に書いた数値を交互に見た。'],
@@ -1854,7 +1854,7 @@ function restoreCorpusAudit(c){
  for(const k of ['priorIndex','rev1Index','rev2Index','rev3Index','rev4Index','rev5Index','rev6Index','rev7Index','rev8Index','rev9Index','rev10Index'])if(c[k])for(const i of Object.keys(c[k]))c[k][i]=map[c[k][i]];
 }
 
-const TIMELINE_REV=99;
+const TIMELINE_REV=100;
 function restoreRev17(c){
  const memory='メイジ｜あの男の両膝は震えていた。犬を抱えたまま、あの男は一歩も動かなかった。';
  if(c.id===8){
@@ -1953,21 +1953,21 @@ function applyTimeline(data){
 function timelineSaveMap(s,data,ch){
  const mapping=ch=>(ch===2&&s.timelineRev>=86&&s.timelineRev<=98?data[ch]?.rev98Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=78&&s.timelineRev<=97?data[ch]?.rev97Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=71&&s.timelineRev<=97?data[ch]?.rev97Index:null)||(ch===4&&s.timelineRev===96?data[ch]?.rev96Index:null)||(ch===4&&s.timelineRev===95?data[ch]?.rev95Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=75&&s.timelineRev<=94?data[ch]?.rev94Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=82&&s.timelineRev<=90?data[ch]?.rev90Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=73&&s.timelineRev<=85?data[ch]?.rev85Index:null)||(ch===3?(legacyMapping(ch)||(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<=83?data[ch]?.rev84Index:null)||(Number.isInteger(s.timelineRev)&&s.timelineRev>=84&&s.timelineRev<=91?data[ch]?.rev91Index:null)||(s.timelineRev===92?data[ch]?.rev92Index:null)||(s.timelineRev===93?data[ch]?.rev93Index:null)):null)||(ch===14&&s.timelineRev===81?data[ch]?.rev81Index:null)||(ch===14&&s.timelineRev===80?data[ch]?.rev80Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=79?data[ch]?.rev79Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=72&&s.timelineRev<=78?data[ch]?.rev78Index:null)||(ch===5&&s.timelineRev===77?data[ch]?.rev77Index:null)||(ch===5&&s.timelineRev===76?data[ch]?.rev76Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=67&&s.timelineRev<=75?data[ch]?.rev75Index:null)||(ch===4&&s.timelineRev===74?data[ch]?.rev74Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=58&&s.timelineRev<=74?data[ch]?.rev74Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=46&&s.timelineRev<=73?data[ch]?.rev73Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=60&&s.timelineRev<=72?data[ch]?.rev72Index:null)||(ch===11&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=64&&s.timelineRev<=71?data[ch]?.rev71Index:null)||(ch===8&&s.timelineRev===70?data[ch]?.rev70Index:null)||legacyMapping(ch)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=61&&s.timelineRev<=69?data[ch]?.rev69Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=33&&s.timelineRev<=68?data[ch]?.rev68Index:null)||(ch===6&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<=67?data[ch]?.rev67Index:null)||(ch===5&&s.timelineRev===66?data[ch]?.rev66Index:null)||(ch===5&&s.timelineRev===65?data[ch]?.rev65Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=57&&s.timelineRev<=64?data[ch]?.rev64Index:null)||(ch===14&&s.timelineRev===63?data[ch]?.rev63Index:null)||(ch===14&&s.timelineRev===62?data[ch]?.rev62Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=39&&s.timelineRev<=61?data[ch]?.rev61Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=36&&s.timelineRev<=60?data[ch]?.rev60Index:null)||(ch===2&&s.timelineRev===59?data[ch]?.rev59Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=41&&s.timelineRev<=58?data[ch]?.rev58Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=48&&s.timelineRev<=57?data[ch]?.rev57Index:null)||(ch===5&&s.timelineRev===56?data[ch]?.rev56Index:null)||(ch===5&&s.timelineRev===55?data[ch]?.rev55Index:null)||(ch===5&&s.timelineRev===54?data[ch]?.rev54Index:null)||(ch===5&&s.timelineRev===53?data[ch]?.rev53Index:null)||(ch===5&&s.timelineRev===52?data[ch]?.rev52Index:null)||(ch===5&&s.timelineRev===51?data[ch]?.rev51Index:null)||(ch===5&&s.timelineRev===50?data[ch]?.rev50Index:null)||(ch===5&&s.timelineRev===49?data[ch]?.rev49Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=45&&s.timelineRev<=48?data[ch]?.rev48Index:null)||(ch===7&&s.timelineRev===47?data[ch]?.rev47Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=35&&s.timelineRev<47?data[ch]?.rev46Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=44&&s.timelineRev<46?data[ch]?.rev45Index:null)||(ch===5&&Number.isInteger(s.timelineRev)&&s.timelineRev>=20&&s.timelineRev<45?data[ch]?.rev44Index:null)||(ch===4&&s.timelineRev===43?data[ch]?.rev43Index:null)||(ch===4&&s.timelineRev===42?data[ch]?.rev42Index:null)||(ch===4&&Number.isInteger(s.timelineRev)&&s.timelineRev>=22&&s.timelineRev<42?data[ch]?.rev41Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=28&&s.timelineRev<41?data[ch]?.rev40Index:null)||(ch===12&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<40?data[ch]?.rev39Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=37&&s.timelineRev<39?data[ch]?.rev38Index:null)||(ch===13&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<38?data[ch]?.rev37Index:null)||(ch===14&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<37?data[ch]?.rev36Index:null)||(ch===8&&s.timelineRev===35?data[ch]?.rev35Index:null)||([7,8].includes(ch)&&s.timelineRev===34?data[ch]?.rev34Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=29&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=32&&s.timelineRev<34?data[ch]?.rev33Index:null)||(ch===9&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<33?data[ch]?.rev32Index:null)||(ch===8&&s.timelineRev===31?data[ch]?.rev31Index:null)||(ch===10&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<31?data[ch]?.rev30Index:null)||(ch===8&&s.timelineRev===30?data[ch]?.rev30Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=27&&s.timelineRev<30?data[ch]?.rev29Index:null)||(ch===8&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<27?data[ch]?.rev26Index:null)||(ch===2&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<28?data[ch]?.rev27Index:null)||(ch===7&&Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<29?data[ch]?.rev28Index:null);
  const legacyMapping=ch=>s.timelineRev>=26?null:s.timelineRev===25?(ch===7?data[ch]?.rev25Index:null):s.timelineRev===24?(ch===7?data[ch]?.rev24Index:null):s.timelineRev===23?(ch===7?data[ch]?.rev23Index:null):s.timelineRev===22?([7,8].includes(ch)?data[ch]?.rev22Index:null):s.timelineRev===21?([4,7,8].includes(ch)?data[ch]?.rev21Index:null):s.timelineRev===20?([4,7,8,11].includes(ch)?data[ch]?.rev20Index:null):s.timelineRev===19?(data[ch]?.rev19Index||([4,11].includes(ch)?data[ch]?.rev20Index:null)||null):s.timelineRev===18?(data[ch]?.rev18Index||null):s.timelineRev===17?(data[ch]?.rev17Index||null):s.timelineRev===16?(data[ch]?.rev16Index||null):s.timelineRev===15?(data[ch]?.rev15Index||null):s.timelineRev===14?(data[ch]?.rev14Index||null):s.timelineRev===13?(data[ch]?.rev13Index||null):s.timelineRev===12?(data[ch]?.rev12Index||null):s.timelineRev===11?(data[ch]?.rev11Index||null):s.timelineRev===10?(data[ch]?.rev10Index||null):s.timelineRev===9?(data[ch]?.rev9Index||null):s.timelineRev===8?(data[ch]?.rev8Index||null):s.timelineRev===7?(data[ch]?.rev7Index||null):s.timelineRev===6?(data[ch]?.rev6Index||null):s.timelineRev===5?(data[ch]?.rev5Index||null):s.timelineRev===4?(data[ch]?.rev4Index||null):s.timelineRev===3?(data[ch]?.rev3Index||null):s.timelineRev===2?(data[ch]?.rev2Index||null):s.timelineRev===1?(data[ch]?.rev1Index||null):data[ch]?.priorIndex;
- return mapping(ch);
+ return mapping(ch)||(s.timelineRev===99?data[ch]?.rev99Index:null);
 }
 function timelineSaveLimit(rev,ch,data){
  const c=data[ch];if(!c)return -1;
  if(rev===TIMELINE_REV)return c.events.length;
- const map=timelineSaveMap({timelineRev:rev},data,ch);
+ const map=timelineSaveMap({timelineRev:rev},data,ch)||(Number.isInteger(rev)&&rev>=1&&rev<=99?data[ch]?.rev99Index:null);
  return map?Math.max(-1,...Object.keys(map).map(Number)):c.events.length;
 }
 function migrateTimelineSave(s,data){
  if(!s||s.timelineRev===TIMELINE_REV)return s;
- const c=data[s.c],mapping=ch=>timelineSaveMap(s,data,ch);
+ const c=data[s.c],mapping=ch=>timelineSaveMap(s,data,ch),choiceMapping=ch=>mapping(ch)||data[ch]?.rev99Index;
  const prior=mapping(s.c);
  if(Number.isInteger(s.timelineRev)&&s.timelineRev>=1&&s.timelineRev<TIMELINE_REV&&!prior&&c&&Number.isInteger(s.i)){
-  const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];choice[Number.isInteger(mapped)?ch+'-'+mapped:key]=value;}
-  return {...s,choice,timelineRev:TIMELINE_REV};
+  const choice={};for(const [key,value] of Object.entries(s.choice||{})){const [ch,i]=key.split('-').map(Number),mapped=choiceMapping(ch)?.[i];choice[Number.isInteger(mapped)?ch+'-'+mapped:key]=value;}
+  return {...s,i:c.rev99Index?.[s.i]??s.i,choice,timelineRev:TIMELINE_REV};
  }
  if(!prior||!Number.isInteger(s.i)||!Object.prototype.hasOwnProperty.call(prior,s.i))return null;
  // Rev1/2 of chapter 4 lacked reliable mappings for the final few source rows.
@@ -1980,10 +1980,10 @@ function migrateTimelineSave(s,data){
  }
  const choice={};
  for(const [key,value] of Object.entries(s.choice||{})){
-  const [ch,i]=key.split('-').map(Number),mapped=mapping(ch)?.[i];
+  const [ch,i]=key.split('-').map(Number),mapped=choiceMapping(ch)?.[i];
   choice[Number.isInteger(mapped)?ch+'-'+mapped:key]=value;
  }
- const resume=s.c===4&&s.timelineRev<=74&&Number.isInteger(c?.rozaAcceptanceStart)&&target>c.rozaAcceptanceStart&&target<=c.rozaReturnEnd?c.rozaAcceptanceStart:s.c===4&&s.timelineRev>=22&&s.timelineRev<42?Math.min(target,s.i===13||s.i===14?13:Infinity):s.timelineRev===19&&s.c===5&&s.i>=33&&s.i<=42?prior[43]:target;
+ const resume=s.c===4&&s.timelineRev<=74&&Number.isInteger(c?.rozaAcceptanceStart)&&target>c.rozaAcceptanceStart&&target<=c.rozaReturnEnd?c.rozaAcceptanceStart:s.c===4&&s.timelineRev>=22&&s.timelineRev<42?Math.min(target,s.i===13||s.i===14?(c.rev99Index?.[13]??13):Infinity):s.timelineRev===19&&s.c===5&&s.i>=33&&s.i<=42?prior[43]:target;
  const rewindHundred=s.c===12&&s.timelineRev<40&&Number.isInteger(c?.hundredStart)&&resume>=c.hundredStart&&resume<c.hundredEnd;
  return {...s,i:rewindHundred?c.preAnchorStart:resume,...((rewindHundred||recovered)?{point:0}:{}),...(recovered&&!s.legacyRecovery?{legacyRecovery:{c:s.c,i:s.i,timelineRev:s.timelineRev,point:s.point}}:{}),choice,timelineRev:TIMELINE_REV};
 }
@@ -4766,6 +4766,98 @@ if(!selectedScenario){
 // Author: Rain's offer of dinner is matter-of-fact, not teasing.
 {const c=data[5],i=c.events.indexOf('レイン｜作りすぎちゃったから……。');if(i>=0)c.directions[i]=window.GedouDirection.normalize({...c.directions[i],expression:'neutral',facePortrait:'rain-bun-neutral'});}
 {const i=data[13].events.indexOf(algenonCrashRecallRow);if(i>=0)altIllustrations.set('13.'+i,['../../v2.1/story-assets/algenon-crash-memory-0102','不時着の記憶']);}
+// Rev100 (author-approved 2027-01-03): restore missing canon from the original author logs.
+// Existing row coordinates, split routes and legacy save maps remain authoritative.
+// No deferred author rows or sequel-only revelations are restored here.
+const restoredPursuerLine='追手B｜お前は刑事(デカ)を殺れ……\n俺はこいつをスクラップにしておくからよ';
+if(!selectedScenario){
+ const gaps=[
+  {ch:4,anchor:'!追手｜40｜メイジ,ロザ｜2',before:true,rows:[
+   [restoredPursuerLine,['ロザ','メイジ','追手A','追手B'],'author-004-08/20261224','anger']
+  ]},
+  {ch:5,anchor:'荒野｜ロザは剣を腰の鞘に納めた。レインは妖狐から目を離さなかった。',rows:[
+   ['レイン｜道をあけて。私がやる。',['ロザ','レイン','メイジ','那由多'],'author-20261225-D06','neutral']
+  ]},
+  {ch:7,anchor:'タチバナ｜詳しくは言えないが、ある程度の未来が俺には見える……いつか説明するよ。',rows:[
+   ['タチバナ｜私はなんでも知ることが出来るが、多くの事を語ることは出来ないんだ。',['タチバナ','メイジ','レイン','ロザ','那由多'],'author-007-047fb7f6','neutral'],
+   ['道中｜未来を覗くことはできても、知ったことを伝えてよいとは限らない。介入が限度を越えれば、この世界は選定から外れてしまう。その限度を、タチバナ自身も知らなかった。',['タチバナ'],'author-setting-007-4894d9d1/f1ff59b9/21b90ee6'],
+   ['タチバナ｜（最初は気味が悪いとさえ思った。だが……彼らは人間と何が違うんだ？）',['タチバナ'],'author-setting-007-22ad9d9c','neutral']
+  ]},
+  {ch:10,anchor:'タチバナ｜中庸では届かない。',before:true,rows:[
+   ['タチバナ｜（リタを救いたいと思いながら、あの時は踏み出せなかった……）',['タチバナ'],'author-setting-007-47b85067','sad'],
+   ['タチバナ｜（今は、身を挺してでも守りたい者がいる。）',['タチバナ'],'author-setting-007-22ad9d9c','neutral'],
+   ['戦場｜タチバナには、メイジの最強の一撃がカクリの盾に阻まれる未来が見えていた。盾を傷つければ未来が変わるという保証はない。',['タチバナ','空絶のカクリ'],'author-setting-007-1c65db23/9114753b']
+  ]},
+  {ch:10,anchor:'戦場｜盾にひびが入った。タチバナはそれを確かめ、ようやく安堵の表情を浮かべた。',before:true,rows:[
+   ['戦場｜盾にひびが入った瞬間、義眼に映る未来が変わった。今度はメイジの一撃が盾を越えていた。',['タチバナ','空絶のカクリ'],'author-setting-007-9114753b']
+  ]},
+  {ch:11,anchor:'ラボ｜バリア技術を人類救済に活用したいという政府からの正式な招請を、レインは受けていた。',before:true,rows:[
+   ['時系列｜かつて　／　研究成果の報告会',[],'author-setting-012-0760fc28','neutral'],
+   ['ヴィクトール｜ところで、どこまでがお父上の成果なのかね？',['ヴィクトール','レイン'],'author-requested-scene-012-a79fd148','neutral'],
+   ['レイン｜父から助言はいただきましたが、今回の実験と解析は私が行ったものです。',['レイン','ヴィクトール'],'author-requested-scene-012-a79fd148','neutral'],
+   ['ヴィクトール｜君の研究が続けられるのは誰のおかげか、よく考えたまえ。',['ヴィクトール','レイン'],'author-requested-scene-012-a79fd148','anger'],
+   ['レイン｜私の研究に問題があるのでしたら、ご指摘ください。父のことは関係ありませんから。',['レイン','ヴィクトール'],'author-requested-scene-012-a79fd148','neutral'],
+   ['ヴィクトール｜……親子揃って、忌々しい目をしおって……',['ヴィクトール'],'author-requested-scene-012-a79fd148','anger'],
+   ['時系列｜現在　／　政府からの命令',[],'author-setting-010-519f96b8'],
+   ['政府｜裏からレインを捕らえ、メイジを破壊する工作は行き詰まっていた。ヴィクトールは手段を変え、政府からの正式な招請を利用した。',['ヴィクトール'],'author-setting-010-519f96b8']
+  ]},
+  {ch:11,anchor:'拘束室｜男はジオへの強い劣等感と逆恨みを抱いていた。',before:true,rows:[
+   ['ヴィクトール｜ジオ！ジオ！ジオ！ジオジオジオジオぉ！\nどいつもこいつもモノの価値がわからん愚物ばかりだ！！',['ヴィクトール','レイン'],'author-011-41e13567','anger']
+  ]},
+  {ch:11,anchor:'地上｜かつて救われた者たちも、次々と戦線に加わる。メイジのいない地上で、残された者たちが人類を守る戦いを続けた。',before:true,rows:[
+   ['地上｜かつて州境の街でロザに助けられた母親が、子どもとともに避難してくる人々を案内していた。',['母親','子ども'],'author-setting-002-04/ground-support'],
+   ['母親｜こちらです！　手を離さないで！',['母親','子ども'],'connective-20270103','neutral'],
+   ['地上｜シェルターの住人たちは負傷者を運び、途切れかけた補給をつないでいた。',['住人A','住人B'],'author-setting-KK-12/ground-support'],
+   ['アンジェ｜メイ、こっちをお願い！　まだ避難できてない人がいるよ！',['アンジェ','メイ'],'connective-20270103','neutral'],
+   ['地上｜母親の案内で、人々は安全な場所へと向かった。残った住人たちは救急箱を手に、前線を支えた。',['母親','住人A','住人B'],'author-setting-002-04/ground-support']
+  ]},
+  {ch:11,anchor:'地上｜三人はヘルオルと対峙する。',before:true,rows:[
+   ['地上｜ニナの手引きで現れた精鋭たちが、三人の眼前に立ちはだかった。',['レイン','ロザ','那由多'],'author-setting-010-ad8cee14/ade761c6'],
+   ['!ナナシ級精鋭部隊｜100｜レイン,ロザ,那由多｜3｜ground-elites',['レイン','ロザ','那由多'],'author-setting-010-ad8cee14/ade761c6']
+  ]},
+  {ch:14,anchor:'地上｜その男の名はヴィクトール・ナイスガイ。',rows:[
+   ['地上｜アルゲノンはその思惑を見抜いていた。気にも留めなかった。やがてヴィクトールには利用価値がなくなった。',['アルゲノン'],'author-setting-010-395051a5/a4814514'],
+   ['手記｜彼の処分を進言したのはヘルオルだった。',[],'author-setting-010-a5aa6cc3']
+  ]}
+ ];
+ const captive=data[8],oldRoza='ロザ｜クソッ……あの野郎、むちゃくちゃしやがって……';
+ const captiveAt=captive.events.indexOf(oldRoza);
+ if(captiveAt<0)throw Error('拷問後のロザの台詞が見つかりません');
+ captive.events[captiveAt]='ロザ｜ガハッ……\nはぁはぁ……クソっ　サド野郎が……\n今度ばかりはダメかも知れないな……';
+ captive.directions[captiveAt]=window.GedouDirection.normalize({...captive.directions[captiveAt],expression:'sad'});
+ if(captive.corpusSources)captive.corpusSources[captiveAt]='author-010-126dabca';
+ for(const chapter of data){
+  const rules=gaps.filter(g=>g.ch===chapter.id);if(!rules.length)continue;
+  const events=chapter.events.slice(),oldLen=events.length,before=new Map(),after=new Map(),newRows=[],remap={},addedByAnchor=new Map();
+  for(const rule of rules){
+   const at=events.indexOf(rule.anchor);
+   if(at<0||events.lastIndexOf(rule.anchor)!==at)throw Error('原案復元の位置が見つかりません: '+rule.anchor);
+   const target=rule.before?before:after;target.set(at,[...(target.get(at)||[]),...rule.rows]);
+  }
+  const emit=(rows,anchor)=>{for(const row of rows||[]){const i=newRows.length;newRows.push({row});if(!addedByAnchor.has(anchor))addedByAnchor.set(anchor,[]);addedByAnchor.get(anchor).push(i);}};
+  events.forEach((e,i)=>{emit(before.get(i),i);remap[i]=newRows.length;newRows.push({old:i});emit(after.get(i),i);});
+  remap[oldLen]=newRows.length;
+  chapter.rev99Index=remap;
+  for(const key of ['priorIndex',...Array.from({length:98},(_,i)=>'rev'+(i+1)+'Index')])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[i,Number.isInteger(v)?remap[v]:v]));
+  for(const key of ['timelineCast',...Object.keys(chapter).filter(k=>k.endsWith('Sources'))])if(chapter[key])chapter[key]=Object.fromEntries(Object.entries(chapter[key]).map(([i,v])=>[remap[+i],v]));
+  for(const key of ['rozaAcceptanceStart','rozaReturnEnd','hundredStart','hundredEnd','preAnchorStart'])if(Number.isInteger(chapter[key]))chapter[key]=remap[chapter[key]];
+  const source=chapter.corpusSources||(chapter.corpusSources={});
+  for(const key of ['events','origin','directions','battleRules']){
+   if(!Array.isArray(chapter[key]))continue;
+   const old=chapter[key];
+   chapter[key]=newRows.map(v=>v.row?(key==='events'?v.row[0]:key==='directions'?window.GedouDirection.normalize({picture:'hide',expression:v.row[3]||'neutral'}):null):old[v.old]);
+  }
+  newRows.forEach((v,i)=>{if(v.row){chapter.timelineCast[i]=v.row[1];source[i]=v.row[2];}});
+  const oldArt=[...altIllustrations].filter(([key])=>key.startsWith(chapter.id+'.'));for(const [key] of oldArt)altIllustrations.delete(key);for(const [key,value] of oldArt)altIllustrations.set(chapter.id+'.'+remap[Number(key.split('.')[1])],value);
+  for(const part of ['mage','rain']){
+   const ranges=routeRanges[part]?.[chapter.id];if(!ranges)continue;
+   const visible=new Set(ranges.flatMap(([a,b])=>Array.from({length:b-a+1},(_,k)=>a+k)).flatMap(i=>[remap[i],...(addedByAnchor.get(i)||[])]));
+   const merged=[];for(const i of [...visible].filter(Number.isInteger).sort((a,b)=>a-b)){const tail=merged.at(-1);if(tail&&tail[1]+1===i)tail[1]=i;else merged.push([i,i]);}
+   routeRanges[part][chapter.id]=merged;
+  }
+ }
+ evacBeats.set(restoredPursuerLine,'confront');
+}
 // All canonical scenario mutations are complete. The title uses this identical source
 // solely for save validation, and returns before any UI/audio/stored-progress work.
 if(!gate?.configure(data,TIMELINE_REV,(saved)=>migrateTimelineSave(saved,data),(rev,ch)=>timelineSaveLimit(rev,ch,data),routeRanges,p=>p.c>=1&&!mageBeforeScarf(data[p.c],p.i)))throw Error('セーブ用のシナリオ情報を構成できませんでした。');
@@ -5262,7 +5354,7 @@ const gameDirector=GedouCore.createGame({
   }
   frame.src=url;$('host').append(frame)},unmount(){delete $('game').dataset.fieldNav;window.shakudo=null;$('host').replaceChildren()}},
  assets:{
-  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=runwayglide1227-depth':patzeWalkField?'rev=patzeadvance1230':'rev=quitmenu0103')+'&fieldRev=quitmenu0103&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=quitmenu0103&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
+  scene(request){const e=request.event,t=Date.now(),draft=draftMode?'&draft=1':'';if(request.kind==='field'){const runway=!request.revisit&&request.chapter===11&&e[0]==='滑走路・加速'&&e[1]==='メイジ',patzeWalkField=!request.revisit&&request.chapter===10&&e[0]==='増援の発生源へ';return '../v2.1/field-story-fit.html?'+(runway?'runway=2&':'')+(runway?'rev=gaprestore0103':patzeWalkField?'rev=gaprestore0103':'rev=gaprestore0103')+'&fieldRev=gaprestore0103&t='+t+draft}return '../v2.1/two-part-encounter.html?grid=1&rev=gaprestore0103&cageBoost=1&cageHard=1&hellorRematch=1&hellorFirst=1&rozaFast=1&nayutaBoost=1&motion4=1'+(rainRoute&&request.chapter===11?'&rainFinale=1':'')+(new URLSearchParams(location.search).get('graphics')==='legacy'?'&graphics=legacy':'')+(new URLSearchParams(location.search).get('rushArt')==='legacy'?'&rushArt=legacy':'')+'&t='+t+draft},
   picture:id=>id==='awakening'?new URL('../v2.1/story-assets/awakening-bed.webp?v=soft1225',document.baseURI).href:['table','farewell','portrait','birth'].includes(id)?new URL('../v2.1/rain-bun/recall-'+id+'.webp?v=1226',document.baseURI).href:window.GedouDirection.pictureURL(id),
   character:(name,expression,kind,context)=>artworkFor(name,expression,kind,context),
   portrait:(name,expression)=>portraitUrl(name,expression),
@@ -5329,8 +5421,19 @@ function openToriiSave(bridge,request){
  const ok=request.open({gate,storage:localStorage,mode:'save',route:rainRoute?'rain':'mage',isAllowed:allowed,beforeSave,describe:()=>({...request.describe?.(),chapter:routeDisplay(rainRoute?'rain':'mage',state.c)?.title||data[state.c]?.title||''}),chapterLabel:(p,part)=>routeDisplay(part,p.c)?.title||data[p.c]?.title||'第'+p.c+'章',onDone:index=>{$('save').textContent='トリイ・FILE '+String(index).padStart(2,'0')+' 保存済み';},onClose:close});
  if(!ok)close();return !!ok;
 }
+function brokenToriiRecording(chapter,index,rows){
+ if(chapter!==9||!Array.isArray(rows))return null;
+ const begin=rows.findIndex(row=>row.startsWith('+記録を開始｜シントーシュライン'));
+ const end=rows.findIndex((row,i)=>i>begin&&row.startsWith('端末｜接続断。今回の記録に失敗'));
+ if(begin<0||end<begin||index<begin||index>end)return null;
+ return index===end?'今回の記録に失敗しました（以前の記録は保持）':'記録中…';
+}
 function save(){
  if(!trialMode&&(fullRun||rainRoute)&&!liveSaveAllowed())return false;
+ // This story event depicts an interrupted recording, not a real overwrite.
+ // Keep the last canonical checkpoint and all named save slots untouched until the next ordinary scene.
+ const interrupted=!trialMode&&!draftMode&&!preview&&(fullRun||rainRoute)&&brokenToriiRecording(state?.c,state?.i,data[state?.c]?.events);
+ if(interrupted){$('save').textContent=interrupted;return false;}
  if(state&&window.GedouInventory?.withScarf)state.inventory=window.GedouInventory.withScarf(state.inventory,state.c>=1&&!mageBeforeScarf(data[state.c],state.i),window.GedouInventory.scarfMemoryLost(state));
  if(state?.slot&&window.GedouRpgGrowth)state.growth=window.GedouRpgGrowth.read(trialMode?null:localStorage,state.slot,state.growth);
  if(!trialMode)playClockTick(true);
@@ -5618,6 +5721,59 @@ function appearanceVersionId(name,c=state?.c,i=state?.i,part=rainRoute?'rain':'m
  return ver(name,1);
 }
 window.GedouCharacterAppearanceId=appearanceVersionId;
+// Roza_03: released prisoner, bedside care, then carefully re-learning to walk.
+// These are visual phases only. Do not change scenario row positions, flags or save data.
+function rozaRehabPhase(ch,i){
+ if(ch!==8||appearanceVersionId('ロザ',ch,i)!=='ロザ_03')return '';
+ const rows=data[8].events,ward=rows.findIndex(e=>e.startsWith('時系列｜救出後　／　ラボの療養室')),
+  rail=rows.findIndex(e=>e.startsWith('療養室｜数週間。手すりをつかむ指')),
+  therapy=rows.findIndex(e=>e.startsWith('時系列｜数週間の治療を経て　／　リハビリ'));
+ if(ward>=0&&i>=ward&&(rail<0||i<rail)&&(therapy<0||i<therapy))return 'bed';
+ if((rail>=0&&i>=rail)||(therapy>=0&&i>=therapy))return 'rail';
+ return 'standing';
+}
+function rozaRehabFaceSpec(ch,i,text,expression){
+ if(!rozaRehabPhase(ch,i))return null;
+ const row=String(text||'');
+ const cell=/ん[？?]なんか言った/.test(row)||expression==='surprise'?3:
+  /ありがと|助かった|カッコいい|そうだな/.test(row)||['smile','relief','laugh'].includes(expression)?2:
+  /なかなか|思うよう|いてて|苦し|痛い/.test(row)||expression==='pain'?1:0;
+ const ids=['roza-rehab-neutral-0103','roza-rehab-pain-0103','roza-rehab-1','roza-rehab-surprise-0103'];
+ const resolved=window.GedouPortraitStudio?.spec(ids[cell],'ロザ');
+ if(resolved?.file==='roza-rehab-faces-0103.webp')return resolved;
+ // A cached older portrait selector may still point roza-rehab-1 at the coat atlas.
+ return {
+  src:new URL('./story-assets/portrait-studio/roza-rehab-faces-0103.webp',location.href).href,
+  width:704,height:704,x:cell%2*352,y:Math.floor(cell/2)*352,w:352,h:352,transparent:false
+ };
+}
+let rozaRehabAtlas=null;
+function warmRozaRehab(){
+ if(!rozaRehabAtlas){rozaRehabAtlas=new Image();rozaRehabAtlas.decoding='async';rozaRehabAtlas.src=new URL('./story-assets/roza-rehab-motion-0103.webp',location.href).href;}
+ return rozaRehabAtlas;
+}
+function rozaRehabMotionCell(phase,row,facing,age,reduced){
+ if(phase==='bed')return 5;
+ if(phase==='rail'){
+  // A single slow supported step, then stillness. No perpetual walking or movement during dialogue.
+  const stepping=String(row).startsWith('療養室｜手すりにつかまって立つ。足を一歩出す。');
+  return stepping&&(reduced||age>=560)?4:3;
+ }
+ return facing==='W'?1:facing==='E'?2:0;
+}
+function drawRozaRehab(n,c,i,cx,feet,width,height,facing,t){
+ if(n!=='ロザ'||mode!=='dialogue')return false;
+ const phase=rozaRehabPhase(c,i);if(!phase)return false;
+ const im=warmRozaRehab();trackStoryImage(im);
+ // Never momentarily show the coat or the captive chair while the dedicated art decodes.
+ if(!im.complete||im.naturalWidth!==768||im.naturalHeight!==512)return true;
+ const row=data[c].events[i]||'',cell=rozaRehabMotionCell(phase,row,facing,Math.max(0,t-puppetStart),puppetMotion.matches),
+  k=Math.min(height/218,width/(cell===5?240:cell>=3?220:130));
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(im,cell%3*256,Math.floor(cell/3)*256,256,256,cx-128*k,feet-244*k,256*k,256*k);
+ ctx.restore();return true;
+}
 let illustrationGeneration=0,lastDialogueChapter=null;
 function faceOf(who){
  const box=$('speaker-picture');
@@ -5653,6 +5809,7 @@ function faceOf(who){
  const woundedRainFace=identity==='レイン'&&patzeEndBeat(state.c,state.i)==='after'?patzeRainFace:null;
  const childhoodFace=childhoodPlantRecall(state.c,state.i)?identity==='レイン'?childhoodRainFace:identity==='ジオ'?childhoodGeoFace:null:null;
  const prisonerFace=identity==='ロザ'&&rozaCaptivityScene(state.c,state.i)?rozaCaptiveFace:null;
+ const rehabRozaFace=identity==='ロザ'?rozaRehabFaceSpec(state.c,state.i,line,expression):null;
  const rescueNayutaId=identity==='那由多'&&state.c===8?(line==='ロザ……？'?'nayuta-more-3':line.startsWith('下がれるわけないでしょ！')?'nayuta-scene-6':''):'';
  const rescueNayutaFace=rescueNayutaId?window.GedouPortraitStudio?.spec(rescueNayutaId,identity):null;
  const farewellNayutaFace=identity==='那由多'&&rainRoute&&state.c===11&&line==='さようなら、ヘルオル……'?window.GedouPortraitStudio?.spec('nayuta-farewell-1231',identity):null;
@@ -5663,8 +5820,8 @@ function faceOf(who){
  const jobFace=state.c===4?rozaJobPortrait(data[4].events[state.i]):null;
  const geoMageFace=identity==='メイジ'&&geoCarryBeat(state.c,state.i)?gameDirector.dialogue.character(identity,'neutral','face',faceTimeline(8,data[8].events.indexOf(geoCarryStart),geoCarryStart)):null;
  const dinnerRainFace=identity==='レイン'&&state.c===5&&line==='作りすぎちゃったから……。'?window.GedouPortraitStudio?.spec('rain-bun-neutral',identity):null;
- const assigned=dinnerRainFace??geoMageFace??wardRainFace??jobFace??undershirtFace??whiteRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
- const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
+ const assigned=dinnerRainFace??geoMageFace??wardRainFace??jobFace??undershirtFace??whiteRozaFace??rehabRozaFace??farewellNayutaFace??rozaD53Face??wornMagePortrait??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rescueNayutaFace??(identity==='アンジェ'&&state.c===5&&data[5].events[state.i]===angeReprimand?angeSeriousFace:null)??comedyRozaFace??bareheadedFace??currentRozaFace??window.GedouPortraitStudio?.spec(safeRozaPortrait,identity);
+ const standard=undershirtFace??instructorFace??woundedRainFace??childhoodFace??prisonerFace??rehabRozaFace??rescueNayutaFace??executiveFace??streetFace??councilFace??bareFallback??(identity==='コロ'?window.GedouKoroArt?.portrait():identity==='レイン'&&rozaRescueApology(line)?rainApologyFace:null)??gameDirector.dialogue.character(identity,expression,'face',faceTimeline(state.c,state.i,line));
  // A missing or not-yet-loaded authored face must not become a procedural SVG.
  const mobKind=window.GedouMobArt?.kind(identity);
  const mobFace=mobKind?{src:new URL("../v1.6.54/mob-assets/"+mobKind+".webp",location.href).href,width:768,height:576,x:54,y:0,w:84,h:84,transparent:true}:null;
@@ -5677,12 +5834,12 @@ function faceOf(who){
  if(view.shown===key&&box.firstElementChild){view.request=null;box.hidden=false;return;}
  if(view.request?.key===key)return;
  const request={key};view.request=request;
- if(box.firstElementChild?.alt!==label||undershirtId)box.hidden=true;
+ if(box.firstElementChild?.alt!==label||undershirtId||rehabRozaFace||prisonerFace)box.hidden=true;
  const prepared=assigned?null:council?.preparePortrait(who);
  // Reuse decoded art only for the selected source. A high-priority face must
  // not inherit the old atlas image while receiving the new portrait crop.
  const warmRoza=comedyRozaFace??currentRozaFace;
- const matchedImage=jobFace===spec||whiteRozaFace===spec||warmRoza?.src===spec.src?artworkImage(spec):prepared?.status==='ready'&&prepared.image?.src===spec.src?prepared.image:null;
+ const matchedImage=jobFace===spec||whiteRozaFace===spec||rehabRozaFace===spec||warmRoza?.src===spec.src?artworkImage(spec):prepared?.status==='ready'&&prepared.image?.src===spec.src?prepared.image:null;
  const pic=makeFaceImage(spec,label,matchedImage);
  if(!spec){pic.alt=label;pic.src=src;pic.style.cssText='position:static;width:100%;height:100%;object-fit:cover';}
  function showFace(){
@@ -5699,7 +5856,7 @@ function faceOf(who){
  pic.onerror=()=>{
   if(view.request!==request||!box.isConnected)return;
   if(assigned&&pic.src===assigned.src){
-   if([wornMagePortrait,whiteRozaFace,wardRainFace,prisonerFace].filter(Boolean).includes(assigned)){view.request=null;view.shown=null;box.replaceChildren();box.hidden=true;return;}
+   if([wornMagePortrait,whiteRozaFace,wardRainFace,prisonerFace,rehabRozaFace].filter(Boolean).includes(assigned)){view.request=null;view.shown=null;box.replaceChildren();box.hidden=true;return;}
    if(standard&&standard.src!==assigned.src){makeFaceImage(standard,label,pic);pic.src=standard.src;}
    else if(preGiftNayuta||currentRozaFace){view.request=null;box.replaceChildren();box.hidden=true;}
    else{view.request=null;box.replaceChildren();box.hidden=true;}
@@ -6378,7 +6535,7 @@ function drawEvacuation(t){
   }
  };
  // A street tableau: the civilians stay on the protected side of Roza.
- const threatened=early||['shield','retreat'].includes(beat);
+ const threatened=early||['shield','retreat','confront'].includes(beat);
  const adult=(n,x,y,h,shake=false,turn=false)=>{
   const a=shake&&!reduced?Math.sin(t/48)*1.8:0;
   ctx.save();ctx.translate(a,0);if(turn){ctx.translate(x*2,0);ctx.scale(-1,1);}
@@ -6392,7 +6549,7 @@ function drawEvacuation(t){
   return true;
  }
  // Roza rushes in first when he actually intervenes; Mage follows a beat later.
- const shielding=beat==='shield',faceThreat=shielding||beat==='retreat';
+ const shielding=beat==='shield',faceThreat=shielding||beat==='retreat'||beat==='confront';
  const rp=shielding&&!reduced?smooth(age/380):1,mp=shielding&&!reduced?smooth((age-430)/480):1;
  const heroes=early?[]:[
   {n:'ロザ',x:mix(-70,194,rp),y:170-16*Math.sin(Math.PI*rp),h:135,visible:!shielding||reduced||age>=0,shake:threatened&&rp===1},
@@ -6411,7 +6568,7 @@ function drawEvacuation(t){
    family(0,familyX,167,104,1);family(1,familyX+63,160,82,1);ctx.restore();
   }
  }else if(beat==='recall'){family(0,familyX,167,104,running?frame:1);family(1,familyX+63,160,82,running?frame:1);}
- else if(beat!=='leave'||progress<1){family(0,familyX,167,104);family(1,familyX+35,169,67);}
+ else if(beat!=='confront'&&(beat!=='leave'||progress<1)){family(0,familyX,167,104);family(1,familyX+35,169,67);}
  heroes.filter(v=>!behind(v)).forEach(renderHero);
  if(threatened){
   adult('追手',382,167,115);
@@ -7087,7 +7244,7 @@ function cast(t){
   const sceneRow=data[c].events[state.i]||'';
   const authoredBlocking=streetLayout||warningExit||rainProtectFormation||nayutaMeeting||afterNayutaFight||jessicaComedy||riding||departure||farewellFlame||koroNameDialogue||rozaJobDialogue||rozaDogTogether||koroRescueBeat()||geoCarryBeat(c,state.i)||explicitGreeting||epilogueFacesRight||proposalRozaRight||postwarRozaFacesRain||rozaCaptivityScene(c,state.i)||nayutaNineTailScene()||c===8&&(/目を逸らしながら、片手を差し出した|那由多｜ん……。/.test(sceneRow))||c===7&&/花火|きれい……/.test(sceneRow);
   const dialogueFacing=mode==='dialogue'&&!council&&!rescueCut&&!turnAway&&!authoredBlocking&&!cue&&!finalMageWearStage(c,state.i)&&!rozaWhiteHairActive()?neutralDialogueFacing(names,n,speaker,line,cols):'';
-  const dedicated=paired||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||window.GedouDetailedCombatArt?.drawNpcStory(ctx,n,c,x+w/2,soles,spriteH,cue,dialogueFacing)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
+  const dedicated=paired||drawRozaRehab(n,c,state.i,x+w/2,soles,w*ratio,spriteH,dialogueFacing,t)||drawWhiteRoza(n,x+w/2,soles,w*ratio,spriteH,t)||drawDrinkSprite(n,x+w/2,soles,spriteH)||drawFinalWearSprite(n,x+w/2,soles,spriteH)||drawNayutaNineTail(n,x+w/2,soles,spriteH)||window.GedouDetailedCombatArt?.drawNpcStory(ctx,n,c,x+w/2,soles,spriteH,cue,dialogueFacing)||newCast?.draw(ctx,n,x+w/2,soles,w*ratio,spriteH,{
    time:t,chapter:c,action:anticipation?'':cue,age,reduced:puppetMotion.matches,
    facing:geoCarryBeat(c,state.i)?(n==='メイジ'?'E':n==='レイン'?'W':''):nayutaEntrance?(n==='那由多'?'W':n==='ロザ'?'E':''):streetLayout?'':n==='メイジ'&&(koroRescueBeat()||rozaJobDialogue||koroNameDialogue)?'E':jessicaComedy&&n==='ジェシカ'?(jessicaSnub?'E':'W'):jessicaComedy&&n==='ロザ'?'E':jessicaComedy&&n==='メイジ'?(data[c].events[state.i]===oilMageReply?'E':'W'):jessicaComedy&&n==='アンジェ'?'W':rozaDogTogether&&n==='ロザ'?'E':c===3&&[sistersGreeting,sistersAngeSurprise,...sistersMageIntroduction].includes(data[c].events[state.i])?({'メイジ':'E','アンジェ':'W','ジェシカ':'E'}[n]||''):dialogueFacing,
    angeSerious:jessicaComedy&&data[c].events[state.i]===angeReprimand,nayutaKanzashi:nayutaHasKanzashi(data,state),neutralPreview:n!=='レイン'||(c!==1&&!faceTimeline(c,state.i,line).rainPrank)||faceTimeline(c,state.i,line).rainCool&&c===1
@@ -7209,7 +7366,7 @@ function trialMenu(){
  };
  shortcuts.append(shortcut('ワールドマップ','マップ',['M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z','M9 3v15M15 6v15'],()=>worldMap(true)),shortcut('レイン・最終決戦へ','レイン決戦',['M4 20L19 5M15 5h4v4M3 14l7 7M5 16l-2 5 5-2'],trialFinalBattle));
  if(!authorMode){const trainingIndex=data[2].events.findIndex(e=>e.startsWith('@シェルター外縁｜'));if(trainingIndex>=0)for(let tier=1;tier<=4;tier++){const full='ジェシカ・'+window.GedouJessicaCurriculum.names[tier];const icon=tier===4?['M12 2l2.8 5.5 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 8.4l6.2-.9z']:['M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z',tier===1?'M12 8v7':tier===2?'M9 8v7M15 8v7':'M8 8v7M12 8v7M16 8v7'];shortcuts.append(shortcut(full,['','訓練・初級','訓練・中級','訓練・上級','卒業試験'][tier],icon,()=>trialStart('mage',2,trainingIndex,tier)));}}
- const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=quitmenu0103',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
+ const intro=btn('',()=>location.assign(new URL('./two-part-yard.html?view=trial&rev=gaprestore0103',location.href).href));intro.className='chapter';const prologueLabel=document.createElement('small');prologueLabel.textContent='プロローグ';intro.append(prologueLabel,document.createTextNode('ある日の中庭'));$('trial-chapters').append(intro);
  trialGroups.forEach((g,i)=>{const c=btn('',()=>trialPick(g));c.className='chapter';const a=document.createElement('small');a.textContent=(g.part==='rain'?'第二部':'第一部')+'　'+num(i+1);c.append(a,document.createTextNode(g.title));$('trial-chapters').append(c);});
  if(authorMode){$('trial-nav').append(btn('エディターへ戻る',rainTitle));const h=ui.querySelector('h2');if(h)h.textContent=authorMode==='author-verify'?'編集データ・検証版':'編集データ・承認版';}else $('trial-nav').append(btn('正式版の表題へ',rainTitle));
 }
@@ -8062,6 +8219,7 @@ function show(){
  if(state.c===8&&state.i>=c.events.indexOf('回想｜幼いレインとジオ。父は、足もとの植物を一緒に見に行った。')-2&&state.i<c.events.indexOf('時系列｜中庭　／　現在')){window.GedouDedicatedDialogueCast?.warmChildhoodPlant?.();artworkImage(childhoodRainFace);artworkImage(childhoodGeoFace);}
  if(state.c===8&&Math.abs(state.i-c.events.indexOf('ロザ｜ん？なんか言った？'))<=3){const f=window.GedouPortraitStudio?.spec('roza-base-1','ロザ');if(f)artworkImage(f);}
  if(state.c===8&&state.i<=c.events.indexOf('収容区｜どれだけ問い詰められても、居場所を明かさなかった。メイジは床に膝をつき、ロザを抱き起こした。'))window.GedouDedicatedDialogueCast?.warmCaptiveRoza?.();
+ if(state.c===8&&rozaRehabPhase(state.c,state.i)){warmRozaRehab();const face=rozaRehabFaceSpec(state.c,state.i,'','neutral');if(face)artworkImage(face);}
  if(state.c===6&&state.i>=nanashiBattleAt&&state.i<=c.events.indexOf(nanashiCheckLast))window.GedouDedicatedDialogueCast?.warmRozaPebble?.();
  if(state.c===5&&state.i<=c.events.indexOf(nayutaIntroSurprise)+1){window.GedouDedicatedDialogueCast?.warmNayutaEntrance?.();for(const id of ['roza-base-1','roza-comic-1']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
  if(state.c===5&&state.i>=Math.max(0,c.events.indexOf(jessicaWomanLine)-5)&&state.i<=c.events.indexOf(jessicaWomanLine)+jessicaComedyRows.length){artworkImage(angeSeriousFace);for(const id of ['roza-natural-3','roza-comic-3','roza-comic-1','mage-comic-2']){const spec=window.GedouPortraitStudio?.spec(id,'ロザ');if(spec)artworkImage(spec);}}
@@ -8546,7 +8704,7 @@ function wagahaiPeriod(s){
 function bountyBoardRows(s,all=false){
  const api=window.GedouBounties,chapter=s?.c||1,phase=wantedPhase(s,rainRoute?'rain':'mage');
  const rows=(api?.CONTRACTS||[]).filter(c=>all||chapter>=(c.availableFromChapter||c.chapter)||api.claimed(s?.flags,c.id)).map(c=>({
-  id:c.id,name:c.name,scene:c.scene,reward:c.reward,skill:c.skillName,status:api.claimed(s?.flags,c.id)?(c.nonlethal?'勝負済':'討伐済'):c.sparOnly?(wagahaiPeriod(s)||all?'手合わせ受付中（ロザ同行時のみ）':'手合わせ期間終了'):c.nonlethal?'手合わせ':'DEAD or ALIVE',nonlethal:c.nonlethal
+  id:c.id,name:c.name,scene:c.scene,reward:c.reward,skill:c.skillName,status:api.claimed(s?.flags,c.id)?(c.nonlethal?'勝負済':'討伐済'):c.sparOnly?(c.id==='bounty-wagahai'?(wagahaiPeriod(s)||all?'手合わせ受付中（ロザ同行時のみ）':'手合わせ期間終了'):'手合わせ受付中'):c.nonlethal?'手合わせ':'DEAD or ALIVE',nonlethal:c.nonlethal
  }));
  if(phase==='early')rows.push({id:'early-nayuta',name:'那由多',status:'DEAD or ALIVE',wanted:true,issuer:'指名手配'});
  if(phase==='late')for(const name of ['メイジ','ロザ','那由多'])rows.push({id:'late-'+name,name,status:'DEAD or ALIVE',wanted:true,issuer:'政府・対立勢力の指名手配'});
@@ -8580,7 +8738,7 @@ function openWantedBoard({onClose,roster}={}){
   }
   card.append(picture,textLine('strong',row.name,'font-size:16px;line-height:1.3;margin-top:5px;'),textLine('b',row.status,'font:900 14px system-ui;color:'+(row.status==='討伐済'||row.status==='勝負済'?'#155838':'#8a1814')+';padding:4px 2px;'));
   if(row.wanted)card.append(textLine('small',row.issuer,'font-size:11px;'));
-  else {card.append(textLine('small',row.scene,'font-size:11px;'),textLine('small',row.nonlethal?'非殺傷の手合わせ':'賞金 $'+Number(row.reward).toLocaleString('en-US'),'font-size:11px;'));if(row.skill)card.append(textLine('small','習得：'+row.skill,'font-size:11px;'));}
+  else {card.append(textLine('small',row.scene,'font-size:11px;'),textLine('small',row.nonlethal?('非殺傷の手合わせ'+(row.reward?'　賞金 $'+Number(row.reward).toLocaleString('en-US'):'')):'賞金 $'+Number(row.reward).toLocaleString('en-US'),'font-size:11px;'));if(row.skill)card.append(textLine('small','習得：'+row.skill,'font-size:11px;'));}
   (row.wanted?wantedCards:cards).append(card);
  }
  if(!view.rows.length)cards.append(textLine('p','現在掲示中の手配書はありません。'));
@@ -8595,8 +8753,26 @@ function openWantedBoard({onClose,roster}={}){
  close.onclick=finish;overlay.addEventListener('click',e=>{if(e.target===overlay)finish();});d.addEventListener('keydown',key,true);overlay.append(sheet);d.body.append(overlay);close.focus();return true;
 }
 
+function escapeGuideBridge(bridge,event,ch,enabled){
+ const guide=window.GedouEscapeGuide;
+ if(!guide)return {};
+ function transact(action,enemyName,enemyHp){
+  if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state||!gate.sessionCurrent(localStorage))return null;
+  const current=gate.record(localStorage).progress;
+  if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
+  const base={...state,flags:current.flags,inventory:current.inventory};
+  const result=action==='hire'?guide.hire(base,event[0],ch,window.GedouStoryFlags,window.GedouInventory):action==='escape'?guide.spend(base,enemyName,enemyHp,window.GedouStoryFlags):null;
+  if(!result?.ok)return result;
+  const next={...state,flags:result.flags,inventory:result.inventory??current.inventory};
+  if(!gate.save(localStorage,next))return {ok:false,reason:'記録できませんでした。'};
+  state.flags=next.flags;state.inventory=bridge.inventory=next.inventory;
+  if(bridge.revisitContext){bridge.revisitContext.flags=next.flags;bridge.revisitContext.inventory=next.inventory;}
+  return {ok:true,data:result.data,inventory:next.inventory,cost:result.cost??0};
+ }
+ return {escapeGuideState:()=>guide.state(state?.flags),escapeGuideEnabled:!!enabled,hireEscapeGuide:()=>transact('hire'),spendEscapeGuide:(enemy,hp)=>transact('escape',enemy,hp)};
+}
 function bountyBridge(bridge,event,ch,enabled){
- const api=window.GedouBounties,wagahaiPresent=()=>event[0]==='シェルター外縁'&&wagahaiPeriod(state)&&(bridge.revisitContext?.roster||revisitStoryParty(data,state,rainRoute?'rain':'mage',null).roster).includes('ロザ');return {bountyActive:!!enabled&&!!api,wagahaiAllowed:wagahaiPresent(),openBountyBoard:(args)=>openWantedBoard(args),bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
+ const api=window.GedouBounties,wagahaiPresent=()=>event[0]==='シェルター外縁'&&wagahaiPeriod(state)&&(bridge.revisitContext?.roster||revisitStoryParty(data,state,rainRoute?'rain':'mage',null).roster).includes('ロザ');return {...escapeGuideBridge(bridge,event,ch,enabled),bountyActive:!!enabled&&!!api,wagahaiAllowed:wagahaiPresent(),openBountyBoard:(args)=>openWantedBoard(args),bountyTrial:trialMode===true,bountyClaimed:id=>api?.claimed(state.flags,id)===true,bountySkills:[...new Set([...(api?.skills(state.flags)||[]),...(rainRoute&&!trialMode&&!draftMode&&!authorMode?api?.skills(gate.record(localStorage).progress?.flags)||[]:[])])],claimBounty(id,hero){
   if(!enabled||trialMode||draftMode||authorMode||rainRoute||window.shakudo!==bridge||!state)return null;
   const current=gate.record(localStorage).progress;if(!current||current.slot!==state.slot||current.c!==state.c||current.i!==state.i||current.point!==state.point)return null;
   if(id==='bounty-wagahai'&&!wagahaiPresent())return null;
@@ -9071,9 +9247,13 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  const bridge={fail,event,saveSessionCurrent:()=>!growthPersist||liveSaveAllowed(),openToriiSave:request=>openToriiSave(bridge,request),toriiIntroSeen(){const rec=gate.record(localStorage);return state.toriiIntroduced===true||(rainRoute&&rec.progress?.toriiIntroduced===true);},markToriiIntro(){if(!field||failed||trialMode||draftMode||authorMode||revisitMode||!manualFieldAllowed||window.shakudo!==bridge||!(fullRun||rainRoute))return false;state.toriiIntroduced=true;save();return true;},inventoryEnabled,inventory:state.inventory,commitInventory(request){
   if(!inventoryEnabled||failed||window.shakudo!==bridge||!request||typeof request!=="object"||growthPersist&&!liveSaveAllowed())return null;
   const validShop=field&&inventory.shop(state.c,event[0]);
+  // WR-38 is exclusive to the actual six-executive encounter; previews have isolated inventory.
+  const peaksScene=!field&&!authorDone&&!linkedMap&&!rainRoute&&state.c===13;
   let result=request.kind==="buy"&&validShop?inventory.buy(state.inventory,request.id):
    request.kind==="consume"?inventory.consume(state.inventory,request.id,request.count??1):
    request.kind==="buyGear"&&validShop?inventory.buyGear(state.inventory,request.id):
+   request.kind==="claimPeaksGear"&&peaksScene&&event[4]==='six'&&event[0]==='六幹部'?inventory.grantPeaksGear(state.inventory):
+   request.kind==="equipPeaksGear"&&peaksScene&&['six','last'].includes(event[4])&&request.hero==='メイジ'?inventory.equipPeaksGear(state.inventory,request.hero,request.slot,request.id):
    request.kind==="consumeGear"&&((field&&event[1]===request.hero)||(!field&&event[2]?.split(",").includes(request.hero)))?inventory.consumeGear(state.inventory,request.hero,request.id):
    request.kind==="equipGear"&&field&&!preview&&!revisitMode&&!linkedMap&&!(state.lost||[]).includes(request.hero)?inventory.equipGear(state.inventory,request.hero,request.slot,request.id??null):null;
   // Preset transactions are campaign-field-only; no trial, revisit or versus writes.
@@ -9104,6 +9284,7 @@ function play(kind,event,linkedMap=null,authorDone=null,authorLocalRules=null){
  },finalBurnRainLosses:Math.max(0,Number(state.finalBurnRainLosses)||0),burnedChoices:[...new Set([...(state.burnedChoices??(state.lost||[]).flatMap(n=>({"レイン":["rain"],"ロザ":["roza"],"那由多":["nayuta"],"パッツェ":["patze"]}[n]||[]))),...((state.lost||[]).includes("パッツェ")?["patze"]:[])])],memoryFallback:name=>gameDirector.assets.fieldFrame(name,1),rainFinale:!authorDone&&rainRoute&&state.c===11,authorBattle:authorRuntime?.data.battle,authorTechniques:authorRuntime?.data.techniques,authorFields:authorRuntime?.data.fields,patzeMusicOwner:field&&!authorDone&&!linkedMap&&patzeApproachField(),patzeMusicLive:()=>{if(patzeApproachField()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},horizonWindLive:()=>{if(horizonWindActive()){syncStoryAudio();if(audible)storyMusic?.retry(true);}},rozaMusicOwner:!field&&!authorDone&&!linkedMap&&rozaJoinBattleActive(),rozaMusicLive:()=>{if(rozaJoinBattleActive()){syncStoryAudio();if(audible&&!rozaJoinThemePaused)storyMusic?.retry(true);}},rozaMusicPause:value=>{if(!rozaJoinBattleActive())return;rozaJoinThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},hundredMusicOwner:!authorDone&&!linkedMap&&hundredThemeActive(),hundredMusicLive:()=>{if(hundredThemeActive()){syncStoryAudio();if(audible&&!hundredThemePaused)storyMusic?.retry(true);}},hundredMusicPause:value=>{if(!hundredThemeActive())return;hundredThemePaused=!!value;if(value)storyMusic?.pause();else syncStoryAudio();},groundMusicPrepared:async(retry=false)=>{prepareRainTrack();if(retry){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);rainBytes=fetch(new URL("./rain-finale-theme-v4-leadin.mp3",location.href),{cache:"force-cache",signal:controller.signal}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).finally(()=>clearTimeout(timer));}let timer;try{const bytes=await Promise.race([rainBytes,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),45000)})]);return !!bytes?.byteLength;}finally{clearTimeout(timer);}},groundMusicLive:()=>{audible=readAudioPreference();if(groundBattleMusicScene()){if(!rainMusicStarted)startRainMusic();if(audible)unlockStoryAudio();updateRainMusic();}},groundPause:value=>{groundPaused=!!value;updateRainMusic();},userMap:linkedMap?.map,linkedCampaign:!!linkedMap,battleRules:field?null:combined??(stageCfg?stageApi.rulesFor(stageCfg,normalRules):normalRules),c:state.c,awakeningOriginal:awakeningMode==='original',playerNameHidden:field&&beforeMageNaming(data[state.c],state.i),playerDisplayName:field&&storyMemoryText('メイジ')==='[Null]'?'[Null]':null,lostParty:[...(state.lost||[])],nayutaTrained:nayutaTrainingComplete(data,state),mageStanceLearned:mageStanceLearned(data,state),patzeCoreTransplanted:patzeCoreTransplanted(data,state),nayutaKanzashi:nayutaHasKanzashi(data,state),scenarioTitle:routeDisplay(routePart(),state.c)?.title,i:state.i,origin:authorDone?null:data[state.c].origin[state.i],priorIndex:authorDone?-1:Number(Object.keys(data[state.c].priorIndex).find(k=>data[state.c].priorIndex[k]===state.i)),point:linkedMap?0:state.point,slot:state.slot,storyPreview:preview,fieldSaveAllowed:!trialMode&&!draftMode&&(fullRun||rainRoute),fieldQA:finaleParams.get('qa')==='1',objectDialogue(name){
   if(linkedMap&&name==='出口')return linkedMap.link.message;
   if(bridge.playerNameHidden&&name==='医療ベッド')return '先ほどまで横たわっていた医療用ベッド。生体モニターと機械制御系から伸びるケーブルが残っている。';
+  if(field&&event[0]==='ラボ・歩行試験'&&name==='記録端末')return '生体反応と記憶応答の記録が表示されている。機械制御系試験記録：WR-01。';
   return objectDialogue(name);
  },
  giftAvailable:!state.giftConsumed&&event[2]?.split(',').includes('メイジ')&&(state.c>11||(state.c===11&&state.i>data[11].events.indexOf('ロザ｜使え'))),

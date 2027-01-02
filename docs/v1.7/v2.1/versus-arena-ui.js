@@ -1,7 +1,7 @@
 import './rpg-growth.js?v=curriculum0101';
-import './field-bounties.js?v=bounty-reward0102';
+import './field-bounties.js?v=gaprestore0103';
 import './learned-techniques.js?v=curriculum0101';
-import './inventory.js?v=curriculum0101';
+import './inventory.js?v=gaprestore0103';
 const GEAR=globalThis.GedouInventory;
 const RPG=globalThis.GedouRpgGrowth;
 import {campaignChoices,presets,normalize,fresh,loadMaps,saveMaps,authoredMaps,imported,arenaFor} from './versus-arena-maps.js?v=1';

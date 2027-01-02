@@ -2,13 +2,23 @@
 // The first encounter is an ordinary field. Only the final encounter can accelerate and launch.
 export const STORY_RUNWAY=Object.freeze({height:448,width:1408,tile:256,shoulder:64,edge:1088,farEdge:1340,spawnX:160,spawnY:224});
 const box=(type,x,y,w,h)=>({type,x,y,w,h,solid:true});
-export function prepareRunwayApproach(scene){
+// Each completed group of story events reveals another stretch. Revisit uses the
+// live story chapter rather than the historical destination's chapter number.
+export const RUNWAY_PROGRESS_CHAPTERS=Object.freeze([5,8,10]);
+export const RUNWAY_PROGRESS_EDGES=Object.freeze([1088,1856,2880,4416]);
+export function runwayApproachProgress(context={}){
+ const chapter=Number(context.revisit?context.revisitContext?.c??context.c:context.c)||0;
+ const stage=RUNWAY_PROGRESS_CHAPTERS.filter(c=>chapter>=c).length;
+ const edge=RUNWAY_PROGRESS_EDGES[stage],extra=edge-STORY_RUNWAY.edge;
+ return Object.freeze({...STORY_RUNWAY,stage,edge,width:STORY_RUNWAY.width+extra,farEdge:STORY_RUNWAY.farEdge+extra});
+}
+export function prepareRunwayApproach(scene,context={}){
  if(scene.name!=='シェルター外縁'||scene.userTiles||scene.targets.length!==2)return scene;
- const r=STORY_RUNWAY,targets=scene.targets.map((t,i)=>({...t,...(i===0?{x:r.edge-176,y:r.spawnY}:{x:704,y:304})}));
+ const r=runwayApproachProgress(context),targets=scene.targets.map((t,i)=>({...t,...(i===0?{x:r.edge-176,y:r.spawnY}:{x:704,y:304})}));
  const obstacles=[box('chasm',r.edge,0,r.width-r.edge,r.height),box('wall',0,0,r.edge,r.shoulder),box('wall',0,r.height-r.shoulder,r.edge,r.shoulder)];
  return {...scene,width:r.width,height:r.height,spawn:{x:r.spawnX,y:r.spawnY},route:targets.map(t=>[t.x,t.y]),targets,
   objects:obstacles,paths:[{x:64,y:128,w:r.edge-64,h:r.height-256}],enemies:[],
-  world:{...scene.world,width:r.width,height:r.height,obstacles,fissure:{edge:r.edge,farEdge:r.farEdge}},runwayApproach:true};
+  world:{...scene.world,width:r.width,height:r.height,obstacles,fissure:{edge:r.edge,farEdge:r.farEdge}},runwayApproach:true,runwayProgress:r.stage,runwayEdge:r.edge};
 }
 export function paintRunwayTile(g,h=STORY_RUNWAY.height){
  const w=STORY_RUNWAY.tile,y=h/2;
@@ -28,7 +38,8 @@ export function paintRunwayApproach(c,scene){
  c.drawImage(layer,0,0);
 }
 function drawRunwayApproach(c,scene){
- const edge=STORY_RUNWAY.edge,h=scene.height;
+ const edge=scene.world?.fissure?.edge??STORY_RUNWAY.edge,h=scene.height;
+ const farEdge=scene.world?.fissure?.farEdge??STORY_RUNWAY.farEdge;
  // The same lane ends here. The far side is inaccessible until the story returns to the road.
  c.save();
  const depth=c.createLinearGradient(edge-16,0,scene.width,0);
@@ -51,7 +62,13 @@ function drawRunwayApproach(c,scene){
   c.restore();
  };
  // A single distant bank: no stepping-stone islands in the abyss.
- drawMesa(STORY_RUNWAY.farEdge,scene.width+5,false);
+ drawMesa(farEdge,scene.width+5,false);
+ // The seams show where new portions of the road formed since an earlier visit.
+ // They are scenery, never additional obstacles or stepping stones across the gap.
+ for(let k=0;k<(scene.runwayProgress??0);k++){
+  const seam=RUNWAY_PROGRESS_EDGES[k];
+  c.save();c.strokeStyle='#c6a98788';c.lineWidth=2;c.setLineDash([9,8]);c.beginPath();c.moveTo(seam,64);c.lineTo(seam,h-64);c.stroke();c.restore();
+ }
  // A distant almost imperceptible point, not a destination marker.
  c.save();const gl=c.createRadialGradient(scene.width-8,h/2,0,scene.width-8,h/2,13);gl.addColorStop(0,'#bcd9ffb3');gl.addColorStop(1,'#bcd9ff00');c.fillStyle=gl;c.fillRect(scene.width-22,h/2-14,25,28);c.restore();
  c.beginPath();c.moveTo(edge,0);

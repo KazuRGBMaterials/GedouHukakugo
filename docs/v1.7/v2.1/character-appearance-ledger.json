@@ -327,15 +327,16 @@
       },
       "assets": [
         "docs/v1.7/v2.1/story-assets/nayuta-rehab-hand.webp",
-        "docs/v1.7/v2.1/story-assets/portrait-studio/portraits-rehab.webp"
+        "docs/v1.7/v2.1/story-assets/portrait-studio/roza-rehab-faces-0103.webp",
+        "docs/v1.7/v2.1/story-assets/roza-rehab-motion-0103.webp"
       ],
-      "review": "needs-art",
+      "review": "visual-fixed",
       "endExclusive": {
         "chapter": 8,
         "rowZeroBased": 63,
         "text": "時系列｜さらに回復した頃　／　居住区"
       },
-      "notes": "拘束椅子を脱したあとに通常立ち絵へ戻る箇所を確認。療養・回復段階専用の精細顔と立ち絵が必要。現行の手を差し出すCGは維持。"
+      "notes": "救出後〜回復前は黒い肌着と包帯の専用顔4表情、正面・左右の立ち絵、病床、手すり立ち・一歩の6コマへ切替。那由多が目を逸らし手を差し出す既存CGは維持。"
     },
     "ロザ_04": {
       "id": "ロザ_04",

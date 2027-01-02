@@ -136,6 +136,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
     session.ready=true;win.clearTimeout(session.timeout);
     title.textContent=payload.tutorial?payload.map.name:payload.map.name+'｜'+message;
     if(bridge.fieldResult?.phase==='finished'){session.button.textContent=payload.tutorialTier===4?'ラボ裏へ戻る':payload.tutorial?'外縁に戻る':'フィールドへ戻る';session.button.removeAttribute('aria-label');}
+    else if(payload.escapeRule){const guide=win.GedouEscapeGuide,live=bridge.fieldResult?.escape,decision=live&&guide?.canEscape({...live,guide:payload.guideState?.(),enemyName:payload.enemyName,enemyHp:payload.enemyMaxHP});session.button.textContent=decision?.assisted?'逃し屋に頼む（'+decision.cost+'）':'離脱';session.button.title=decision?.reason||'盤面の端から離脱';}
    },
    done(){if(isCurrent())close(bridge.fieldResult,'finished');},
    fail
@@ -144,7 +145,7 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
   session.frame=frame;session.bridge=bridge;session.ready=false;
   win.shakudo=bridge;
   title.textContent=payload.map.name+(attempt?'｜戦闘を再読み込み中…':'｜戦闘を読み込み中…');
-  const url=new URL('../v2.1/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'bounty0101'});
+  const url=new URL('../v2.1/two-part-encounter.html',win.location.href);url.search=new URLSearchParams({grid:'1',motion4:'1',rozaFast:'1',rev:'gaprestore0103'});
   if(attempt)url.searchParams.set('retry',String(Date.now()));
   frame.src=url.href;
   frame.addEventListener('error',()=>fail('戦闘ページに接続できませんでした。'),{once:true});
@@ -175,7 +176,23 @@ html[data-tutorial-fit] body.battle-compact #battle-main[data-fixed-intro] #batt
    const button=doc.createElement('button');button.type='button';button.textContent=payload.tutorial?'スキップ':'離脱';if(payload.tutorial)button.setAttribute('aria-label','訓練をスキップ');
    top.append(title,button);overlay.append(top);
    const session=active={payload,overlay,title,button,bridge:null,frame:null,timeout:null,ready:false};
-   button.onclick=()=>{if(active!==session)return;const result=session.bridge?.fieldResult;close(result,result?.phase==='finished'?'finished':'retreat');};
+   button.onclick=()=>{
+    if(active!==session)return;
+    const result=session.bridge?.fieldResult;
+    if(payload.escapeRule&&result?.phase!=='finished'){
+     const live=result?.escape,guide=win.GedouEscapeGuide,decision=live&&guide?.canEscape({...live,guide:payload.guideState?.(),enemyName:payload.enemyName,enemyHp:payload.enemyMaxHP});
+     if(!decision?.ok){title.textContent=decision?.reason||'戦闘の準備ができていません。';return;}
+     if(decision.assisted){
+      const warning=(decision.reason?decision.reason+'\n':'')+'逃し屋に殿を依頼しますか？（'+decision.cost+'回分・契約終了）';
+      if(!win.confirm(warning))return;
+      const receipt=payload.spendGuide?.();
+      if(!receipt?.ok){title.textContent=receipt?.reason||'逃走支援を記録できませんでした。';return;}
+      // Only a committed guide contract can waive the distance check.
+      result.guideUsed=receipt.cost;
+     }
+    }
+    close(result,result?.phase==='finished'?'finished':'retreat');
+   };
    doc.body.append(overlay);if(payload.tutorial)markTutorial(true);start(session,0);
    return true;
   }

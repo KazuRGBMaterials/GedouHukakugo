@@ -11,12 +11,14 @@ const GEAR=Object.freeze({
  gritBand:Object.freeze({name:'ど根性ハチマキ',price:5000,description:'致死ダメージ1回だけHP1で耐え、消失'}),
  firewall:Object.freeze({name:'ファイアウォール',price:8000,description:'火属性攻撃によるダメージを30％軽減'}),
  rocketStart:Object.freeze({name:'ロケットスタート',price:25000,description:'開戦時、未装備のキャラより2枠早く行動開始'}),
- guardianScarf:Object.freeze({name:'まもりのマフラー',fixed:'メイジ',description:'固定装備・全ダメージ10％軽減'})
+ guardianScarf:Object.freeze({name:'まもりのマフラー',fixed:'メイジ',description:'固定装備・全ダメージ10％軽減'}),
+ // Keep this last: existing saved/versus bitmask positions never change.
+ peaksControl:Object.freeze({name:'WR-38 制御ユニット',dropOnly:true,description:'型番 WR-38／旧規格 WR-01 互換。姿勢制御を補助し、被ダメージを5％軽減'})
 });
 const GEAR_IDS=Object.freeze(Object.keys(GEAR));
 function cleanGear(raw){
  const gearOwned={},equipment={},used={},scarfReceived=raw?.scarfReceived===true,scarfUnlocked=scarfReceived&&raw?.scarfUnlocked===true;
- for(const id of GEAR_IDS){if(GEAR[id].fixed)continue;const n=raw?.gearOwned?.[id];if(Number.isInteger(n)&&n>0)gearOwned[id]=Math.min(GEAR_HEROES.length,n);}
+ for(const id of GEAR_IDS){if(GEAR[id].fixed)continue;const n=raw?.gearOwned?.[id];if(Number.isInteger(n)&&n>0)gearOwned[id]=Math.min(GEAR[id].dropOnly?1:GEAR_HEROES.length,n);}
  if(scarfReceived)gearOwned.guardianScarf=1;
  for(const name of GEAR_HEROES){const source=Array.isArray(raw?.equipment?.[name])?raw.equipment[name]:[],equipped=name==='メイジ'&&scarfReceived&&!scarfUnlocked?['guardianScarf']:[];for(const id of source){if(equipped.length>=GEAR_SLOTS)break;if(!GEAR_IDS.includes(id)||GEAR[id].fixed&&!(id==='guardianScarf'&&scarfUnlocked&&name==='メイジ')||equipped.includes(id)||(used[id]||0)>=(gearOwned[id]||0))continue;used[id]=(used[id]||0)+1;equipped.push(id);}if(equipped.length)equipment[name]=equipped;}
  return {gearOwned,equipment,scarfReceived,scarfUnlocked};
@@ -25,7 +27,17 @@ const cleanGearList=a=>[...new Set((Array.isArray(a)?a:[]).filter(x=>GEAR_IDS.in
 const gearFor=(raw,name)=>cleanGear(raw).equipment[name]||[];
 const gearUnlocked=(raw,id,name)=>id==="guardianScarf"&&name==="メイジ"&&cleanGear(raw).scarfUnlocked;
 const gearFree=(raw,id)=>{if(GEAR[id]?.fixed&&!gearUnlocked(raw,id,"メイジ"))return 0;const d=cleanGear(raw);return Math.max(0,(d.gearOwned[id]||0)-Object.values(d.equipment).filter(a=>a.includes(id)).length);};
-function buyGear(raw,id){const data=normalize(raw);if(!GEAR_IDS.includes(id)||GEAR[id].fixed)return fail(data,'取り扱いのない装備品です。');const g=GEAR[id];if((data.gearOwned[id]||0)>=GEAR_HEROES.length)return fail(data,'これ以上購入できません。');if(data.credits<g.price)return fail(data,'所持金が足りません。');data.gearOwned[id]=(data.gearOwned[id]||0)+1;data.credits-=g.price;return {ok:true,data,item:g};}
+function buyGear(raw,id){const data=normalize(raw);if(!GEAR_IDS.includes(id)||GEAR[id].fixed||GEAR[id].dropOnly)return fail(data,'取り扱いのない装備品です。');const g=GEAR[id];if((data.gearOwned[id]||0)>=GEAR_HEROES.length)return fail(data,'これ以上購入できません。');if(data.credits<g.price)return fail(data,'所持金が足りません。');data.gearOwned[id]=(data.gearOwned[id]||0)+1;data.credits-=g.price;return {ok:true,data,item:g};}
+const PEAKS_GEAR='peaksControl';
+// The component is unique and permanent, independent of consumable capacity.
+function grantPeaksGear(raw){const data=normalize(raw);if(data.gearOwned[PEAKS_GEAR])return fail(data,'受取済み');data.gearOwned[PEAKS_GEAR]=1;return {ok:true,data,item:GEAR[PEAKS_GEAR]};}
+function peaksGearChoices(raw,name){
+ const data=normalize(raw),old=gearFor(data,name);if(!GEAR_HEROES.includes(name)||!data.gearOwned[PEAKS_GEAR])return [];
+ const worn=old.indexOf(PEAKS_GEAR);if(worn>=0)return [{id:null,slot:worn,label:GEAR[PEAKS_GEAR].name+'を外す'}];
+ if(gearFree(data,PEAKS_GEAR)<1)return [];
+ return Array.from({length:Math.min(GEAR_SLOTS,old.length+1)},(_,slot)=>slot).filter(slot=>!GEAR[old[slot]]?.fixed).map(slot=>({id:PEAKS_GEAR,slot,label:'装備'+(slot+1)+'：'+(old[slot]?gearLabel(old[slot])+'と交換':'空き枠に装備')}));
+}
+function equipPeaksGear(raw,name,slot,id){const data=normalize(raw);if(!peaksGearChoices(data,name).some(x=>x.id===id&&x.slot===slot))return fail(data,'装備条件を満たせません。');return equipGear(data,name,slot,id);}
 function equipGear(raw,name,slot,id=null){
  const data=normalize(raw);if(!GEAR_HEROES.includes(name)||!Number.isInteger(slot)||slot<0||slot>=GEAR_SLOTS||id!==null&&!GEAR_IDS.includes(id))return fail(data,'装備指定が不正です。');
  const old=gearFor(data,name);if(GEAR[old[slot]]?.fixed&&!gearUnlocked(data,old[slot],name)||GEAR[id]?.fixed&&!gearUnlocked(data,id,name))return fail(data,'固定装備は付け外しできません。');if(slot>old.length)return fail(data,'先に1枠目を装備してください。');
@@ -34,7 +46,7 @@ function equipGear(raw,name,slot,id=null){
  if(id===null)old.splice(slot,1);else old[slot]=id;
  if(old.length)data.equipment[name]=old;else delete data.equipment[name];return {ok:true,data};
 }
-function consumeGear(raw,name,id){const data=normalize(raw),old=gearFor(data,name);if(GEAR[id]?.fixed||!old.includes(id)||!(data.gearOwned[id]>0))return fail(data,'装備がありません。');old.splice(old.indexOf(id),1);if(old.length)data.equipment[name]=old;else delete data.equipment[name];if(--data.gearOwned[id]===0)delete data.gearOwned[id];return {ok:true,data,item:GEAR[id]};}
+function consumeGear(raw,name,id){const data=normalize(raw),old=gearFor(data,name);if(GEAR[id]?.fixed||GEAR[id]?.dropOnly||!old.includes(id)||!(data.gearOwned[id]>0))return fail(data,'装備がありません。');old.splice(old.indexOf(id),1);if(old.length)data.equipment[name]=old;else delete data.equipment[name];if(--data.gearOwned[id]===0)delete data.gearOwned[id];return {ok:true,data,item:GEAR[id]};}
 const scarfMemoryLost=p=>p?.lost?.includes("レイン")===true||p?.burnedChoices?.includes("rain")===true||p?.burnedChoices?.includes("ep02")===true;
 function withScarf(raw,received,unlocked=false){
  const old=normalize(raw);if(!received)return normalize({...old,scarfReceived:false,scarfUnlocked:false});
@@ -57,7 +69,7 @@ const reservationLimit=list=>hasGear(list,'gioWatch')?2:1;
 function visibleReservations(actions,tick,list){return (actions||[]).filter(a=>a&&a.status!=='stopped'&&a.end>tick).sort((a,b)=>a.start-b.start||a.impact-b.impact||a.id-b.id).slice(0,reservationLimit(list));}
 const fireNames=new Set(['灼紅砲','灼紅閃','狐火','紅蓮掌','九煉宝燈','大規模火炎','残り火','地面の残り火','狐火掌','炎爪']);
 const isFire=attack=>attack?.element==='fire'||fireNames.has(attack?.name);
-const reduceDamage=(damage,attack,list)=>damage>0?Math.max(1,Math.round(damage*(hasGear(list,'guardianScarf')?.9:1)*(hasGear(list,'firewall')&&isFire(attack)?.7:1))):damage;
+const reduceDamage=(damage,attack,list)=>damage>0?Math.max(1,Math.round(damage*(hasGear(list,'guardianScarf')?.9:1)*(hasGear(list,'firewall')&&isFire(attack)?.7:1)*(hasGear(list,PEAKS_GEAR)?.95:1))):damage;
 function survival(actor,damage,{consume}={}){if(!(damage>0)||!actor?.hp||damage<actor.hp||!hasGear(actor.gear,'gritBand'))return {damage,used:false};if(consume&&consume()!==true)return {damage,used:false};actor.gear=cleanGearList(actor.gear).filter(id=>id!=='gritBand');return {damage:Math.max(0,actor.hp-1),used:true};}
 // Presets are intentions, not item storage: a spent headband remains a
 // recorded request until the player edits the preset, but cannot be recreated.
@@ -204,5 +216,5 @@ function splashPath(origin,target,steps,canMove){
  return path;
 }
 function shop(chapter,scene){return chapter===1&&scene==='ラボ・歩行試験'||chapter===8&&scene==='中庭'?'ラボ・補給端末':chapter===3&&scene==='居住区'?'居住区・補給売店':null;}
-return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,SET_COUNT,SET_LABELS,cleanSets,registerSet,editSet,deleteSet,previewSet,applySet,CAPACITY,INITIAL_CREDITS,CURRENCY,INCOME_PER_EXP,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
+return Object.freeze({GEAR,GEAR_IDS,GEAR_HEROES,GEAR_SLOTS,cleanGearList,gearFor,gearFree,buyGear,grantPeaksGear,peaksGearChoices,equipPeaksGear,PEAKS_GEAR,equipGear,consumeGear,withScarf,scarfMemoryLost,gearUnlocked,versusGear,gearLabel,hasGear,barrierLimit,rocketOpening,rocketReadyAt,openingStart,reservationLimit,visibleReservations,isFire,reduceDamage,survival,gearMask,maskGear,SET_COUNT,SET_LABELS,cleanSets,registerSet,editSet,deleteSet,previewSet,applySet,CAPACITY,INITIAL_CREDITS,CURRENCY,INCOME_PER_EXP,formatMoney,CATALOG,ITEM_BY_COMMAND,commandItem,HERO_SIDES,HUMANS,isHuman,empty,normalize,count,buy,consume,use,reward,reserved,available,shop,stunActions,cellDistance,validCell,grenadeCells,grenadeDamage,splashCells,splashHits,splashDistance,splashPath,isBoosted,waitRecovery,recoveryForTurn,fieldRecovery});
 });
