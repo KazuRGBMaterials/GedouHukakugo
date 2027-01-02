@@ -3,16 +3,16 @@ import './mage-progression.js?v=calamity0102';
 import {sharedSkills} from './versus-story-skills.js?v=calamity0102';
 import {createBarrier,activateBarrier,tickBarrier,absorbBarrier} from './field-barrier.js?v=1';
 import {BOUNTY,bountySlot,bountyIntro,bountyCast,bountyStep} from './versus-bounty-skills.js?v=traits0102';
-import {fieldTraitProfile,fieldTraitCast,advanceFieldTraits,fieldIncomingScale,traitCpuSlot} from './versus-field-traits.js?v=traits0102';
+import {fieldTraitProfile,fieldTraitCast,advanceFieldTraits,fieldIncomingScale,traitCpuSlot,castMagicWheel} from './versus-field-traits.js?v=magicwheel0102';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 const localSkills=new WeakMap();export const getLocalSkills=f=>localSkills.get(f);
-const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land'};
+const castSound={jump:'jump',punch:'slash',low:'slash',kick:'slash',fan:'fire',fan1:'fire',fan2:'fire',fan3:'fire',fan4:'fire',shot:'shot',ring:'fire',fox:'fire',beam:'laser',rush:'dash',dive:'slash',slash:'slash',fire:'fire',fire1:'fire',fire2:'fire',fire3:'fire',fire4:'fire',barrier:'land',panjandrum:'fire'};
 function audioEvent(f,side,kind){if(!kind)return;const q=f.audioEvents??=[];q.push({id:++f.audioSerial,side,kind,tick:f.tick});if(q.length>48)q.shift();}
 function storyEvent(f,side,kind,d,held=0,combo=1,extra={}){const p=f.p[side];const q=f.storyEvents??=[];q.push({id:++f.storySerial,side,kind,d,held,combo,tick:f.tick,x:p.x,y:p.y,...extra});if(q.length>72)q.shift();}
 // Host-side arena simulation. Receives bounded intents, never client damage or positions.
 export const WIDTH=680,HEIGHT=400,STEP_MS=100;
 export const WALLS=Object.freeze([[310,40,60,88],[310,272,60,88],[145,174,66,52],[469,174,66,52]]);
-export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire','fan1','fan2','fan3','fan4','barrier','fire1','fire2','fire3','fire4'];
+export const ACTIONS=['jump','punch','low','kick','fan','shot','slash','dive','ring','fox','steer','beam','rush','fire','fan1','fan2','fan3','fan4','barrier','fire1','fire2','fire3','fire4','panjandrum'];
 export const FACES=['E','SE','S','SW','W','NW','N','NE'];
 export const facing=(dx,dy)=>FACES[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
 const rad=13,dt=STEP_MS/1000,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -85,7 +85,7 @@ function routeAround(f,p,goal){
 function enemies(field,side){return Object.entries(field.p).filter(([id,p])=>p.hp>0&&eligible(field.rule,side,id));}
 function aim(p,e,d){const [x,y]=vec(d),len=gap(p,e);return len?((e.x-p.x)*x+(e.y-p.y)*y)/len:1;}
 function damage(e,n){e.hp=Math.max(0,e.hp-absorbBarrier(e.barrier,n));}
-function bountyEnv(f){return {foes:s=>enemies(f,s),solid,hit:(p,n,source,piercing=false)=>{const amount=Math.max(1,Math.round(n*fieldIncomingScale(f,p,source)));if(piercing)p.hp=Math.max(0,p.hp-amount);else damage(p,amount);},move:(s,x,y)=>move(f,s,x,y,{rush:false})};}
+function bountyEnv(f){return {audio:(side,kind)=>audioEvent(f,side,kind),foes:s=>enemies(f,s),solid,hit:(p,n,source,piercing=false)=>{const amount=Math.max(1,Math.round(n*fieldIncomingScale(f,p,source)));if(piercing)p.hp=Math.max(0,p.hp-amount);else damage(p,amount);},move:(s,x,y)=>move(f,s,x,y,{rush:false})};}
 function effect(f,p,kind,d,range){f.effects.push({x:p.x,y:p.y,kind,d,range,life:3});}
 function cast(f,side,{kind,d}){
  const p=f.p[side],name=p.character==='災厄の懐刀'?'メイジ':p.character;
@@ -101,6 +101,7 @@ function cast(f,side,{kind,d}){
   if(!shot)return false;shot.d=d;return true;
  }
  if(p.wait||p.rush||p.bountySnareUntil>f.tick||p.bountyIntroUntil>f.tick)return false;
+ if(kind==='panjandrum')return p.character==='ヘルオル'&&castMagicWheel(f,side,d,bountyEnv(f));
  if(fieldTraitProfile(p)&&bountySlot(kind)!=null)return fieldTraitCast(f,side,bountySlot(kind),d,bountyEnv(f));
  if(BOUNTY[name]&&bountySlot(kind)!=null)return bountyCast(f,side,bountySlot(kind),d,bountyEnv(f));
  if((['punch','low','kick','fan'].includes(kind)&&name!=='メイジ')||
@@ -145,8 +146,8 @@ export function advanceField(f,roster,input){
    const near=enemies(f,side).map(([,e])=>e).sort((a,b)=>gap(p,a)-gap(p,b))[0];
    if(near){const dx=near.x-p.x,dy=near.y-p.y,d=FACES.indexOf(facing(dx,dy)),name=p.character==='災厄の懐刀'?'メイジ':p.character;
     const trait=fieldTraitProfile(p),bounty=BOUNTY[name],bSlot=trait?traitCpuSlot(p,near,f):bounty?(name==='蒼眼のリゼル'?0:name==='錆王のバルグ'&&gap(p,near)>65?0:name==='灰掌のヴァルク'?(gap(p,near)>78?2:f.tick%30<5?1:0):gap(p,near)>78?2:1):null;
-    const kind=p.character==='災厄の懐刀'&&gap(p,near)>55&&gap(p,near)<=220?'beam':(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)>=245&&gap(p,near)<=295&&!near.air&&!near.dive&&!near.rush?'dive':'slash'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
-    const reach=kind==='beam'&&p.character==='災厄の懐刀'?220:(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?295:55;
+    const kind=p.character==='ヘルオル'&&gap(p,near)<185&&gap(p,near)>48&&f.tick%40>=25&&!(f.traits?.wheels||[]).some(w=>w.side===side)?'panjandrum':p.character==='災厄の懐刀'&&gap(p,near)>55&&gap(p,near)<=220?'beam':(trait||bounty)?['fire','slash','beam','rush'][bSlot]:name==='ロザ'?(gap(p,near)>=245&&gap(p,near)<=295&&!near.air&&!near.dive&&!near.rush?'dive':'slash'):({レイン:'shot',那由多:'fox',メイジ:'punch'})[name]||'slash';
+    const reach=kind==='panjandrum'?185:kind==='beam'&&p.character==='災厄の懐刀'?220:(trait||bounty)?Math.max(45,(trait||bounty).reach[bSlot]-8):kind==='shot'?(localSkills.has(f)?300:110):kind==='fox'?(localSkills.has(f)?Math.min(270,PROFILE.foxRange-25):90):kind==='dive'?295:55;
     const detour=solid(f,p.x+Math.sign(dx)*22,p.y,rad)&&Math.abs(dx)>65;
     const route=p.y<200?145:255;
     const inRange=gap(p,near)<=reach&&ray(f,p,near);

@@ -33,7 +33,7 @@
 <button id="launch">対戦開始</button><p><small>ナナシ・ネームレスは打撃命中後に磁力引き寄せを使えます。本編セーブには影響しません。未整備キャラの性能・グラフィックは既存の共通仕様／仮素材を使います。通信対戦は2人で接続すると開始できます。設定は参加者全員で変更でき、開始はホストが行います。</small></p></main>
 <section id="play" hidden><div id="bar"><button id="back">キャラ選択</button><button id="again">再戦</button><button type="button" id="net-play-leave" hidden>退出</button><button type="button" id="field-audio" aria-pressed="true" hidden>音 ON</button><button id="swap" hidden disabled>操作切替</button><button id="net-pause" type="button" aria-pressed="false" hidden>Ⅱ 停止</button><button id="team-setup" type="button" aria-expanded="false" hidden>操作設定</button><span id="status" aria-live="polite"></span><button type="button" data-full-fit aria-label="全画面" aria-pressed="false" title="全画面">⛶<span> 全画面</span></button></div><aside id="team-panel" aria-label="チームの操作設定" hidden><div id="team-heading"><strong>チームの操作設定</strong><button id="team-close" type="button">閉じる</button></div><div id="team-rows"></div></aside><iframe id="frame" title="自由対戦" allowfullscreen allow="autoplay; fullscreen"></iframe><section id="net-field" hidden aria-label="通信フィールド対戦">
  <canvas id="duel-canvas" width="680" height="400" aria-label="対戦フィールド"></canvas>
- <div id="field-hud"><span id="field-skill-hud"></span><button type="button" id="field-view-toggle" title="全体／自分の周囲（Vキー）">視点：全体</button><label id="field-character-box"><span aria-hidden="true">⇄ 切替</span><select id="field-character" aria-label="操作キャラクターを切り替える"></select></label></div>
+ <div id="field-hud"><span id="field-skill-hud"></span><button type="button" id="field-panjandrum" hidden title="ヘルオル専用超必殺技（Tキー）">🔥 パンジャンドラム</button><button type="button" id="field-view-toggle" title="全体／自分の周囲（Vキー）">視点：全体</button><label id="field-character-box"><span aria-hidden="true">⇄ 切替</span><select id="field-character" aria-label="操作キャラクターを切り替える"></select></label></div>
  <div id="field-controls" aria-label="フィールド操作">
   <div id="joystick" aria-label="移動用バーチャルスティック"><div id="joystick-knob">✣</div></div>
   <div class="field-action-pad">
@@ -57,10 +57,10 @@ import {createVersusRoom} from "../v2.1/versus-room-resume.js?v=releaseqa0102";
 import {createGuestGateway,connectVersusParticipant} from "../v2.1/versus-device-gateway.js?v=distinctdevices0101";
 import {DUMMY,A,B,rules,hpChoices,hpPacket,clampVersusHP,defaults,settings,envelope,slotIds,layout,isLobbyInput,orderedMembers,changeSetting,buildRoster,rosterPacket} from "../v2.1/versus-lobby-v19.js?v=rocket0101";
 import {EXTRA_BATTLE_CHARACTERS} from "./extra-battle-characters.js?v=1";
-import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=calamity0102";
+import {ACTIONS,makeField,advanceField} from "../v2.1/versus-arena-engine.js?v=magicwheel0102";
 import {active as activeSeat,seats as manualSeats,pilot,teamRows,changeTeamControl,releaseDeparted} from "./versus-team.js?v=1";
-import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=calamity0102";
-import {makeFieldView} from "../v2.1/versus-arena-view.js?v=calamity0102";
+import {makeFieldControls} from "../v2.1/versus-arena-controls.js?v=magicwheel0102";
+import {makeFieldView} from "../v2.1/versus-arena-view.js?v=magicwheel0102";
 import {shareInvite} from "../next/runtime/invite-share.js?v=1";
 import {createVersusPicker} from "../v2.1/versus-picker.js?v=calamity0102";
 import {winnerResult,makeVersusWinner} from "../v2.1/versus-winner.js?v=calamity0102";
@@ -189,7 +189,7 @@ async function start(){
  done(){if(g===generation)start()},fail(message){if(g!==generation)return;ready=true;clearTimeout(watch);$('status').textContent='読込エラー：'+String(message);$('swap').disabled=true;}
  };
  window.shakudo=bridge;
- $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=calamity0102&t='+Date.now();
+ $('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=magicwheel0102&t='+Date.now();
 }
 $('launch').onclick=start;$('again').onclick=()=>room?void returnLobby(true):start();$('swap').onclick=()=>{if(localField){const ids=localField.humans.filter(id=>localField.field.p[id]?.hp);selectLocalSide(ids[(ids.indexOf(localField.active)+1)%ids.length]);}else window.shakudo?.switchSide?.();};
 
@@ -380,11 +380,12 @@ async function mountNetwork(state,host){
    networkSend:sendNetwork,networkPause:requestPause,networkSelect:id=>controlAction(id,'select',true),networkStart:()=>room?.start().catch(e=>networkStatus(e.message)),
    done(){},fail(message){if(g===generation)done(Error(message));}
   };
-  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=calamity0102&t='+Date.now()+'&networkView='+encodeURIComponent(token);
+  window.shakudo=bridge;$('frame').src='../v2.1/two-part-encounter.html?grid=1&rozaFast=1&motion4=1&rev=magicwheel0102&t='+Date.now()+'&networkView='+encodeURIComponent(token);
  });
 }
 const extraGridCommands=['magePierce','stanceAttack','stanceNeutral','stanceGuard','growthQuick','growthHeavy','tachibanaCounter','wireTrap','magicMarksman','bountyPalm','rozaThrust','foxRelease','foxReturn'];
 extraGridCommands[13]='nanashiHarvest'; // 11–12 reserved for Nayuta forms; existing RTDB shift envelope.
+extraGridCommands[14]='panjandrum'; // Append only, preserve old wire IDs.
 // RTDB legacy schema permits only reserve/shift/target/landing, no tick child.
 // Use a marked target packet with empty target (old clients reject it safely).
 const interruptWire={guard:'guard',dodge:'dodge',counter:'quick',disrupt:'heavy',cover:'fire'};

@@ -1,10 +1,10 @@
 import {KeyboardInput,ActionState} from '../v1.6.54/versus-field-input.js?v=1';
-import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=calamity0102';
+import {ACTIONS,FACES,facing} from './versus-arena-engine.js?v=magicwheel0102';
 import {ActionButtons} from './common-field-actions.js?v=versusvariants0101';
 import {JoystickInput} from './common-field-joystick.js?v=1';
 import {barrierLabel} from './field-barrier.js?v=1';
 import {BOUNTY} from './versus-bounty-skills.js?v=traits0102';
-import {fieldTraitProfile} from './versus-field-traits.js?v=traits0102';
+import {fieldTraitProfile} from './versus-field-traits.js?v=magicwheel0102';
 const PROFILE=globalThis.GedouFieldProfile,variants=globalThis.GedouMageProgression;
 export function makeFieldControls({root,send,player}){
  const id=x=>root.querySelector('#'+x);
@@ -79,9 +79,15 @@ export function makeFieldControls({root,send,player}){
  actions.confirm=()=>{if(actions.menuOpen)actions.toggleMenu(false);};
  const blur=()=>{if(joy.activePointer!=null)joy.onEnd({pointerId:joy.activePointer,type:'pointercancel'});};
  window.addEventListener('blur',blur);
+ const wheelButton=id('field-panjandrum');
+ const launchWheel=()=>{if(chosen()==='ヘルオル'&&enabled()&&!player()?.wait&&!player()?.air&&enqueue('panjandrum'))actions.notify('パンジャンドラム：炎輪を放つ！');};
+ if(wheelButton)wheelButton.onclick=launchWheel;
+ const wheelKey=e=>{if(e.code==='KeyT'&&!e.repeat&&!actions.menuOpen&&chosen()==='ヘルオル'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')){e.preventDefault();launchWheel();}};
+ window.addEventListener('keydown',wheelKey);
  let frame=0;
  function update(ts){
   if(!active)return;
+  if(wheelButton){wheelButton.hidden=chosen()!=='ヘルオル';wheelButton.disabled=!enabled()||!!player()?.wait||!!player()?.air;}
   state.tick((ts-prev)/1000);prev=ts;
   const d=enabled()&&!actions.menuOpen?direction():{x:0,y:0};
   const x=15+Math.round(d.x*15),y=15+Math.round(d.y*15),dash=state.isDashing()&&(x!==15||y!==15);
@@ -93,7 +99,7 @@ export function makeFieldControls({root,send,player}){
  }
  frame=requestAnimationFrame(update);
  return {reset(){actions.cancelGestures();state.reset();localAirUntil=0;lastMove="";blur();keys.onBlur();actions.updateHud();},sync(){const name=chosen(),identity=name+'|'+(player()?.variant||''),bp=name==='レイン'?barrierLabel(player()?.barrier):'';if(identity!==roundName){roundName=identity;actions.cancelGestures();state.reset();actions.updateHud();}else if(bp!==lastBarrier)actions.updateHud();lastBarrier=bp;},
-  clear(){active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
+  clear(){if(wheelButton){wheelButton.hidden=true;wheelButton.onclick=null;}window.removeEventListener('keydown',wheelKey);active=false;cancelAnimationFrame(frame);actions.dispose();joy.dispose();keys.dispose();
    window.removeEventListener('blur',blur);ui.menu.hidden=true;}
  };
 }

@@ -12,12 +12,13 @@ window.addEventListener("unhandledrejection",e=>startupFailure(e.reason?.message
   <script src="../v1.6.54/mob-art.js?v=2" data-optional="true"></script>
   <base href="../next/battle/">
   <script src="../../v2.1/mage-progression.js?v=calamity0102"></script>
+<script src="../../v2.1/magic-wheel.js?v=magicwheel0102"></script>
 <script src="../../v2.1/nayuta-form.js?v=nayutaform0101"></script><script src="../../v2.1/rpg-growth.js?v=cast-exam2-0101"></script><script src="../../v2.1/learned-techniques.js?v=cast-exam2-0101"></script><script src="../../v2.1/jessica-curriculum.js?v=cast-exam2-0101"></script>
 <script src="../../v2.1/battle-replay.js?v=replay0101"></script>
 <script src="../../v2.1/campaign-enemy-balance.js?v=cast-exam2-0101"></script>
 <script src="../../v2.1/inventory.js?v=cast-exam2-0101"></script>
   <script src="../../v2.1/centaur-rush.js?v=centaurbig1230" data-optional="true"></script>
-<script src="../../v2.1/battle-field-vfx.js?v=learning0101" data-optional="true"></script>
+<script src="../../v2.1/battle-field-vfx.js?v=magicwheel0102" data-optional="true"></script>
 <script src="../../v2.1/battle-impact-feedback.js?v=bombs0101" data-optional="true"></script>
 <script src="../../v2.1/field-engagement-terrain.js?v=terrain0101" data-optional="true"></script>
 <script>
@@ -1673,7 +1674,7 @@ html[data-terrain-art="hd"] #battle-main .grid-board .grid-cell.terrain-high::be
 <script src="../../v2.1/memory-collection.js?v=finalepreload1228"></script>
 <script src="../../v2.1/executive-cast.js?v=1226"></script>
 <script src="../../v2.1/battle-face-belt.js?v=gear0101"></script>
-<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=cast-exam2-0101"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
+<script src="../../v2.1/battle-presentation.js?v=presets0101"></script><script src="../../v2.1/battle-touch-groups.js?v=magicwheel0102"></script><style>.grid-unit[data-wire-bound] .grid-unit-effect{border:2px dashed #ffd285!important;box-shadow:0 0 7px #ffbf60!important;opacity:.95!important}.grid-unit[data-wire-bound] .grid-unit-sprite{filter:drop-shadow(0 0 2px #ffd285)}</style>
 <script data-battle-entry>
 (function(){
  function loadDependencies(attempt){
@@ -1793,8 +1794,9 @@ function rpgProfile(name,side){const b=parent.shakudo;if(!RPG.HEROES.includes(na
 const rpgSkillAllowed=(name,id,side)=>!mageAzureLimited(name,side)&&!mageSkillsSealed(name)&&RPG.unlocked(name,id,rpgProfile(name,side)?.level||1);
 const NFORM=window.GedouNayutaForm;
 const nayutaFormActive=(name,battle)=>name==="那由多"&&!!battle?.grid;
-const allowsCommand=(name,id,battle,side)=>NFORM.isSwitch(id)?nayutaFormActive(name,battle)&&NFORM.allowed(id,NFORM.planned(battle[side],battle.tick)):nayutaFormActive(name,battle)&&!NFORM.allowed(id,NFORM.planned(battle[side],battle.tick))?false:LEARNED.isSpecial(id)?(LEARNED.allows(name,id,parent.shakudo,side)||({"ワガハイ":"rozaThrust","蒼眼のリゼル":"magicMarksman","錆王のバルグ":"wireTrap"}[name]===id&&!parent.shakudo.tutorial))&&(id==="tachibanaCounter"||!!battle?.grid):id==="bountyPalm"?bountySkillAllowed(name,id,side):itemCommand(id)?inventoryCommandAllowed(side,id)&&(!["grenadeItem","splashItem"].includes(id)||!!battle?.grid):growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?mageLike(name)&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(mageBase(name),id);
+const allowsCommand=(name,id,battle,side)=>id==="panjandrum"?name==="ヘルオル"&&!!battle?.grid&&!parent.shakudo.tutorial:NFORM.isSwitch(id)?nayutaFormActive(name,battle)&&NFORM.allowed(id,NFORM.planned(battle[side],battle.tick)):nayutaFormActive(name,battle)&&!NFORM.allowed(id,NFORM.planned(battle[side],battle.tick))?false:LEARNED.isSpecial(id)?(LEARNED.allows(name,id,parent.shakudo,side)||({"ワガハイ":"rozaThrust","蒼眼のリゼル":"magicMarksman","錆王のバルグ":"wireTrap"}[name]===id&&!parent.shakudo.tutorial))&&(id==="tachibanaCounter"||!!battle?.grid):id==="bountyPalm"?bountySkillAllowed(name,id,side):itemCommand(id)?inventoryCommandAllowed(side,id)&&(!["grenadeItem","splashItem"].includes(id)||!!battle?.grid):growthSkill(id)?rpgSkillAllowed(name,id,side):id==="magePierce"?magePierceEnabled(name,side):!mageAzureCommand(name,id,side)?false:isMageStanceCommand(id)?mageStanceEnabled(name,battle,side):["finalBite","finalFight"].includes(id)?mageLike(name)&&isFinalDuel(parent.shakudo):mageSkillsSealed(name)&&!awakeningBasics.has(id)?false:id==="barrier"?name==="レイン":(id==="repel"||id==="nanashiHarvest")?name==="ナナシ":allowsCharacterCommand(mageBase(name),id);
 const rejectAction=(name,action,battle,side)=>{
+ if(action?.commandId==="panjandrum"){if(allowsCommand(name,action.commandId,battle,side))return false;action.status="stopped";return true;}
  if(NFORM.isSwitch(action?.commandId)){
   if(nayutaFormActive(name,battle)&&(action.impact!==battle.tick||NFORM.allowed(action.commandId,NFORM.current(battle[side]))))return false;
   action.status="stopped";return true;
@@ -1837,6 +1839,7 @@ function bountyCutinSpec(name,id){
  return entry?{actor:name,name:entry[1],cutin:"story-assets/"+entry[0],duration:180}:null;
 }
 function originalCharacterCommand(name,id,base){
+ if(id==="panjandrum")return {...base,id,element:"fire"};
  const tune=bountyCombatSpecs[name]?.[id];if(tune)return {...base,...tune,id};
  if(LEARNED.isSpecial(id))return {...base,id};
  if(id==="bountyPalm")return {...base,id};
@@ -4089,7 +4092,7 @@ function selectBattleCutins(hits,processed,tick){
    continue;
   }
   if(!hit||hit.tick!==tick||!(hit.damage>0)||hit.evading||!hit.from||processed?.[hit.from]?.interrupt)continue;
-  if(hit.attack?.pattern==="candleEnd")continue;
+  if(hit.attack?.pattern==="candleEnd"||hit.panjandrum)continue;
   if(hit.harvestIndex){
    const key=hit.from+"|harvest";
    if(!selected.has(key))selected.set(key,{harvest:true,side:hit.from});
@@ -6663,7 +6666,11 @@ function patternAxis(origin,target){
   if(!dx&&!dy)return {x:-1,y:0};
   return Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
 }
+function wheelGridPlan(grid,origin,spec,axis){
+ return window.GedouMagicWheel.gridPlan(grid,origin,axis,spec?.wheelSeed||0,p=>!grid.userMap||mapPassable(grid.userMap,p));
+}
 function stagePatternCells(grid,origin,spec,axis){
+ if(spec?.pattern==="panjandrum")return window.GedouMagicWheel.gridCoverage(wheelGridPlan(grid,origin,spec,axis));
   if(spec?.pattern==="modifiedJessicaMissiles")return Array.from({length:grid.columns*grid.rows},(_,i)=>({x:i%grid.columns,y:Math.floor(i/grid.columns)}));
   if(spec?.pattern==="candleEnd"){
     if(!origin)return [];
@@ -6706,6 +6713,7 @@ function gatotsuRoute(battle,side,target,from=battle.grid[side],range=5){
 }
 function attackTargets(battle, side, action) {
   const raw=unclippedAttackTargets(battle,side,action);
+  if(action?.spec?.pattern==="panjandrum")return raw;
   if(!battle.grid.userMap?.fieldProjection)return raw;
   const origin=action?.patternOrigin||battle.grid[side];
   return raw.filter(id=>window.GedouEncounterTerrain?.reaches(battle.grid,origin,battle.grid[id])??true);
@@ -6720,6 +6728,10 @@ function unclippedAttackTargets(battle, side, action) {
   if(spec?.area==="nanashiHarvest"){
     const to=action.targetSide;
     return battle[to]?.hp>0&&opposingSides(battle,side).includes(to)&&adjacent8(from,battle.grid[to])&&(!freeVersus||battle.grid.magneticMarks?.[side]?.[to])?[to]:[];
+  }
+  if(spec?.pattern==="panjandrum"){
+    const first=wheelGridPlan(battle.grid,action.patternOrigin||from,spec,action.patternAxis).path[0];
+    return first?targetableSides(battle,side).filter(id=>battle[id]?.hp>0&&footprint(battle.grid[id]).some(p=>sameCell(p,first))):[];
   }
   if(spec?.pattern){
     const cells=new Set(stagePatternCells(battle.grid,action.patternOrigin||from,spec,action.patternAxis).map(cellName));
@@ -6798,6 +6810,7 @@ function resolveMovement(battle, actions, landings, report) {
 // Ranged single-target attacks warn the actual target footprint, not adjacent cells.
 function attackPreviewCells(battle,side,action){
   const raw=unclippedAttackPreviewCells(battle,side,action);
+  if(action?.spec?.pattern==="panjandrum")return raw;
   if(!battle.grid.userMap?.fieldProjection)return raw;
   const origin=action?.patternOrigin||battle.grid[side];
   return raw.filter(p=>window.GedouEncounterTerrain?.reaches(battle.grid,origin,p)??true);
@@ -6832,6 +6845,16 @@ function enemyThreats(battle,perspective="player"){
   // A queued wait, move or recovery must never hide the next damaging ★.
   // Show the earliest committed hit per enemy, even before its wind-up starts.
   const threats=opposingSides(battle,perspective).flatMap(side=>window.GedouInventory.visibleReservations(battle[side].actions,battle.tick,battle[perspective]?.gear).filter(a=>a.status==="pending"&&a.spec?.damage>0&&a.impact>battle.tick&&a.impact<=battle.tick+12).map(action=>{const known={...battle};for(const foe of opposingSides(battle,perspective))known[foe]={...battle[foe],actions:window.GedouInventory.visibleReservations(battle[foe].actions,battle.tick,battle[perspective]?.gear)};const projected=plannedImpactBattle(known,action);return {side,action,cells:attackPreviewCells(projected,side,action)};}));
+  const split=[];
+  for(let i=threats.length-1;i>=0;i--){
+    const t=threats[i];if(t.action.spec?.pattern!=="panjandrum")continue;
+    threats.splice(i,1);const plan=wheelGridPlan(battle.grid,t.action.patternOrigin,t.action.spec,t.action.patternAxis);
+    for(const stage of plan.stages){const impact=t.action.impact+stage.offset;if(impact>battle.tick)split.push({side:t.side,scripted:true,action:{...t.action,impact,spec:{...t.action.spec,name:stage.kind==="blast"?"パンジャンドラム・大爆発":"パンジャンドラム・走行"}},cells:stage.cells});}
+  }
+  for(const wheel of battle.grid.magicWheels||[])if(wheel.side!==perspective&&(battle.grid.versusMode==="ffa"||teamOf(wheel.side)!==teamOf(perspective))){
+    for(const stage of wheel.stages){const impact=wheel.start+stage.offset;if(impact>battle.tick)split.push({side:wheel.side,scripted:true,action:{commandId:"panjandrum",impact,spec:{name:stage.kind==="blast"?"パンジャンドラム・大爆発":"パンジャンドラム・走行",pattern:"panjandrum",damage:stage.damage}},cells:stage.cells});}
+  }
+  threats.push(...split);
   // The scripted defeat stays a scripted defeat, but its fixed impact is announced.
   if(tachibanaDuel&&perspective!=="enemy"&&battle.player?.hp>0&&battle.tick>=TACHIBANA_FINISH_TICK-4&&battle.tick<TACHIBANA_FINISH_TICK){
     threats.push({side:"enemy",scripted:true,action:{commandId:"heavy",start:TACHIBANA_FINISH_TICK-4,impact:TACHIBANA_FINISH_TICK,spec:{name:"決着の一撃",damage:battle.player.hp}},cells:footprint(battle.grid.player)});
@@ -6839,7 +6862,7 @@ function enemyThreats(battle,perspective="player"){
   return threats.sort((a,b)=>a.action.impact-b.action.impact);
 }
 
-;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,plannedImpactBattle,mageFanArea,fireCells,fireReaches,attackTargets,attackPreviewCells,magneticDestination,resolveMovement,enemyThreats,patternAxis,stagePatternCells,gatotsuRoute});
+;Object.assign(exports,{GRID_COLUMNS,GRID_ROWS,GRID_MIN,GRID_MAX,normalizeGridSize,PARTY_SIDES,FOE_SIDES,MOVE,cellName,distance,adjacent8,footprint,overlap,teamOf,gridSides,opposingSides,targetableSides,createGrid,settleGridSpawns,settleGridSpawnsOrFallback,targetFor,clearCell,canStep,canClimb,rangeStep,jumpLandingCandidates,jumpLanding,plannedPosition,plannedImpactOrigin,plannedImpactBattle,mageFanArea,fireCells,fireReaches,attackTargets,attackPreviewCells,magneticDestination,resolveMovement,enemyThreats,patternAxis,stagePatternCells,wheelGridPlan,gatotsuRoute});
 };
 factories["battle/fullscreen.js"]=function(exports,use){
 function bindBattleFullscreen(main, button) {
@@ -6981,7 +7004,7 @@ function rainFinalProtectFromEmbers(b,tick){
 
 const { footprint, overlap, cellName,
   MOVE, createGrid, settleGridSpawnsOrFallback, gridSides, opposingSides, teamOf, targetFor, plannedPosition, plannedImpactOrigin, plannedImpactBattle, magneticDestination, PARTY_SIDES, FOE_SIDES,
-  clearCell, canStep, canClimb, rangeStep, attackTargets,attackPreviewCells, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells,gatotsuRoute
+  clearCell, canStep, canClimb, rangeStep, attackTargets,attackPreviewCells, jumpLanding, jumpLandingCandidates, adjacent8, fireReaches, resolveMovement, distance, targetableSides, patternAxis, stagePatternCells,wheelGridPlan,gatotsuRoute
 }=use("battle/grid-rules.js");
 const { makeEnemyProfile, chooseEnemyAction }=use("battle/grid-ai.js");
 const { chooseHellorAction }=use("battle/hellor-ai.js");
@@ -6996,6 +7019,7 @@ const COMMANDS = Object.freeze({
   bountyPalm:{id:"bountyPalm",name:"迎撃掌",tc:2,impact:1,sc:3.5,level:3,color:"yellow",damage:8},
   growthQuick:{id:"growthQuick",name:"牽制技",tc:2,impact:1,sc:2.5,level:2,color:"yellow",damage:10},
   growthHeavy:{id:"growthHeavy",name:"速攻技",tc:3,impact:2,sc:3.5,level:3,color:"blue",damage:23},
+  panjandrum:{id:"panjandrum",name:"パンジャンドラム",tc:8,impact:4,sc:6,level:4,color:"red",damage:10,pattern:"panjandrum",area:"magicWheel"},
   magePierce:{id:"magePierce",name:"灼紅閃",tc:6,impact:4,sc:5,level:4,color:"red",damage:38,area:"ray",range:6},
   foxRelease:{id:"foxRelease",name:"変化解除",tc:1,impact:1,sc:0,level:0},
   foxReturn:{id:"foxReturn",name:"人型に戻る",tc:1,impact:1,sc:0,level:0},
@@ -7187,6 +7211,7 @@ function canReserve(battle, side, commandId, destination, ignoreSlotLimit=false)
   const actor = battle[side];
   if (!actor?.hp || battle.phase === "finished"||!allowsCommand(actorName(side),commandId,battle,side)||battle.tick<(actor.giftStunUntil??0)||LEARNED.locked(actor,battle.tick+1)) return false;
   if(itemCommand(commandId)&&(!isManual(battle,side)||INVENTORY.available(battle,INVENTORY.commandItem(commandId))<1))return false;
+  if(commandId==="panjandrum"&&(actor.actions.some(a=>a.commandId==="panjandrum"&&a.status==="pending"&&a.impact>battle.tick)||(battle.grid?.magicWheels||[]).some(w=>w.side===side)))return false;
   if(commandId==="grenadeItem"&&destination&&(!INVENTORY.validCell(destination,battle.grid)||battle.grid.userMap&&!mapPassable(battle.grid.userMap,destination)))return false;
   if(commandId==="healItem"&&((actor.recoveryBoostThrough||0)>battle.tick||actor.actions.some(a=>a.commandId==="healItem"&&a.status==="pending"&&a.impact>battle.tick)))return false;
   if(["finalFight","finalBite"].includes(commandId))return side==="player"&&!!battle.grid?.finalBiteReady&&commandId===(battle.grid.finalRushDone?"finalBite":"finalFight")&&finalBurnComplete(battle)&&!actor.actions.some(a=>["finalFight","finalBite"].includes(a.commandId)&&a.status==="pending");
@@ -7249,6 +7274,9 @@ function reserve(battle, side, commandId, destination, targetSide) {
     action.targetSide=targetFor(battle,side,targetSide,origin);
     const target=action.targetSide&&battle.grid[action.targetSide];
     action.patternAxis=target?patternAxis(origin,target):{x:-1,y:0};
+    if(command.pattern==="panjandrum"){
+      action.patternOrigin={x:origin.x,y:origin.y};action.spec={...command,wheelSeed:action.id};
+    }
     if(command.pattern==="candleEnd"){
       const aim=target||origin;
       action.patternOrigin={x:Math.max(2,Math.min(battle.grid.columns-3,aim.x)),y:Math.max(2,Math.min(battle.grid.rows-3,aim.y))};
@@ -7803,6 +7831,11 @@ function planGridActor(battle, side) {
     }
   }
   if(tachibanaDuel&&side==="enemy"&&planTachibanaCounter(battle,side,target))return;
+  if(actorName(side)==="ヘルオル"&&battle.tick>=6&&battle.tick>=(actor.magicWheelNext??0)&&!battle.grid.hellorMercy?.active&&canChoose("panjandrum")){
+    const origin=grid[side],spec={...COMMANDS.panjandrum,wheelSeed:battle.nextId};
+    const candidate=opposingSides(battle,side).find(id=>stagePatternCells(grid,origin,spec,patternAxis(origin,grid[id])).some(p=>footprint(grid[id]).some(q=>p.x===q.x&&p.y===q.y)));
+    if(candidate&&reserve(battle,side,"panjandrum",undefined,candidate)){actor.magicWheelNext=battle.tick+16;actor.previousAction="panjandrum";actor.decision=(actor.decision??0)+1;return;}
+  }
   // Learned status/shot choices obey the same reserve checks and actual target lock.
   if(actorName(side)==="灰掌のヴァルク"&&adjacent8(grid[side],grid[target])&&actor.previousAction!=="bountyPalm"&&canChoose("bountyPalm")&&reserve(battle,side,"bountyPalm",undefined,target)){actor.previousAction="bountyPalm";return;}
   if(actorName(side)==="ワガハイ"&&distance(grid[side],grid[target])>=3&&gatotsuRoute(battle,side,target,grid[side],5)&&canChoose("fire")&&reserve(battle,side,"fire",undefined,target)){actor.previousAction="fire";return;}
@@ -8315,7 +8348,7 @@ function collectTeamCombos(battle, hits, tick, fallenAtStart) {
   if(battle.grid.versusMode==='ffa')return combos;
   for(const hit of hits){
     const team=teamOf(hit.from);
-    if(hit.inventoryBlast||hit.tick!==tick||hit.damage<=0||hit.evading||fallenAtStart.has(hit.to)
+    if(hit.inventoryBlast||hit.panjandrum||hit.tick!==tick||hit.damage<=0||hit.evading||fallenAtStart.has(hit.to)
       ||team===teamOf(hit.to)||(!battle.grid.versusMode&&team!=='player'))continue;
     const group=groups.get(hit.to)??new Map();
     if(!group.has(hit.from))group.set(hit.from,hit);
@@ -8545,11 +8578,11 @@ function advanceGrid(battle, tick) {
     // Presentation exceptions alone must never change an attack.
     try{
       const coverage=!!(command.pattern||command.nayutaEmbers||['mageFan','mageRush','fox'].includes(command.area)||command.gatotsu||command.area==='ray'&&!command.concentrated||action.commandId==='fire'&&!command.range);
-      const card=window.GedouFieldVfx?.record(battle,side,action,{...command,name:skill(side,action.commandId,command.name)},targets,coverage?attackPreviewCells(battle,side,action):[],coverage,tick,actorName(side));
+      const card=command.pattern==='panjandrum'?null:window.GedouFieldVfx?.record(battle,side,action,{...command,name:skill(side,action.commandId,command.name)},targets,coverage?attackPreviewCells(battle,side,action):[],coverage,tick,actorName(side));
       if(card){if(command.gatotsu)card.kind="rush";else if(bountyArtStems[actorName(side)])card.kind=({"ワガハイ":"slash","パウロ":"slash","鉄牙のガルド":"strike","灰掌のヴァルク":"strike","蒼眼のリゼル":"bullet","錆王のバルグ":"slash"})[actorName(side)];visualAttacks.push(card);}
     }catch(e){console.warn('Battle field VFX geometry:',e);}
 
-    if (targets.length||foxRelease||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
+    if (targets.length||foxRelease||command.pattern==="panjandrum"||command.pattern==="candleEnd"||command.nayutaEmbers||command.area==='mageRush'&&jumpLanding(battle,side,targetFor(battle,side,action.targetSide),battle.grid[side],action.landing,action.manualLanding)) attacks.set(side, { command, targets });
     else reportGrid(battle, `${fighterName(battle, side)}の${skill(side,action.commandId,command.name)}：射程内に敵がいないため外れた。`,side,false);
   }
 
@@ -8587,6 +8620,16 @@ function advanceGrid(battle, tick) {
   for (const [side, { command, targets }] of attacks) {
     if (stopped.has(side)) continue;
     actions[side].performedTarget = targets[0];
+    if(command.pattern==="panjandrum"){
+      const action=actions[side],origin=action.patternOrigin,actual=battle.grid[side];
+      if(!origin||!actual||origin.x!==actual.x||origin.y!==actual.y){action.status="stopped";reportGrid(battle,"パンジャンドラム：予告起点から離れたため発動しなかった。",side,false);continue;}
+      const plan=wheelGridPlan(battle.grid,origin,command,action.patternAxis);
+      if(!plan.stages.length){action.status="stopped";reportGrid(battle,"パンジャンドラム：軌道がふさがったため不発。",side,false);continue;}
+      battle.grid.magicWheels??=[];
+      battle.grid.magicWheels.push({side,start:tick,stages:plan.stages,command:{...command},id:action.id});
+      reportGrid(battle,fighterName(battle,side)+"のパンジャンドラム！ 炎輪が不規則に転がり始めた。",side,true);
+      continue;
+    }
     if(rainFinalFight&&actorName(side)==="那由多"&&actions[side].commandId==="fire"&&nayutaTrained())rainFinalQuote(battle,"那由多",side,"ロザ！つないで！",tick);
     if(command.pattern==="candleEnd"){
       battle.grid.candleReleased=true;battle.grid.candleNextAt=tick+10;battle.grid.candleCutinTick=tick;
@@ -8633,6 +8676,22 @@ function advanceGrid(battle, tick) {
     }
   }
 
+  // Once launched, the fictional flame wheel follows the disclosed deterministic
+  // route, independent of subsequent caster input; each stage hits a target once.
+  const wheels=battle.grid.magicWheels||[];
+  if(wheels.length)battle.grid.magicWheels=wheels.filter(w=>!(battle.grid.hellorMercy?.active&&teamOf(w.side)==="enemy")&&w.start+w.stages.at(-1).offset>tick);
+  for(const w of wheels){
+    if(battle.grid.hellorMercy?.active&&teamOf(w.side)==="enemy")continue;
+    const stage=w.stages.find(s=>w.start+s.offset===tick);if(!stage)continue;
+    const baseScale=(w.command.damage||10)/10;
+    const storyScale=teamOf(w.side)==="enemy"?(hellorRematch?2:hellorFirst?1.7:1):1;
+    const attack={...w.command,name:stage.kind==="blast"?"パンジャンドラム・大爆発":"パンジャンドラム・轢撃",damage:Math.max(1,Math.round(stage.damage*baseScale*storyScale)),area:"magicWheel",wheelStage:stage.kind};
+    const cells=new Set(stage.cells.map(cellName));
+    const targets=gridSides(battle).filter(id=>id!==w.side&&battle[id]?.hp>0&&(battle.grid.versusMode==="ffa"||teamOf(id)!==teamOf(w.side))&&footprint(battle.grid[id]).some(p=>cells.has(cellName(p))));
+    for(const to of targets)hits.push({...assessHit(attack,actions[to],tick,stage.offset===0&&!!wins.get(w.side)?.has(to)),tick,from:w.side,to,panjandrum:true});
+    if(stage.kind==="blast"||targets.length)reportGrid(battle,attack.name+"！ "+targets.length+"体に着弾。",w.side,!!targets.length);
+    try{const card=window.GedouFieldVfx?.record(battle,w.side,{commandId:"panjandrum",patternOrigin:stage.from},attack,targets,stage.cells,true,tick,actorName(w.side));if(card)battle.grid.fieldVfx.push(card);}catch(e){console.warn("Magic wheel visual:",e);}
+  }
   // A homing bullet already released is independent of its shooter's next reservation.
   // Consume the serialized return entry before assessing it, so a second dodge cannot loop.
   const waitingReturns=battle.grid.marksmanReturns||[];
@@ -9482,11 +9541,12 @@ function bindBattleGrid({
       ? jumpLanding(projected, controlled, previewTarget, landingOrigin, editing.landing, editing.manualLanding) : null;
     const landingKey = landing && cellName(landing);
     const candidateKeys = new Set(landingOptions.map(cellName));
-    const queued=battle[controlled].actions.find(a=>a.status==="pending"&&a.spec?.area==="fox");
+    const queued=battle[controlled].actions.find(a=>a.status==="pending"&&(a.spec?.area==="fox"||a.spec?.pattern==="panjandrum"));
     const profile=actorName(controlled),from=plannedPosition(battle,controlled),to=previewTarget&&battle.grid[previewTarget];
     const committed=editing?.spec?.damage?editing:fanAction??queued;
     const aimProjected=committed?(committed===editing||committed===fanAction?projected:plannedImpactBattle(battle,committed)):battle;
     const aimCells=new Set((committed?attackPreviewCells(aimProjected,controlled,committed):(profile==="レイン"||profile==="パッツェ")&&to?rayCells(from,to,battle.grid,12):[]).map(rangeCellName));
+    for(const wheel of battle.grid.magicWheels||[])if(wheel.side===controlled)for(const stage of wheel.stages)if(wheel.start+stage.offset>battle.tick)for(const p of stage.cells)aimCells.add(rangeCellName(p));
     for (const cell of cells) {
       const { button, position, label } = cell;
       const id = occupants.get(label);
@@ -9608,7 +9668,7 @@ function bindBattleGrid({
       const who=online?nameFor(side)+" ":battle.enemy2?shortNames[side]+" ":"";
       const title=scripted?action.spec.name:actionTitle(battle,side,action);
       const prefix=`★${action.impact}枠（あと${action.impact-battle.tick}）`;
-      const help=action.spec?.pattern==="candleEnd"?" · 赤マスから★前までに離脱":action.spec?.pattern==="giantSweep"?" · 正面帯から離れる":action.spec?.pattern==="modifiedJessicaMissiles"?" · 防御・回避":action.commandId==="nanashiHarvest"?" · 隣接のみ":action.finalPressure?" · 決着入力を急げ":action.spec?.nayutaEmbers?" · 残り火に注意":"";
+      const help=action.spec?.pattern==="panjandrum"?" · 走行と爆発の予告マスを避ける":action.spec?.pattern==="candleEnd"?" · 赤マスから★前までに離脱":action.spec?.pattern==="giantSweep"?" · 正面帯から離れる":action.spec?.pattern==="modifiedJessicaMissiles"?" · 防御・回避":action.commandId==="nanashiHarvest"?" · 隣接のみ":action.finalPressure?" · 決着入力を急げ":action.spec?.nayutaEmbers?" · 残り火に注意":"";
       return {impact:action.impact,fox,text:`${prefix} ${who}${title}${help}`};
     });
     if(blast)notices.push({impact:blast.impact,fox:true,text:`★${blast.impact}枠（あと${blast.impact-battle.tick}） 大規模火炎／${nayutaPattern(blast.impact)==='corners'?'四隅へ':'後方・側面へ'}`});

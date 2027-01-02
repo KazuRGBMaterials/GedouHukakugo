@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=calamity0102';
+import {WIDTH,HEIGHT,WALLS,getLocalSkills} from './versus-arena-engine.js?v=magicwheel0102';
 import {drawRozaDive} from './roza-field-dive-current.js?v=1';
 import {drawBarrier} from './field-barrier.js?v=1';
 import {sharedSkills} from './versus-story-skills.js?v=calamity0102';
@@ -10,7 +10,7 @@ import {createFieldStoryBodies} from './field-story-bodies.js?v=1';
 import {fieldStature} from '../v1.6.54/field-stature.js?v=1';
 import {paintCinematicField} from '../v1.6.39/field-cinematic.js?v=1';
 import {drawCampaignGround} from '../v1.6.9/field-maps.js?v=1';
-import {drawFieldTraits} from './versus-field-traits.js?v=traits0102';
+import {drawFieldTraits} from './versus-field-traits.js?v=magicwheel0102';
 import {BOUNTY,drawBounty} from './versus-bounty-skills.js?v=traits0102';
 const disrobe=new Image();disrobe.src=new URL('./story-assets/wagahai-disrobe-0101.webp',import.meta.url).href;
 const bodies=createFieldBattleBodies(),rain=createRainFieldBody(),authored=createFieldAuthored(window,{stableHeight:true}),storyBodies=createFieldStoryBodies(window);

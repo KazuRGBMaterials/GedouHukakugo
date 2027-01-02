@@ -7,6 +7,8 @@ const point=p=>({x:p.x,y:p.y,span:p.span||1});
 const dedupe=xs=>[...new Map((xs||[]).filter(valid).map(p=>[p.x+','+p.y,point(p)])).values()];
 function kind(actor,id,spec={}){
  const n=String(spec.name||'');
+ if(spec.wheelStage==='roll')return 'magicWheel';
+ if(spec.wheelStage==='blast')return 'magicWheelBlast';
  if(spec.inventoryBlast==="grenadeThrow")return 'grenadeThrow';
  if(spec.inventoryBlast==="grenadeItem")return 'flame';
  if(spec.inventoryBlast==="splashItem")return 'light';
@@ -101,6 +103,20 @@ function bind(playfield,board,getCells,isGray){
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=a;
   const fire=e.kind==='flame'||e.kind==='vortex',projectile=['beam','bullet','light','rush'].includes(e.kind);
   const targets=pts.length?pts:[base];
+  if(e.kind==='magicWheel'||e.kind==='magicWheelBlast'){
+   const firePal=colors('flame');
+   if(e.kind==='magicWheelBlast'){
+    for(let i=0;i<targets.length;i++)fireCell(targets[i],p,firePal,true,i,a);
+    const rad=S*(.3+1.5*p);ctx.globalAlpha=a*.88;ctx.strokeStyle=firePal[2];ctx.lineWidth=Math.max(2,S*.1*(1-p));ctx.beginPath();ctx.arc(base.x,base.y,rad,0,TAU);ctx.stroke();spark(base.x,base.y,rad,firePal,a,p);
+   }else{
+    const end=targets[0],t=clamp(p*1.8),x=base.x+(end.x-base.x)*t,y=base.y+(end.y-base.y)*t,rad=S*.36;
+    glow([{x:base.x,y:base.y},{x,y}],S*.12,firePal,a);
+    for(let k=0;k<3;k++){ctx.globalAlpha=a*(.88-k*.2);ctx.strokeStyle=firePal[k];ctx.lineWidth=Math.max(2,S*(.10-k*.025));ctx.beginPath();ctx.arc(x,y,rad*(1+k*.09),p*TAU*2.3+k*1.2,p*TAU*2.3+k*1.2+TAU*.82);ctx.stroke();}
+    for(let i=0;i<6;i++){const th=p*TAU*3+i*TAU/6;const u={x:x+Math.cos(th)*rad*.48,y:y+Math.sin(th)*rad*.48},v={x:x+Math.cos(th+.23)*rad,y:y+Math.sin(th+.23)*rad};glow([u,v],S*.045,firePal,a);}
+    spark(x,y,rad,firePal,a,p);
+   }
+   ctx.globalAlpha=1;return;
+  }
   if(e.kind==="grenadeThrow"){
    const t=clamp(p*2.4),end=targets[0],x=base.x+(end.x-base.x)*t,y=base.y+(end.y-base.y)*t-Math.sin(t*Math.PI)*S*.95;
    const radius=Math.max(4,S*.13);ctx.globalAlpha=a;ctx.fillStyle="#242b2e";ctx.strokeStyle="#ffddb0";ctx.lineWidth=Math.max(1,S*.025);
